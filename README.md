@@ -1,0 +1,60 @@
+# aifocus
+
+Source repository for [aifoc.us](https://aifoc.us) — a collection of essays, tutorials, and interactive demos examining how AI is changing the web and web development. Built with Hugo and deployed on Cloudflare Pages with Cloudflare Pages Functions, D1, R2, Workers AI, Browser Run, and a companion Email Worker.
+
+- **Live site:** [https://aifoc.us](https://aifoc.us)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Hugo["Hugo 0.147.2 Static Build"] --> Pages["Cloudflare Pages (public/)"]
+  Pages --> MW["functions/_middleware.js"]
+  MW -->|"Accept: text/markdown"| MD["Per-essay index.md + x-markdown-tokens"]
+  Pages --> API["functions/api/* & functions/og/*"]
+  API --> D1["D1: READER_DB"]
+  API --> AISearch["Workers AI / AI Search (aifocus-search)"]
+  API --> Browser["Browser Run (BROWSER) -> R2 (OG_CARDS)"]
+  API --> Mailer["Service Binding MAILER (workers/mailer)"]
+  Stats["tools/stats/*.py"] --> Data["data/stats.json + static/data/"]
+  Data --> Hugo
+```
+
+## Features & Subsystems
+
+- **Hugo publishing & Markdown negotiation (`hugo.toml`, `functions/_middleware.js`):** Emits HTML, RSS, `/index.json`, `latest-post.txt`, per-essay `index.md` siblings, and 1200×630 `og-card.html` pages. The Pages middleware negotiates `Accept: text/markdown` responses with `x-markdown-tokens` and applies baseline security headers (`functions/_lib/headers.js`).
+- **AI Search & Archive Q&A (`functions/api/search.js`, `functions/api/ask.js`):** Queries Cloudflare AI Search (`aifocus-search`) via `env.AI.autorag()` (with `AI_SEARCH_PUBLIC_URL` fallback), ranks essays against `/index.json`, enforces D1-backed IP rate limits, and caches responses in Cloudflare Cache API. Client scripts also register WebMCP tools (`assets/js/webmcp.js`) on `navigator.modelContext`.
+- **Reader interactions & moderation (`functions/api/reader/*`, `functions/api/auth/*`, `functions/api/admin/*`, `migrations/`):** Supports anonymous reactions and passage-verified highlights, plus authenticated notes, comments, and nested replies using GitHub, Bluesky, or X sign-in (`functions/_lib/providers/`). Moderation endpoints under `/api/admin/*` verify Cloudflare Access JWTs (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`), and pending submissions trigger moderator notifications through `workers/mailer`.
+- **Dynamic OG share cards (`functions/og/[[path]].js`, `functions/_lib/og.js`):** Renders `/og/<path>.png` by caching PNGs in R2 (`OG_CARDS`), retrieving or generating hooks via D1/Workers AI, and screenshotting `og-card.html` with Browser Run (`BROWSER`).
+- **Empirical `/stats/` pipeline (`tools/stats/`):** Python collectors gather longitudinal metrics from GitHub Search, Chrome Platform Status, HTTP Archive, OpenRouter, W3Techs, and Chromium Dash into `static/data/*.csv` and compile `data/stats.json` via `tools/stats/build.py` (documented in [tools/stats/README.md](tools/stats/README.md)).
+
+## Requirements
+
+- Node.js `>=22.12.0` (pinned in `.nvmrc` to `22.12`)
+- Hugo Extended `0.147.2` (installed via `hugo-bin` in `devDependencies`)
+- Python 3 (for `tools/stats/build.py --check` and stats collectors)
+
+## Local Development
+
+```sh
+npm install
+npm run dev
+```
+
+### Scripts
+
+- `npm run dev` — Start Hugo dev server with drafts enabled (`hugo server --disableFastRender -D --bind 0.0.0.0 --port 1313`)
+- `npm run build` — Build minified static output into `public/` (`hugo --minify`)
+- `npm test` — Run the full verification gate (`bash tools/gate.sh`): Hugo build, `tools/asset-size-check.sh`, `node --test` over `tests/*.test.mjs`, `node tools/link-check.mjs`, `python3 tools/stats/build.py --check`, and `node tools/csp-hashes.mjs --check`
+- `npm run check` — Print or install the gate configuration (`bash tools/check-cmd.sh`)
+- `npm run hugo` — Run `hugo` directly
+
+CI runs `.github/workflows/link-check.yml` on pushes to `main` and pull requests (`npm run build` followed by `node tools/link-check.mjs`).
+
+## Cloudflare Configuration
+
+`wrangler.toml` defines the Cloudflare Pages project bindings (`AI`, `BROWSER`, `OG_CARDS` R2 bucket, `READER_DB` D1 database, and `MAILER` service binding) and public environment vars (`AI_SEARCH_PUBLIC_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `GITHUB_CLIENT_ID`, `SITE_AUTHOR_IDENTITIES`). Secrets such as `GITHUB_CLIENT_SECRET` are configured as Pages secrets; see [workers/mailer/wrangler.toml](workers/mailer/wrangler.toml) for the companion email worker and [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
+
+## License
+
+`ISC` (see `package.json`).
