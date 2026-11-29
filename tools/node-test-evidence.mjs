@@ -7,13 +7,20 @@ import path from "node:path";
 
 export default async function* nodeTestEvidence(source) {
   const executed = new Set();
+  const record = (filePath) => {
+    if (!filePath) return;
+    const file = path.relative(process.cwd(), filePath).replaceAll(path.sep, "/");
+    if (file.startsWith("tests/") && file.endsWith(".test.mjs")) executed.add(file);
+  };
   async function* observe() {
     for await (const event of source) {
       if ((event.type === "test:pass" || event.type === "test:fail") &&
           event.data.details?.type === "test" && event.data.entryFile &&
           !event.data.skip && !event.data.todo) {
-        const file = path.relative(process.cwd(), event.data.entryFile).replaceAll(path.sep, "/");
-        if (file.startsWith("tests/") && file.endsWith(".test.mjs")) executed.add(file);
+        record(event.data.entryFile);
+      } else if (event.type === "test:summary" && event.data.file &&
+          ((event.data.counts?.passed ?? 0) + (event.data.counts?.failed ?? 0)) > 0) {
+        record(event.data.file);
       }
       yield event;
     }
