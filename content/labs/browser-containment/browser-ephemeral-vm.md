@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Shipped fuel-metered `.wasm` Dedicated Worker kernel, OPFS checkpoint snapshots, hex diff view, and top-of-page setup code."
+  - date: "2026-12-01"
+    summary: "Moved the fuel-metered Wasm VM workbench above the setup blueprint for 700px embeds, added CSP-safe DOM syntax highlighting for WAT/hex-diff/wire views, and tightened Worker CSP with `no-cache` static asset routing (15 passing checks)."
 related_labs:
   - title: "live .wat-to-.wasm compiler & equivalence gate"
     href: "/labs/local-compute/zero-js-wat-web/"

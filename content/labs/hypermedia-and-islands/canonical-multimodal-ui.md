@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built split Human DOM vs. Headless WebMCP workbench with FNV-1a state-hash parity and published full verbatim `ACTION_DEFINITIONS` source at top of page."
+  - date: "2026-12-01"
+    summary: "Reordered the dual-modality workbench above setup docs for 700px embeds, added CSP-safe DOM syntax highlighting across code and HTTP wire panes, added keyboard tab navigation, and routed static assets through the Worker with `Cache-Control: no-cache` and 15 passing tests."
 related_labs:
   - title: "backward-chaining goal-driven reactive ui"
     href: "/labs/reactive-prompts/reactive-goal-ui/"

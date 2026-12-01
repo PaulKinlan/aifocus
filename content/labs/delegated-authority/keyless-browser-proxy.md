@@ -24,6 +24,8 @@ iterations:
     summary: "Deployed origin-verified HMAC-SHA256 broker + SQLite Durable Object `QuotaLedger` (`401`/`403`/`429` tests)."
   - date: "2026-12-01"
     summary: "Updated `/` `Cache-Control` to `must-revalidate` and added complete code blueprint at top of page."
+  - date: "2026-12-01"
+    summary: "Enforced fail-closed 403 rejection on missing Origin/Referer headers, reordered the proxy workbench above setup code, added pure-DOM syntax highlighting across JS/SQL/JSON/wire views, hardened 700px embed layout, and routed static assets through the Worker with no-cache headers."
 related_labs:
   - title: "passkey attenuated capabilities"
     href: "/labs/delegated-authority/passkey-agent-caps/"

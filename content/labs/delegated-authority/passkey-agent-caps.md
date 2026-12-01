@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built ECDSA P-256 + WebAuthn PRF capability minter backed by SQLite Durable Object `DelegationLedger` and top-of-page verification code."
+  - date: "2026-12-01"
+    summary: "Reordered workbench above setup snippets, added live signing/passkey/edge latency telemetry, unified CSP-safe DOM syntax highlighting, hardened 700px embed layout, and enforced no-cache static headers via Worker routing."
 related_labs:
   - title: "keyless browser proxy"
     href: "/labs/delegated-authority/keyless-browser-proxy/"

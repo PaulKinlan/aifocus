@@ -26,6 +26,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Deployed 3 isolated widget workers (`seats`, `budget`, `calendar`), `.well-known/web-island.json` discovery, Invoker `<dialog>` batch gate, and ECDSA hold verification."
+  - date: "2026-12-01"
+    summary: "Moved island scripts/CSS out of inline tags, added live handshake/resize telemetry, real peer-isolation + ECDSA tamper probes, CSP-safe DOM syntax highlighting, and `no-cache` Worker-routed asset headers for 700px embeds."
 related_labs:
   - title: "web + ai spec polyfill testbed"
     href: "/labs/hypermedia-and-islands/spec-polyfill-browser/"

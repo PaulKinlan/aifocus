@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built 6-engine Rosetta Stone harness with 6 isolated failure-mode torture tests, 5-node Spec-to-PRD app, and live NDJSON worker stream."
+  - date: "2026-12-01"
+    summary: "Moved the 6-engine torture matrix and Spec-to-PRD workbench ahead of the setup blueprint, added DOM-only syntax highlighting for engine code and wire logs, tightened 700px embed wrapping, and applied no-cache headers across HTML, CSS, and JS assets."
 related_labs:
   - title: "declarative <ai-prompt> cells & pinning studio"
     href: "/labs/reactive-prompts/reactive-prompt-cells/"

@@ -22,6 +22,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Shipped `/docs/*` canonical endpoint, SSRF-hardened `/negotiate` HTTPS inspector, byte/token savings breakdown, and code blueprint."
+  - date: "2026-12-01"
+    summary: "Reordered workbench around hypothesis/confirm/falsify signals with live `Accept-Prompt` cache-collapse testing, CSP-safe syntax highlighting across all wire/code views, 700px responsive layout fixes, and `no-cache` static asset headers."
 related_labs:
   - title: "attribution & metering protocol lab"
     href: "/labs/web-protocols/attribution-metering-lab/"

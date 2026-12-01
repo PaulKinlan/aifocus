@@ -22,6 +22,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built bounded LoAF/CLS/ReportingObserver/fetch ring buffer with deterministic JSON packet exporter and intentional fault triggers."
+  - date: "2026-12-01"
+    summary: "Reordered workbench around the hypothesis with live JSON byte-size and selectable ring-buffer capacity controls, unified CSP-safe DOM syntax highlighting across JSON/wire/policy/setup panels, routed static assets through the Worker for `no-cache` and strict CSP headers, and tightened 700px iframe responsiveness."
 related_labs:
   - title: "permission replay debugger"
     href: "/labs/browser-containment/permission-replay-debugger/"

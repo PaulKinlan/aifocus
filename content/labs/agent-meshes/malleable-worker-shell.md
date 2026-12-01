@@ -22,6 +22,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Deployed 3 typed JSON UI slots with built-in and live Blob URL Worker editor enforcing capability manifests."
+  - date: "2026-12-01"
+    summary: "Reordered 3-slot Worker shell above setup docs, fixed manifest snippet, added CSP-safe DOM syntax highlighting for code/wire/JSON views, hardened 700px embed responsiveness, and routed static assets through the Worker with no-cache headers."
 related_labs:
   - title: "slice capability mesh"
     href: "/labs/browser-containment/slice-capability-mesh/"

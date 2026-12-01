@@ -26,6 +26,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Deployed 7-tier containment suite with Durable Object `CanarySession`, WICG `Connection-Allowlist` builder, and top-of-page code blueprint."
+  - date: "2026-12-01"
+    summary: "Hardened host CSP (`frame-ancestors` + `no-cache` static routing), moved interactive containment tabs above the setup blueprint for 700px embeds, and added pure-DOM syntax highlighting with 20 passing checks."
 related_labs:
   - title: "slice capability mesh"
     href: "/labs/browser-containment/slice-capability-mesh/"

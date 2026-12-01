@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Shipped 15-assertion interactive polyfill suite across WebMCP, `<web-island>`, and `Connection-Allowlist` with live header probe."
+  - date: "2026-12-01"
+    summary: "Moved the 15-assertion conformance matrix and polyfill workbench ahead of setup docs for 700px embeds, added CSP-safe DOM syntax highlighting to code and JSON wire panes, hardened responsive wrapping, and routed all static assets through the Worker with `Cache-Control: no-cache` and 19 passing tests."
 related_labs:
   - title: "model-gap live conformance probe"
     href: "/labs/platform-observability/model-gap-live-harness/"

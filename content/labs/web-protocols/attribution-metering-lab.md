@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built signed `/api/quote/:docId`, Durable Object SQLite `AttributionLedger`, `#:~:text=` link emitter, and 3-model economics simulator."
+  - date: "2026-12-01"
+    summary: "Reordered workbench ahead of setup docs, added a Durable Object-logged strip-on-copy falsification test and accurate route snippets, added CSP-safe DOM syntax highlighting across wire/ledger views, hardened 700px layout, and routed static assets with `no-cache` headers."
 related_labs:
   - title: "signed web citations"
     href: "/labs/web-protocols/signed-web-citations/"

@@ -26,6 +26,8 @@ iterations:
     summary: "Initial deployment: OPFS directories + Service Worker `FetchEvent` capability URLs with traversal and write-escalation guards."
   - date: "2026-12-01"
     summary: "Added per-slice non-extractable AES-256-GCM keys, salted SHA-256 opaque blob IDs (`opfs://vault/`), `<iframe sandbox=\"allow-scripts\">` attack probe, and CSP-safe syntax highlighting."
+  - date: "2026-12-01"
+    summary: "Moved the interactive OPFS vault workbench above the setup blueprint for 700px embeds, updated setup snippets to match AES-256-GCM vault decryption, and routed all static CSS/JS assets through the Worker with `no-cache` headers (29 passing checks)."
 related_labs:
   - title: "agent containment lab"
     href: "/labs/browser-containment/agent-containment-lab/"

@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built hardware capability probe (`WebGPU`, `WebNN`, `LanguageModel`, `Summarizer`, Wasm) racing local compute against Worker `/api/edge-baseline`."
+  - date: "2026-12-01"
+    summary: "Reordered benchmark harness above setup docs, added Wasm and WebGPU cold setup latency tracking plus accurate edge-faster verdicts, integrated CSP-safe WGSL/JS/JSON DOM syntax highlighting, tightened 700px embed responsiveness, and routed static assets through the Worker with `Cache-Control: no-cache`."
 related_labs:
   - title: "live .wat-to-.wasm compiler & equivalence gate"
     href: "/labs/local-compute/zero-js-wat-web/"

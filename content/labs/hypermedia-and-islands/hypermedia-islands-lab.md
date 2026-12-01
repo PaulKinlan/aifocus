@@ -26,6 +26,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built 4-direction hypermedia workspace, SSRF-shielded `/api/fetch-doc` proxy, 4-mode `<web-island>` comparator, and PageRank/login-wall simulator."
+  - date: "2026-12-01"
+    summary: "Removed inline scripts from `/islands/seat-picker`, fixed opaque-origin `connect-src` CSP, added upstream framing/hydration diagnostics to `/api/fetch-doc`, added CSP-safe DOM syntax highlighting, and tuned 700px embed responsiveness with `no-cache` headers."
 related_labs:
   - title: "<web-island> multi-origin host shell"
     href: "/labs/hypermedia-and-islands/web-island-host-shell/"

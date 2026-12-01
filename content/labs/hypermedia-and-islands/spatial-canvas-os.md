@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built `OffscreenCanvas` / 2D fallback spatial canvas workspace with Pointer Events and deterministic `#cam=` URL state hashing."
+  - date: "2026-12-01"
+    summary: "Moved the OffscreenCanvas workbench above the setup blueprint for 700px embeds, added deterministic `#cam=` round-trip verification and CSP-safe DOM syntax highlighting, and routed static assets through the Worker with `no-cache` headers."
 related_labs:
   - title: "hypermedia islands lab"
     href: "/labs/hypermedia-and-islands/hypermedia-islands-lab/"

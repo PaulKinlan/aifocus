@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built `MutationObserver` 5-node DAG scheduler with `structuredClone` memoization and NDJSON `AbortController` teardown."
+  - date: "2026-12-01"
+    summary: "Reordered the page around the hypothesis and live DAG demo, added CSP-safe DOM syntax highlighting for setup code and JSON inspectors, tightened 700px embed responsiveness, and enforced no-cache headers across HTML, CSS, and JS assets."
 related_labs:
   - title: "reactive prompt models rosetta stone"
     href: "/labs/reactive-prompts/reactive-prompt-rosetta/"

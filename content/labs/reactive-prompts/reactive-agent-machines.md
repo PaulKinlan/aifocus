@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built side-by-side runner pitting cyclic `effect()` loops against deterministic FSM reducers and Worker-supervised blackboard predicates."
+  - date: "2026-12-01"
+    summary: "Refined 700px embed flow, added CSP-safe syntax highlighting and live statechart confidence-guard recovery, and routed static assets through the Worker with `no-cache` headers."
 related_labs:
   - title: "webrtc p2p agent swarm"
     href: "/labs/agent-meshes/webrtc-agent-swarm/"

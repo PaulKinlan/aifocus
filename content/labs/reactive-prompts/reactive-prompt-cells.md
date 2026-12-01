@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Implemented `<ai-prompt>` Web Component runtime, content-addressed cache, keep/accept/merge conflict states, and keyed Collection IVM table."
+  - date: "2026-12-01"
+    summary: "Moved the live `<ai-prompt>` workbench ahead of setup docs, added CSP-safe DOM syntax highlighting across setup snippets, live DOM snapshots, and wire/cache/scrubber inspectors, hardened 700px embed wrapping, and enforced no-cache headers across HTML, CSS, and JS assets."
 related_labs:
   - title: "canonical multimodal ui"
     href: "/labs/hypermedia-and-islands/canonical-multimodal-ui/"

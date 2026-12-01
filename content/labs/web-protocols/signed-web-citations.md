@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built edge RFC 9421 + RFC 9530 signer, `/.well-known/http-message-signatures-directory`, and live browser tamper verifier."
+  - date: "2026-12-01"
+    summary: "Wired `/.well-known` JWK discovery, signed per-paragraph `X-Block-Digests` with a CDN wrapper/whitespace falsification test, LCS word diffs, CSP-safe syntax highlighting, 700px layout fixes, and Worker CSP/`no-cache` headers."
 related_labs:
   - title: "attribution & metering protocol lab"
     href: "/labs/web-protocols/attribution-metering-lab/"

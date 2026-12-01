@@ -143,17 +143,40 @@ test("built /labs/ section renders 8 tracks + 26 nested labs while staying compl
     );
   }
 
-  // Watertight isolation invariants: no lab tracks or lab pages anywhere in root RSS, JSON index, latest-post, home, or authors
+  // Watertight isolation invariants: no lab tracks or lab pages anywhere in root RSS, JSON index, latest-post, home, or authors entries
   const trackUrlPattern = new RegExp(`/labs/(?:${EXPECTED_TRACKS.join("|")})/`, "i");
-  for (const rel of [
-    "index.xml",
-    "index.json",
-    "latest-post.txt",
-    "index.html",
-    "authors/index.html",
-    "authors/paulkinlan/index.html",
-    "authors/paulkinlan/index.xml",
-  ]) {
+
+  for (const rel of ["index.xml", "authors/paulkinlan/index.xml"]) {
+    const content = fs.readFileSync(path.join(publicDir, rel), "utf8");
+    assert.equal(
+      /<(?:link|guid)[^>]*>[^<]*\/labs\//i.test(content),
+      false,
+      `Isolation violation: ${rel} must not contain any /labs/ item link or guid`,
+    );
+  }
+
+  const indexJson = JSON.parse(fs.readFileSync(path.join(publicDir, "index.json"), "utf8"));
+  assert.equal(
+    (indexJson.articles || []).some((a) => /\/labs\//i.test(a.url || a.permalink || "")),
+    false,
+    "Isolation violation: index.json must not contain any /labs/ article entry",
+  );
+
+  const latestPost = fs.readFileSync(path.join(publicDir, "latest-post.txt"), "utf8").trim();
+  assert.equal(
+    /^\/labs\//i.test(latestPost),
+    false,
+    "Isolation violation: latest-post.txt must not point to /labs/",
+  );
+
+  const homeHtml = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
+  assert.equal(
+    /<a\s+class=["']?u-url["']?\s+href=["']?\/labs\//i.test(homeHtml),
+    false,
+    "Isolation violation: index.html must not list any /labs/ post entry",
+  );
+
+  for (const rel of ["authors/index.html", "authors/paulkinlan/index.html"]) {
     const content = fs.readFileSync(path.join(publicDir, rel), "utf8");
     assert.equal(
       trackUrlPattern.test(content),

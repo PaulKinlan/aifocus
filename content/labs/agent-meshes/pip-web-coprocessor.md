@@ -22,6 +22,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built multi-route workspace (`/workspace/specs`, `/workspace/audit`, `/workspace/notes`), Document PiP host + docked `BroadcastChannel` fallback, and top code blueprint."
+  - date: "2026-12-01"
+    summary: "Moved multi-route workspace above setup docs, fixed narrow-viewport container-query width toggling, added CSP-safe DOM syntax highlighting, hardened 700px embed layout, and enforced no-cache headers on static assets."
 related_labs:
   - title: "malleable worker plugin shell"
     href: "/labs/agent-meshes/malleable-worker-shell/"

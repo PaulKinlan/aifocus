@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built zero-dependency `.wat` S-expression compiler (client + worker), Spec-to-WAT synthesizer, JS oracle gate, Cold/Warm race, and DOM host-import stage."
+  - date: "2026-12-01"
+    summary: "Reordered workbench above setup docs, enforced a fail-closed equivalence gate with one-click bug injection, added CSP-safe WAT/JS/JSON DOM syntax highlighting, hardened 700px embed responsiveness, and routed static assets through the Worker with `Cache-Control: no-cache`."
 related_labs:
   - title: "browser ephemeral vm"
     href: "/labs/browser-containment/browser-ephemeral-vm/"

@@ -24,6 +24,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Built Permissions API scanner, `/probe/restricted-policy` iframe test, OPFS JSONL journal, and developer code blueprint."
+  - date: "2026-12-01"
+    summary: "Reordered page around live permission replay and silent-denial gap telemetry, added pure-DOM syntax highlighting, hardened 700px responsive layout, and enforced no-cache headers on static assets."
 related_labs:
   - title: "self-observing web fault bundler"
     href: "/labs/platform-observability/self-observing-web/"

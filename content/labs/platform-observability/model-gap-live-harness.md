@@ -22,6 +22,8 @@ open_questions:
 iterations:
   - date: "2026-12-01"
     summary: "Deployed 25-API browser detector + live `/probe/allowlist` header test scored across 4 selectable model cutoffs (`2024-06`..`2026-06`)."
+  - date: "2026-12-01"
+    summary: "Refined top-to-bottom hypothesis flow with Baseline vs. non-Baseline KPI splits, added CSP-safe DOM syntax highlighting across diffs/wire/JSON views, routed static assets through the Worker for tightened CSP and `no-cache` headers, and hardened 700px iframe layout."
 related_labs:
   - title: "web + ai spec polyfill testbed"
     href: "/labs/hypermedia-and-islands/spec-polyfill-browser/"

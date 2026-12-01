@@ -26,6 +26,8 @@ iterations:
     summary: "Built 3-pack constraint solver (`Book a Trip`, `SEV-1 Postmortem`, `Launch Readiness`), canonical fact extractor, and progressive unlock endpoints."
   - date: "2026-12-01"
     summary: "Fixed Tab 2 CSS Grid `minmax(0, 1fr)` horizontal overflow and promoted code blueprints to top of page."
+  - date: "2026-12-01"
+    summary: "Reordered the backward-chaining solver ahead of setup docs for 700px embeds, added CSP-safe DOM syntax highlighting and keyboard tab navigation, and routed static assets through the Worker with `no-cache` headers."
 related_labs:
   - title: "canonical multimodal ui"
     href: "/labs/hypermedia-and-islands/canonical-multimodal-ui/"
