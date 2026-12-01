@@ -31,10 +31,11 @@
         {{ end }}
         {{ $authorTermPage := $.Site.Taxonomies.authors.Get $key }}
         {{ if $authorTermPage }}
-        {{ if gt (len $authorTermPage.Pages) 0 }}
+        {{ $authorPosts := where $authorTermPage.Pages "Type" "ne" "labs" }}
+        {{ if gt (len $authorPosts) 0 }}
         <h3>Articles:</h3>
         <ul style="list-style-type: disc; margin-left: 20px;">
-          {{ range $authorTermPage.Pages }}
+          {{ range $authorPosts }}
           <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></li>
           {{ end }}
         </ul>

@@ -1,0 +1,209 @@
+{{ define "main" }}
+{{- $allLabs := sort (partial "labs-collect.html" .) "Date" "desc" -}}
+{{- $layers := slice -}}
+{{- range $allLabs -}}
+  {{- with .Params.layer -}}
+    {{- if not (in $layers .) -}}
+      {{- $layers = $layers | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $layers = sort $layers -}}
+{{- $isRoot := eq . .FirstSection -}}
+<style>
+  .labs-breadcrumb {
+    margin-bottom: 0.75rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .labs-intro {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 1.2rem;
+    line-height: 1.65;
+    margin-bottom: 1.5rem;
+  }
+  .labs-intro p {
+    margin-bottom: 1em;
+  }
+  .labs-tracks {
+    margin: 1.5rem 0 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .labs-tracks h2 {
+    margin-bottom: 0.75rem;
+  }
+  .labs-track-item {
+    margin-bottom: 1rem;
+  }
+  .labs-track-item h3 {
+    font-size: 1.25rem;
+    font-weight: normal;
+    margin-bottom: 0.15rem;
+  }
+  .lab-track-count {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .lab-track-desc {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .labs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-end;
+    margin: 1rem 0 0.75rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .labs-controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .labs-controls select,
+  .labs-controls input {
+    min-width: 11rem;
+    border: 1px solid var(--control-line);
+    background: var(--bg-secondary);
+    color: var(--color);
+    font-weight: 400;
+    font-size: 0.92rem;
+  }
+  .labs-search-label {
+    flex: 1 1 13rem;
+  }
+  .labs-controls button {
+    border: 1px solid var(--control-line);
+    font-size: 0.92rem;
+  }
+  .labs-count {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .archive-list.labs-list .summary {
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .archive-list.labs-list .summary h3 {
+    font-size: 1.4rem;
+    font-weight: normal;
+    margin-bottom: 0.2em;
+  }
+  .archive-list.labs-list .summary .metadata p {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--muted);
+    margin-bottom: 0.45em;
+  }
+  .lab-status-word {
+    text-transform: capitalize;
+    font-weight: 600;
+    color: var(--color);
+  }
+  .lab-row-links {
+    font-size: 0.95rem !important;
+    color: var(--muted);
+    margin-bottom: 0 !important;
+  }
+</style>
+
+{{ if not $isRoot }}
+<nav class="labs-breadcrumb" aria-label="Labs breadcrumb">
+  {{- $crumbIdx := 0 -}}
+  {{- range $anc := .Ancestors.Reverse -}}
+    {{- if ne $anc.Kind "home" -}}
+      {{- if gt $crumbIdx 0 }} / {{ end -}}<a href="{{ $anc.RelPermalink }}">{{ if eq $anc $anc.FirstSection }}All labs{{ else }}{{ $anc.Title }}{{ end }}</a>
+      {{- $crumbIdx = add $crumbIdx 1 -}}
+    {{- end -}}
+  {{- end -}}
+</nav>
+{{ end }}
+
+<h1>{{ .Title }}</h1>
+
+<div class="labs-intro">
+  {{ .Content }}
+</div>
+
+{{ if gt (len .Sections) 0 }}
+<section class="labs-tracks" aria-labelledby="tracks-heading">
+  <h2 id="tracks-heading">Tracks</h2>
+  {{ range sort .Sections ".Params.track_order" "asc" }}
+  {{- $trackLabs := partial "labs-collect.html" . -}}
+  <div class="labs-track-item">
+    <h3><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a> <span class="lab-track-count">({{ len $trackLabs }})</span></h3>
+    {{ with .Description }}<p class="lab-track-desc">{{ . }}</p>{{ end }}
+  </div>
+  {{ end }}
+</section>
+{{ end }}
+
+<section data-labs-index aria-labelledby="all-labs-heading">
+  <h2 id="all-labs-heading">{{ if $isRoot }}All experiments ({{ len $allLabs }}){{ else }}Labs in {{ .Title }} ({{ len $allLabs }}){{ end }}</h2>
+
+  <div class="labs-controls">
+    <label>
+      Architectural layer
+      <select data-labs-layer>
+        <option value="all">All layers</option>
+        {{- range $layers }}
+        <option value="{{ . }}">{{ . }}</option>
+        {{- end }}
+      </select>
+    </label>
+
+    <label>
+      Status
+      <select data-labs-status>
+        <option value="all">All statuses</option>
+        <option value="idea">Idea</option>
+        <option value="experiment">Experiment</option>
+        <option value="iterating">Iterating</option>
+        <option value="graduated">Graduated</option>
+      </select>
+    </label>
+
+    <label class="labs-search-label">
+      Filter keyword
+      <input type="search" data-labs-search placeholder="e.g. OPFS, WebMCP, hypothesis, .wat">
+    </label>
+
+    <button type="button" data-labs-reset>Reset</button>
+  </div>
+
+  <p class="labs-count" data-labs-count>Showing {{ len $allLabs }} of {{ len $allLabs }} labs</p>
+
+  <div class="archive-list labs-list">
+    {{ range $allLabs }}
+    {{- $status := .Params.lab_status | default "experiment" -}}
+    {{- $layer := .Params.layer | default "General" -}}
+    {{- $prims := .Params.primitives | default slice -}}
+    {{- $hypClaim := "" -}}
+    {{- with .Params.hypothesis }}{{ $hypClaim = .claim | default "" }}{{ end -}}
+    {{- $searchBlob := printf "%s %s %s %s %s %s %s" .Title .File.ContentBaseName .CurrentSection.Title $layer (.Description | default "") $hypClaim (delimit $prims " ") -}}
+    {{- $insp := .Params.inspiration_posts | default .Params.related_posts | default slice -}}
+    <article class="h-entry summary lab-row" data-lab-slug="{{ .File.ContentBaseName }}" data-layer="{{ $layer }}" data-status="{{ $status }}" data-search="{{ $searchBlob }}">
+      <h3 class="p-name"><a class="u-url" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>
+      <div class="metadata">
+        <p><span class="lab-status-word">{{ $status }}</span>{{ if ne .CurrentSection $ }} · <a href="{{ .CurrentSection.RelPermalink }}">{{ .CurrentSection.Title }}</a>{{ end }} · <time class="dt-published" datetime="{{ .Date | time.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02" }}</time></p>
+      </div>
+      {{ with .Description }}
+      <p>{{ . }}</p>
+      {{ end }}
+      <p class="lab-row-links">{{ if gt (len $insp) 0 }}Inspired by {{ range $i, $p := $insp }}{{ if $i }}, {{ end }}<a href="{{ $p.href }}">{{ $p.title }}</a>{{ end }}{{ end }}{{ if and (gt (len $insp) 0) (or .Params.live_url .Params.repo_url .Params.graduated_post) }} · {{ end }}{{ with .Params.live_url }}<a href="{{ . }}" target="_blank" rel="noopener">Live demo ↗</a>{{ end }}{{ if and .Params.live_url .Params.repo_url }} · {{ end }}{{ with .Params.repo_url }}<a href="{{ . }}" target="_blank" rel="noopener">Source ↗</a>{{ end }}{{ with .Params.graduated_post }} · <a href="{{ . }}">Graduated essay →</a>{{ end }}</p>
+    </article>
+    {{ end }}
+  </div>
+</section>
+
+<script type="module" src="/js/labs-index.js"></script>
+{{ end }}

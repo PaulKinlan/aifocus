@@ -1,0 +1,60 @@
+---
+title: "<web-island> multi-origin host shell"
+seotitle: "<web-island> Multi-Origin Host Shell"
+description: "Multi-origin compositor discovering /.well-known/web-island.json manifests, negotiating allowlisted styling and ResizeObserver sizing, and routing WebMCP tool invocations across three distinct origins."
+date: 2026-12-01T09:05:00Z
+draft: false
+authors:
+  - paulkinlan
+lab_status: "experiment"
+layer: "2. Post-<a> Hypermedia & Composable UI"
+why: "Portals and conversational shells often need live interactive widgets from separate third-party sites without giving those widgets access to host DOM, cookies, or unapproved actions. This lab demonstrates `/.well-known/web-island.json` discovery, `MessageChannel` theme and size syncing, explicit `<dialog>` batch approval, and signed ECDSA hold receipts across three isolated widget origins."
+inspiration_posts:
+  - title: "embedding is the web's composability superpower"
+    href: "/embedding/"
+  - title: "extensible web apps"
+    href: "/extensible-web-apps/"
+  - title: "webmcp is the new web intents ... maybe"
+    href: "/webmcp-is-the-new-web-intents/"
+hypothesis:
+  claim: "Combining `/.well-known/web-island.json` discovery, `sandbox=\"allow-scripts\"`, `MessageChannel` theme/size negotiation, explicit `<dialog>` batch confirmation, and ECDSA receipts enables multi-origin UI composition without granting widgets ambient host authority."
+  confirm_signal: "Three separate island workers synchronize styling tokens and resize geometry via `ResizeObserver` over isolated channels, require explicit `<dialog>` approval for batched WebMCP calls, and verify signed ECDSA hold receipts."
+  falsify_signal: "Intrinsic sizing latency (`ResizeObserver` ping-pong) or multi-step authentication flows degrade cleanly below usability inside double-isolated frames."
+open_questions:
+  - "How should allowlisted CSS custom property negotiation avoid palette spoofing or UI redressing attacks inside an island?"
+  - "Can browsers make `MessageChannel` + `ResizeObserver` sizing a declarative attribute on a native `<web-island>` element?"
+iterations:
+  - date: "2026-12-01"
+    summary: "Deployed 3 isolated widget workers (`seats`, `budget`, `calendar`), `.well-known/web-island.json` discovery, Invoker `<dialog>` batch gate, and ECDSA hold verification."
+related_labs:
+  - title: "web + ai spec polyfill testbed"
+    href: "/labs/hypermedia-and-islands/spec-polyfill-browser/"
+    note: "Benchmarks `<web-island>` custom element ergonomics against spec proposals."
+  - title: "agent containment lab"
+    href: "/labs/browser-containment/agent-containment-lab/"
+    note: "Verifies network/DOM isolation properties of `sandbox=\"allow-scripts\"` frames."
+live_url: "https://web-island-host-shell.kinlan-test.workers.dev"
+repo_url: "https://github.com/PaulKinlan/web-island-host-shell"
+embed_height: 760
+primitives:
+  - "Custom Elements v1"
+  - "<iframe sandbox>"
+  - "MessageChannel"
+  - "/.well-known/web-island.json"
+  - "CSS Custom Properties"
+  - "WebMCP"
+related_posts:
+  - title: "embedding is the web's composability superpower"
+    href: "/embedding/"
+  - title: "extensible web apps"
+    href: "/extensible-web-apps/"
+  - title: "webmcp is the new web intents ... maybe"
+    href: "/webmcp-is-the-new-web-intents/"
+graduated_post: ""
+---
+
+## What this lab tests
+
+How does a browser portal or conversational shell compose multiple independent interactive widgets from different origins without surrendering host DOM access or losing origin authentication?
+
+[Web Island Host Shell](https://web-island-host-shell.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/web-island-host-shell)) discovers [`/.well-known/web-island.json`](https://web-island-host-shell.kinlan-test.workers.dev/.well-known/web-island.json) manifests for three isolated widgets (`seats`, `budget`, `calendar`), mounts each as a `<web-island>` custom element enclosing `sandbox="allow-scripts"`, synchronizes design tokens and intrinsic height over [`MessageChannel`](https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel) + [`ResizeObserver`](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), enforces hub-and-spoke routing, gates batched [WebMCP](https://webmachinelearning.github.io/webmcp/) calls behind a `<dialog>` confirmation modal, and verifies ECDSA P-256 hold receipts.

@@ -1,0 +1,160 @@
+{{ define "main" }}
+{{- $status := .Params.lab_status | default "experiment" -}}
+{{- $prims := .Params.primitives | default slice -}}
+{{- $insp := .Params.inspiration_posts | default .Params.related_posts | default slice -}}
+{{- $relatedLabs := .Params.related_labs | default slice -}}
+{{- $openQuestions := .Params.open_questions | default slice -}}
+{{- $iterations := .Params.iterations | default slice -}}
+<style>
+  .lab-breadcrumb {
+    margin-bottom: 0.75rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .lab-article div.metadata p {
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--muted);
+    margin-bottom: 0.4em;
+  }
+  .lab-article div.metadata p:last-child {
+    margin-bottom: 0.75em;
+  }
+  .lab-status-word {
+    text-transform: capitalize;
+    font-weight: 600;
+    color: var(--color);
+  }
+  .lab-colophon {
+    font-size: 1rem !important;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .lab-more {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .lab-more h2 {
+    font-size: 1.5em;
+    font-weight: normal;
+    margin-top: 1em;
+    margin-bottom: 0.45em;
+  }
+  .lab-more h2:first-child {
+    margin-top: 0;
+  }
+  .lab-more ul {
+    margin-bottom: 1.1em;
+  }
+</style>
+
+<nav class="lab-breadcrumb" aria-label="Labs breadcrumb">
+  {{- $crumbIdx := 0 -}}
+  {{- range .Ancestors.Reverse -}}
+    {{- if ne .Kind "home" -}}
+      {{- if gt $crumbIdx 0 }} / {{ end -}}<a href="{{ .RelPermalink }}">{{ if eq . .FirstSection }}All labs{{ else }}{{ .Title }}{{ end }}</a>
+      {{- $crumbIdx = add $crumbIdx 1 -}}
+    {{- end -}}
+  {{- end -}}
+</nav>
+
+<article class="h-entry lab-article">
+  <h1 class="p-name">{{ .Title }}</h1>
+
+  <div class="metadata">
+    <p><span class="lab-status-word">{{ $status }}</span>{{ if ne .CurrentSection .FirstSection }} in <a href="{{ .CurrentSection.RelPermalink }}">{{ .CurrentSection.Title }}</a>{{ end }} · Updated <time class="dt-published" datetime="{{ .Date | time.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date | time.Format ":date_long" }}</time>{{ with .Params.graduated_post }} · Graduated to <a href="{{ . }}">full essay</a>{{ end }}</p>
+    {{- if or (gt (len $insp) 0) .Params.live_url .Params.repo_url -}}
+    <p>{{ if gt (len $insp) 0 }}Inspired by {{ range $i, $p := $insp }}{{ if $i }}, {{ end }}<a href="{{ $p.href }}">{{ $p.title }}</a>{{ end }}.{{ end }}{{ if and (gt (len $insp) 0) (or .Params.live_url .Params.repo_url) }} {{ end }}{{ with .Params.live_url }}<a href="{{ . }}" target="_blank" rel="noopener">Open live demo ↗</a>{{ end }}{{ if and .Params.live_url .Params.repo_url }} · {{ end }}{{ with .Params.repo_url }}<a href="{{ . }}" target="_blank" rel="noopener">View source on GitHub ↗</a>{{ end }}</p>
+    {{- end -}}
+  </div>
+
+  <div class="e-content">
+    {{ with .Params.why }}
+    <p>{{ . | markdownify }}</p>
+    {{ end }}
+
+    {{ with .Params.hypothesis }}
+    {{ if or .claim .confirm_signal .falsify_signal }}
+    <h2>Hypothesis</h2>
+    {{ with .claim }}
+    <blockquote><p>{{ . | markdownify }}</p></blockquote>
+    {{ end }}
+    {{ with .confirm_signal }}
+    <p><strong>What confirms it:</strong> {{ . | markdownify }}</p>
+    {{ end }}
+    {{ with .falsify_signal }}
+    <p><strong>What falsifies or bounds it:</strong> {{ . | markdownify }}</p>
+    {{ end }}
+    {{ end }}
+    {{ end }}
+
+    {{ with .Params.live_url }}
+    <figure class="ewa-demo">
+      <iframe src="{{ . }}" title="{{ $.Title }}" loading="lazy" allow="clipboard-write" style="--demo-height:{{ $.Params.embed_height | default 760 }}px"></iframe>
+      <figcaption>{{ with $.Description }}{{ . }} {{ end }}<a href="{{ . }}" target="_blank" rel="noopener">Open {{ $.Title }} full screen ↗</a></figcaption>
+    </figure>
+    {{ end }}
+
+    {{ .Content }}
+
+    {{ if gt (len $openQuestions) 0 }}
+    <h2>Open questions</h2>
+    <ul>
+      {{ range $openQuestions }}
+      <li>{{ . | markdownify }}</li>
+      {{ end }}
+    </ul>
+    {{ end }}
+
+    {{ if gt (len $iterations) 0 }}
+    <h2>Iteration log</h2>
+    <ul>
+      {{ range $iterations }}
+      <li>{{ with .date }}<time datetime="{{ . }}">{{ . }}</time> — {{ end }}{{ .summary | markdownify }}</li>
+      {{ end }}
+    </ul>
+    {{ end }}
+
+    {{ if gt (len $prims) 0 }}
+    <p class="lab-colophon"><strong>Primitives tested:</strong> {{ range $i, $p := $prims }}{{ if $i }}, {{ end }}<code>{{ $p }}</code>{{ end }}.</p>
+    {{ end }}
+
+    {{ with .Params.graduated_post }}
+    <p class="lab-colophon">This lab graduated into a published essay: <a href="{{ . }}">read the full post</a>.</p>
+    {{ else }}
+    <p class="lab-colophon">This is an active lab under <a href="/labs/">/labs/</a> and stays off the main <a href="/index.xml">RSS feed</a> until graduated into a full essay.</p>
+    {{ end }}
+  </div>
+</article>
+
+<section class="lab-more" aria-labelledby="lab-more-heading">
+  {{- $siblings := slice -}}
+  {{- range .CurrentSection.RegularPages.ByDate.Reverse -}}
+    {{- if ne .RelPermalink $.RelPermalink -}}
+      {{- $siblings = $siblings | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{ if gt (len $siblings) 0 }}
+  <h2 id="lab-more-heading">More in {{ .CurrentSection.Title }}</h2>
+  <ul>
+    {{ range $siblings }}
+    <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ with .Description }} — {{ . }}{{ end }}</li>
+    {{ end }}
+  </ul>
+  {{ else }}
+  <h2 id="lab-more-heading">Related labs</h2>
+  {{ end }}
+
+  {{ if gt (len $relatedLabs) 0 }}
+  <h2>Connected labs</h2>
+  <ul>
+    {{ range $relatedLabs }}
+    <li><a href="{{ .href }}">{{ .title }}</a>{{ with .note }} — {{ . | markdownify }}{{ end }}</li>
+    {{ end }}
+  </ul>
+  {{ end }}
+
+  <p><a href="{{ .CurrentSection.RelPermalink }}">← {{ .CurrentSection.Title }}</a> · <a href="/labs/">All labs</a></p>
+</section>
+{{ end }}

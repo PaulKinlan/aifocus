@@ -33,7 +33,7 @@
   {{ partial "share.html" . }}
 </section>
 <section>
-  {{ range $idx, $page := site.RegularPages.ByDate.Reverse }}
+  {{ range $idx, $page := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
   {{ if ne $page.RelPermalink page.RelPermalink }}
   {{ if eq $idx 0 }}
   <h2>More essays</h2>

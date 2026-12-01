@@ -94,11 +94,15 @@ test("isValidContentPath: validates allowed published content roots", () => {
   assert.equal(isValidContentPath("/posts/model-half-life/"), true);
   assert.equal(isValidContentPath("/posts/model-half-life"), true);
 
-  // Allowed: /training/:slug and /tutorials/:slug
+  // Allowed: /training/:slug, /tutorials/:slug, and /labs/:slug
   assert.equal(isValidContentPath("/training/intro/"), true);
   assert.equal(isValidContentPath("/training/intro"), true);
   assert.equal(isValidContentPath("/training/deep-dive/step-1/"), true);
   assert.equal(isValidContentPath("/tutorials/web-ai/"), true);
+  assert.equal(isValidContentPath("/labs/slice-capability-mesh/"), true);
+  assert.equal(isValidContentPath("/labs/slice-capability-mesh"), true);
+  assert.equal(isValidContentPath("/labs/reactive-prompts/reactive-prompt-rosetta/"), true);
+  assert.equal(isValidContentPath("/labs/browser-containment/slice-capability-mesh/"), true);
 
   // Rejected: root / home
   assert.equal(isValidContentPath("/"), false);
@@ -107,6 +111,9 @@ test("isValidContentPath: validates allowed published content roots", () => {
   assert.equal(isValidContentPath("/posts/"), false);
   assert.equal(isValidContentPath("/posts"), false);
   assert.equal(isValidContentPath("/training/"), false);
+  assert.equal(isValidContentPath("/labs/"), false);
+  assert.equal(isValidContentPath("/labs"), false);
+  assert.equal(RESERVED_ROOTS.has("labs"), true);
 
   // Rejected: reserved asset / taxonomy roots
   assert.equal(isValidContentPath("/authors/paulkinlan/"), false);

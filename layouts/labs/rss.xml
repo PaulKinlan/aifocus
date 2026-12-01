@@ -1,0 +1,30 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" | safeHTML }}
+<rss version="2.0"
+  xmlns:atom="http://www.w3.org/2005/Atom"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>{{ if eq . .FirstSection }}Labs on {{ .Site.Title }}{{ else }}{{ .Title }} — Labs on {{ .Site.Title }}{{ end }}</title>
+    <link>{{ .Permalink }}</link>
+    <description>{{ with .Description }}{{ . }}{{ else }}Experimental web platform and AI prototypes in development on {{ .Site.Title }}.{{ end }}</description>
+    <generator>Hugo -- gohugo.io</generator>{{ with .Site.LanguageCode }}
+    <language>{{.}}</language>{{end}}
+    <managingEditor>paul@aifoc.us (Paul Kinlan)</managingEditor>
+    <webMaster>paul@aifoc.us (Paul Kinlan)</webMaster>{{ if not .Date.IsZero }}
+    <lastBuildDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>{{ end }}
+    {{ with .OutputFormats.Get "RSS" }}{{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}{{ end }}
+    {{- $rssLabs := sort (partial "labs-collect.html" .) "Date" "desc" -}}
+    {{ range $rssLabs }}
+    <item>
+      <title>{{ .Title }}</title>
+      <link>{{ .Permalink }}</link>
+      <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+      <author>{{ partial "authors_rss.html" .}}</author>
+      <guid>{{ .Permalink }}</guid>
+      <description>{{ partial "list-summary.html" . | html }}</description>
+      <content:encoded>{{- printf "<![CDATA[" | safeHTML }}
+    {{- printf "%s" .Content | safeHTML }}
+  {{- printf "]]>" | safeHTML }}</content:encoded>
+    </item>
+    {{ end }}
+  </channel>
+</rss>

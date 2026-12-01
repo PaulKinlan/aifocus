@@ -20,7 +20,7 @@ import { applySecurityHeaders } from "./_lib/headers.js";
 //
 // Source of truth:
 // 1. Content utility pages: every standalone page in content/*.md (account, admin, ask, search, stats)
-// 2. Hugo sections and taxonomies: posts (archive), authors (taxonomy), categories, tags, training, tutorials
+// 2. Hugo sections and taxonomies: posts (archive), labs (experiments), authors (taxonomy), categories, tags, training, tutorials
 // 3. Cloudflare Pages Functions routes: api (functions/api/), og (functions/og/), functions
 // 4. Static assets and demo directories: data (static/data/), images (static/images/),
 //    where-prompts-run-demo (static/where-prompts-run-demo/), css, js, fonts, static
@@ -43,6 +43,7 @@ const RESERVED_ROOTS = new Set([
   "functions",
   "images",
   "js",
+  "labs",
   "og",
   "posts",
   "search",
@@ -164,7 +165,7 @@ function normalizePath(pathname) {
 // Restrict markdown negotiation to expected published content roots:
 // 1. Single-segment post slug: /:slug/ (or /:slug)
 // 2. Posts section slug: /posts/:slug/
-// 3. Tutorials section slug: /training/:slug/ or /tutorials/:slug/
+// 3. Tutorials / training / labs section slug: /training/:slug/, /tutorials/:slug/, or /labs/:slug/
 function isValidContentPath(normalizedPath) {
   const trimmed = normalizedPath.replace(/^\/+|\/+$/g, "");
   if (!trimmed) return false;
@@ -186,9 +187,9 @@ function isValidContentPath(normalizedPath) {
     return /^[a-z0-9][a-z0-9-]*$/i.test(slug);
   }
 
-  // 3. Tutorials / training section: /training/:slug or /tutorials/:slug
+  // 3. Tutorials / training / labs section: /training/:slug, /tutorials/:slug, or /labs/:slug
   const section = segments[0].toLowerCase();
-  if ((section === "training" || section === "tutorials") && segments.length >= 2) {
+  if ((section === "training" || section === "tutorials" || section === "labs") && segments.length >= 2) {
     for (let i = 1; i < segments.length; i++) {
       const seg = segments[i];
       if (!seg || seg.startsWith(".") || seg.startsWith("_")) return false;

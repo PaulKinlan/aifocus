@@ -1,118 +1,991 @@
 {{ define "main" }}
 {{/* /stats/: the figures used in essays, re-measured monthly. Everything shown
-     here is read from data/stats.json, which tools/stats/build.py compiles from
-     the run CSVs under static/data/. Charts are drawn by assets/js/stats-page.js
-     from the compact JSON embedded in each figure; the tables are the no-JS view. */}}
+     here is read from data/stats.json (compiled by tools/stats/build.py) and
+     /model-gap.json (enriched live by assets/js/stats-model-gap.js). */}}
 {{ $stats := site.Data.stats }}
+{{ $byId := dict }}
+{{ range $stats.series }}
+  {{ $byId = merge $byId (dict .id .) }}
+{{ end }}
+
+{{ $relGap := index $byId "model-gap-releases" }}
+{{ $featGap := index $byId "model-gap-features" }}
+{{ $cadence := index $byId "model-halflife-cadence" }}
+{{ $commits := index $byId "ai-commits" }}
+{{ $openrouter := index $byId "openrouter-tokens" }}
+{{ $reactHA := index $byId "react-httparchive" }}
+{{ $swLoads := index $byId "service-worker-page-loads" }}
+
 <style>
-/* aifocus-s54m: main is capped at 700px for prose, which is right for an essay
-   and wrong for a six-column data table - at 1280 the row labels wrapped over
-   three lines while 580px of the viewport sat empty. The data views take a
-   wider measure and the prose keeps the reading one; both stay left-aligned on
-   the same edge. */
+/* Expand main beyond the 700px essay column for charts and data tables while
+   keeping prose comfortable to read on the left edge. */
 main:has(> .stats-page) { max-width: 68rem; }
-.stats-page { max-width: 68rem; margin: 0 auto; min-width: 0; overflow-wrap: anywhere;
-  --viz-1: light-dark(#2a78d6, #3987e5); --viz-2: light-dark(#eb6834, #d95926);
-  --viz-3: light-dark(#1baf7a, #199e70); --viz-4: light-dark(#eda100, #c98500);
-  --viz-5: light-dark(#e87ba4, #d55181); --viz-6: light-dark(#008300, #3fae3f);
-  --viz-7: light-dark(#6250d6, #9085e9); --viz-8: light-dark(#e34948, #e66767);
-  /* aifocus-0zk6: a second channel per series, so the legend-to-line mapping
-     does not depend on colour perception (WCAG 1.4.1). Slot 1 is solid; the
-     rest are dash patterns that stay separable at the 2px stroke width. */
-  --viz-dash-1: none; --viz-dash-2: 7 3; --viz-dash-3: 2 3; --viz-dash-4: 9 3 2 3;
-  --viz-dash-5: 4 2; --viz-dash-6: 1 3; --viz-dash-7: 12 3 2 3 2 3; --viz-dash-8: 3 2 9 2;
-  --viz-grid: light-dark(#e4e0d4, #332f2a); --viz-axis: light-dark(#8a8577, #7a756c); }
-.stats-updated { color: var(--muted); font-size: .9rem; }
-.stats-toc ul { list-style: none; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
-.stats-toc li a { display: inline-block; padding: .2rem .6rem; border: 1px solid var(--line); border-radius: 999px; font-size: .85rem; text-decoration: none; }
-.stat { border-top: 1px solid var(--line); padding: 1.5rem 0 1rem; min-width: 0; }
-.stat h2 { font-size: 1.35rem; margin: 0 0 .25rem; }
-.stat, .stat h3 { scroll-margin-top: 1rem; }
-.stat-link { margin-left: .2rem; text-decoration: none; color: var(--muted); font-weight: normal; }
-.stat-link:hover, .stat-link:focus-visible { color: inherit; text-decoration: underline; }
-.stat-copied { margin-left: .5rem; font-size: .8rem; font-weight: normal; color: var(--muted); }
-.stat h3 { font-size: 1.1rem; margin: 1rem 0 .25rem; }
-.stat-meta { margin: 0 0 .75rem; color: var(--muted); font-size: .9rem; }
-.stat-how { margin: 0 0 1rem; font-size: .9rem; }
-.stat-how b { font-weight: 600; }
-.stat-kpis { display: flex; flex-wrap: wrap; gap: .75rem; margin: 0 0 1rem; }
-.kpi { flex: 1 1 10rem; min-width: 0; padding: .6rem .8rem; background: var(--bg-secondary); border-radius: var(--radius); }
-.kpi-label { display: block; font-size: .8rem; color: var(--muted); }
-.kpi-value { display: block; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.kpi-sub { display: block; font-size: .8rem; color: var(--muted); }
-.stat-chart { margin: 0 0 1rem; position: relative; }
-.chart-controls { display: flex; justify-content: flex-end; gap: 1rem; font-size: .8rem; color: var(--muted); margin: 0 0 .25rem; }
-.chart-host { position: relative; min-height: 220px; }
+.stats-page {
+  max-width: 68rem;
+  margin: 0 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  --viz-1: light-dark(#2a78d6, #3987e5);
+  --viz-2: light-dark(#eb6834, #d95926);
+  --viz-3: light-dark(#1baf7a, #199e70);
+  --viz-4: light-dark(#eda100, #c98500);
+  --viz-5: light-dark(#e87ba4, #d55181);
+  --viz-6: light-dark(#008300, #3fae3f);
+  --viz-7: light-dark(#6250d6, #9085e9);
+  --viz-8: light-dark(#e34948, #e66767);
+  /* aifocus-0zk6: second channel per series (WCAG 1.4.1). */
+  --viz-dash-1: none;
+  --viz-dash-2: 7 3;
+  --viz-dash-3: 2 3;
+  --viz-dash-4: 9 3 2 3;
+  --viz-dash-5: 4 2;
+  --viz-dash-6: 1 3;
+  --viz-dash-7: 12 3 2 3 2 3;
+  --viz-dash-8: 3 2 9 2;
+  --viz-grid: light-dark(#e4e0d4, #332f2a);
+  --viz-axis: light-dark(#8a8577, #7a756c);
+  --mg-chrome: light-dark(#1d57c7, #6ba1ff);
+  --mg-chrome-track: light-dark(#dbe4f7, #243556);
+  --mg-bar-start: light-dark(#e6a817, #f59e0b);
+  --mg-bar-end: light-dark(#d95926, #f97316);
+  --mg-today: light-dark(#b91c1c, #f87171);
+  --mg-row-selected: light-dark(#fdf3e7, #2c2419);
+  --mg-cadence-band: light-dark(rgba(29, 87, 199, 0.06), rgba(107, 161, 255, 0.08));
+  --mg-pill-bg: light-dark(#f0eee6, #2a2723);
+  --mg-pill-border: light-dark(#d4cfc0, #4a453f);
+  --mg-drift-up: light-dark(#9a3412, #fb923c);
+  --mg-drift-down: light-dark(#166534, #4ade80);
+}
+
+/* Header & intro */
+.stats-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1.25rem;
+  margin-bottom: .5rem;
+}
+.stats-header h1 { margin: 0; }
+.stats-updated {
+  color: var(--muted);
+  font-size: .85rem;
+  margin: 0;
+}
+.stats-intro { max-width: 46rem; margin-bottom: 1.25rem; }
+.stats-intro p { margin: 0; }
+
+/* At-a-glance scorecard */
+.stats-scorecard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: .75rem;
+  margin: 0 0 1.25rem;
+}
+.score-tile {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  padding: .75rem .9rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--viz-grid);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.score-tile:hover,
+.score-tile:focus-visible {
+  border-color: var(--control-line);
+}
+.score-label {
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.score-value {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.score-sub {
+  font-size: .78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* Grouped jump navigation */
+.stats-toc { margin: 0 0 2rem; }
+.stats-toc-groups {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 .5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .55rem;
+}
+.stats-toc-groups a {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .75rem;
+  min-height: 2rem;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  font-size: .84rem;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--color);
+  background: var(--background);
+}
+.stats-toc-groups a:hover,
+.stats-toc-groups a:focus-visible {
+  background: var(--bg-secondary);
+}
+.stats-toc-count {
+  font-size: .75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.stats-index {
+  margin-top: .35rem;
+  font-size: .84rem;
+  color: var(--muted);
+}
+.stats-index summary {
+  cursor: pointer;
+  display: inline-block;
+  padding: .2rem 0;
+}
+.stats-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: .75rem 1.25rem;
+  margin-top: .6rem;
+  padding: .8rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+}
+.stats-index-col h3 {
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  margin: 0 0 .35rem;
+  font-family: inherit;
+}
+.stats-index-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.stats-index-col li { margin: .2rem 0; }
+.stats-index-col a { text-decoration: none; font-size: .84rem; }
+.stats-index-col a:hover { text-decoration: underline; }
+
+/* Thematic chapters */
+.stats-group {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--viz-grid);
+  min-width: 0;
+}
+.stats-group-head {
+  max-width: 48rem;
+  margin-bottom: 1.25rem;
+}
+.stats-group-kicker {
+  display: block;
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+  margin-bottom: .15rem;
+}
+.stats-group-head h2 {
+  font-size: 1.55rem;
+  line-height: 1.25;
+  margin: 0 0 .3rem;
+}
+.stats-group-lead {
+  color: var(--muted);
+  font-size: .94rem;
+  margin: 0;
+}
+
+/* Individual stat cards */
+.stat-card {
+  position: relative;
+  border: 1px solid var(--viz-grid);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.35rem;
+  margin-bottom: 1.5rem;
+  background: var(--background);
+  min-width: 0;
+}
+.stat-card--featured {
+  border-color: var(--control-line);
+}
+.stat-anchor {
+  position: relative;
+  top: -1rem;
+  display: block;
+  height: 0;
+  visibility: hidden;
+}
+.stat-card,
+.stat-card h3,
+.stat-card h4,
+.stats-group { scroll-margin-top: 1rem; }
+.stat-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem .65rem;
+  max-width: 52rem;
+}
+.stat-card h3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin: 0;
+}
+.stat-badge {
+  display: inline-block;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: .1rem .45rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-line);
+  color: var(--muted);
+  background: var(--bg-secondary);
+}
+.stat-link {
+  margin-left: .2rem;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: normal;
+}
+.stat-link:hover,
+.stat-link:focus-visible { color: inherit; text-decoration: underline; }
+.stat-copied {
+  margin-left: .45rem;
+  font-size: .8rem;
+  font-weight: normal;
+  color: var(--muted);
+}
+.stat-meta {
+  max-width: 52rem;
+  margin: .25rem 0 1rem;
+  color: var(--muted);
+  font-size: .88rem;
+}
+.stat-derived {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--viz-grid);
+}
+.stat-derived h4 {
+  font-size: 1.08rem;
+  margin: 0 0 .45rem;
+}
+
+/* KPI strip */
+.stat-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .75rem;
+  margin: 0 0 1.1rem;
+}
+.kpi {
+  min-width: 0;
+  padding: .65rem .85rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+}
+.kpi-label {
+  display: block;
+  font-size: .76rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.kpi-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: .1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub {
+  display: block;
+  font-size: .76rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+/* Line & snapshot charts */
+.stat-chart { margin: 0 0 1.1rem; position: relative; }
+.chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  font-size: .8rem;
+  color: var(--muted);
+  margin: 0 0 .35rem;
+}
+.chart-unit { font-weight: 500; }
+.chart-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .85rem;
+}
+.chart-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  cursor: pointer;
+}
+.chart-actions input[type="checkbox"] {
+  min-height: 1rem;
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+}
+.chart-reset {
+  min-height: 1.65rem;
+  padding: .15rem .55rem;
+  font-size: .78rem;
+  border-radius: 999px;
+}
+.chart-host { position: relative; min-height: 120px; }
 .chart-host > svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart-host text { font-size: .75rem; fill: var(--muted); }
+.chart-host text { font-size: .75rem; fill: var(--muted); font-variant-numeric: tabular-nums; }
 .chart-host .grid { stroke: var(--viz-grid); stroke-width: 1; }
 .chart-host .axis { stroke: var(--viz-axis); stroke-width: 1; }
 .chart-host .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart-host .pt { stroke-width: 2; }
 .chart-host .cursor { stroke: var(--viz-axis); stroke-dasharray: 3 3; }
-.chart-tip { position: absolute; pointer-events: none; background: var(--background); border: 1px solid var(--line); border-radius: var(--radius); padding: .45rem .65rem; font-size: .8rem; line-height: 1.35; box-shadow: 0 2px 8px rgba(0,0,0,.15); max-width: min(19rem, calc(100% - 1rem)); z-index: 2; }
+
+.chart-tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--background);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  padding: .45rem .65rem;
+  font-size: .8rem;
+  line-height: 1.35;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .16);
+  max-width: min(20rem, calc(100% - 1rem));
+  z-index: 4;
+}
 .chart-tip b { display: block; margin-bottom: .25rem; }
-.chart-tip .row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .1rem 0; font-variant-numeric: tabular-nums; }
+.chart-tip .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .1rem 0;
+  font-variant-numeric: tabular-nums;
+}
 .chart-tip .row > span:first-child { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; }
-.chart-tip .row > span:last-child { flex: 0 0 auto; font-weight: 500; }
-.chart-legend { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .8rem; }
-.chart-legend button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
+.chart-tip .row > span:last-child { flex: 0 0 auto; font-weight: 600; }
+
+.chart-legend {
+  list-style: none;
+  padding: 0;
+  margin: .45rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem .95rem;
+  font-size: .82rem;
+}
+.chart-legend button {
+  background: none;
+  border: 0;
+  min-height: 1.75rem;
+  padding: .1rem 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.chart-legend button:hover { background: none; text-decoration: underline; }
 .chart-legend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+
 /* The swatch draws the series' own stroke (colour and dash pattern) rather than
    a filled dot, so the legend and the tooltip carry the same second channel as
    the line in the plot. */
 .swatch { display: inline-block; flex: 0 0 auto; width: 18px; height: 8px; vertical-align: middle; overflow: visible; }
-.stat-chart figcaption { font-size: .8rem; color: var(--muted); margin-top: .25rem; }
-.stat table { border-collapse: collapse; width: 100%; font-size: .85rem; font-variant-numeric: tabular-nums; }
-.stats-page > :is(h1, .e-content, .stats-updated, .stats-toc),
-.stat > :is(h2, h3, .stat-meta, .stat-how, .stat-method) { max-width: 46rem; }
-.stat th, .stat td { padding: .35rem .5rem; border-bottom: 1px solid var(--viz-grid); text-align: right; vertical-align: top; }
-.stat th:first-child, .stat td:first-child { text-align: left; }
-.stat thead th { font-weight: 600; color: var(--muted); white-space: nowrap; }
-.stat caption { text-align: left; font-weight: 600; padding: 0 0 .35rem; }
+.stat-chart figcaption { font-size: .8rem; color: var(--muted); margin-top: .3rem; }
+
+/* Snapshot horizontal bar chart */
+.snap-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .35rem .75rem;
+  font-size: .82rem;
+  color: var(--muted);
+  margin-bottom: .65rem;
+}
+.snap-unit { font-weight: 500; }
+.snap-bars { display: flex; flex-direction: column; gap: .55rem; }
+.snap-row {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 13rem) 1fr auto;
+  align-items: center;
+  gap: .5rem .85rem;
+  font-size: .86rem;
+}
+.snap-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+.snap-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.snap-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.snap-nums {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: .5rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.snap-delta {
+  font-size: .78rem;
+  color: var(--muted);
+}
+
+/* Tables & essay claims */
+.stat-card table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-card th,
+.stat-card td {
+  padding: .42rem .55rem;
+  border-bottom: 1px solid var(--viz-grid);
+  text-align: right;
+  vertical-align: top;
+}
+.stat-card th:first-child,
+.stat-card td:first-child { text-align: left; }
+.stat-card thead th {
+  font-weight: 600;
+  font-size: .78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.stat-card caption {
+  text-align: left;
+  font-size: .88rem;
+  font-weight: 600;
+  padding: 0 0 .4rem;
+}
 .stat-claims { margin: 0 0 1rem; }
-.stat-claims td small, .stat-claims th small { color: var(--muted); font-weight: normal; }
+.stat-claims td small,
+.stat-claims th small { color: var(--muted); font-weight: normal; }
 .stat-claims small { white-space: nowrap; }
-.stat-claims td:first-child { min-width: 9rem; }
-.stat-claims td:last-child, .stat-claims th:last-child { white-space: nowrap; }
-.chart-controls label { display: inline-flex; align-items: center; gap: .3rem; }
+.stat-claims td:first-child { min-width: 10rem; }
+.stat-claims td:last-child,
+.stat-claims th:last-child { white-space: nowrap; font-weight: 500; }
+.stat-drift--up { color: var(--mg-drift-up); }
+.stat-drift--down { color: var(--mg-drift-down); }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.table-scroll table { min-width: 36rem; }
-.stat details { margin: .5rem 0; }
-.stat summary { cursor: pointer; }
-.stat-method p, .stat-method li { font-size: .9rem; }
-.no-js-note { font-size: .85rem; color: var(--muted); }
+.table-scroll table { min-width: 34rem; }
+
+/* Concise Method / Caveat notes & disclosures */
+.stat-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: .55rem 1.25rem;
+  margin: .9rem 0 .65rem;
+  padding: .7rem .85rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+  font-size: .84rem;
+  line-height: 1.5;
+}
+.stat-notes p { margin: 0; }
+.stat-notes b { font-weight: 600; }
+.stat-disclosure { margin: .45rem 0 0; font-size: .88rem; }
+.stat-disclosure > summary {
+  cursor: pointer;
+  padding: .3rem 0;
+  font-weight: 500;
+}
+.stat-method p,
+.stat-method li { font-size: .88rem; line-height: 1.55; }
+.stat-method ul { margin: .4rem 0 .6rem 1.2rem; }
+.no-js-note { font-size: .84rem; color: var(--muted); margin: .4rem 0; }
+
+/* Native Model Gap Explorer */
+.mg-explorer { margin: 0 0 1rem; }
+.mg-status { font-size: .85rem; color: var(--muted); margin-bottom: .5rem; }
+.mg-app { display: flex; flex-direction: column; gap: .8rem; }
+.mg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+}
+.mg-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.mg-seg-btn {
+  min-height: 2.15rem;
+  padding: .3rem .75rem;
+  font-size: .84rem;
+  border-radius: 999px;
+  background: var(--background);
+}
+.mg-seg-btn[aria-pressed="true"] {
+  background: var(--color);
+  color: var(--background);
+  border-color: var(--color);
+  font-weight: 600;
+}
+.mg-toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem .85rem;
+}
+.mg-control {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .84rem;
+}
+.mg-control label { color: var(--muted); font-weight: 500; }
+.mg-control select,
+.mg-inspector-picker select {
+  min-height: 2.15rem;
+  padding: .25rem .6rem;
+  font-size: .84rem;
+}
+
+.mg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+  font-size: .8rem;
+  color: var(--muted);
+}
+.mg-legend-item { display: inline-flex; align-items: center; gap: .35rem; }
+.mg-swatch { display: inline-block; vertical-align: middle; }
+.mg-swatch--chrome { width: 9px; height: 9px; border-radius: 50%; background: var(--mg-chrome); }
+.mg-swatch--cutoff { width: 9px; height: 9px; border-radius: 50%; background: var(--color); }
+.mg-swatch--gap {
+  width: 18px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--mg-bar-start), var(--mg-bar-end));
+}
+.mg-legend-hint { margin-left: auto; font-style: italic; }
+
+.mg-timeline-wrap {
+  position: relative;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--viz-grid);
+  border-radius: var(--radius);
+  padding: .5rem .35rem;
+  background: var(--background);
+}
+.mg-timeline-wrap > svg {
+  display: block;
+  width: auto;
+  min-width: 100%;
+  height: auto;
+}
+.mg-svg-axis { font-size: 10px; fill: var(--muted); }
+.mg-svg-axis--year { font-weight: 600; fill: var(--color); }
+.mg-svg-today { font-size: 10px; font-weight: 700; fill: var(--mg-today); }
+.mg-svg-cadence { font-size: 9.5px; font-weight: 600; fill: var(--mg-chrome); }
+.mg-svg-chrome-title { font-size: 11px; font-weight: 700; fill: var(--mg-chrome); }
+.mg-svg-mstone { font-size: 9px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.mg-svg-vendor {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  fill: var(--muted);
+}
+.mg-svg-model { font-size: 11px; fill: var(--color); }
+.mg-svg-model--selected { font-weight: 700; }
+.mg-svg-readout { font-size: 10.5px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.mg-svg-readout--selected { font-weight: 700; fill: var(--mg-drift-up); }
+.mg-row { cursor: pointer; }
+.mg-row:hover .mg-row-bg { fill: var(--bg-secondary); }
+.mg-row--selected:hover .mg-row-bg { fill: var(--mg-row-selected); }
+.mg-row:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.mg-tip-target { cursor: help; }
+.mg-tip-sub { color: var(--muted); margin-top: .15rem; }
+
+/* Missed Features Inspector */
+.mg-inspector {
+  border: 1px solid var(--viz-grid);
+  border-radius: var(--radius);
+  padding: .95rem 1.05rem;
+  background: var(--bg-secondary);
+}
+.mg-inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin-bottom: .5rem;
+}
+.mg-inspector-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  font-size: .88rem;
+}
+.mg-inspector-picker label { font-weight: 600; }
+.mg-card-link { font-size: .82rem; font-weight: 500; white-space: nowrap; }
+.mg-inspector-lead {
+  font-size: .92rem;
+  margin: 0 0 .7rem;
+  font-variant-numeric: tabular-nums;
+}
+.mg-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  margin-bottom: .45rem;
+}
+.mg-filter-bar input[type="search"] {
+  width: 100%;
+  min-height: 2.2rem;
+  padding: .35rem .65rem;
+  font-size: .86rem;
+  background: var(--background);
+}
+.mg-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.mg-cat-btn {
+  min-height: 1.95rem;
+  padding: .2rem .6rem;
+  font-size: .78rem;
+  border-radius: 999px;
+  background: var(--background);
+}
+.mg-cat-btn[aria-pressed="true"] {
+  background: var(--color);
+  color: var(--background);
+  border-color: var(--color);
+  font-weight: 600;
+}
+.mg-filter-status {
+  font-size: .8rem;
+  color: var(--muted);
+  margin: 0 0 .55rem;
+}
+.mg-release-list {
+  max-height: 22rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--viz-grid);
+  padding-top: .5rem;
+}
+.mg-release-item {
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--viz-grid);
+}
+.mg-release-item:last-child { border-bottom: 0; }
+.mg-release-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .45rem;
+  font-size: .85rem;
+  margin-bottom: .35rem;
+}
+.mg-release-meta { font-size: .78rem; color: var(--muted); }
+.mg-feature-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .32rem .38rem;
+}
+.mg-feature-pills li a,
+.mg-feature-pills li {
+  font-size: .77rem;
+  line-height: 1.35;
+}
+.mg-feature-pills li a {
+  display: inline-block;
+  padding: .15rem .45rem;
+  background: var(--background);
+  border: 1px solid var(--mg-pill-border);
+  border-radius: .3rem;
+  text-decoration: none;
+  color: var(--color);
+}
+.mg-feature-pills li a:hover,
+.mg-feature-pills li a:focus-visible {
+  border-color: var(--link);
+  color: var(--link);
+}
+.mg-more-btn {
+  margin-top: .4rem;
+  min-height: 1.75rem;
+  padding: .15rem .55rem;
+  font-size: .76rem;
+  background: transparent;
+  border: 0;
+  color: var(--link);
+  text-decoration: underline;
+}
+.mg-more-btn:hover { background: transparent; }
+.mg-empty-list,
+.mg-empty { font-size: .85rem; color: var(--muted); padding: .75rem 0; margin: 0; }
+
+.mg-history-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: .75rem;
+}
+.mg-history-stack h4 {
+  font-size: 1rem;
+  margin: 0 0 .35rem;
+}
+
+@media (max-width: 640px) {
+  .stat-card { padding: 1rem; }
+  .snap-row { grid-template-columns: 1fr; gap: .25rem; }
+  .mg-legend-hint { margin-left: 0; width: 100%; }
+}
 </style>
+
 <section class="stats-page">
-  <h1>{{ .Title }}</h1>
-  <div class="e-content">{{ .Content }}</div>
-  <p class="stats-updated">Data compiled {{ $stats.generated }}. Hollow points on the charts are periods that were still incomplete when measured.</p>
-  <nav class="stats-toc" aria-label="Tracked stats"><ul>
-    {{- range $stats.series }}<li><a href="#{{ .id }}">{{ .title }}</a></li>{{ end -}}
-  </ul></nav>
-  {{- range $stats.series }}
-  <section class="stat" id="{{ .id }}">
-    <h2>{{ .title }} <a class="stat-link" href="#{{ .id }}" aria-label="Link to {{ .title }}" title="Link to this section">#</a></h2>
-    <p class="stat-meta">
-      {{- with .posts }}From {{ range $i, $p := . }}{{ if $i }} and {{ end }}<a href="{{ $p.url }}">{{ $p.title }}</a>{{ end }}{{ end }}
-      {{- with .updated }} · measured {{ . }}{{ end }}
-      {{- if .period_count }} · {{ .period_count }} {{ if eq .granularity "snapshot" }}snapshots{{ else }}{{ .granularity }} periods{{ end }}{{ end }}
-    </p>
-    {{ template "stats-body" . }}
-    {{- range .derived }}
-    <h3 id="{{ .id }}">{{ .title }} <a class="stat-link" href="#{{ .id }}" aria-label="Link to {{ .title }}" title="Link to this chart">#</a></h3>
-    {{ template "stats-body" . }}
+  <div class="stats-header">
+    <h1>{{ .Title }}</h1>
+    <p class="stats-updated">Compiled {{ $stats.generated }} · {{ len $stats.series }} tracked series</p>
+  </div>
+  <div class="e-content stats-intro">{{ .Content }}</div>
+
+  {{/* At-a-glance scorecard built dynamically from data/stats.json */}}
+  <div class="stats-scorecard" aria-label="Latest headline measurements">
+    {{- if and $relGap $featGap }}
+      {{- $rp := dict }}{{ range $relGap.tools }}{{ if eq .name $relGap.primary }}{{ $rp = . }}{{ end }}{{ end }}
+      {{- $fp := dict }}{{ range $featGap.tools }}{{ if eq .name $featGap.primary }}{{ $fp = . }}{{ end }}{{ end }}
+      {{- with $rp.latest }}
+      <a class="score-tile" href="#model-gap">
+        <span class="score-label">Model gap (frontier)</span>
+        <span class="score-value">{{ .fmt }} rel · {{ with $fp.latest }}{{ .fmt }}{{ else }}–{{ end }} feat</span>
+        <span class="score-sub">{{ $rp.label }} behind live Chrome</span>
+      </a>
+      {{- end }}
     {{- end }}
-    <details class="stat-method">
-      <summary>Full method, caveats and raw data</summary>
-      {{/* method, caveats, how and risk come from tools/stats/series.json, our own text, and may carry links. */}}
-      {{ with .method }}<p>{{ . | safeHTML }}</p>{{ end }}
-      {{ with .caveats }}<ul>{{ range . }}<li>{{ . | safeHTML }}</li>{{ end }}</ul>{{ end }}
-      {{ with .runs }}<p>Runs: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.file }}">{{ $r.date }}</a> ({{ $r.rows }} rows){{ end }}.</p>{{ end }}
+    {{- with $commits }}
+      {{- $cp := dict }}{{ range .tools }}{{ if eq .name $commits.primary }}{{ $cp = . }}{{ end }}{{ end }}
+      {{- with $cp.latest }}
+      <a class="score-tile" href="#ai-commits">
+        <span class="score-label">GitHub AI commits</span>
+        <span class="score-value">{{ .fmt }}/wk</span>
+        <span class="score-sub">{{ $cp.label }}{{ with $cp.change_ago }} · {{ .fmt }} vs 4w prior{{ end }}</span>
+      </a>
+      {{- end }}
+    {{- end }}
+    {{- with $cadence }}
+      {{- $mp := dict }}{{ range .tools }}{{ if eq .name $cadence.primary }}{{ $mp = . }}{{ end }}{{ end }}
+      {{- with $mp.latest }}
+      <a class="score-tile" href="#model-halflife-cadence">
+        <span class="score-label">Release cadence</span>
+        <span class="score-value">{{ .fmt }} days</span>
+        <span class="score-sub">{{ $mp.label }} median interval</span>
+      </a>
+      {{- end }}
+    {{- end }}
+    {{- with $openrouter }}
+      {{- $op := dict }}{{ range .tools }}{{ if eq .name $openrouter.primary }}{{ $op = . }}{{ end }}{{ end }}
+      {{- with $op.latest }}
+      <a class="score-tile" href="#openrouter-tokens">
+        <span class="score-label">OpenRouter traffic</span>
+        <span class="score-value">{{ .fmt }}/wk</span>
+        <span class="score-sub">{{ $op.label }}{{ with $op.change_ago }} · {{ .fmt }}{{ end }}</span>
+      </a>
+      {{- end }}
+    {{- end }}
+    {{- with $reactHA }}
+      {{- $hp := dict }}{{ range .tools }}{{ if eq .name $reactHA.primary }}{{ $hp = . }}{{ end }}{{ end }}
+      {{- with $hp.latest }}
+      <a class="score-tile" href="#group-frameworks">
+        <span class="score-label">Web platform</span>
+        <span class="score-value">{{ .fmt }} React</span>
+        <span class="score-sub">Mobile origins{{ with $swLoads }}{{ $sp := dict }}{{ range .tools }}{{ if eq .name $swLoads.primary }}{{ $sp = . }}{{ end }}{{ end }}{{ with $sp.latest }} · {{ .fmt }} SW loads{{ end }}{{ end }}</span>
+      </a>
+      {{- end }}
+    {{- end }}
+  </div>
+
+  {{/* Clean grouped jump navigation */}}
+  <nav class="stats-toc" aria-label="Tracked stat groups">
+    <ul class="stats-toc-groups">
+      <li><a href="#group-model-gap">Model gap &amp; cadence <span class="stats-toc-count">(4)</span></a></li>
+      <li><a href="#group-github">GitHub activity <span class="stats-toc-count">(5)</span></a></li>
+      <li><a href="#group-openrouter">OpenRouter tokens <span class="stats-toc-count">(3)</span></a></li>
+      <li><a href="#group-frameworks">React adoption <span class="stats-toc-count">(3)</span></a></li>
+      <li><a href="#group-browser">Service workers <span class="stats-toc-count">(1)</span></a></li>
+    </ul>
+    <details class="stats-index">
+      <summary>Jump to a specific chart or dataset ({{ len $stats.series }} series)</summary>
+      <div class="stats-index-grid">
+        <div class="stats-index-col">
+          <h3>Models vs. live web</h3>
+          <ul>
+            <li><a href="#model-gap">Model gap explorer (releases &amp; features)</a></li>
+            <li><a href="#model-halflife-cadence">Days between model releases</a></li>
+            <li><a href="#model-halflife-drops">Headline model releases per month</a></li>
+          </ul>
+        </div>
+        <div class="stats-index-col">
+          <h3>GitHub activity</h3>
+          <ul>
+            <li><a href="#ai-commits">AI coding tool commits</a></li>
+            <li><a href="#total-commits">All public commits &amp; AI share</a></li>
+            <li><a href="#ai-prs">Pull requests created by AI tools</a></li>
+            <li><a href="#ai-pr-interactions">PRs reviewed or commented by bots</a></li>
+            <li><a href="#ai-issue-comments">Issues commented on by AI bots</a></li>
+          </ul>
+        </div>
+        <div class="stats-index-col">
+          <h3>OpenRouter tokens</h3>
+          <ul>
+            <li><a href="#openrouter-tokens">Tokens routed through OpenRouter</a></li>
+            <li><a href="#openrouter-task-share">Task-category token &amp; spend share</a></li>
+            <li><a href="#openrouter-programming">Historical programming snapshots</a></li>
+          </ul>
+        </div>
+        <div class="stats-index-col">
+          <h3>Web frameworks &amp; browser</h3>
+          <ul>
+            <li><a href="#react-httparchive">React in HTTP Archive</a></li>
+            <li><a href="#react-w3techs">React &amp; friends on W3Techs</a></li>
+            <li><a href="#react-builtwith">React on BuiltWith</a></li>
+            <li><a href="#service-worker-page-loads">Service-worker Chrome page loads</a></li>
+          </ul>
+        </div>
+      </div>
     </details>
+  </nav>
+
+  {{/* Chapter 1: Model freshness & the web platform gap */}}
+  <section class="stats-group" id="group-model-gap" aria-labelledby="heading-group-model-gap">
+    <div class="stats-group-head">
+      <span class="stats-group-kicker">Models vs. the live web</span>
+      <h2 id="heading-group-model-gap">Model freshness &amp; the web platform gap</h2>
+      <p class="stats-group-lead">How far static model cutoffs lag Chrome stable releases and shipped web APIs, paired with headline release cadence across twelve labs.</p>
+    </div>
+
+    {{- if and $relGap $featGap }}
+      {{ template "stats-model-gap-card" (dict "rel" $relGap "feat" $featGap) }}
+    {{- end }}
+
+    {{- range (slice "model-halflife-cadence" "model-halflife-drops") }}
+      {{- with (index $byId .) }}{{ template "stats-card" . }}{{ end }}
+    {{- end }}
+  </section>
+
+  {{/* Chapter 2: AI coding tools on GitHub */}}
+  <section class="stats-group" id="group-github" aria-labelledby="heading-group-github">
+    <div class="stats-group-head">
+      <span class="stats-group-kicker">Public code activity</span>
+      <h2 id="heading-group-github">AI coding tools on GitHub</h2>
+      <p class="stats-group-lead">Weekly commits, pull requests, and bot interactions across public GitHub repositories.</p>
+    </div>
+    {{- range (slice "ai-commits" "total-commits" "ai-prs" "ai-pr-interactions" "ai-issue-comments") }}
+      {{- with (index $byId .) }}{{ template "stats-card" . }}{{ end }}
+    {{- end }}
+  </section>
+
+  {{/* Chapter 3: AI token volume (OpenRouter) */}}
+  <section class="stats-group" id="group-openrouter" aria-labelledby="heading-group-openrouter">
+    <div class="stats-group-head">
+      <span class="stats-group-kicker">Inference traffic</span>
+      <h2 id="heading-group-openrouter">AI token volume (OpenRouter)</h2>
+      <p class="stats-group-lead">Weekly token routing totals, task-category shares, and frozen historical snapshots from removed programming rankings.</p>
+    </div>
+    {{- range (slice "openrouter-tokens" "openrouter-task-share" "openrouter-programming") }}
+      {{- with (index $byId .) }}{{ template "stats-card" . }}{{ end }}
+    {{- end }}
+  </section>
+
+  {{/* Chapter 4: Web frameworks (React) */}}
+  <section class="stats-group" id="group-frameworks" aria-labelledby="heading-group-frameworks">
+    <div class="stats-group-head">
+      <span class="stats-group-kicker">Framework adoption</span>
+      <h2 id="heading-group-frameworks">Web frameworks (React)</h2>
+      <p class="stats-group-lead">Three independent lenses on React usage: HTTP Archive origin crawls, W3Techs top-10M shares, and BuiltWith domain totals.</p>
+    </div>
+    {{- range (slice "react-httparchive" "react-w3techs" "react-builtwith") }}
+      {{- with (index $byId .) }}{{ template "stats-card" . }}{{ end }}
+    {{- end }}
+  </section>
+
+  {{/* Chapter 5: Browser capabilities */}}
+  <section class="stats-group" id="group-browser" aria-labelledby="heading-group-browser">
+    <div class="stats-group-head">
+      <span class="stats-group-kicker">Platform adoption</span>
+      <h2 id="heading-group-browser">Browser capabilities</h2>
+      <p class="stats-group-lead">Chrome Platform Status telemetry tracking service-worker controlled page loads.</p>
+    </div>
+    {{- with (index $byId "service-worker-page-loads") }}{{ template "stats-card" . }}{{ end }}
+  </section>
+
+  {{/* Catch-all for any future series added to tools/stats/series.json */}}
+  {{ $known := slice "model-gap-releases" "model-gap-features" "model-halflife-cadence" "model-halflife-drops" "ai-commits" "total-commits" "ai-prs" "ai-pr-interactions" "ai-issue-comments" "openrouter-tokens" "openrouter-task-share" "openrouter-programming" "react-httparchive" "react-w3techs" "react-builtwith" "service-worker-page-loads" }}
+  {{ $extra := slice }}
+  {{ range $stats.series }}
+    {{ if not (in $known .id) }}{{ $extra = $extra | append . }}{{ end }}
+  {{ end }}
+  {{- if $extra }}
+  <section class="stats-group" id="group-other" aria-labelledby="heading-group-other">
+    <div class="stats-group-head">
+      <span class="stats-group-kicker">Additional telemetry</span>
+      <h2 id="heading-group-other">Other tracked series</h2>
+    </div>
+    {{- range $extra }}{{ template "stats-card" . }}{{ end }}
   </section>
   {{- end }}
 </section>
+
 {{- with resources.Get "js/stats-page.js" }}
   {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/stats-page.js" }}
   {{- with . | js.Build $opts | fingerprint }}
@@ -121,12 +994,195 @@ main:has(> .stats-page) { max-width: 68rem; }
 {{- end }}
 {{ end }}
 
-{{/* One series (or derived series): headline numbers, chart, as-written table, period table. */}}
+{{/* Unified Model Gap card combining missed Chrome releases and shipped features. */}}
+{{ define "stats-model-gap-card" }}
+{{ $rel := .rel }}
+{{ $feat := .feat }}
+{{ $relPrimary := dict }}
+{{ range $rel.tools }}{{ if eq .name $rel.primary }}{{ $relPrimary = . }}{{ end }}{{ end }}
+{{ $featPrimary := dict }}
+{{ range $feat.tools }}{{ if eq .name $feat.primary }}{{ $featPrimary = . }}{{ end }}{{ end }}
+
+{{ $maxRelVal := 0 }}
+{{ $maxRelLabel := "" }}
+{{ $maxRelTool := "" }}
+{{ range $rel.table.rows }}
+  {{ $row := . }}
+  {{ with last 1 .cells }}
+    {{ with index . 0 }}
+      {{ if gt (int .v) $maxRelVal }}
+        {{ $maxRelVal = int .v }}
+        {{ $maxRelLabel = $row.label }}
+        {{ $maxRelTool = $row.tool }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+{{ $maxFeatVal := 0 }}
+{{ range $feat.table.rows }}
+  {{ if eq .tool $maxRelTool }}
+    {{ with last 1 .cells }}
+      {{ with index . 0 }}{{ $maxFeatVal = int .v }}{{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{ $featByTool := dict }}
+{{ range $feat.table.rows }}
+  {{ $featByTool = merge $featByTool (dict .tool .) }}
+{{ end }}
+
+<article class="stat-card stat-card--featured" id="model-gap">
+  <span id="model-gap-releases" class="stat-anchor" aria-hidden="true"></span>
+  <div class="stat-card-head">
+    <h3>The model gap: Chrome releases &amp; web features since cutoff <a class="stat-link" href="#model-gap" aria-label="Link to The model gap" title="Link to this section">#</a></h3>
+  </div>
+  <p class="stat-meta">
+    {{- with $rel.posts }}From {{ range $i, $p := . }}{{ if $i }} and {{ end }}<a href="{{ $p.url }}">{{ $p.title }}</a>{{ end }}{{ end }}
+    {{- with $rel.updated }} · measured {{ . }}{{ end }}
+    · {{ len $rel.tools }} tracked models
+    · <a href="/model-gap.html">Standalone widget</a>
+    · <a href="/model-gap.json">JSON</a>
+  </p>
+
+  <div class="stat-kpis">
+    <div class="kpi" data-mg-kpi="chrome">
+      <span class="kpi-label">Latest Chrome stable</span>
+      <span class="kpi-value">Chrome 157</span>
+      <span class="kpi-sub">as of {{ $rel.updated }}</span>
+    </div>
+    {{ with $relPrimary }}{{ with .latest }}
+    <div class="kpi" data-mg-kpi="freshest">
+      <span class="kpi-label">Smallest frontier gap</span>
+      <span class="kpi-value">{{ .fmt }} rel · {{ with $featPrimary.latest }}{{ .fmt }}{{ else }}–{{ end }} feat</span>
+      <span class="kpi-sub">{{ $relPrimary.label }}</span>
+    </div>
+    {{ end }}{{ end }}
+    {{ if gt $maxRelVal 0 }}
+    <div class="kpi" data-mg-kpi="oldest">
+      <span class="kpi-label">Widest tracked gap</span>
+      <span class="kpi-value">{{ $maxRelVal }} rel · {{ $maxFeatVal }} feat</span>
+      <span class="kpi-sub">{{ $maxRelLabel }}</span>
+    </div>
+    {{ end }}
+    <div class="kpi" data-mg-kpi="pace">
+      <span class="kpi-label">Platform drift pace</span>
+      <span class="kpi-value">Every 2 wks</span>
+      <span class="kpi-sub">Chrome stable cadence from M153 (Sep 2026)</span>
+    </div>
+  </div>
+
+  <div class="mg-explorer" data-model-gap>
+    <p class="mg-status" data-mg-status hidden></p>
+    <div data-mg-fallback>
+      <p class="no-js-note">Enable JavaScript for the interactive cutoff timeline and searchable Chrome feature inspector. Flagship figures as of {{ $rel.last_period_label }}:</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Model (published cutoff)</th><th>Chrome releases missed</th><th>Shipped ChromeStatus features</th></tr></thead>
+          <tbody>
+          {{- range first 8 $rel.table.rows }}
+            {{- $fRow := index $featByTool .tool }}
+            <tr>
+              <th scope="row">{{ .label }}</th>
+              <td>{{ with last 1 .cells }}{{ with index . 0 }}{{ .fmt }}{{ end }}{{ end }}</td>
+              <td>{{ with $fRow }}{{ with last 1 .cells }}{{ with index . 0 }}{{ .fmt }}{{ end }}{{ end }}{{ else }}–{{ end }}</td>
+            </tr>
+          {{- end }}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {{ with $rel.claims }}
+  {{ template "stats-claims-table" (dict "claims" . "granularity" $rel.granularity) }}
+  {{ end }}
+
+  <div class="stat-notes">
+    <p><b>Method:</b> Counts Chrome stable releases (Chromium Dash) and shipped ChromeStatus entries (Enabled by default, Stepped rollout, Deprecated, Removed) dated after each model's published knowledge cutoff in <a href="/model-gap.json">/model-gap.json</a>.</p>
+    <p><b>Caveat:</b> Month-only model cards use the last day of that month (conservative floor); Chrome accelerated from a 4-week to a 2-week stable schedule at Chrome 153 (Sep 2026).</p>
+  </div>
+
+  <details class="stat-disclosure" id="model-gap-history">
+    <summary>Gap growth over time (weekly charts: releases &amp; shipped features)</summary>
+    <div class="mg-history-stack">
+      <div>
+        <h4>Chrome stable releases missed per week</h4>
+        <figure class="stat-chart" data-stat-chart data-title="{{ $rel.title }}" data-unit="{{ $rel.unit }}">
+          <div class="chart-host"><p class="no-js-note">The chart needs JavaScript; the weekly tables below have the same data.</p></div>
+          <script type="application/json">{{ $rel.chart | jsonify | safeJS }}</script>
+          <figcaption>{{ $rel.unit }}; click a legend entry to hide or show a line.</figcaption>
+        </figure>
+      </div>
+      <div id="model-gap-features">
+        <h4>Shipped web platform features missed per week <a class="stat-link" href="#model-gap-features" aria-label="Link to Shipped web platform features chart" title="Link to this chart">#</a></h4>
+        <figure class="stat-chart" data-stat-chart data-title="{{ $feat.title }}" data-unit="{{ $feat.unit }}">
+          <div class="chart-host"><p class="no-js-note">The chart needs JavaScript; the weekly tables below have the same data.</p></div>
+          <script type="application/json">{{ $feat.chart | jsonify | safeJS }}</script>
+          <figcaption>{{ $feat.unit }}; click a legend entry to hide or show a line.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </details>
+
+  {{ with $rel.table }}{{ if .rows }}
+  <details class="stat-disclosure">
+    <summary>All {{ len .rows }} models, last {{ len .periods }} weeks (releases &amp; features)</summary>
+    <div class="mg-history-stack">
+      {{ template "stats-period-table" (dict "table" $rel.table "granularity" $rel.granularity "col" "Model") }}
+      {{ with $feat.table }}{{ if .rows }}{{ template "stats-period-table" (dict "table" . "granularity" $feat.granularity "col" "Model") }}{{ end }}{{ end }}
+    </div>
+  </details>
+  {{ end }}{{ end }}
+
+  <details class="stat-disclosure stat-method">
+    <summary>Full method, caveats and raw CSVs</summary>
+    {{ with $rel.method }}<p><strong>Releases:</strong> {{ . | safeHTML }}</p>{{ end }}
+    {{ with $feat.method }}<p><strong>Features:</strong> {{ . | safeHTML }}</p>{{ end }}
+    <ul>
+      {{ range $rel.caveats }}<li>{{ . | safeHTML }}</li>{{ end }}
+      {{ range $feat.caveats }}<li>{{ . | safeHTML }}</li>{{ end }}
+    </ul>
+    <p>
+      {{ with $rel.runs }}Releases CSV: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.file }}">{{ $r.date }}</a> ({{ $r.rows }} rows){{ end }}. {{ end }}
+      {{ with $feat.runs }}Features CSV: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.file }}">{{ $r.date }}</a> ({{ $r.rows }} rows){{ end }}.{{ end }}
+    </p>
+  </details>
+</article>
+{{ end }}
+
+{{/* Standard stat card. */}}
+{{ define "stats-card" }}
+<article class="stat-card" id="{{ .id }}">
+  <div class="stat-card-head">
+    <h3>{{ .title }} <a class="stat-link" href="#{{ .id }}" aria-label="Link to {{ .title }}" title="Link to this section">#</a></h3>
+    {{ if eq .id "openrouter-programming" }}<span class="stat-badge">Archived baseline</span>{{ end }}
+  </div>
+  <p class="stat-meta">
+    {{- with .posts }}From {{ range $i, $p := . }}{{ if $i }} and {{ end }}<a href="{{ $p.url }}">{{ $p.title }}</a>{{ end }}{{ end }}
+    {{- with .updated }} · measured {{ . }}{{ end }}
+    {{- if .period_count }} · {{ .period_count }} {{ if eq .granularity "snapshot" }}snapshots{{ else }}{{ .granularity }} periods{{ end }}{{ end }}
+  </p>
+  {{ template "stats-body" . }}
+  {{- range .derived }}
+  <div class="stat-derived">
+    <h4 id="{{ .id }}">{{ .title }} <a class="stat-link" href="#{{ .id }}" aria-label="Link to {{ .title }}" title="Link to this chart">#</a></h4>
+    {{ template "stats-body" . }}
+  </div>
+  {{- end }}
+  <details class="stat-disclosure stat-method">
+    <summary>Full method, caveats and raw CSVs</summary>
+    {{/* method and caveats come from tools/stats/series.json and may carry links. */}}
+    {{ with .method }}<p>{{ . | safeHTML }}</p>{{ end }}
+    {{ with .caveats }}<ul>{{ range . }}<li>{{ . | safeHTML }}</li>{{ end }}</ul>{{ end }}
+    {{ with .runs }}<p>Runs: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.file }}">{{ $r.date }}</a> ({{ $r.rows }} rows){{ end }}.</p>{{ end }}
+  </details>
+</article>
+{{ end }}
+
+{{/* One series (or derived series): headline numbers, chart, claims table, concise notes, period table. */}}
 {{ define "stats-body" }}
 {{ $s := . }}
-{{- if or $s.how $s.risk }}
-<p class="stat-how">{{ with $s.how }}<b>Method:</b> {{ . | safeHTML }}{{ end }}{{ if and $s.how $s.risk }} {{ end }}{{ with $s.risk }}<b>Risk:</b> {{ . | safeHTML }}{{ end }}</p>
-{{- end }}
 {{ $primary := dict }}
 {{ range $s.tools }}{{ if eq .name $s.primary }}{{ $primary = . }}{{ end }}{{ end }}
 {{ with $primary }}{{ with .latest }}
@@ -152,46 +1208,78 @@ main:has(> .stats-page) { max-width: 68rem; }
   {{ end }}
 </div>
 {{ end }}{{ end }}
+
 {{ if gt (len $s.chart.periods) 1 }}
-<figure class="stat-chart" data-stat-chart data-title="{{ $s.title }}">
+<figure class="stat-chart" data-stat-chart data-title="{{ $s.title }}" data-unit="{{ $s.unit }}">
   <div class="chart-host"><p class="no-js-note">The chart needs JavaScript; the table below has the same data.</p></div>
   <script type="application/json">{{ $s.chart | jsonify | safeJS }}</script>
   <figcaption>{{ $s.unit }}{{ if gt (len $s.chart.series) 1 }}; click a legend entry to hide or show a line{{ end }}.</figcaption>
 </figure>
 {{ end }}
+
 {{ with $s.claims }}
+{{ template "stats-claims-table" (dict "claims" . "granularity" $s.granularity) }}
+{{ end }}
+
+{{- if or $s.how $s.risk }}
+<div class="stat-notes">
+  {{ with $s.how }}<p><b>Method:</b> {{ . | safeHTML }}</p>{{ end }}
+  {{ with $s.risk }}<p><b>Caveat:</b> {{ . | safeHTML }}</p>{{ end }}
+</div>
+{{- end }}
+
+{{ $col := "Tool" }}
+{{ if eq $s.id "model-halflife-cadence" }}{{ $col = "Model series" }}
+{{ else if eq $s.id "model-halflife-drops" }}{{ $col = "Lab / group" }}
+{{ else if eq $s.id "openrouter-task-share" }}{{ $col = "Category" }}
+{{ else if or (eq $s.id "openrouter-tokens") (eq $s.id "openrouter-programming") }}{{ $col = "Metric" }}
+{{ else if or (eq $s.id "react-httparchive") (eq $s.id "react-builtwith") }}{{ $col = "Segment" }}
+{{ else if eq $s.id "react-w3techs" }}{{ $col = "Library" }}
+{{ else if eq $s.id "service-worker-page-loads" }}{{ $col = "Use counter" }}
+{{ else if or (eq $s.id "ai-pr-interactions") (eq $s.id "ai-issue-comments") }}{{ $col = "Bot" }}
+{{ else if eq $s.id "total-commits" }}{{ $col = "Scope" }}
+{{ end }}
+
+{{ with $s.table }}{{ if .rows }}
+<details class="stat-disclosure stat-table">
+  <summary>Last {{ len .periods }} {{ if eq $s.granularity "snapshot" }}snapshots{{ else }}periods{{ end }}, every tracked row</summary>
+  {{ template "stats-period-table" (dict "table" . "granularity" $s.granularity "col" $col) }}
+  <p class="no-js-note">* period was incomplete when measured. Where a number links out, the link is the query or source behind it.</p>
+</details>
+{{ end }}{{ end }}
+{{ end }}
+
+{{ define "stats-claims-table" }}
 <div class="table-scroll"><table class="stat-claims">
   <caption>As written, and now</caption>
   <thead><tr><th>Figure in the essay</th><th>Written</th><th>Re-measured</th><th>Latest</th><th>Change</th></tr></thead>
   <tbody>
-  {{- range . }}{{ $c := . }}
+  {{- range .claims }}{{ $c := . }}
     <tr>
       <td>{{ .text }}</td>
       <td>{{ .value_fmt }}<br><small>{{ .period_label }}</small></td>
-      <td>{{ with .measured }}{{ if .url }}<a href="{{ .url }}" title="{{ .full }}">{{ .fmt }}</a>{{ else }}<span title="{{ .full }}">{{ .fmt }}</span>{{ end }}{{ if .partial }}*{{ end }}{{ if not .exact }}<br><small>nearest: {{ template "stats-period" (dict "s" .s "e" .s "g" $s.granularity) }}</small>{{ end }}{{ else }}–{{ end }}</td>
+      <td>{{ with .measured }}{{ if .url }}<a href="{{ .url }}" title="{{ .full }}">{{ .fmt }}</a>{{ else }}<span title="{{ .full }}">{{ .fmt }}</span>{{ end }}{{ if .partial }}*{{ end }}{{ if not .exact }}<br><small>nearest: {{ template "stats-period" (dict "s" .s "e" .s "g" $.granularity) }}</small>{{ end }}{{ else }}–{{ end }}</td>
       <td>{{ with .now }}{{ if .url }}<a href="{{ .url }}" title="{{ .full }}">{{ .fmt }}</a>{{ else }}<span title="{{ .full }}">{{ .fmt }}</span>{{ end }}<br><small>{{ $c.now_label }}</small>{{ else }}–{{ end }}</td>
-      <td>{{ .change.fmt }}</td>
+      <td class="{{ with .change.abs }}{{ if gt (float .) 0.0 }}stat-drift--up{{ else if lt (float .) 0.0 }}stat-drift--down{{ end }}{{ end }}">{{ .change.fmt }}</td>
     </tr>
   {{- end }}
   </tbody>
 </table></div>
 {{ end }}
-{{ with $s.table }}{{ if .rows }}
-<details class="stat-table">
-  <summary>Last {{ len .periods }} {{ if eq $s.granularity "snapshot" }}snapshots{{ else }}periods{{ end }}, every tracked row</summary>
-  <div class="table-scroll"><table>
-    <thead><tr><th>Tool</th>{{ range .periods }}<th>{{ template "stats-period" (dict "s" .s "e" .e "g" $s.granularity) }}{{ if .partial }}*{{ end }}</th>{{ end }}</tr></thead>
-    <tbody>
-    {{- range .rows }}
-      <tr><th scope="row">{{ .label }}</th>
-      {{- range .cells }}<td>{{ if . }}{{ if .url }}<a href="{{ .url }}" title="{{ .full }}">{{ .fmt }}</a>{{ else }}<span title="{{ .full }}">{{ .fmt }}</span>{{ end }}{{ else }}–{{ end }}</td>{{ end }}
-      </tr>
-    {{- end }}
-    </tbody>
-  </table></div>
-  <p class="no-js-note">* period was incomplete when measured. Where a number links out, the link is the exact search or dashboard that produced it.</p>
-</details>
-{{ end }}{{ end }}
+
+{{ define "stats-period-table" }}
+{{ $t := .table }}
+{{ $g := .granularity }}
+<div class="table-scroll"><table>
+  <thead><tr><th>{{ .col }}</th>{{ range $t.periods }}<th>{{ template "stats-period" (dict "s" .s "e" .e "g" $g) }}{{ if .partial }}*{{ end }}</th>{{ end }}</tr></thead>
+  <tbody>
+  {{- range $t.rows }}
+    <tr><th scope="row">{{ .label }}</th>
+    {{- range .cells }}<td>{{ if . }}{{ if .url }}<a href="{{ .url }}" title="{{ .full }}">{{ .fmt }}</a>{{ else }}<span title="{{ .full }}">{{ .fmt }}</span>{{ end }}{{ else }}–{{ end }}</td>{{ end }}
+    </tr>
+  {{- end }}
+  </tbody>
+</table></div>
 {{ end }}
 
 {{/* Period label from a start date and granularity. */}}

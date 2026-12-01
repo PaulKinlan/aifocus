@@ -1,13 +1,14 @@
 // Charts for /stats/. Each <figure data-stat-chart> carries a compact JSON
 // payload written by tools/stats/build.py:
 //   { value_format, granularity, periods: [{s, e, partial}], series: [{label, slot, values: []}] }
-// The chart is an inline SVG line chart drawn at the figure's real width, with
-// a legend (toggle lines), a hover crosshair and tooltip, and a log-scale
-// toggle for series that span orders of magnitude. Colours come from the
-// --viz-N custom properties on .stats-page (fixed per series slot, never
-// re-assigned when a line is hidden).
+// Time-series figures render as an inline SVG line chart with toggleable
+// legend entries, hover crosshair/tooltip, and an optional log-scale switch.
+// Multi-series snapshot figures (<= 3 points) render as horizontal comparison
+// bars with deltas so sparse readings are legible without tangled short lines.
+// Colours and dash patterns come from --viz-N / --viz-dash-N on .stats-page.
 
 import * as geometry from "./stats-chart-geometry.js";
+import { setupModelGap } from "./stats-model-gap.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -31,6 +32,20 @@ function full(v, format) {
   if (format === "percent") return v.toFixed(3).replace(/\.?0+$/, "") + "%";
   if (format === "usd") return "$" + Math.round(v).toLocaleString();
   return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 3 });
+}
+
+function formatDelta(cur, prev, format) {
+  if (cur == null || prev == null) return null;
+  const diff = cur - prev;
+  const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+  if (format === "percent") {
+    return `${sign}${Math.abs(diff).toFixed(1)} pts`;
+  }
+  const absText = compact(Math.abs(diff), format);
+  if (prev === 0) return `${sign}${absText}`;
+  const pct = Math.round(((cur - prev) / prev) * 100);
+  const pctSign = pct > 0 ? "+" : pct < 0 ? "−" : "";
+  return `${sign}${absText} (${pctSign}${Math.abs(pct)}%)`;
 }
 
 function periodLabel(p, granularity) {
@@ -89,6 +104,7 @@ function swatchFor(slot) {
   }));
   return svg;
 }
+
 function el(name, attrs = {}, text) {
   const n = document.createElementNS(svgNS, name);
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
@@ -96,11 +112,89 @@ function el(name, attrs = {}, text) {
   return n;
 }
 
+function renderSnapshotBars(figure, host, data) {
+  host.querySelector(".no-js-note")?.remove();
+  const lastIdx = data.periods.length - 1;
+  const prevIdx = lastIdx > 0 ? lastIdx - 1 : -1;
+  const latestP = data.periods[lastIdx];
+  const prevP = prevIdx >= 0 ? data.periods[prevIdx] : null;
+  const unit = figure.dataset.unit || "";
+
+  const header = document.createElement("div");
+  header.className = "snap-head";
+  const periodInfo = document.createElement("span");
+  periodInfo.textContent = prevP
+    ? `Latest snapshot: ${periodLabel(latestP, data.granularity)} (compared with ${periodLabel(prevP, data.granularity)})`
+    : `Snapshot: ${periodLabel(latestP, data.granularity)}`;
+  const unitSpan = document.createElement("span");
+  unitSpan.className = "snap-unit";
+  unitSpan.textContent = unit;
+  header.append(periodInfo, unitSpan);
+
+  const items = data.series.map((s, i) => ({
+    label: s.label,
+    slot: s.slot || i + 1,
+    cur: s.values[lastIdx],
+    prev: prevIdx >= 0 ? s.values[prevIdx] : null,
+  }));
+
+  const maxV = Math.max(...items.map((x) => x.cur ?? 0), 0);
+  const list = document.createElement("div");
+  list.className = "snap-bars";
+
+  for (const item of items) {
+    const row = document.createElement("div");
+    row.className = "snap-row";
+
+    const name = document.createElement("div");
+    name.className = "snap-label";
+    name.append(swatchFor(item.slot), document.createTextNode(item.label));
+
+    const track = document.createElement("div");
+    track.className = "snap-track";
+    const fill = document.createElement("div");
+    fill.className = "snap-fill";
+    const pct = maxV > 0 && item.cur != null ? Math.max(item.cur > 0 ? 1.5 : 0, (item.cur / maxV) * 100) : 0;
+    fill.style.width = `${pct.toFixed(1)}%`;
+    fill.style.background = `var(--viz-${item.slot})`;
+    track.append(fill);
+
+    const nums = document.createElement("div");
+    nums.className = "snap-nums";
+    const valSpan = document.createElement("strong");
+    valSpan.textContent = compact(item.cur, data.value_format);
+    valSpan.title = full(item.cur, data.value_format);
+    nums.append(valSpan);
+
+    const delta = formatDelta(item.cur, item.prev, data.value_format);
+    if (delta) {
+      const deltaSpan = document.createElement("span");
+      deltaSpan.className = "snap-delta";
+      deltaSpan.textContent = delta;
+      nums.append(deltaSpan);
+    }
+
+    row.append(name, track, nums);
+    list.append(row);
+  }
+
+  host.append(header, list);
+  const cap = figure.querySelector("figcaption");
+  if (cap) cap.hidden = true;
+}
+
 function setupChart(figure) {
   const host = figure.querySelector(".chart-host");
   const data = JSON.parse(figure.querySelector("script[type='application/json']").textContent);
   if (!data.periods?.length || !data.series?.length) return;
+
+  if (data.granularity === "snapshot" && data.periods.length <= 3) {
+    renderSnapshotBars(figure, host, data);
+    return;
+  }
+
   const title = figure.dataset.title || "";
+  const unit = figure.dataset.unit || "";
   const hidden = new Set();
   // Log scale is offered when there is something positive to plot; zero and
   // negative values simply break the line on the log scale.
@@ -112,14 +206,40 @@ function setupChart(figure) {
 
   const controls = document.createElement("div");
   controls.className = "chart-controls";
+  const unitBadge = document.createElement("span");
+  unitBadge.className = "chart-unit";
+  unitBadge.textContent = unit;
+  controls.append(unitBadge);
+
+  const controlActions = document.createElement("div");
+  controlActions.className = "chart-actions";
+
+  let resetBtn = null;
+  const legendButtons = [];
+  if (data.series.length > 1) {
+    resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "chart-reset";
+    resetBtn.textContent = "Show all lines";
+    resetBtn.hidden = true;
+    resetBtn.addEventListener("click", () => {
+      hidden.clear();
+      for (const btn of legendButtons) btn.setAttribute("aria-pressed", "true");
+      resetBtn.hidden = true;
+      render();
+    });
+    controlActions.append(resetBtn);
+  }
+
   if (positive && data.series.length > 1) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox"; box.checked = useLog; box.className = "chart-log";
     box.addEventListener("change", () => { useLog = box.checked; render(); });
     label.append(box, " log scale");
-    controls.append(label);
+    controlActions.append(label);
   }
+  controls.append(controlActions);
   figure.insertBefore(controls, host);
 
   const legend = document.createElement("ul");
@@ -133,8 +253,10 @@ function setupChart(figure) {
       btn.addEventListener("click", () => {
         if (hidden.has(i)) hidden.delete(i); else hidden.add(i);
         btn.setAttribute("aria-pressed", hidden.has(i) ? "false" : "true");
+        if (resetBtn) resetBtn.hidden = hidden.size === 0;
         render();
       });
+      legendButtons.push(btn);
       li.append(btn); legend.append(li);
     });
     figure.insertBefore(legend, figure.querySelector("figcaption"));
@@ -147,7 +269,8 @@ function setupChart(figure) {
   function render() {
     // Measure before mutating: removing the SVG first would invalidate layout
     // and turn this clientWidth read into a forced synchronous reflow.
-    const cssWidth = host.clientWidth || 600;
+    const cssWidth = host.clientWidth;
+    if (!cssWidth) return;
     const width = Math.max(280, cssWidth);
     // Below a 280px host the CSS box is smaller than this viewBox (page.html
     // sets svg { width: 100% }), so the browser scales the drawing and CSS px
@@ -156,11 +279,11 @@ function setupChart(figure) {
     // px; convert once per render instead of assuming the mapping is 1:1
     // (aifocus-lb2d: under ~312px viewports the cursor column sat 1-3 periods
     // left of the pointer).
-    const cssScale = width / cssWidth;
+    const cssScale = geometry.cssScale(width, cssWidth);
     host.querySelector("svg")?.remove();
     host.querySelector(".no-js-note")?.remove();
-    const height = Math.round(Math.min(360, Math.max(220, width * 0.45)));
-    const m = { top: 12, right: 14, bottom: 28, left: 48 };
+    const height = Math.round(Math.min(340, Math.max(220, width * 0.42)));
+    const m = { top: 12, right: 16, bottom: 28, left: 54 };
     const W = width - m.left - m.right, H = height - m.top - m.bottom;
     const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": `Line chart: ${title}` });
 
@@ -183,7 +306,7 @@ function setupChart(figure) {
 
     for (const t of ticks) {
       svg.append(el("line", { class: "grid", x1: m.left, x2: m.left + W, y1: y(t), y2: y(t) }));
-      svg.append(el("text", { x: m.left - 6, y: y(t) + 4, "text-anchor": "end" }, compact(t, data.value_format)));
+      svg.append(el("text", { x: m.left - 8, y: y(t) + 4, "text-anchor": "end" }, compact(t, data.value_format)));
     }
     svg.append(el("line", { class: "axis", x1: m.left, x2: m.left + W, y1: m.top + H, y2: m.top + H }));
     // x labels: first of each month, thinned to fit
@@ -193,7 +316,7 @@ function setupChart(figure) {
       const key = p.s.slice(0, 7);
       if (key !== lastKey) { monthStarts.push(i); lastKey = key; }
     });
-    const every = Math.max(1, Math.ceil(monthStarts.length / Math.max(2, Math.floor(W / 70))));
+    const every = Math.max(1, Math.ceil(monthStarts.length / Math.max(2, Math.floor(W / 72))));
     monthStarts.forEach((i, k) => {
       if (k % every) return;
       const d = new Date(data.periods[i].s + "T00:00:00Z");
@@ -272,13 +395,43 @@ function setupChart(figure) {
   render();
   if ("ResizeObserver" in window) {
     let last = host.clientWidth;
-    new ResizeObserver(() => { if (host.clientWidth !== last) { last = host.clientWidth; render(); } }).observe(host);
+    new ResizeObserver(() => {
+      if (host.clientWidth && host.clientWidth !== last) {
+        last = host.clientWidth;
+        render();
+      }
+    }).observe(host);
+  }
+  const parentDetails = figure.closest("details");
+  if (parentDetails) {
+    parentDetails.addEventListener("toggle", () => {
+      if (parentDetails.open) render();
+    });
   }
 }
 
 for (const figure of document.querySelectorAll("[data-stat-chart]")) {
   try { setupChart(figure); } catch (err) { console.error("stats chart failed", err); }
 }
+
+for (const el of document.querySelectorAll("[data-model-gap]")) {
+  try { setupModelGap(el); } catch (err) { console.error("model gap explorer failed", err); }
+}
+
+// Open any enclosing <details> when a hash link targets an element inside it.
+function openHashDetails() {
+  if (!location.hash || location.hash.length < 2) return;
+  const target = document.getElementById(location.hash.slice(1));
+  if (!target) return;
+  let ancestor = target.closest("details");
+  while (ancestor) {
+    ancestor.open = true;
+    ancestor = ancestor.parentElement ? ancestor.parentElement.closest("details") : null;
+  }
+  target.scrollIntoView({ block: "start" });
+}
+openHashDetails();
+window.addEventListener("hashchange", openHashDetails);
 
 // Section permalinks: the # after each heading is a normal link to the
 // section's id, so it works without JavaScript. With it, a click also copies

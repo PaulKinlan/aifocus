@@ -1,0 +1,10 @@
+{{- $labs := slice -}}
+{{- range .RegularPages -}}
+  {{- $labs = $labs | append . -}}
+{{- end -}}
+{{- range .Sections -}}
+  {{- range (partial "labs-collect.html" .) -}}
+    {{- $labs = $labs | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $labs -}}

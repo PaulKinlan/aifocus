@@ -11,14 +11,4 @@ outputs:
 build:
   list: never
 ---
-Several essays here rest on numbers that go stale within weeks: 
-
-* How many public GitHub commits carry an AI tool's trailer, how many pull requests the review bots touch,
-* How many tokens flow through OpenRouter for programming,
-* How many sites run React,
-* How many Chrome releases and web platform features have shipped since each model's knowledge cutoff,
-* How many days pass between headline model releases in each model family.
-
-My goal with this page is to re-measure those figures at the start of each month and shows each one next to the number as it was written in the essay, so the drift is visible rather than quietly wrong.
-
----
+Essays on this site cite live platform and ecosystem numbers that drift within weeks. Each series below is re-measured at the start of every month and shown alongside the figure as originally written, so you can see how the underlying measurements move rather than reading stale snapshots.
