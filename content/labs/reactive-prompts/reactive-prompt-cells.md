@@ -1,7 +1,7 @@
 ---
 title: "declarative <ai-prompt> cells & pinning studio"
 seotitle: "Declarative <ai-prompt> Cells & Pinning Studio"
-description: "Declarative <ai-prompt> Web Components exposing watch, policy, FIFO concat, cycle guards, and ElementInternals alongside content-addressed caching, human pin conflicts, keyed IVM tables, and a MutationObserver Naive-Race vs. Controlled-Abort + 20-edit Abort-Storm comparator."
+description: "HTML <ai-prompt> Custom Elements with form participation, content-addressed caching, human edit pinning, row-by-row table updates, and a live MutationObserver stream-race and 20-edit Abort-Storm comparator."
 date: 2026-12-01T09:24:00Z
 weight: 20
 draft: false
@@ -11,7 +11,13 @@ lab_status: "experiment"
 layer: "5. Local Compute, Wasm & Zero-Framework UI"
 aliases:
   - "/labs/reactive-prompts/reactive-dom-signals-for-prompts/"
-why: "Imperative `effect()` subscriptions hide dependency edges inside JavaScript closures, leak listeners across re-renders, overwrite newer DOM state during out-of-order stream races, trigger unwanted token spend on every keystroke, and silently overwrite manual human edits when an upstream input changes. Treating every prompt as a spreadsheet cell encoded in HTML custom-element attributes—paired directly with `MutationObserver` DOM signal watching and side-by-side race/abort-storm verification—makes the graph DevTools-inspectable, scopes cost policies (`auto`, `debounce`, `manual`, `frozen`), and preserves user edits via a `conflict` resolution state."
+why: "Wiring prompts inside imperative `effect()` closures hides dependencies in JavaScript memory, leaks listeners when components unmount, fires model calls on every keystroke, lets slow out-of-order responses overwrite newer edits, and silently replaces text a user edited by hand. Writing each prompt as an `<ai-prompt>` [Custom Element](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements) with explicit HTML `watch`, `mode`, and `policy` attributes—paired with [`MutationObserver`](https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver) DOM tracking and [`AbortController`](https://developer.mozilla.org/en-US/docs/Web/API/AbortController) teardown—makes the dependency graph inspectable in DevTools and puts cost, cancellation, and edit protection in plain markup."
+enables: "HTML-native AI interfaces that avoid wasted tokens (through `debounce`, `manual`, and `frozen` gates, content-addressed undo caching, and row-by-row table updates), preserve human edits with side-by-side conflict resolution, prevent stale streaming responses from overwriting newer DOM state, and submit generated outputs inside standard `<form>` `FormData` via [`ElementInternals`](https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals)."
+how_it_works:
+  - "In **3 Things To Try**, click **Run Cache Hit Sequence** to edit `#topic` and revert it, verifying identical prompts resolve from cache (`data-cache=\"hit\"`) with 0 network calls."
+  - "Click **Run Pin & Conflict Demo** to save a manual edit on `#cell-outline`, change `#topic`, and resolve the side-by-side conflict banner with **Keep My Edit**, **Accept Regenerated**, or **Merge**."
+  - "Open Tab 2 (**Cost-Gated Studio & Row-by-Row Table**) and click **Edit Row 2 Only** to see only that keyed row and the summary rollup recompute while untouched rows stay `cached`."
+  - "Open Tab 3 (**Live DOM Edits, Stream Races & Abort-Storm**) to type into the `contenteditable` box (`MutationObserver`) and run both the **3-Edit Latency Race** and the **20-Edit Abort-Storm** comparing uncancelled `fetch()` against `AbortController` `switch` cancellation."
 inspiration_posts:
   - title: "the projects behind my ai focus posts"
     href: "/projects/"
@@ -20,9 +26,28 @@ inspiration_posts:
   - title: "what falling ai model latency means for the web"
     href: "/latency/"
 hypothesis:
-  claim: "Encoding prompt dependencies and execution gates (`auto`, `debounce`, `manual`, `frozen`, `switch`/`exhaust`/`concat`) as `<ai-prompt>` custom elements with `MutationObserver` DOM watching and `AbortController` teardown eliminates listener leaks and out-of-order stream races while protecting manual human edits."
-  confirm_signal: "Detaching an `<ai-prompt>` node aborts active fetches via `disconnectedCallback()`, the `#topic-surface` `MutationObserver` comparator records zero stale DOM overwrites across both inverted-latency races and 20-edit Abort-Storm bursts, identical prompt+config hashes hit content-addressed cache, and upstream changes enter `conflict` instead of overwriting pinned cells."
-  falsify_signal: "HTML attribute bindings become unwieldy for nested object schemas or deeply branching array rows compared to keyed JS IVM collections, or cyclic `watch` references hang evaluation without an explicit cycle guard."
+  claim: "Expressing prompt dependencies and execution gates (`auto`, `debounce`, `manual`, `frozen`, `switch`/`exhaust`/`concat`) as form-associated `<ai-prompt>` Custom Elements with `MutationObserver` watching and `AbortController` teardown eliminates listener leaks and out-of-order stream races while preserving manual human edits."
+  confirm_signal: "Removing an `<ai-prompt>` node aborts active fetches in `disconnectedCallback()` with 0 leaked listeners, the `#topic-surface` comparator records 0 stale DOM overwrites across both 3-edit latency races and 20-edit Abort-Storm bursts, reverting an input hits content-addressed cache with 0 runner calls, and upstream edits open a `conflict` state instead of overwriting pinned text."
+  falsify_signal: "Flat HTML attribute bindings become unwieldy for nested object schemas or deeply branching array rows compared to keyed JavaScript IVM collections, or cyclic `watch` references hang without an explicit cycle detector."
+glossary:
+  - term: "Custom Elements"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements"
+    summary: "Browser standard for registering custom HTML tags like `<ai-prompt>` with built-in connect and disconnect lifecycle callbacks."
+  - term: "ElementInternals"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals"
+    summary: "Web API that lets a Custom Element expose its current text output inside native `<form>` submissions and `FormData`."
+  - term: "MutationObserver"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/MutationObserver"
+    summary: "Browser observer that watches DOM text and attribute edits, allowing prompts to subscribe to `contenteditable` surfaces directly."
+  - term: "AbortController"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    summary: "Standard browser cancellation handle used to abort superseded streaming fetches before stale text reaches the DOM."
+  - term: "Content-Addressed Caching"
+    href: "https://en.wikipedia.org/wiki/Content-addressable_storage"
+    summary: "Keying cached outputs by a hash of the resolved prompt and config so undo or duplicate inputs return immediately with zero tokens spent."
+  - term: "Keyed Incremental View Maintenance (IVM)"
+    href: "https://en.wikipedia.org/wiki/Materialized_view"
+    summary: "Updating only the individual keyed table rows whose inputs changed rather than recomputing every row on every edit."
 open_questions:
   - "What HTML element API (`ElementInternals`, form participation, `shadowRoot`) makes `<ai-prompt>` drop cleanly into existing `<form>` flows?"
   - "What three-way merge UX works best when an upstream input changes underneath a human-pinned cell?"
@@ -54,11 +79,11 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[Declarative Prompt Cells](https://reactive-prompt-cells.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/reactive-prompt-cells)) implements `<ai-prompt>` Custom Elements with `ElementInternals` form participation, fixed `#tone` selector scoping, FIFO `concat` policy queuing, dependency cycle detection, content-addressed caching (`hash(promptText, config)`), `disconnectedCallback()` `AbortController` teardown, human pin/conflict/merge controls, and keyed Collection IVM feature tables.
+[Declarative Prompt Cells](https://reactive-prompt-cells.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/reactive-prompt-cells)) pairs a form-associated `<ai-prompt>` Custom Element (`public/lib/ai-prompt-element.js`) with a pure graph scheduler (`public/lib/cell-engine.js`) and an abort-aware NDJSON streaming Cloudflare Worker (`POST /api/cell-run`).
 
-It also incorporates the earlier DOM-signals experiment (redirected here from `/labs/reactive-prompts/reactive-dom-signals-for-prompts/`): live `#topic-surface` `MutationObserver` DOM edits drive a side-by-side **Naive Race vs. Controlled Abort** comparator and a 20-edit **Abort-Storm** stress test proving zero stale overwrites under inverted network latencies.
+Each cell hashes its resolved prompt text plus model/system configuration (`fnv1a64`) into `PromptCache`, detects circular `watch` graphs before execution (`detectCycles()`), queues concurrent updates under `switch`, `exhaust`, or FIFO `concat` policies, syncs its latest value into `ElementInternals.setFormValue()`, and tears down every `AbortController`, event listener, and `MutationObserver` inside `disconnectedCallback()`. This workbench also folds in the earlier DOM-signals experiment (redirected here from `/labs/reactive-prompts/reactive-dom-signals-for-prompts/`) as Tab 3's `#topic-surface` comparator and 20-edit Abort-Storm runner.
 
 ```html
 <ai-prompt id="cell-brief" watch="#product, #audience" mode="auto" policy="switch">

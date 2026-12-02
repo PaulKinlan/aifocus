@@ -1,7 +1,7 @@
 ---
 title: "web + ai spec polyfill testbed"
 seotitle: "Web + AI Spec Polyfill Testbed"
-description: "Conformance harness splitting Native vs. Polyfill pass scores across modular navigator.modelContext, unified <web-island> with ElementInternals, Connection-Allowlist: (); report-to=allowlist, and a 'What Polyfills Cannot Fake' prefetch probe."
+description: "15-assertion conformance harness splitting Native vs. Polyfill pass scores across navigator.modelContext (WebMCP), <web-island> with ElementInternals, Connection-Allowlist: (); report-to=allowlist, and engine-gap falsification probes."
 date: 2026-12-01T09:13:00Z
 weight: 30
 draft: false
@@ -11,7 +11,13 @@ lab_status: "experiment"
 layer: "8. Crawler Visibility, Model Cutoffs & Quality Evals"
 aliases:
   - "/labs/hypermedia-and-islands/spec-polyfill-browser/"
-why: "Proposed browser standards like `navigator.modelContext` (WebMCP), isolated `<web-island>` elements, and `Connection-Allowlist` sound good in explainer docs, but teams cannot tell how ergonomic or costly they are—or what JavaScript polyfills structurally cannot emulate—until running executable conformance assertions against them in a real browser."
+why: "Draft browser standards like [`navigator.modelContext`](https://webmachinelearning.github.io/webmcp/) (WebMCP), isolated `<web-island>` elements, and [`Connection-Allowlist`](https://wicg.github.io/connection-allowlists) read cleanly in markdown explainers, but API ergonomics, schema validation edge cases, and security boundaries remain hidden until teams execute concrete conformance checks in a real browser."
+enables: "Testing draft browser specs early before engines ship native implementations. The testbed separates Native Browser Pass vs. Polyfill Pass scores, times polyfill overhead via [`PerformanceObserver`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver), and demonstrates the exact boundary where JavaScript shims cannot emulate browser-engine isolation."
+how_it_works:
+  - "Click **Run Conformance Suite** to run all 15 assertions (5 per spec) and compare Native Browser Pass counts against Polyfill Pass counts."
+  - "Click **Register & Execute Tool** (or edit the tool name, query, and `<web-island capabilities>` fields) to test JSON-Schema validation, `AbortSignal` cleanup, and `ElementInternals` form participation live."
+  - "Test RFC 9651 fail-closed header parsing (`()`, malformed strings, `response-origin`) beside the live `GET /probe/connection-allowlist` edge iframe."
+  - "Run the two **What Polyfills Cannot Fake** probes (`<link rel=\"prefetch\">` egress bypass and Shadow DOM vs. opaque `<iframe>`) and inspect `PerformanceObserver` marks in the Wire Inspector."
 inspiration_posts:
   - title: "webmcp is the new web intents ... maybe"
     href: "/webmcp-is-the-new-web-intents/"
@@ -20,9 +26,9 @@ inspiration_posts:
   - title: "the browser is the sandbox"
     href: "/the-browser-is-the-sandbox/"
 hypothesis:
-  claim: "Exercising draft Web + AI browser proposals (`navigator.modelContext`, unified `<web-island>` + `ElementInternals`, and `Connection-Allowlist`) in executable conformance suites that separate Native vs. Polyfill pass scores surfaces naming conflicts and engine-only security boundaries far earlier than reading explainer docs."
-  confirm_signal: "All modular conformance assertions execute reproducibly with `PerformanceObserver` timing, report accurate `isPolyfill` Native vs. Polyfill score splits, and verify live HTTP `Connection-Allowlist: (); report-to=allowlist` frame blocking."
-  falsify_signal: "The 'What Polyfills Cannot Fake' prefetch probe proves JavaScript shims cannot intercept network-layer DNS prefetching, pre-connect handshakes, or cross-origin paint isolation that require native browser engine hooks."
+  claim: "Running executable 15-assertion conformance suites across draft Web + AI proposals (`navigator.modelContext`, `<web-island>` + `ElementInternals`, and `Connection-Allowlist`) with explicit Native vs. Polyfill score splits surfaces naming conflicts and engine-only security boundaries far earlier than reading explainer docs."
+  confirm_signal: "All 15 assertions run reproducibly with `PerformanceObserver` mark/measure timing, report accurate Native vs. Polyfill score splits without miscounting shims as native, and verify live HTTP `Connection-Allowlist: (); report-to=allowlist` headers."
+  falsify_signal: "The `<link rel=\"prefetch\">` and Shadow DOM vs. opaque `<iframe>` probes prove that JavaScript shims cannot block declarative browser prefetching, pre-connect handshakes, or cross-origin paint/DOM boundaries without native engine hooks."
 open_questions:
   - "Which polyfill assertions fail ONLY because of missing engine hooks (such as pre-connect allowlists or cross-origin intrinsic sizing)?"
   - "Can this testbed generate WPT-shaped conformance cases cleanly as drafts stabilize?"
@@ -53,9 +59,30 @@ primitives:
   - "PerformanceObserver"
   - "Connection-Allowlist (report-to)"
   - "Prefetch Boundary Probe"
+glossary:
+  - term: "WebMCP (navigator.modelContext)"
+    href: "https://webmachinelearning.github.io/webmcp/"
+    summary: "A draft browser API allowing web pages to register structured, schema-validated tools that agents can invoke directly."
+  - term: "Custom Elements & ElementInternals"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/ElementInternals"
+    summary: "Standard DOM primitives letting custom elements participate in native form submission, constraint validation, and ARIA roles."
+  - term: "Connection-Allowlist header"
+    href: "https://wicg.github.io/connection-allowlists"
+    summary: "A proposed HTTP header enforcing which network origins a document may contact at the browser networking layer, failing closed on `()` or syntax errors."
+  - term: "RFC 9651 Structured Fields"
+    href: "https://www.rfc-editor.org/rfc/rfc9651.html"
+    summary: "The strict syntax specification for HTTP header inner lists and parameters used by `Connection-Allowlist`."
+  - term: "PerformanceObserver marks & measures"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver"
+    summary: "A browser timing API recording sub-millisecond durations for polyfill setup, schema validation, and policy checks."
+  - term: "Speculative prefetch (<link rel=\"prefetch\">)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/prefetch"
+    summary: "A declarative browser fetch that bypasses JavaScript `fetch()` wrappers, exposing where only native engine enforcement holds."
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[Spec Polyfill Testbed](https://spec-polyfill-browser.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/spec-polyfill-browser)) runs structured conformance assertions with `PerformanceObserver` timing across modular polyfills for `navigator.modelContext`, a unified `<web-island>` custom element with `ElementInternals`, and a live HTTP `Connection-Allowlist: (); report-to=allowlist` probe. It fixes `isPolyfill` classification to report separate **Native** vs. **Polyfill** pass scores and includes a **"What Polyfills Cannot Fake"** prefetch probe highlighting where browser engine enforcement cannot be shimmed in JavaScript.
+[Spec Polyfill Testbed](https://spec-polyfill-browser.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/spec-polyfill-browser)) splits its modular polyfills across `public/lib/model-context.js`, `public/lib/web-island.js`, `public/lib/egress-guard.js`, and `public/lib/conformance-runner.js`. Every polyfill marks itself with `isPolyfill` so the conformance runner never mistakes a JavaScript shim for native engine support, outputting independent **Native Browser Pass** and **Polyfill Pass** totals.
+
+On the edge, `src/worker.ts` serves `/api/specs`, `/island-frame` (a sandboxed `connect-src 'none'` iframe document), `/probe/connection-allowlist` (emitting `Connection-Allowlist: (); report-to=allowlist` and `Reporting-Endpoints`), `/api/egress-report` (with a streaming byte cap), and `/api/prefetch-canary` so the `<link rel="prefetch">` probe proves whether a declarative browser request still reached the origin despite JavaScript `guardedFetch()` enforcement.

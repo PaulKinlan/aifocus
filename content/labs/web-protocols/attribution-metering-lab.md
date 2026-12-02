@@ -1,7 +1,7 @@
 ---
 title: "attribution & metering protocol lab"
 seotitle: "Attribution & Metering Protocol Lab"
-description: "Two-pane citation-to-article workbench issuing signed X-Attribution-Receipt headers over verbatim aifoc.us spans, recording sendBeacon referrals vs. dark-traffic copy falsification in a SQLite Durable Object, and exposing publisher economics sliders."
+description: "Issues signed HMAC-SHA256 quote receipts and Text Fragment links over verbatim aifoc.us passages, settles real sendBeacon clicks in SQLite vs. dark-traffic copy-paste loss, and models publisher economics."
 date: 2026-12-01T09:22:00Z
 weight: 30
 draft: false
@@ -9,16 +9,38 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "4. Network Stack, Content Negotiation & Protocols"
-why: "When answer engines ingest and summarize publisher articles without sending verifiable referrals or attribution signals back, publishers are left paying crawl bandwidth costs with no feedback loop, driving them toward hard paywalls and crawler blocks. This lab prototypes lightweight cryptographic quote receipts (`X-Attribution-Receipt` + `#:~:text=` links) across verbatim `aifoc.us` spans and tests whether metered referral attribution survives real copy-paste flows."
+why: "When AI answer engines summarize publisher articles without sending verifiable referrals back, publishers pay crawl bandwidth costs with no feedback loop—pushing open sites toward blanket bot blocks or hard paywalls. Even when a link is shown, copy-paste tools routinely strip referral parameters into silent dark traffic."
+enables: "Honest crawler attribution vs. dark-traffic measurement: publishers can mint single-use signed quote receipts paired with `#:~:text=` deep links, count real reader click-throughs via `navigator.sendBeacon()`, reject forged or replayed receipts, and test when open metered access outperforms paywalls."
+how_it_works:
+  - "Click **Issue Quoted Span** (`GET /api/quote/:docId`) to mint a signed `X-Attribution-Receipt` token and verbatim `#:~:text=` link over an `aifoc.us` paragraph while logging a read in SQLite."
+  - "Click **Attributed Click (200)** to load `/articles/:docId?receipt=...#:~:text=...` in Pane 2, highlight the quoted text, and fire `navigator.sendBeacon()` to settle one verified click."
+  - "Click **Stripped Copy (Dark)**, **Tamper (401)**, and **Replay (409)** to compare silent `unattributed_visits` dark traffic against cryptographic rejection and replay deduplication."
+  - "Adjust the **3-Model Publisher Sustainability** sliders (or toggle **High Strip Loss** vs. **Healthy Metering**) to see how strip-on-copy rates shift the break-even curve against hard paywalls."
 inspiration_posts:
   - title: "A link is all you need"
     href: "/a-link-is-all-you-need/"
   - title: "hypermedia was always the point"
     href: "/hypermedia/"
 hypothesis:
-  claim: "Issuing signed `X-Attribution-Receipt` headers paired with `#:~:text=` deep links creates verifiable referral and audit signals that support metered discovery without forcing sites into binary crawler bans or hard paywalls."
-  confirm_signal: "`/api/quote/:docId` issues verifiable HMAC receipts over verbatim `aifoc.us` spans that settle cleanly inside the Durable Object `AttributionLedger` via real two-pane citation-to-article `navigator.sendBeacon()` clicks, separating verified referrals from unsigned replays."
-  falsify_signal: "Strip-on-copy URL transformations and dark-traffic copy-paste flows discard `#:~:text=` parameters and receipt tokens, showing zero attributable click signal on the origin ledger unless browsers preserve provenance natively."
+  claim: "Pairing signed `X-Attribution-Receipt` tokens with verbatim `#:~:text=` deep links and destination-page `navigator.sendBeacon()` settlement produces auditable read-to-click ratios without forcing binary crawler bans or hard paywalls."
+  confirm_signal: "Clicking an attributed citation card navigates `/articles/:docId?receipt=...#:~:text=...`, highlights the quoted passage, and settles a single verified click in SQLite (`200`) while rejecting tampered tokens (`401`) and duplicate replays (`409`)."
+  falsify_signal: "Sanitized copy-paste flows and Markdown link rewriters strip `?receipt=` and `#:~:text=`, landing readers on bare `/articles/:docId` as silent `unattributed_visits` dark traffic that erodes metered sustainability unless browsers preserve provenance natively."
+glossary:
+  - term: "navigator.sendBeacon()"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon"
+    summary: "A browser API that transmits a small background POST payload to the origin server without blocking navigation or page rendering."
+  - term: "URL Text Fragments (#:~:text=)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments"
+    summary: "A standard URL fragment that scrolls directly to and highlights the exact quoted sentence on the publisher's page."
+  - term: "HMAC-SHA256 Receipts"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/sign"
+    summary: "A keyed cryptographic hash binding a quote's `docId`, `spanHash`, `sessionId`, and unique `jti` so origins can detect tampering and replays."
+  - term: "Cloudflare Durable Object (SQLite)"
+    href: "https://developers.cloudflare.com/durable-objects/"
+    summary: "A single-writer stateful edge store that keeps HMAC secrets isolated and records reads, clicks, replays, and dark-traffic visits atomically."
+  - term: "Dark Traffic & Strip-on-Copy"
+    href: "https://aifoc.us/a-link-is-all-you-need/"
+    summary: "Visits that reach a publisher without referral tokens after clipboard sanitizers or Markdown formatters remove query parameters and fragments."
 open_questions:
   - "What lightweight token/receipt propagation mechanism survives copy-paste or markdown link serialization cleanly?"
   - "At what referral conversion rate (tested with the exposed economics sliders) do open publishers break even compared to blocking automated crawlers outright?"
@@ -51,6 +73,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[Attribution & Metering Protocol Lab](https://attribution-metering-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/attribution-metering-lab)) issues cryptographically signed `X-Attribution-Receipt` headers and [`#:~:text=` Text Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) links over verbatim `aifoc.us` spans from `/api/quote/:docId`. A live two-pane citation-to-article flow fires `navigator.sendBeacon()` clicks into the Durable Object SQLite ledger (`AttributionLedger`) side by side against dark-traffic copy falsification, paired with exposed sliders for modeling publisher monetization curves.
+[Attribution & Metering Protocol Lab](https://attribution-metering-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/attribution-metering-lab)) runs a Cloudflare Worker backed by a per-session SQLite Durable Object (`AttributionLedger` in `src/ledger-core.ts`) that keeps HMAC-SHA256 signing secrets inside SQLite and exposes only compact `v1.<payloadB64>.<hmacB64>` tokens.
+
+Calling `GET /api/quote/:docId` emits signed `X-Attribution-Receipt` headers and verbatim [`#:~:text=` Text Fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) links over curated `aifoc.us` spans. When Pane 2 navigates to `/articles/:docId`, `public/article-receiver.js` checks for `?receipt=`, highlights the cited span, and dispatches [`navigator.sendBeacon()`](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/sendBeacon) to `/api/click-receipt` (`200` on first valid redemption, `409` on replay, `401` on tamper)—or logs silent dark traffic to `/api/unattributed-visit` when copy-paste stripping removes the receipt. Exposed economics sliders (`public/lib/economics.js`) let readers compare open crawling, hard paywalls, and metered referrals directly.

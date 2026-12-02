@@ -1,7 +1,7 @@
 ---
 title: "slice capability mesh"
 seotitle: "Slice Capability Mesh"
-description: "OPFS + Service Worker FetchEvent capability broker minting scoped read-only or read-append URL tokens with per-slice AES-256-GCM encryption, opaque sandbox isolation, and Attack #4 IDB key-extraction probing."
+description: "Local Service Worker capability URLs over per-slice AES-256-GCM encrypted OPFS folders, demonstrating path-traversal blocking, instant revocation, opaque-iframe isolation, and same-origin IndexedDB key risk."
 date: 2026-12-01T09:02:00Z
 weight: 20
 draft: false
@@ -9,16 +9,41 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "1. Execution Containment & Browser Security"
-why: "Granting scripts or plugins access to browser storage normally exposes an entire origin's `localStorage` or `IndexedDB`, making folder-level isolation hard to enforce. This lab mints narrow, revocable `/cap/<token>/...` Service Worker URLs scoped to specific OPFS subdirectories without leaking sibling folders."
+why: "Standard browser storage APIs (`localStorage`, `IndexedDB`, and root [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system)) grant whole-origin access: any script running on your site can read or overwrite sibling private folders. This lab tests a local [Service Worker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) broker that hands out narrow, revocable `/cap/<token>/<path>` URLs over per-slice encrypted files—and directly tests where same-origin encryption stops working without an opaque sandbox."
+enables: "Least-privilege local storage for browser plugins, user scripts, and local AI tasks: grant a widget a short-lived, read-only or append-only URL restricted to `workspace/` with a max-use count and one-click revocation while `private/` stays encrypted under a separate key—all locally inside the browser with no file uploads."
+how_it_works:
+  - "Click **Seed OPFS & Mint /workspace Token** and **Fetch /cap/.../notes.md** to encrypt `private/`, `workspace/`, and `shared/` into local OPFS blobs (`opfs://vault/blob-<hash>.enc`) and verify an authorized `200 OK` read."
+  - "Click **Run Escape & Write Probes** to test `../private/payroll.csv` path traversal and `POST` write escalation on a read-only token—both fail closed with `403` in the **Code & HTTP Wire Inspector**."
+  - "Click **Revoke Active Token & Re-Fetch** to mark the token revoked inside the Service Worker and immediately observe `410 TOKEN_REVOKED`."
+  - "Run the four buttons in the **4-Boundary Attack Lab** to verify raw OPFS ciphertext listing, opaque `<iframe sandbox=\"allow-scripts\">` `SecurityError` blocking over `MessageChannel`, cross-slice AES-256-GCM `OperationError`, and Attack #4's same-origin `IndexedDB` key risk."
 inspiration_posts:
   - title: "my chrome extensions are just prompts"
     href: "/my-chrome-extensions-are-just-prompts/"
   - title: "on-device ai needs a trust model"
     href: "/on-device/"
 hypothesis:
-  claim: "A Service Worker `/cap/<token>/<path>` broker keeps storage scoped per task ONLY when untrusted consumers are isolated in opaque origins and OPFS blobs are encrypted per slice behind salted hashed names."
-  confirm_signal: "Opaque `<iframe sandbox=\"allow-scripts\">` throws `SecurityError` on `navigator.storage.getDirectory()`, page disk enumeration shows only `blob-<hash>.enc` envelopes, and cross-slice decryption rejects with `OperationError`."
+  claim: "A Service Worker `/cap/<token>/<path>` broker keeps storage scoped per task ONLY when untrusted consumers run inside opaque origins and OPFS blobs are encrypted per slice behind salted hashed names."
+  confirm_signal: "An opaque `<iframe sandbox=\"allow-scripts\">` throws `SecurityError` on `navigator.storage.getDirectory()`, raw OPFS disk enumeration shows only `blob-<hash>.enc` envelopes, and cross-slice decryption rejects with `OperationError`."
   falsify_signal: "Any same-origin script can open the shared `IndexedDB` key store (Attack #4) and decrypt sibling slice blobs directly from `navigator.storage.getDirectory()` when not isolated inside an opaque sandbox."
+glossary:
+  - term: "Origin Private File System (OPFS)"
+    summary: "A fast, browser-managed local file system private to each web origin where this lab stores encrypted file slices without uploading bytes to a server."
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system"
+  - term: "Service Worker FetchEvent"
+    summary: "A background script that intercepts `fetch(\"/cap/...\")` requests locally in the browser to enforce token permissions before reading or writing OPFS."
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API"
+  - term: "Per-slice AES-256-GCM encryption"
+    summary: "Authenticated encryption using a distinct non-extractable key per folder (`workspace`, `shared`, `private`) so one slice's key cannot decrypt another."
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt#aes-gcm"
+  - term: "Opaque-origin sandbox (<iframe sandbox=\"allow-scripts\">)"
+    summary: "An iframe assigned a unique throwaway origin (`null`) that throws `SecurityError` on direct OPFS and IndexedDB access, forcing reads through a brokered channel."
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox"
+  - term: "MessageChannel capability bridge"
+    summary: "A private two-way port pair transferred to the opaque iframe so it can request authorized files by token without touching browser storage directly."
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel"
+  - term: "Shared same-origin IndexedDB"
+    summary: "The browser database holding non-extractable `CryptoKey` handles—shared across same-origin scripts, which is why Attack #4 proves opaque sandboxing is required."
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
 open_questions:
   - "What happens to UX and throughput when large binary files stream through AES-GCM chunk encryption inside `sw.js`?"
   - "When will browsers ship Service-Worker-private storage buckets (`StorageBucket`) so page scripts never share an OPFS directory tree or IndexedDB key handle with the broker?"
@@ -54,8 +79,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-Granting a page or embedded script ambient origin storage (`localStorage`, `IndexedDB`, or full storage roots) exposes unrelated secrets across tasks. How do native browser primitives enforce per-task least-privilege file access instead?
+[Slice Capability Mesh](https://slice-capability-mesh.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/slice-capability-mesh)) runs capability enforcement entirely inside the browser via a module Service Worker (`public/sw.js`) backed by pure policy evaluation (`public/lib/cap-policy.js`) and Web Crypto vault helpers (`public/lib/vault-crypto.js`).
 
-[Slice Capability Mesh](https://slice-capability-mesh.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/slice-capability-mesh)) seeds encrypted slices inside [Origin Private File System (OPFS)](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) (`private/`, `workspace/`, `shared/`), mints short-lived capability tokens tied to `/cap/<token>/<path>` routes, and enforces directory containment, read-only vs. read-append permissions, path-traversal rejection (`../`), max read counts, and immediate revocation inside a [Service Worker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) `FetchEvent` broker. Attack #4 explicitly demonstrates why non-extractable `CryptoKey` handles in `IndexedDB` still require opaque `<iframe sandbox="allow-scripts">` isolation to stop same-origin callers from invoking sibling decrypt handles directly, while keeping interactive updates focus-safe.
+Seeding the vault writes five sample files across `private/`, `workspace/`, and `shared/` as AES-256-GCM encrypted envelopes under salted SHA-256 filenames (`opfs://vault/blob-<hash>.enc`) inside [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system), using per-slice non-extractable keys stored in `IndexedDB`. Every `fetch("/cap/<token>/<path>")` request is checked locally for path traversal (`..`, `%2e%2e`, backslashes), allowed slice boundary, HTTP method (`read-only` vs. `read-append`), append byte cap, expiration TTL, remaining use budget, and revocation status. Untrusted consumers load in an opaque `<iframe sandbox="allow-scripts" src="/sandbox-consumer">` that receives a `MessageChannel` port for brokered reads; Attack #4 contrasts that isolation against a same-origin script reading the shared `IndexedDB` keystore directly.

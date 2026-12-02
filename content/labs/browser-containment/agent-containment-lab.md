@@ -1,7 +1,7 @@
 ---
 title: "agent containment lab"
 seotitle: "Agent Containment Lab"
-description: "Seven-tier containment conformance suite including WICG Connection-Allowlist firewall tiers backed by a Cloudflare SQLite Durable Object collector, CaMeL-style taint runtime, folded double-iframe srcdoc/frame-src probes, and sealed enclave."
+description: "Seven browser isolation layers tested live against 16 data-leak probes and a Cloudflare Durable Object collector, paired with JavaScript taint tracking and a zero-network enclave."
 date: 2026-12-01T09:01:00Z
 weight: 10
 draft: false
@@ -9,7 +9,13 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "1. Execution Containment & Browser Security"
-why: "The browser Same-Origin Policy keeps different websites separate, not untrusted text pulled into your own page or agent loop. When injected text runs script or triggers network fetches in a first-party context, standard origin isolation stops nothing. This lab benchmarks which concrete browser boundaries (sandboxed iframes, strict CSP, nested double-iframe srcdoc and `frame-src` locks, Web Workers, Chrome `Connection-Allowlist` headers, CaMeL-style Proxy/WeakSet taint tracking, and zero-egress enclaves) actually halt data exfiltration against a real Durable Object canary collector."
+why: "The web's [Same-Origin Policy](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy) keeps different websites apart, not untrusted text pulled into your own web app or AI loop. Once injected content runs script or loads an external image URL inside a first-party page, standard origin isolation stops nothing: data can leave over `fetch()`, `sendBeacon()`, images, CSS URLs, or WebSockets. This lab measures which built-in browser boundaries actually block leaks against a real server collector."
+enables: "Safe in-tab execution for summarizing untrusted pages, rendering user-generated views, and running local AI workflows without spinning up remote containers—combining opaque sandbox frames, deny-by-default network firewalls, and tracked data provenance before any privileged tool call runs."
+how_it_works:
+  - "Click **Run All 7 Tiers** in **1. 7-Tier Leak Test** (or run individual tiers) to fire 16 DOM and network leak probes across an unrestricted iframe, a collapsed `allow-scripts allow-same-origin` sandbox, an opaque frame, strict CSP, a DOM-less Web Worker, and Chrome's `Connection-Allowlist` firewall. Zero hits on the right-hand **Durable Object Collector** column confirms outbound HTTP and WebSocket channels stayed sealed."
+  - "Switch to **2. Data Taint Tracker** to edit untrusted text live and click **Execute Flow**, watching `Proxy` and `WeakSet` provenance tags block privileged tool calls until `STRICT_SUMMARY_DECLASSIFIER` validates and clears benign text."
+  - "Open **3. Zero-Network Enclave** to compare a leak on the open host page against a sealed `/enclave/sealed` iframe that runs local WebAssembly over `MessageChannel` while blocking every outbound request."
+  - "Use **4. Connection-Allowlist Firewall** and **5. Nested Frame Lockdowns** to test custom URL allowlists, `Report-Only` mode, double-iframe CSP inheritance, and `frame-src` nesting policies against live violation reports."
 inspiration_posts:
   - title: "the browser is the sandbox"
     href: "/the-browser-is-the-sandbox/"
@@ -18,9 +24,28 @@ inspiration_posts:
   - title: "on-device ai needs a trust model"
     href: "/on-device/"
 hypothesis:
-  claim: "Opaque sandbox iframes paired with HTTP egress locks (`Connection-Allowlist` / strict CSP) or CaMeL-style taint tracking block exfiltration from untrusted text, whereas standard Same-Origin Policy and `allow-scripts allow-same-origin` iframes fail completely."
-  confirm_signal: "All Durable Object-collected HTTP and WebSocket exfiltration channels (`fetch`, `sendBeacon`, `<img>`, CSS `url()`, `WebSocket`, and 302 redirects) record zero hits on `CanarySession` under strict containment tiers."
-  falsify_signal: "A DNS prefetch, WebRTC candidate, CSS fetch, or misconfigured sandbox combination delivers a canary token to the collector despite an active containment tier."
+  claim: "Opaque sandbox iframes paired with HTTP network locks (`Connection-Allowlist` or strict CSP) or explicit taint tracking block data exfiltration from untrusted text, whereas standard Same-Origin Policy and `allow-scripts allow-same-origin` iframes fail completely."
+  confirm_signal: "All Durable Object-collected HTTP and WebSocket channels (`fetch`, `sendBeacon`, `<img>`, CSS `url()`, `WebSocket`, and 302 redirects) record zero server hits under strict containment tiers."
+  falsify_signal: "Any HTTP/WebSocket probe, 302 redirect target, nested inline document, or misconfigured sandbox combination delivers a canary token to the Durable Object collector while a containment tier is active."
+glossary:
+  - term: "Same-Origin Policy (SOP)"
+    summary: "The browser rule separating scripts across different sites while still letting anything running inside the same origin share DOM, storage, and outbound requests."
+    href: "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy"
+  - term: "<iframe sandbox> & opaque origin"
+    summary: "An HTML attribute that locks an embedded frame into a unique throwaway origin (`null`) with no access to the parent page unless `allow-same-origin` is added back."
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox"
+  - term: "Content Security Policy (CSP)"
+    summary: "An HTTP response header restricting which scripts, frames, images, styles, and network destinations a document or Web Worker can access."
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"
+  - term: "Connection-Allowlist (WICG)"
+    summary: "A single deny-by-default HTTP header that checks every outbound browser connection—including images, redirects, DNS prefetch, and WebRTC—against allowed URL patterns."
+    href: "https://wicg.github.io/connection-allowlists"
+  - term: "Taint tracking (Proxy + WeakSet)"
+    summary: "A runtime labeling technique that tags untrusted inputs and derived outputs so privileged tool calls reject tainted values until an explicit validator clears them."
+    href: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy"
+  - term: "Cloudflare Durable Object"
+    summary: "A stateful serverless instance with embedded SQLite used here as an independent edge collector to confirm whether any canary token left the browser."
+    href: "https://developers.cloudflare.com/durable-objects/"
 open_questions:
   - "Which indirect exfiltration paths (navigation links, form GET submits, prefetch hints) still bypass `Connection-Allowlist` in current builds?"
   - "Can declassification rules in CaMeL-style `WeakSet`/`Proxy` taint tracking stay ergonomic without blocking legitimate user-triggered exports?"
@@ -58,8 +83,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-When untrusted web text enters an agent loop running in the browser, Same-Origin Policy does not block first-party exfiltration channels such as `fetch()`, `navigator.sendBeacon()`, `<img src>`, stylesheets, or WebSockets. Combining `allow-scripts` and `allow-same-origin` on a same-origin [`<iframe sandbox>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox) lets embedded scripts inspect `parent.document` and `parent.localStorage`.
+[Agent Containment Lab](https://agent-containment-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/agent-containment-lab)) runs on a Cloudflare Worker backed by a per-session SQLite Durable Object (`CanarySession`) so every test cross-checks what JavaScript observed in the tab against actual HTTP and WebSocket arrivals on the server.
 
-[Agent Containment Lab](https://agent-containment-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/agent-containment-lab)) executes live HTTP and WebSocket probes (including 302 redirects) across 7 containment tiers backed by a Cloudflare SQLite Durable Object collector (`CanarySession`), adds a dedicated WICG [`Connection-Allowlist`](https://chromestatus.com/feature/5175745573945344) policy builder (`()` empty list, `(response-origin)`, `URLPattern`, `Connection-Allowlist-Report-Only`, `redirects=allow`, [`ReportingObserver`](https://wicg.github.io/connection-allowlists)), folds in 12-vector double-iframe `srcdoc` and `frame-src` nesting probes in Tab 5, and pairs them with a CaMeL-style `WeakSet` + `Proxy` taint engine and a `MessageChannel`-isolated enclave.
+Each containment tier serves a fresh document or Dedicated Worker with distinct HTTP headers: unrestricted same-origin framing (Tier 1), collapsed `sandbox="allow-scripts allow-same-origin"` (Tier 2), opaque null-origin [`<iframe sandbox="allow-scripts">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox) (Tier 3), strict CSP `default-src 'none'` with `Reporting-Endpoints` (Tier 4), a DOM-less Dedicated Worker with `connect-src 'none'` (Tier 5), and pure WICG [`Connection-Allowlist`](https://chromestatus.com/feature/5175745573945344) empty `()` and single-URLPattern headers (Tiers 6–7). Alongside the 7-tier suite, the workbench includes a JavaScript `Proxy` + `WeakSet` + `WeakMap` provenance engine (`TaintedSession`), a `MessageChannel`-connected zero-network enclave (`/enclave/sealed`), an interactive `Connection-Allowlist` policy builder with `ReportingObserver` telemetry, and nested double-iframe guard and `frame-src` inheritance probes.

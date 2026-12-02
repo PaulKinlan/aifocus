@@ -1,7 +1,7 @@
 ---
 title: "reactive agent statecharts, blackboards & worker actors"
 seotitle: "Reactive Agent Statecharts, Blackboards & Worker Actors"
-description: "Head-to-head comparison of cyclic effect loops against deterministic FSM reducers + read-only UI signals and fixed-point blackboard predicates dispatched over a supervised Dedicated Worker pool."
+description: "Head-to-head comparison of cyclic effect() loops against a guarded statechart reducer with read-only UI signals and a rule-driven blackboard running inside supervised Dedicated Web Workers."
 date: 2026-12-01T09:25:00Z
 weight: 40
 draft: false
@@ -9,16 +9,41 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "7. P2P Sync, Persistent Surfaces & Plugin Shells"
-why: "Building multi-step workflows with `reactive-agent` mixed data values and workflow control flow inside shared signals (such as passing `##STOP##` sentinel strings), causing cyclic `effect()` ping-pong loops between interviewer, human, and verification steps. Separating workflow control into an explicit statechart or tuple-space blackboard while projecting UI views through read-only signals eliminates illegal state transitions and runaway feedback cycles."
+why: "Building multi-step agent workflows (`Interviewer <-> Human <-> Fact-Checker`) on shared mutable signals and `effect()` callbacks mixes data with workflow control. Late async updates overwrite `##STOP##` text markers, trigger runaway ping-pong loops, leak inner listeners, and allow unverified drafts to publish. Separating workflow control into an explicit [Statechart](https://statecharts.dev/) reducer or a rule-matching [Blackboard](https://en.wikipedia.org/wiki/Blackboard_system) inside [Dedicated Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) keeps UI projection one-way and stops runaway cycles."
+enables: "Multi-step browser agent workflows with hard phase and confidence guards (blocking premature publishing), deterministic replay from an immutable event log, and crash-isolated background Web Worker actors that restart failed tasks and quarantine poison pills."
+how_it_works:
+  - "In Tab 1 (**Side-by-Side Loop & Guard Comparison**), click **Run 3-Turn Loop (All 3 Engines)** and toggle **Async FactChecker Race** to see cyclic `effect()` hit the 8-tick safety cap while the Statechart and Blackboard finish cleanly."
+  - "Click **Inject Premature Publish (Guard Test)** to fire `FINALIZE_DRAFT` mid-interview and compare how cyclic `effect()` corrupts state while the Statechart and Blackboard block it."
+  - "Switch to Tab 2 (**Live Statechart, Blackboard & Worker Pool**) to step through the 6-state editorial desk, lower claim confidence below `0.60` to test clarification gating, and click **Replay From Event Log**."
+  - "In the **Shared Blackboard** and **Dedicated Web Worker Actor Supervision** panes, inject a low-confidence claim, click **Crash Worker Mid-Rule & Recover**, or trigger **Inject Poison Pill (Dead-Letter Queue)** to watch `MessageChannel` worker restart and DLQ isolation."
 inspiration_posts:
   - title: "the projects behind my ai focus posts"
     href: "/projects/"
   - title: "agent-do: my agent loop"
     href: "/agent-do-my-agent-loop/"
 hypothesis:
-  claim: "Moving cyclic `Agent <-> Human <-> Verifier` control flow out of `effect()` signals into explicit finite statecharts or fixed-point blackboards inside Dedicated Workers eliminates runaway ping-pong loops while keeping UI projection reactive."
-  confirm_signal: "Under identical confidence/rejection triggers, cyclic `effect()` exceeds bounded step limits while pure `transition(state, event, ctx)` statecharts reject illegal events deterministically and Worker actors recover cleanly after simulated crashes."
-  falsify_signal: "Multi-step verification rules grow too rigid in explicit FSM transitions compared to pure tuple-space predicates or unbounded event loops."
+  claim: "Moving cyclic `Agent <-> Human <-> Verifier` control flow out of mutable `effect()` signals into an explicit finite statechart reducer or a fixed-point blackboard executed inside supervised Dedicated Web Workers eliminates runaway ping-pong loops while keeping UI projection reactive and one-way."
+  confirm_signal: "Under identical 3-turn and low-confidence triggers, cyclic `effect()` hits the 8-tick guard cap and permits unguarded publishes, while `transition(state, event, ctx)` rejects illegal events deterministically, replays identically from its event log, and Worker actors recover from crashes or isolate poison pills in the dead-letter queue."
+  falsify_signal: "Multi-step verification rules grow too rigid or verbose in explicit FSM state tables compared to declarative tuple-space blackboard rules."
+glossary:
+  - term: "Finite Statechart"
+    href: "https://statecharts.dev/"
+    summary: "An explicit specification of allowed states, events, and guards that blocks illegal out-of-order transitions deterministically."
+  - term: "Blackboard Architecture (Tuple Space)"
+    href: "https://en.wikipedia.org/wiki/Blackboard_system"
+    summary: "A shared table of structured facts where independent rules fire on matching rows until no further updates apply (fixed point)."
+  - term: "Dedicated Web Workers"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers"
+    summary: "Browser background threads used here to isolate agent rule execution off the main UI thread so faults can be restarted cleanly."
+  - term: "MessageChannel"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel"
+    summary: "Browser API providing dedicated two-way message ports between the actor supervisor and each worker thread."
+  - term: "Dead-Letter Queue (DLQ)"
+    href: "https://en.wikipedia.org/wiki/Dead_letter_queue"
+    summary: "A quarantine bucket for tasks that exceed the crash-retry limit so unrecoverable failures stop blocking healthy work."
+  - term: "AbortController"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    summary: "Standard browser cancellation signal used to halt in-flight `/api/agent-step` NDJSON streams immediately."
 open_questions:
   - "When do tuple-space blackboards (`runBlackboardToFixedPoint`) outperform explicit hierarchical statecharts for opportunistic tool synthesis?"
   - "What supervision protocol cleanly replays unacknowledged Worker mailbox messages across tab reloads using OPFS?"
@@ -47,9 +72,11 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[Reactive Agent Machines](https://reactive-agent-machines.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/reactive-agent-machines)) runs cyclic `effect()` loops head-to-head against a pure FSM reducer (`transition(state, event, ctx)`) and a Rete/Linda tuple-space blackboard (`BLACKBOARD_RULES` evaluated to fixed point inside `/worker-actor.js`) executed in a supervised Dedicated Web Worker pool over `MessageChannel`.
+[Reactive Agent Machines](https://reactive-agent-machines.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/reactive-agent-machines)) runs one shared pure ESM module (`public/lib/machines.js`) across the browser UI, Dedicated Web Workers (`/worker-actor.js`), and Node tests.
+
+The statechart enforces allowed state-event pairs in `transition(state, event, ctx)` and projects frozen read-only UI flags (`deriveUiSignals()`) so the DOM cannot write back into control flow. In parallel, `runBlackboardWithActors()` dispatches matching `BLACKBOARD_RULES` into a 2-worker pool over `MessageChannel`, deduplicates firings by `(ruleId, tupleId, revision)`, restarts crashed workers up to the retry cap, and writes retry-exhausted tasks to `dead_letter` tuples.
 
 ```js
 // Control flow sits in a pure reducer; UI reads derived state signals

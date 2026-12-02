@@ -54,6 +54,10 @@ test("content/labs and archetypes/labs.md define 9 nested tracks and all 38 non-
   for (const field of [
     "lab_status:",
     "inspiration_posts:",
+    "why:",
+    "enables:",
+    "how_it_works:",
+    "glossary:",
     "hypothesis:",
     "claim:",
     "confirm_signal:",
@@ -71,6 +75,11 @@ test("content/labs and archetypes/labs.md define 9 nested tracks and all 38 non-
   for (const track of EXPECTED_TRACKS) {
     const trackIndex = path.join(root, "content/labs", track, "_index.md");
     assert.equal(fs.existsSync(trackIndex), true, `Missing track index content/labs/${track}/_index.md`);
+    const trackSrc = fs.readFileSync(trackIndex, "utf8");
+    assert.equal(BANNED_TERMS.test(trackSrc), false, `Anthropomorphic term in content/labs/${track}/_index.md`);
+    const titleMatch = trackSrc.match(/^title:\s*"([^"]+)"/m);
+    assert.ok(titleMatch, `content/labs/${track}/_index.md missing quoted title`);
+    assert.equal(/^\d+\.\s/.test(titleMatch[1]), false, `Track title in ${track}/_index.md must not have numeric prefix: ${titleMatch[1]}`);
   }
 
   const labs = discoverLabs();
@@ -79,9 +88,23 @@ test("content/labs and archetypes/labs.md define 9 nested tracks and all 38 non-
   for (const item of labs) {
     const raw = fs.readFileSync(item.filePath, "utf8");
     assert.match(raw, /^draft:\s*false\b/m, `content/labs/${item.track}/${item.slug}.md must be draft: false`);
-    for (const required of ["inspiration_posts:", "hypothesis:", "claim:", "confirm_signal:", "falsify_signal:", "open_questions:", "iterations:"]) {
+    for (const required of [
+      "inspiration_posts:",
+      "why:",
+      "enables:",
+      "how_it_works:",
+      "glossary:",
+      "hypothesis:",
+      "claim:",
+      "confirm_signal:",
+      "falsify_signal:",
+      "open_questions:",
+      "iterations:",
+    ]) {
       assert.ok(raw.includes(required), `content/labs/${item.track}/${item.slug}.md missing ${required}`);
     }
+    const glossaryHrefMatches = raw.match(/href:\s*"https:\/\/[^"]+"/g) || [];
+    assert.ok(glossaryHrefMatches.length >= 3, `content/labs/${item.track}/${item.slug}.md must include >= 3 HTTPS glossary links, found ${glossaryHrefMatches.length}`);
     assert.equal(BANNED_TERMS.test(raw), false, `Anthropomorphic term in content/labs/${item.track}/${item.slug}.md`);
   }
 });
@@ -171,6 +194,9 @@ test("built /labs/ section renders 9 tracks + 38 nested labs while staying compl
     const builtHtml = fs.readFileSync(builtHtmlPath, "utf8");
     assert.equal(/:date_(long|medium|short|full)/.test(builtHtml), false, `Unformatted Hugo date token in ${item.labPath}`);
     assert.match(builtHtml, HUMAN_DATE_RE, `Expected formatted human date in ${item.labPath}`);
+    for (const heading of ["Why this matters", "What this opens up", "How the tests work", "Key terms"]) {
+      assert.ok(builtHtml.includes(heading), `Built HTML for ${item.labPath} missing section heading: ${heading}`);
+    }
     assert.equal(
       fs.existsSync(path.join(publicDir, "labs", item.track, item.slug, "index.md")),
       true,

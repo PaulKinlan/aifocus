@@ -14,6 +14,13 @@ authors:
 lab_status: "experiment"
 layer: ""
 why: ""
+enables: ""
+how_it_works: []
+  # - "Step 1: Click ... and observe ..."
+glossary: []
+  # - term: "Example Web API"
+  #   summary: "One plain sentence explaining what it does and why this lab uses it."
+  #   href: "https://developer.mozilla.org/..."
 inspiration_posts: []
   # - title: "post title"
   #   href: "/post-slug/"

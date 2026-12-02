@@ -1,7 +1,7 @@
 ---
 title: "hyper content negotiation lab"
 seotitle: "Hyper Content Negotiation Lab"
-description: "Edge Worker serving /docs/:slug and an SSRF-guarded HTMLRewriter /negotiate proxy across text/html, text/markdown, application/ld+json, and application/json with strict 406 handling, real remote Gzip, and /api/cache-probe Vary collapse testing."
+description: "Serves HTML, compact Markdown, Schema.org JSON-LD, and JSON from one canonical URL via HTTP Accept negotiation, with live HTMLRewriter extraction, strict 406 handling, and Vary cache-collapse probes."
 date: 2026-12-01T09:11:00Z
 weight: 10
 draft: false
@@ -9,14 +9,39 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "4. Network Stack, Content Negotiation & Protocols"
-why: "Returning full styled HTML pages to automated readers wastes tokens on navigation chrome and forces brittle scraping instead of structured data. This lab tests real HTTP `Accept` content negotiation (`Vary: Accept`) returning HTML, Markdown, JSON-LD, or JSON cleanly from one canonical URL."
+why: "Returning full styled HTML pages to AI agents and automated tools wastes context tokens on navigation menus and styles, and forces brittle scraping that drops code blocks and tables. Splitting formats onto separate `/api/*.md` URLs fragments canonical links and caches."
+enables: "Cheap, structured Markdown and JSON-LD responses served directly from the same canonical article URL that humans visit—using streaming `HTMLRewriter` extraction and coarse `Vary: Accept` caching without breaking browsers."
+how_it_works:
+  - "Compare all four formats (`text/html`, `text/markdown`, `application/ld+json`, `application/json`) on `/docs/hyper-content-negotiation` to measure honest UTF-8 bytes, gzip bytes, and token savings."
+  - "Fetch a live remote page (such as `https://aifoc.us/hyper-content-negotiation/`) through `/negotiate` and inspect the `HTMLRewriter` fidelity audit confirming code blocks, lists, and tables survive conversion."
+  - "Send custom `Accept` headers and toggle **Strict RFC 9110 mode** (`?strict=1`) with `video/mp4` to observe `406 Not Acceptable` alongside alternate `Link` headers."
+  - "Run `/api/cache-probe` to compare 10 cache lookups under `Vary: Accept` (4 bounded keys) against free-form `Accept-Prompt` headers that collapse CDN cache hit rates to 0%."
 inspiration_posts:
   - title: "hyper content negotiation"
     href: "/hyper-content-negotiation/"
 hypothesis:
-  claim: "Standard RFC 9110 `Accept` negotiation (`Vary: Accept`) on a single canonical URL shrinks automated retrieval payloads significantly without breaking human HTML browsing or duplicating URL trees."
-  confirm_signal: "`text/markdown` and JSON-LD representations measure lower wire bytes (including real remote Gzip measurements) and estimated tokens than full `text/html` without inflated prose duplication, while preserving `Vary: Accept`, strict `406 Not Acceptable` rejection on unsupported types, and alternate `Link` discovery headers."
-  falsify_signal: "Fine-grained custom modality headers (such as `Accept-Prompt`) tested via `/api/cache-probe` fragment CDN caches (`Vary` cache collapse) or reveal too much fingerprinting surface."
+  claim: "Standard RFC 9110 `Accept` negotiation (`Vary: Accept`, `Content-Location`) on a single canonical URL cuts transfer bytes and tokens for automated readers without breaking human browsing or duplicating URL trees."
+  confirm_signal: "`text/markdown` and `application/ld+json` measure lower UTF-8 bytes, real gzip bytes, and estimated tokens than non-duplicated HTML while retaining code blocks, lists, and tables, with `Vary: Accept` holding shared caches to 4 keys and strict mode returning `406 Not Acceptable` on unmatched types."
+  falsify_signal: "Two failure modes bound the approach: lossy HTML extraction that strips `<pre>`, `<table>`, or list structure, and high-cardinality custom headers like `Accept-Prompt` that collapse CDN cache hit rates to 0% when added to `Vary`."
+glossary:
+  - term: "RFC 9110 Accept Header"
+    href: "https://www.rfc-editor.org/rfc/rfc9110#section-12.5.1"
+    summary: "The standard HTTP request header listing preferred media types (such as `text/markdown` or `text/html`) ranked by `q` quality weights."
+  - term: "Vary Header"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Vary"
+    summary: "A response header telling shared CDN caches which request headers change the response—keeping it coarse (`Vary: Accept`) protects cache hit rates."
+  - term: "Cloudflare HTMLRewriter"
+    href: "https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/"
+    summary: "A streaming HTML parser in Cloudflare Workers that extracts headings, code blocks, lists, and tables without fragile regex scraping."
+  - term: "HTTP 406 Not Acceptable"
+    href: "https://www.rfc-editor.org/rfc/rfc9110#section-15.5.7"
+    summary: "The HTTP status code returned in strict negotiation mode when none of the client's requested `Accept` media ranges can be served."
+  - term: "Content-Location & Link Alternates"
+    href: "https://www.rfc-editor.org/rfc/rfc9110#section-8.7"
+    summary: "HTTP response headers identifying the exact format returned and listing every alternate representation available for the same URL."
+  - term: "Schema.org Article (JSON-LD)"
+    href: "https://schema.org/Article"
+    summary: "A linked-data JSON format exposing an article's title, author, sections, and references as typed machine-readable fields."
 open_questions:
   - "Where should negotiation draw the line between coarse standard media types (`text/markdown`, `application/ld+json`) and parameter-heavy headers?"
   - "How well do SSRF-guarded negotiation proxies interact with sites that return different content to bots than browsers?"
@@ -51,8 +76,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-Serving monolithic rendered HTML to both visual browsers and automated retrieval pipelines bloats token budgets and mixes chrome with primary content. Does standard [RFC 9110 `Accept` content negotiation](https://www.rfc-editor.org/rfc/rfc9110#section-12.5.1) solve this from one canonical URL?
+[Hyper Content Negotiation Lab](https://hyper-content-negotiation-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/hyper-content-negotiation-lab)) runs an edge negotiator (`src/negotiate.ts` and `src/worker.ts`) serving both canonical [`/docs/hyper-content-negotiation`](https://hyper-content-negotiation-lab.kinlan-test.workers.dev/docs/hyper-content-negotiation) resources and an SSRF-guarded `/negotiate?url=https://...` proxy.
 
-[Hyper Content Negotiation Lab](https://hyper-content-negotiation-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/hyper-content-negotiation-lab)) serves canonical [`/docs/hyper-content-negotiation`](https://hyper-content-negotiation-lab.kinlan-test.workers.dev/docs/hyper-content-negotiation) resources plus an SSRF-hardened `HTMLRewriter` `/negotiate?url=https://...` proxy (with `&mldr;` entity decoding, real remote Gzip measurements, strict `406 Not Acceptable` negotiation, and honest non-duplicated prose counting), returning `text/html`, compact `text/markdown`, `application/ld+json` ([Schema.org](https://schema.org/Article)), or `application/json` while exercising `/api/cache-probe` to measure `Vary` cache collapse.
+The proxy uses Cloudflare's streaming [`HTMLRewriter`](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/) with named entity decoding (including `&mldr;`) to preserve `<pre>` code blocks, lists, and `<table>` data while reporting an honest extraction-fidelity audit and real origin gzip bytes. Each representation serializes article prose once (no triple prose duplication between HTML, `<head>` JSON-LD, and `articleBody`), emits `Vary: Accept`, `Content-Location`, and alternate `Link` headers, supports strict `406 Not Acceptable` mode (`?strict=1`), and exposes `/api/cache-probe` to demonstrate cache HIT/MISS collapse under free-form `Accept-Prompt` headers.

@@ -1,7 +1,7 @@
 ---
 title: "<web-island> multi-origin host shell"
 seotitle: "<web-island> Multi-Origin Host Shell"
-description: "Multi-origin compositor discovering /.well-known/web-island.json manifests (including a live cross-origin companion seats Worker), mounting manifests dynamically, testing attacker-key falsification, and routing batched WebMCP tool calls."
+description: "Compose isolated interactive widgets from a /.well-known/web-island.json manifest—combining a live cross-origin companion Worker for seats with opaque sandboxed frames—using MessageChannel theme sync, ResizeObserver auto-sizing, a <dialog> approval gate, and pinned ECDSA receipts."
 date: 2026-12-01T09:05:00Z
 weight: 30
 draft: false
@@ -9,7 +9,13 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "2. Post-<a> Hypermedia & Composable UI"
-why: "Portals and conversational shells often need live interactive widgets from separate third-party sites without giving those widgets access to host DOM, cookies, or unapproved actions. This lab demonstrates `/.well-known/web-island.json` discovery, real cross-origin companion mounting, `MessageChannel` theme and size syncing, explicit `<dialog>` batch approval, and signed ECDSA hold receipts."
+why: "Embedding interactive widgets from another service today forces an awkward tradeoff: loading a third-party `<script>` exposes your host DOM and cookies, while dropping in a plain `<iframe>` cannot adopt your theme, auto-size cleanly to its content, or take part in a multi-widget workflow."
+enables: "Isolated cross-origin UI islands discovered from `/.well-known/web-island.json` that sync allowlisted CSS colors and height via [`ResizeObserver`](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver) over private [`MessageChannel`](https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel) ports, gate multi-widget [WebMCP](https://webmachinelearning.github.io/webmcp/) actions behind one `<dialog>` confirmation, and verify receipts against pinned public keys."
+how_it_works:
+  - "Switch **Host Design Tokens** between *Archival Light*, *Deep Slate*, and *Warm Amber* to restyle all three sandboxed frames at once and watch the allowlisted token packets appear in the live wire log."
+  - "Compare **Island 1** (served from a separate companion Worker at `web-island-seats-origin.kinlan-test.workers.dev` with its own signing key) beside **Islands 2 & 3** (opaque `sandbox=\"allow-scripts\"` frames on the host Worker)."
+  - "Pick a seat and calendar slot, then click **Run 3-Island Booking** to review and approve your exact multi-widget batch inside a native `<dialog>` confirmation modal."
+  - "Click **Tamper 1 Byte & Re-Verify**, **Forge With Attacker Key**, and **Probe Direct Peer Call** to confirm that modified receipts, untrusted keys, and unbrokered widget-to-widget calls all fail."
 inspiration_posts:
   - title: "embedding is the web's composability superpower"
     href: "/embedding/"
@@ -18,9 +24,28 @@ inspiration_posts:
   - title: "webmcp is the new web intents ... maybe"
     href: "/webmcp-is-the-new-web-intents/"
 hypothesis:
-  claim: "Combining `/.well-known/web-island.json` discovery, `sandbox=\"allow-scripts\"`, `MessageChannel` theme/size negotiation, explicit `<dialog>` batch confirmation, and origin-pinned ECDSA receipts enables multi-origin UI composition without granting widgets ambient host authority."
-  confirm_signal: "Distinct island workers (including the separate cross-origin `web-island-seats-origin` Worker and dynamically mounted manifests) synchronize styling tokens and resize geometry via `ResizeObserver` over isolated channels, require explicit `<dialog>` approval for batched WebMCP calls without double-dispatch, and reject forged attacker-key receipts."
-  falsify_signal: "Intrinsic sizing latency (`ResizeObserver` ping-pong) or multi-step authentication flows degrade cleanly below usability inside double-isolated frames."
+  claim: "Pairing `/.well-known/web-island.json` discovery, sandboxed iframes, private `MessageChannel` ports, `<dialog>` batch approval, and pinned ECDSA P-256 keys lets a host compose live third-party widgets cleanly without handing over host DOM or cookies."
+  confirm_signal: "All three islands mount dynamically from the manifest (including the separate-origin seats Worker), stay styled and auto-sized via `ResizeObserver`, execute batched WebMCP calls once after `<dialog>` approval, and reject tampered or attacker-forged receipts."
+  falsify_signal: "Repeated `ResizeObserver` height oscillation, handshake latency, or opaque `\"null\"` origin limits restrict authenticated publisher flows unless each widget runs on its own origin."
+glossary:
+  - term: "<iframe sandbox>"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox"
+    summary: "An HTML attribute that removes frame privileges; `allow-scripts` alone isolates a frame in an opaque `\"null\"` origin with no access to host DOM or cookies."
+  - term: "MessageChannel"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel"
+    summary: "A browser API creating a private pair of connected message ports so the host and one widget exchange structured messages without broadcasting on `window`."
+  - term: "ResizeObserver"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver"
+    summary: "An observer inside each island that measures content height changes and reports them to the host so frames grow without inner scrollbars."
+  - term: "WebMCP"
+    href: "https://webmachinelearning.github.io/webmcp/"
+    summary: "A web proposal letting pages and widgets declare structured callable actions so hosts and assistants can invoke them through explicit contracts."
+  - term: "HTML <dialog> & Invoker Commands"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"
+    summary: "Native modal dialogs opened via `commandfor` / `command=\"show-modal\"` to confirm coordinated multi-widget actions before execution."
+  - term: "Pinned ECDSA P-256 Receipts"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/verify"
+    summary: "Web Crypto signatures verified against a public key pinned at startup from the issuer's manifest, preventing self-signed key substitution."
 open_questions:
   - "How should allowlisted CSS custom property negotiation avoid palette spoofing or UI redressing attacks inside an island?"
   - "Can browsers make `MessageChannel` + `ResizeObserver` sizing a declarative attribute on a native `<web-island>` element?"
@@ -55,8 +80,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-How does a browser portal or conversational shell compose multiple independent interactive widgets from different origins without surrendering host DOM access or losing origin authentication?
+[Web Island Host Shell](https://web-island-host-shell.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/web-island-host-shell)) runs across two deployed Cloudflare Workers. At startup, the host fetches [`/.well-known/web-island.json`](https://web-island-host-shell.kinlan-test.workers.dev/.well-known/web-island.json), pins the broker and companion signing keys, and mounts `<web-island>` custom elements for all three widgets.
 
-[Web Island Host Shell](https://web-island-host-shell.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/web-island-host-shell)) discovers [`/.well-known/web-island.json`](https://web-island-host-shell.kinlan-test.workers.dev/.well-known/web-island.json) manifests across isolated widgets—including a live cross-origin companion Worker (`web-island-seats-origin`) plus dynamic manifest mounting—encloses each in a `<web-island>` custom element with `sandbox="allow-scripts"`, synchronizes design tokens and intrinsic height over [`MessageChannel`](https://developer.mozilla.org/en-US/docs/Web/API/MessageChannel) + [`ResizeObserver`](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), enforces hub-and-spoke routing, gates single-dispatch batched [WebMCP](https://webmachinelearning.github.io/webmcp/) calls behind a `<dialog>` confirmation modal, and runs attacker-key falsification probes against ECDSA P-256 hold receipts.
+Island 1 (`seats`) loads from a separate companion Worker origin (`web-island-seats-origin.kinlan-test.workers.dev`) using `sandbox="allow-scripts allow-same-origin"` so it keeps its own origin key while remaining blocked from touching the host DOM (`SecurityError`). Islands 2 (`budget`) and 3 (`calendar`) load from the host Worker with `sandbox="allow-scripts"`, forcing them into opaque `"null"` origins. Every `invokeTool()` call is validated against declared manifest tools and `/api/check-route`, allowlisted CSS variables strip `url()`, `expression()`, and `javascript:` values, and receipts verify strictly against the pinned ECDSA P-256 JWKs.

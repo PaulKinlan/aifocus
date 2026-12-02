@@ -202,7 +202,8 @@
     {{- $prims := .Params.primitives | default slice -}}
     {{- $hypClaim := "" -}}
     {{- with .Params.hypothesis }}{{ $hypClaim = .claim | default "" }}{{ end -}}
-    {{- $searchBlob := printf "%s %s %s %s %s %s %s" .Title .File.ContentBaseName .CurrentSection.Title $trackSlug (.Description | default "") $hypClaim (delimit $prims " ") -}}
+    {{- $enablesText := .Params.enables | default "" -}}
+    {{- $searchBlob := printf "%s %s %s %s %s %s %s %s" .Title .File.ContentBaseName .CurrentSection.Title $trackSlug (.Description | default "") $enablesText $hypClaim (delimit $prims " ") -}}
     {{- $insp := .Params.inspiration_posts | default .Params.related_posts | default slice -}}
     <article class="h-entry summary lab-row" data-lab-slug="{{ .File.ContentBaseName }}" data-track="{{ $trackSlug }}" data-status="{{ $status }}" data-search="{{ $searchBlob }}">
       <h3 class="p-name"><a class="u-url" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>

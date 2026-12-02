@@ -1,7 +1,7 @@
 ---
 title: "canonical multimodal ui"
 seotitle: "Canonical Multimodal UI"
-description: "Single declarative action schema dynamically rendering keyboard-accessible HTML/FormData controls (including conditional if/then fields) and WebMCP JSON tool descriptors backed by one shared FNV-1a hashed reducer and a live Parity Drift Toggle."
+description: "Generate both keyboard-accessible HTML forms and WebMCP JSON tool schemas from one ACTION_DEFINITIONS contract—complete with conditional if/then rules, a shared FNV-1a hashed reducer, and an interactive Schema Drift toggle."
 date: 2026-12-01T09:07:00Z
 weight: 40
 draft: false
@@ -9,16 +9,41 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "2. Post-<a> Hypermedia & Composable UI"
-why: "Whenever teams build a visual HTML form for humans and a separate JSON tool definition for an automated assistant, the two surfaces drift out of sync—enums, required fields, or validation rules change in one place and silently break in the other. Generating both the human DOM controls and the machine-callable schema dynamically from one shared reducer guarantees identical validation and state transitions."
+why: "Whenever a team maintains a visual HTML form for humans and a separate JSON tool definition for automated assistants, the two inevitably drift out of sync—dropdown options, required fields, or length limits change in one surface and silently break in the other."
+enables: "Single-schema HTML + [WebMCP](https://webmachinelearning.github.io/webmcp/) widgets: declare each action once in `ACTION_DEFINITIONS` and project it live into accessible [`FormData`](https://developer.mozilla.org/en-US/docs/Web/API/FormData) controls, Draft 2020-12 [`if/then` JSON Schema](https://json-schema.org/understanding-json-schema/reference/conditionals), and edge validation backed by one pure reducer."
+how_it_works:
+  - "Click **1. Submit Form as Human** and **2. Invoke Same Action via JSON WebMCP** to run the identical task creation through both tracks and confirm the sticky `fnv1a64` state hashes match (`===`)."
+  - "Click **3. Trigger Whitespace & Schema Error** and **4. Probe Conditional Falsification (`escalate_incident`)** to verify that blank strings, invalid enums, and conditional `critical` severity rules fail identically across HTML forms, JSON tools, and `POST /api/validate-action`."
+  - "Toggle **Simulate Schema Drift: Off -> On** to add a UI-only `\"urgent\"` priority option to the HTML form and watch parity break immediately when the canonical schema rejects it."
+  - "Open the **Live Schema, Generated DOM & HTTP Wire Inspector** to compare the derived JSON Schema, generated `<form toolname=\"...\">` markup, and live Worker HTTP log."
 inspiration_posts:
   - title: "web components are packaging for ai-generated ui"
     href: "/elements/"
   - title: "webmcp is the new web intents ... maybe"
     href: "/webmcp-is-the-new-web-intents/"
 hypothesis:
-  claim: "Dynamically generating semantic HTML forms (`FormData`, ARIA, `commandfor` invokers) and WebMCP JSON tool descriptors from one declarative `ACTION_DEFINITIONS` object—including conditional `if/then` schemas—eliminates drift between human UI and machine tool execution."
-  confirm_signal: "Dispatching an identical action (including conditional `escalate_incident` rules) through the dynamically rendered HTML form UI or the headless WebMCP console executes the same shared reducer, passes native vs. schema validation parity, and produces byte-identical FNV-1a state hashes."
-  falsify_signal: "Enabling the Parity Drift Toggle demonstrates how decoupling UI validation from tool schemas produces silent enum/constraint divergence, and complex visual grouping constraints can still push teams toward UI-only overrides."
+  claim: "Dynamically generating both semantic HTML forms (`FormData`, ARIA, `commandfor` invokers) and WebMCP JSON tool schemas—including conditional `if/then` fields—from one `ACTION_DEFINITIONS` module eliminates validation and state drift between human and machine interfaces."
+  confirm_signal: "Running the same action (including conditional `escalate_incident` rules) through the generated HTML form or headless WebMCP console executes one shared reducer, matches native vs. schema validation, and produces byte-identical `fnv1a64` state hashes."
+  falsify_signal: "Enabling **Simulate Schema Drift** shows how adding UI-only options or relaxed HTML constraints causes silent divergence, and complex multi-field UI workflows can still push teams toward custom client overrides."
+glossary:
+  - term: "WebMCP"
+    href: "https://webmachinelearning.github.io/webmcp/"
+    summary: "A web proposal for exposing structured page actions through declarative HTML attributes (`toolname`) or `navigator.modelContext.registerTool()`."
+  - term: "JSON Schema (Draft 2020-12 & if/then)"
+    href: "https://json-schema.org/understanding-json-schema/reference/conditionals"
+    summary: "A machine-readable contract defining field types, enums, string lengths, and conditional requirements such as mandatory pager channels for critical incidents."
+  - term: "FormData & Native Constraint Validation"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/FormData"
+    summary: "Standard browser APIs for reading form submissions and running `form.checkValidity()` checks before applying state updates."
+  - term: "Invoker Commands (commandfor / command)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Invoker_commands"
+    summary: "Declarative HTML button attributes that toggle popovers, open `<dialog>` modals, and dispatch custom commands with minimal script glue."
+  - term: "ARIA Accessibility Tree"
+    href: "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA"
+    summary: "Semantic roles and attributes (`aria-describedby`, `aria-invalid`, `role=\"tablist\"`) keeping generated controls usable via keyboard and screen readers."
+  - term: "FNV-1a 64-bit Hash"
+    href: "https://en.wikipedia.org/wiki/Fowler%E2%80%93Noll%E2%80%93Vo_hash_function"
+    summary: "A fast, deterministic fingerprint computed over canonical JSON state to prove both tracks reached the exact same state."
 open_questions:
   - "How cleanly can conditional rules (`if country != US show customs`) from `reactive-goal-ui` compile into `ACTION_DEFINITIONS` schemas?"
   - "Can native `<form>` validation + `ElementInternals` serve as the authoritative runtime schema read by `navigator.modelContext`?"
@@ -48,6 +73,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[Canonical Multimodal UI](https://canonical-multimodal-ui.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/canonical-multimodal-ui)) dynamically renders both semantic ARIA/`FormData` HTML controls (with Invoker `commandfor` actions) and [WebMCP](https://webmachinelearning.github.io/webmcp/) JSON tool schemas from one declarative `ACTION_DEFINITIONS` contract—including conditional `escalate_incident` `if/then` fields—backed by an FNV-1a hashed reducer, native-vs-schema validation parity checks, and an interactive **Parity Drift Toggle** demonstrating how decoupled UI and tool schemas break.
+[Canonical Multimodal UI](https://canonical-multimodal-ui.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/canonical-multimodal-ui)) imports one frozen ES module (`public/lib/canonical-schema.js`) identically in both the browser (`public/app.js`) and the Cloudflare Worker (`src/worker.ts`). From `ACTION_DEFINITIONS`, the client dynamically builds semantic `<form toolname="...">` elements (with ARIA error wiring, `toolparamdescription` attributes, and Invoker Command buttons) while simultaneously projecting Draft 2020-12 JSON Schema (`deriveJsonSchema()`) and [WebMCP](https://webmachinelearning.github.io/webmcp/) tool descriptors (`deriveWebMcpTools()`).
+
+Both human `FormData` submissions (normalized through `coerceFormData()`) and headless JSON calls execute the same `validateActionArgs()` and `reduceState()` pipeline and hash the resulting state with `fnv1a64`. Turning on **Simulate Schema Drift** deliberately mutates only the HTML form (`priority="urgent"`, `minlength="1"`) to demonstrate how decoupled UI and tool schemas silently diverge.

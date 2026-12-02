@@ -1,7 +1,7 @@
 ---
 title: "self-observing web fault bundler"
 seotitle: "Self-Observing Web Fault Bundler"
-description: "Bounded fault ring buffer capturing Long Animation Frames, CLS, HTTP 500 fetch errors, CSP drops, Cross-Origin Opaque Faults, 10-Event Noise Floods, Severity-Pinning Deduplicator output, and persisted /api/report-collector telemetry."
+description: "Zero-SDK client fault ring buffer capturing Long Animation Frames, CLS, HTTP 500 fetch failures, CSP violations, Cross-Origin Opaque Faults, 10-Event Noise Floods, Severity-Pinning Deduplication, and persisted /api/report-collector batches."
 date: 2026-12-01T09:20:00Z
 weight: 10
 draft: false
@@ -9,14 +9,20 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "8. Crawler Visibility, Model Cutoffs & Quality Evals"
-why: "Browser regressions—layout shifts, main-thread stalls, failed fetches, and CSP blocks—happen inside users' live tabs where automated test suites and coding models never see them unless someone manually copies console logs. Packaging live `PerformanceObserver` and `ReportingObserver` telemetry into a compact, severity-pinned fault bundle gives developers or debugging pipelines concrete runtime evidence in one JSON export."
+why: "Main-thread freezes, sudden layout shifts, HTTP 500 API failures, and Content-Security-Policy blocks occur inside users' live browser tabs and vanish before anyone opens DevTools. Without structured client evidence, developers and coding pipelines are left reconstructing bugs from screenshots or vague reports."
+enables: "Portable client fault telemetry without heavyweight third-party SDKs. By feeding native [`PerformanceObserver`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver) and [`ReportingObserver`](https://developer.mozilla.org/en-US/docs/Web/API/ReportingObserver) streams into a bounded, severity-pinned ring buffer, any web page can export one compact JSON fault bundle ready for issue trackers or debugging context windows."
+how_it_works:
+  - "Click triggers 1–4 in the workbench to generate a live 120ms Long Animation Frame, an unexpected layout shift (after Blink's 500ms input window), a real HTTP 500 response, and a blocked CSP fetch—then inspect the compiled JSON bundle."
+  - "Lower ring-buffer capacity to `8 slots`, trigger a high-severity HTTP 500 fault, and run **Flood 10 Noisy Events** first in FIFO mode (watching the root fault get evicted) and then with **Severity-Pinning Deduplicator** enabled."
+  - "Trigger button 5 (**Cross-Origin Opaque Fault**) to observe how browser isolation strips HTTP status codes and timing details when `Timing-Allow-Origin` is absent."
+  - "Inspect persisted browser violation batches via **Inspect Edge Collector (`/api/report-collector`)** or download the deterministic JSON fault packet."
 inspiration_posts:
   - title: "please mind the model gap"
     href: "/please-mind-the-model-gap/"
 hypothesis:
-  claim: "Capturing `PerformanceObserver` (LoAF/CLS), `ReportingObserver`, and failed `fetch()` telemetry inside a bounded ring buffer with severity-pinning deduplication and a persisted `/api/report-collector` emits compact JSON fault packets that keep critical client regressions reproducible."
-  confirm_signal: "Intentional layout shifts, main-thread stalls, HTTP 500s, and CSP blocks survive a 10-Event Noise Flood via the Severity-Pinning Deduplicator, persist to `/api/report-collector`, and export in strict causal order without bloating memory."
-  falsify_signal: "Third-party cross-origin frames (demonstrated by the Cross-Origin Opaque Fault probe) suppress timing and error detail below actionable thresholds, and naive FIFO ring buffers without severity pinning drop root-cause faults during noisy bursts."
+  claim: "Wiring native browser observers (`PerformanceObserver` for LoAF/CLS, `ReportingObserver`, runtime error handlers, and instrumented `fetch()`) into a fixed-size ring buffer with severity-pinning deduplication produces compact, reproducible JSON fault packets without memory leaks or third-party SDKs."
+  confirm_signal: "Intentional layout shifts, main-thread stalls, HTTP 500 responses, and CSP blocks survive a 10-event noise flood under severity pinning, persist to `/api/report-collector`, and export in strict causal sequence."
+  falsify_signal: "Cross-origin opaque frames without `Timing-Allow-Origin` (trigger 5) redact HTTP status and timing detail below actionable thresholds, and plain FIFO ring buffers overwrite earlier root-cause faults during noisy bursts unless severity pinning is active."
 open_questions:
   - "What sampling and deduplication window captures causal fault chains cleanly within ~2–4 KB JSON so it drops directly into a coding-agent context window?"
   - "Can browser `ReportingObserver` integrity prevent untrusted content from spoofing synthetic violation reports?"
@@ -47,9 +53,30 @@ primitives:
   - "Severity-Pinning Deduplicator"
   - "Fetch Instrumentation"
   - "Trace Export"
+glossary:
+  - term: "Long Animation Frames (LoAF)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongAnimationFrameTiming"
+    summary: "Performance entries emitted when a rendering frame exceeds 50 ms, identifying scripts that block main-thread responsiveness."
+  - term: "Cumulative Layout Shift (CLS)"
+    href: "https://web.dev/articles/cls"
+    summary: "A visual stability metric quantifying unexpected viewport movement caused by unreserved DOM insertions."
+  - term: "ReportingObserver"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/ReportingObserver"
+    summary: "A native browser interface delivering CSP violations, deprecations, and browser interventions directly to page code."
+  - term: "Reporting-Endpoints header"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Reporting-Endpoints"
+    summary: "An HTTP response header configuring where the browser asynchronously POSTs violation and crash reports."
+  - term: "Ring buffer & severity pinning"
+    href: "https://en.wikipedia.org/wiki/Circular_buffer"
+    summary: "A fixed-capacity circular queue capping memory usage; severity pinning prevents low-severity bursts from evicting critical faults."
+  - term: "Timing-Allow-Origin"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Timing-Allow-Origin"
+    summary: "An HTTP header required before browsers expose fine-grained timing details on cross-origin resources."
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[Self-Observing Web](https://self-observing-web.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/self-observing-web)) instruments [`PerformanceObserver`](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceObserver) (Long Animation Frames, CLS, resource timing), `ReportingObserver`, persisted `/api/report-collector` reports, and `fetch()` telemetry inside a bounded ring buffer with a **Severity-Pinning Deduplicator**. It includes live falsification triggers for a **Cross-Origin Opaque Fault** and a **10-Event Noise Flood** to test whether critical faults survive ring-buffer churn inside compact JSON packets.
+[Self-Observing Web](https://self-observing-web.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/self-observing-web)) separates pure telemetry compilation (`public/lib/fault-bundle.js`) from live browser observer wiring (`public/app.js`) and real fault endpoints (`src/worker.ts`). Inside the tab, `PerformanceObserver` subscribes to `long-animation-frame` (with a `longtask` fallback), `layout-shift`, and `resource` entries, paired with `ReportingObserver`, `securitypolicyviolation`, `unhandledrejection`, `console.error`, and a thin `fetch()` wrapper.
+
+Events enter an `O(1)` ring buffer (`createRingBuffer(64)`, resizable live to `16` or `8` slots) that tracks monotonic sequence numbers (`seq`), eviction counts (`droppedHighSeverityCount`), and optional severity-pinning deduplication. On the edge, `src/worker.ts` serves real fault routes (`/api/fault/500`, `/api/fault/slow`, `/api/fault/opaque-frame`, `/api/fault/opaque-resource`), emits strict `Content-Security-Policy` plus absolute `Reporting-Endpoints` headers inspected live via `HEAD /`, and stores bounded 64 KiB `POST /api/report-collector` batches inspectable at `GET /api/report-collector/recent`.

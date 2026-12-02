@@ -26,6 +26,23 @@
 {{ range $insp }}- [{{ .title }}]({{ .href | absURL }})
 {{ end }}
 {{ end -}}
+{{ with .Params.why }}## Why this matters
+
+{{ . }}
+
+{{ end -}}
+{{ with .Params.enables }}## What this opens up
+
+{{ . }}
+
+{{ end -}}
+{{ with .Params.how_it_works -}}
+## How the tests work
+
+{{ range $i, $step := . }}{{ add $i 1 }}. {{ $step }}
+{{ end }}
+
+{{ end -}}
 {{ with .Params.hypothesis -}}
 {{ if or .claim .confirm_signal .falsify_signal -}}
 ## Hypothesis
@@ -34,15 +51,18 @@
 {{ end -}}
 {{ with .confirm_signal }}- **Confirms it:** {{ . }}
 {{ end -}}
-{{ with .falsify_signal }}- **Falsifies or bounds it:** {{ . }}
+{{ with .falsify_signal }}- **Bounds or disproves it:** {{ . }}
 {{ end }}
 {{ end -}}
 {{ end -}}
-{{ with .Params.why }}> **Why this exists:** {{ . }}
-
-{{ end -}}
 {{ .RenderShortcodes }}
 
+{{ with .Params.glossary -}}
+## Key terms & further reading
+
+{{ range . }}- {{ if .href }}[{{ .term }}]({{ .href }}){{ else }}**{{ .term }}**{{ end }} — {{ .summary }}
+{{ end }}
+{{ end -}}
 {{ with .Params.open_questions -}}
 ## Open questions to iterate on
 

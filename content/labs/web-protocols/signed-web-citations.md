@@ -1,7 +1,7 @@
 ---
 title: "signed web citations"
 seotitle: "Signed Web Citations"
-description: "Origin edge signer persisting Ed25519 keys in a SigningKeyStore Durable Object, emitting RFC 9421 ;req HTTP Message Signatures and DOM block HTML digests, and verifying Rogue-Key, Bad-Sig, and Wrong-Path falsification probes in the browser."
+description: "Signs web articles and individual HTML paragraph blocks with persistent Ed25519 keys and RFC 9421 HTTP Message Signatures, then lets your browser verify quotes and catch tampering or rogue-key attacks."
 date: 2026-12-01T09:12:00Z
 weight: 20
 draft: false
@@ -9,16 +9,41 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "4. Network Stack, Content Negotiation & Protocols"
-why: "When an application summarizes or quotes an article, readers currently have no cryptographic proof that the quoted excerpt matches what the publisher actually served. This lab signs origin bytes and exact DOM block HTML using Durable Object-persisted Ed25519 keys, RFC 9530 `Content-Digest`, and RFC 9421 HTTP Message Signatures (with `;req` request-target binding), and verifies them directly inside the browser via `crypto.subtle.verify()`."
+why: "When an AI assistant or aggregator quotes a web article, readers have no proof that the quote matches what the publisher actually served. Once a passage is copied into a summary, any intermediary can silently alter a word or drop context without the reader noticing."
+enables: "Verifiable AI quotes and tamper-evident citations that any browser can check locally using native `crypto.subtle.verify()` against a publisher's public `/.well-known` key directory—even when a CDN wraps the surrounding HTML page with ads or scripts."
+how_it_works:
+  - "Fetch a live signed HTML article from `/api/articles/:id` and load the publisher's Ed25519 public key exclusively from `/.well-known/http-message-signatures-directory`."
+  - "Click **Tamper 1 Word** to edit the HTML and watch both the whole-body SHA-256 `Content-Digest` and paragraph block digest fail with a word-level diff."
+  - "Click **Inject CDN Ad Wrapper** to see whole-body hashing break while signed per-paragraph DOM block digests (`X-Block-Digests`) remain verifiable."
+  - "Run the **Rogue Key**, **Corrupted Sig**, and **Wrong URL Path** attacks to verify that `crypto.subtle.verify()` returns `false` on every forgery or path-replay attempt."
 inspiration_posts:
   - title: "hypermedia was always the point"
     href: "/hypermedia/"
   - title: "A link is all you need"
     href: "/a-link-is-all-you-need/"
 hypothesis:
-  claim: "Combining RFC 9530 `Content-Digest`, RFC 9421 HTTP Message Signatures (with `;req` path binding), and persistent origin-hosted `/.well-known/http-message-signatures-directory` Ed25519 keys lets browsers verify that a quoted passage or DOM block matches exact origin bytes served by the publisher."
-  confirm_signal: "Origin signatures validate via browser `crypto.subtle.verify()` solely against the DO-persisted `/.well-known/http-message-signatures-directory` (with no self-asserted `X-Signature-Key-Jwk` header), while altering a single word, substituting a Rogue Key, corrupting signature bytes (Bad-Sig), or replaying across a Wrong Path fails verification deterministically."
-  falsify_signal: "Dynamic ad wrappers, CDN HTML rewrites, or minor whitespace normalization break whole-body `Content-Digest` checks across real websites unless canonical DOM block spans are signed independently."
+  claim: "Pairing a persistent publisher key directory (`/.well-known/http-message-signatures-directory`) with RFC 9530 `Content-Digest`, canonical HTML block digests, and RFC 9421 Ed25519 signatures lets browsers verify quoted passages locally without trusting key headers supplied by an intermediary."
+  confirm_signal: "Unmodified responses pass both SHA-256 digest checks and browser `crypto.subtle.verify() === true` against the Durable Object-persisted directory key, while 1-word edits fail SHA-256 checks and Rogue-Key, Corrupted-Signature, and Wrong-Path attacks all return `false`."
+  falsify_signal: "Dynamic CDN ad wrappers, script injection, and HTML minification break whole-body `Content-Digest` checks across real sites, proving that durable citations require signed per-paragraph DOM block digests."
+glossary:
+  - term: "RFC 9421 HTTP Message Signatures"
+    href: "https://www.rfc-editor.org/rfc/rfc9421"
+    summary: "An IETF standard for signing HTTP response headers, status codes, and bound request components (`;req`) so clients can verify origin authenticity."
+  - term: "RFC 9530 Content-Digest"
+    href: "https://www.rfc-editor.org/rfc/rfc9530"
+    summary: "A standard HTTP header carrying a SHA-256 hash of the exact response bytes so even a one-character edit fails verification."
+  - term: "Ed25519"
+    href: "https://datatracker.ietf.org/doc/html/rfc8032"
+    summary: "A fast, compact elliptic-curve digital signature algorithm built natively into modern browsers and Cloudflare Workers."
+  - term: "JSON Web Key (JWK) & RFC 7638 Thumbprint"
+    href: "https://www.rfc-editor.org/rfc/rfc7517"
+    summary: "A JSON format for publishing a publisher's public signing key in `/.well-known/http-message-signatures-directory` with a deterministic `kid`."
+  - term: "WebCrypto crypto.subtle.verify()"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/verify"
+    summary: "The browser API used to verify Ed25519 signatures locally with zero third-party crypto dependencies."
+  - term: "URL Text Fragments (#:~:text=)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments"
+    summary: "A URL fragment syntax that jumps straight to and highlights a quoted passage inside the publisher's page."
 open_questions:
   - "Can canonical text-fragment spans or block-level digests survive CMS template tweaks better than whole-body signatures?"
   - "What minimal key-discovery UX lets any reader inspect publisher signature validity without trusting an intermediary aggregator?"
@@ -51,8 +76,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-When downstream tools summarize pages or transclude snippets, readers currently lack cryptographic proof that quoted spans match what the origin actually served.
+[Signed Web Citations](https://signed-web-citations.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/signed-web-citations)) persists a single Ed25519 keypair inside a SQLite Durable Object (`SigningKeyStore`) so every Worker isolate signs with the same key and publishes only the public JWK at [`/.well-known/http-message-signatures-directory`](https://signed-web-citations.kinlan-test.workers.dev/.well-known/http-message-signatures-directory). The insecure `X-Signature-Key-Jwk` in-band header is completely removed so a tampering proxy cannot supply its own key.
 
-[Signed Web Citations](https://signed-web-citations.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/signed-web-citations)) persists publisher Ed25519 keys in a SQLite Durable Object (`SigningKeyStore`), serves them strictly from [`/.well-known/http-message-signatures-directory`](https://signed-web-citations.kinlan-test.workers.dev/.well-known/http-message-signatures-directory) (with `X-Signature-Key-Jwk` removed), signs DOM block HTML and whole payloads with [RFC 9530 `Content-Digest`](https://www.rfc-editor.org/rfc/rfc9530) (`SHA-256`) and [RFC 9421 HTTP Message Signatures](https://www.rfc-editor.org/rfc/rfc9421) (`;req` request-target binding), and provides live **Rogue-Key**, **Bad-Sig**, and **Wrong-Path** falsification probes alongside word-level tamper diffs.
+Both `src/rfc9421.ts` (Worker) and `public/lib/verifier.js` (browser) share one pure ESM module (`public/lib/rfc9421.js`) that builds canonical [RFC 9421](https://www.rfc-editor.org/rfc/rfc9421) signature bases (`"@status"`, `"@method";req`, `"@path";req`, `"content-digest"`, `"x-block-digests"`), hashes full bodies with [RFC 9530 `Content-Digest`](https://www.rfc-editor.org/rfc/rfc9530), parses `data-citation-block` paragraphs via `DOMParser`, and runs live **Rogue-Key**, **Corrupted-Signature**, and **Wrong-Path** falsification probes alongside LCS word-level tamper diffs.

@@ -3,6 +3,8 @@
 {{- $prims := .Params.primitives | default slice -}}
 {{- $insp := .Params.inspiration_posts | default .Params.related_posts | default slice -}}
 {{- $relatedLabs := .Params.related_labs | default slice -}}
+{{- $howItWorks := .Params.how_it_works | default slice -}}
+{{- $glossary := .Params.glossary | default slice -}}
 {{- $openQuestions := .Params.open_questions | default slice -}}
 {{- $iterations := .Params.iterations | default slice -}}
 <style>
@@ -24,6 +26,33 @@
     text-transform: capitalize;
     font-weight: 600;
     color: var(--color);
+  }
+  .lab-how-list {
+    margin-left: 1.25rem;
+    margin-bottom: 1.35rem;
+  }
+  .lab-how-list li {
+    margin-bottom: 0.55rem;
+    line-height: 1.6;
+  }
+  .lab-glossary {
+    margin-bottom: 1.5rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--line);
+  }
+  .lab-glossary dt {
+    font-weight: 600;
+    margin-top: 0.85rem;
+    color: var(--color);
+  }
+  .lab-glossary dt:first-child {
+    margin-top: 0;
+  }
+  .lab-glossary dd {
+    margin-left: 0;
+    margin-top: 0.2rem;
+    color: var(--muted);
+    line-height: 1.55;
   }
   .lab-colophon {
     font-size: 1rem !important;
@@ -71,22 +100,22 @@
 
   <div class="e-content">
     {{ with .Params.why }}
+    <h2>Why this matters</h2>
     <p>{{ . | markdownify }}</p>
     {{ end }}
 
-    {{ with .Params.hypothesis }}
-    {{ if or .claim .confirm_signal .falsify_signal }}
-    <h2>Hypothesis</h2>
-    {{ with .claim }}
-    <blockquote><p>{{ . | markdownify }}</p></blockquote>
+    {{ with .Params.enables }}
+    <h2>What this opens up</h2>
+    <p>{{ . | markdownify }}</p>
     {{ end }}
-    {{ with .confirm_signal }}
-    <p><strong>What confirms it:</strong> {{ . | markdownify }}</p>
-    {{ end }}
-    {{ with .falsify_signal }}
-    <p><strong>What falsifies or bounds it:</strong> {{ . | markdownify }}</p>
-    {{ end }}
-    {{ end }}
+
+    {{ if gt (len $howItWorks) 0 }}
+    <h2>How the tests work</h2>
+    <ol class="lab-how-list">
+      {{ range $howItWorks }}
+      <li>{{ . | markdownify }}</li>
+      {{ end }}
+    </ol>
     {{ end }}
 
     {{ with .Params.live_url }}
@@ -102,7 +131,32 @@
     </figure>
     {{ end }}
 
+    {{ with .Params.hypothesis }}
+    {{ if or .claim .confirm_signal .falsify_signal }}
+    <h2>Hypothesis</h2>
+    {{ with .claim }}
+    <blockquote><p>{{ . | markdownify }}</p></blockquote>
+    {{ end }}
+    {{ with .confirm_signal }}
+    <p><strong>What confirms it:</strong> {{ . | markdownify }}</p>
+    {{ end }}
+    {{ with .falsify_signal }}
+    <p><strong>What bounds or disproves it:</strong> {{ . | markdownify }}</p>
+    {{ end }}
+    {{ end }}
+    {{ end }}
+
     {{ .Content }}
+
+    {{ if gt (len $glossary) 0 }}
+    <h2>Key terms &amp; further reading</h2>
+    <dl class="lab-glossary">
+      {{ range $glossary }}
+      <dt>{{ with .href }}<a href="{{ . }}" target="_blank" rel="noopener">{{ end }}{{ .term }}{{ if .href }} ↗</a>{{ end }}</dt>
+      <dd>{{ .summary | markdownify }}</dd>
+      {{ end }}
+    </dl>
+    {{ end }}
 
     {{ if gt (len $openQuestions) 0 }}
     <h2>Open questions</h2>

@@ -1,7 +1,7 @@
 ---
 title: "hypermedia islands lab"
 seotitle: "Hypermedia Islands Lab"
-description: "SSRF-hardened HTMLRewriter HTTPS fetcher, StretchText depth slider, A + B context merger, shareable #trail= serializer, #t= PCM WAV audio anchors, XFO/SPA falsification probes, pinned JWK receipts, and PageRank simulator."
+description: "Test four-way web links in the browser: pull slices of live HTTPS pages inline with a StretchText slider, track backlinks, share reading trails and audio ranges in plain URLs, and check what blocks cross-site extraction."
 date: 2026-12-01T09:04:00Z
 weight: 10
 draft: false
@@ -9,7 +9,13 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "2. Post-<a> Hypermedia & Composable UI"
-why: "HTML standardized only one-way `A -> B` navigation links, leaving inline context expansion (StretchText), shareable reading trails, time-fragment media anchors, and framing/hydration falsification checks unstandardized. This lab tests four-direction hypermedia primitives directly over live HTTPS documents while linking out to `<web-island>` multi-origin composition."
+why: "Standard HTML links (`<a>`) only jump one way from page A to page B, dropping context when you leave. Readers cannot expand a cited paragraph inline, see which pages point back, or hand someone a multi-page reading trail and audio timestamp in a single portable link."
+enables: "Pulling live excerpts across web pages with an inline [StretchText](https://en.wikipedia.org/wiki/StretchText) depth slider, deep-linking to exact sentences with [Text Fragments](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments) (`#:~:text=`), jumping directly to audio ranges with [Media Fragments](https://www.w3.org/TR/media-frags/) (`#t=`), and sharing whole research trails inside a `#trail=` URL hash without a backend database."
+how_it_works:
+  - "Pick a starting document in **Card A**, then click a live preset (`aifoc.us/hypermedia/`) or a built-in failure probe (**X-Frame-Options DENY**, **Empty JS-only SPA**, or a blocked private IP) to inspect headers and extractable text."
+  - "Drag the **Depth (0–3)** slider in **A <- B Expand Cited Text Inline** to step smoothly from headline-only to full prose using CSS [View Transitions](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API), or click any outbound link to pull it into Card B."
+  - "Click the four link-direction tiles to log steps into a portable `#trail=` URL hash and click **Play Audio #t=0.4,1.6** to seek straight into a generated WAV clip."
+  - "Verify an official signed receipt against the pinned key from `/.well-known/web-island.json` vs. a forged attacker key, then open **2. Publisher Traffic Simulator** to see how inline transclusion and paywalls affect referral traffic."
 inspiration_posts:
   - title: "hypermedia was always the point"
     href: "/hypermedia/"
@@ -18,9 +24,28 @@ inspiration_posts:
   - title: "embedding is the web's composability superpower"
     href: "/embedding/"
 hypothesis:
-  claim: "Implementing all four hypermedia directions (`A -> B`, `A <- B` StretchText/transclusion, `B -> A` backlinks, `B <- A` shareable `#trail=` hashes) over streaming `HTMLRewriter` extraction and pinned JWK receipts lets web documents compose context without origin collapse or link rot."
-  confirm_signal: "Readers inspect live HTTPS documents inline via the SSRF-safe `HTMLRewriter` proxy, seek real `#t=` PCM WAV anchors, serialize shareable `#trail=` paths with Text Fragments, and verify pinned JWK signatures and fixed PageRank graph scores."
-  falsify_signal: "CSPs, `X-Frame-Options` (`XFO`), and client-only SPA hydration shells prevent safe transclusion or StretchText across real public publisher origins, surfaced directly by the built-in XFO/SPA falsification probes."
+  claim: "Using standard URL fragments (`#:~:text=`, `#t=`, `#trail=`), streaming `HTMLRewriter` extraction, and pinned public-key receipts lets browsers compose four-direction links across pages without a central database or broken quotes."
+  confirm_signal: "Live HTTPS pages load through the SSRF-guarded fetcher without punctuation corruption, StretchText depth sliders expand smoothly across levels 0–3, `#t=` seeks a real WAV audio clip, `#trail=` URLs round-trip cleanly, and forged attacker keys fail against the pinned manifest key."
+  falsify_signal: "Real publisher sites that send `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'`, or empty client-rendered SPA shells block framing or static text extraction—surfaced directly by the built-in block-test probes."
+glossary:
+  - term: "StretchText"
+    href: "https://en.wikipedia.org/wiki/StretchText"
+    summary: "An inline reading pattern where a headline expands in place into fuller paragraphs instead of sending the reader to another tab."
+  - term: "URL Text Fragments (#:~:text=)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments"
+    summary: "A URL hash syntax that scrolls to and highlights a specific quoted phrase on the destination page."
+  - term: "Media Fragments (#t=)"
+    href: "https://www.w3.org/TR/media-frags/"
+    summary: "A standard URL fragment format (such as `#t=0.4,1.6`) that addresses a start and end timestamp inside audio or video."
+  - term: "View Transitions API"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API"
+    summary: "A browser API for animating DOM updates cleanly as StretchText sections expand or collapse."
+  - term: "Cloudflare HTMLRewriter"
+    href: "https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/"
+    summary: "A streaming HTML parser on Cloudflare Workers that strips navigation chrome and extracts clean text without regex punctuation bugs."
+  - term: "CSP frame-ancestors & X-Frame-Options"
+    href: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors"
+    summary: "HTTP response headers that let a site declare which external origins, if any, are allowed to embed its pages."
 open_questions:
   - "How reliably do `#:~:text=` URL fragments survive dynamic layouts on real web articles?"
   - "Can `A <- B` publisher transclusion preserve origin citations automatically using RFC 9421 signatures?"
@@ -54,8 +79,8 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-HTML standardized `A -> B` navigation while leaving bidirectional inbound links (`B -> A`), inline StretchText transclusion (`A <- B`), shareable `#trail=` Memex paths (`B <- A`), and time-anchored media excerpts unresolved.
+[Hypermedia Islands Lab](https://hypermedia-islands-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/hypermedia-islands-lab)) pairs a browser-only four-way link surface with a Cloudflare Worker endpoint (`/api/fetch-doc`). The Worker validates every requested URL against an SSRF blocklist (rejecting HTTP, non-443 ports, private/loopback IP ranges, and unsafe redirects), caps reads at 512 KiB, strips navigation chrome with `HTMLRewriter`, and reports upstream `X-Frame-Options`, CSP `frame-ancestors`, and word-count hydration diagnostics.
 
-[Hypermedia Islands Lab](https://hypermedia-islands-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/hypermedia-islands-lab)) runs StretchText, [View Transitions](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API), optional local `Summarizer`, [URL Text Fragments](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments), synthesized `#t=` PCM WAV audio anchors, an SSRF-shielded `HTMLRewriter` `/api/fetch-doc` proxy with built-in XFO and SPA falsification probes, pinned JWK receipts, and a corrected directed-graph PageRank simulator (with multi-origin `<web-island>` composition delegated to [`web-island-host-shell`](/labs/hypermedia-and-islands/web-island-host-shell/)).
+In the browser, StretchText assigns each card a unique `view-transition-name` so [View Transitions](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) run without aborting, optional local `Summarizer` builds concise card previews when available, a synthesized 3-second PCM WAV `Blob` binds to `<audio controls>` for `#t=` seeking, and ECDSA P-256 receipts are verified strictly against the public key pinned from `/.well-known/web-island.json`. Multi-widget `<web-island>` composition lives in the companion [`web-island-host-shell`](/labs/hypermedia-and-islands/web-island-host-shell/) lab.

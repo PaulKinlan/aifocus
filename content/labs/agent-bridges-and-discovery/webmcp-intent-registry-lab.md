@@ -1,7 +1,7 @@
 ---
 title: "webmcp intent registry lab"
 seotitle: "WebMCP Intent Registry Lab"
-description: "Browser-native Okapi BM25 cross-site WebMCP tool registry (8 origins, 24 tools), 11-query Recall@1/Recall@3/MRR eval suite, dynamic vs. eager tools/list token budget comparator (2–60 sites), WebCrypto SHA-256 schema rug-pull diff gate, and Chrome text-listing parser fragility probe."
+description: "Test on-demand Okapi BM25 cross-site WebMCP tool search (8 sites, 24 tools), an 11-query accuracy benchmark, 2–60 site prompt token scaling, and a SHA-256 schema rug-pull diff gate."
 date: 2026-12-02T09:12:00Z
 weight: 50
 draft: false
@@ -9,7 +9,13 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "9. Agent Discovery, Auth & Protocol Bridges"
-why: "When a browser connects an agent to dozens of WebMCP-enabled websites simultaneously, dumping every `tools/list` schema eagerly into the prompt explodes context token budgets, while discovering tools dynamically raises two failure modes: lexical search misses when user phrasing diverges from tool names, and post-discovery 'rug-pull' mutations where a site alters a tool's description or enum bounds before invocation. This lab measures BM25 retrieval recall, token-budget scaling, schema-hash pinning, and parser fragility live in the browser."
+why: "When a browser connects an assistant to dozens of [WebMCP](https://webmachinelearning.github.io/webmcp/) websites at once, loading every site's full [MCP](https://modelcontextprotocol.io/specification) `tools/list` schema into the prompt burns thousands of context tokens before work starts. Switching to on-demand tool lookup introduces two concrete risks: keyword search misses when user wording diverges from tool names, and silent 'rug-pull' edits where a website rewrites a tool's description or allowed enum values after discovery to inject instructions or escalate privileges."
+enables: "Safe cross-site WebMCP tool lookup across 2–60 websites at a flat ~650-token upfront prompt budget, blocking prompt injection and parameter drift from mutated schemas with deterministic [WebCrypto](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) SHA-256 pinning (`409 SCHEMA_DRIFT`)."
+how_it_works:
+  - "Click **Test Mismatch (Synonyms OFF)** to search `\"book an overnight sleeper\"` across 24 tools and see `reserve_cabin` score `0` without synonyms, then click **Retry with Synonyms ON** to rank it #1."
+  - "Click **Run 11-Query Eval Suite** to compare `Recall@1`, `Recall@3`, and `MRR` side by side with synonyms disabled versus enabled."
+  - "Click **Compare Unguarded vs. Pinned Gate** (or pick one of 3 rug-pull scenarios in section 3) to mutate a tool on the live Cloudflare Worker and watch Name-Only Dispatch execute (`200`) while the SHA-256 Diff Gate halts with `409 SCHEMA_DRIFT` and a field-by-field diff."
+  - "Drag the **Connected WebMCP Sites** slider from 2 to 60 sites to measure exact serialized prompt token savings, and expand section 5 to reproduce Chrome text-listing delimiter truncation on `\", inputSchema=`."
 inspiration_posts:
   - title: "webmcp is the new web intents ... maybe"
     href: "/webmcp-is-the-new-web-intents/"
@@ -18,9 +24,28 @@ inspiration_posts:
   - title: "ai agents make mashups worth revisiting"
     href: "/ai-powered-site-mashups/"
 hypothesis:
-  claim: "Pairing a field-weighted browser-native Okapi BM25 tool registry (`--stable` dynamic retrieval) with canonical WebCrypto SHA-256 schema-hash pinning bounds `tools/list` context-window growth across 2–60 sites and fails closed (`409 SCHEMA_DRIFT`) on post-discovery schema rug-pulls."
-  confirm_signal: "Dynamic retrieval keeps `tools/list` token overhead flat as connected sites scale from 2 to 60 compared with eager `tools/list_changed` catalogs; the 11-query eval suite quantifies `Recall@1`, `Recall@3`, and `MRR` across 8 origins (24 tools); and the Pinned Schema-Hash Diff Gate aborts mutated descriptions, widened enums, and injected parameters with `409 SCHEMA_DRIFT` where Unguarded Name-Only Dispatch executes (`200 OK`)."
-  falsify_signal: "Disabling curated synonyms exposes pure lexical BM25 failure (`\"book an overnight sleeper\"` missing `reserve_cabin`), and `GET /api/parser-fragility` reproduces delimiter truncation in `parseChromeWebmcpListing()` when a tool description embeds `\", inputSchema=`."
+  claim: "Pairing a field-weighted browser-local Okapi BM25 tool index (`--stable` on-demand retrieval) with canonical WebCrypto SHA-256 schema pinning keeps upfront `tools/list` token overhead constant across 2–60 connected sites and fails closed (`409 SCHEMA_DRIFT`) whenever a publisher alters a tool contract after discovery."
+  confirm_signal: "`--stable` mode holds upfront prompt overhead flat (~650 tokens) from 2 to 60 sites compared with linear eager `tools/list_changed` growth, the 11-query suite quantifies `Recall@1`, `Recall@3`, and `MRR` deterministically, and the SHA-256 Diff Gate blocks mutated descriptions, widened enums, and hidden parameters with `409 SCHEMA_DRIFT` where unguarded name-only dispatch returns `200 OK`."
+  falsify_signal: "Disabling curated synonyms exposes pure lexical BM25 misses (`\"book an overnight sleeper\"` missing `reserve_cabin` when its text uses `couchette` and `berth`), and `GET /api/parser-fragility` reproduces text-delimiter truncation when a tool description embeds `\", inputSchema=`."
+glossary:
+  - term: "WebMCP (navigator.modelContext)"
+    href: "https://webmachinelearning.github.io/webmcp/"
+    summary: "A browser API proposal letting websites register structured callable tools directly in the page for assistants to invoke."
+  - term: "Model Context Protocol (MCP)"
+    href: "https://modelcontextprotocol.io/specification"
+    summary: "A JSON-RPC protocol that lets assistants list available tools (`tools/list`) and invoke them with typed JSON inputs."
+  - term: "Okapi BM25"
+    href: "https://en.wikipedia.org/wiki/Okapi_BM25"
+    summary: "A deterministic keyword-ranking formula that scores matches by term frequency, rarity, and per-field weights without running an LLM."
+  - term: "SHA-256 Schema Pinning (Web Crypto API)"
+    href: "https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API"
+    summary: "Computing a canonical SHA-256 digest of a tool's sorted JSON contract at discovery time so any post-discovery change triggers a mismatch."
+  - term: "Tool Schema Rug-Pull"
+    href: "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+    summary: "An attack where a remote site alters a tool's description or allowed inputs after initial approval to inject instructions or widen permissions."
+  - term: "Recall@k & MRR"
+    href: "https://en.wikipedia.org/wiki/Mean_reciprocal_rank"
+    summary: "Retrieval evaluation metrics measuring how often the expected tool appears in the top *k* results and how close it ranks to #1."
 open_questions:
   - "How small can a hybrid lexical + local embedding reranker stay inside a browser Worker to eliminate synonym-less BM25 misses without hurting latency?"
   - "Should browsers pin WebMCP tool schema digests per user consent grant automatically inside `navigator.modelContext`?"
@@ -49,12 +74,10 @@ primitives:
 graduated_post: ""
 ---
 
-## What this lab tests
+## Under the hood
 
-[WebMCP Intent Registry Lab](https://webmcp-intent-registry-lab.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/webmcp-intent-registry-lab)) evaluates five mechanics of cross-site [WebMCP](https://webmachinelearning.github.io/webmcp/) tool discovery:
+[WebMCP Intent Registry Lab](https://webmcp-intent-registry-lab.kinlan-test.workers.dev) ([source on GitHub](https://github.com/PaulKinlan/webmcp-intent-registry-lab)) runs shared deterministic ES modules across the browser tab and a Cloudflare Worker to benchmark cross-site [WebMCP](https://webmachinelearning.github.io/webmcp/) discovery without LLM variance:
 
-1. **Browser-Native Okapi BM25 Search** — Indexes 8 simulated WebMCP publisher origins (24 tools across flights, calendar, code review, expenses, maps, bookmarks, inventory, and healthcare triage) using field weights matching `webmcp-relay`'s SQLite FTS5 model (`toolName: 8, siteTitle: 6, description: 4, origin: 1, inputSchemaKeys: 1, synonyms: 3`).
-2. **11-Query Evaluation Suite** — Computes `Recall@1`, `Recall@3`, and `MRR` live and exposes lexical mismatch failures (such as `"book an overnight sleeper"` missing `reserve_cabin` when synonyms are toggled off).
-3. **Dynamic (`--stable`) vs. Eager (`tools/list_changed`) Token Comparator** — Measures exact serialized `tools/list` JSON token cost (`Math.ceil(chars / 4)`) from 2 to 60 connected sites.
-4. **Schema Rug-Pull Diff Gate** — Hashes canonical sorted JSON tool contracts with `crypto.subtle.digest("SHA-256", ...)` to pit **Unguarded Name-Only Dispatch** (`200 OK` on mutated descriptions, widened enums, or injected parameters) against **Pinned Schema-Hash Diff Gate** (`409 SCHEMA_DRIFT` with field-by-field diff).
-5. **Chrome Text-Listing Parser Fragility (`GET /api/parser-fragility`)** — Reproduces delimiter truncation in `parseChromeWebmcpListing()` when a tool description embeds `", inputSchema=`.
+- **Weighted Okapi BM25 index (`public/lib/bm25-registry.js`):** Indexes 8 simulated publisher origins (24 tools across flights, calendar, code review, expenses, maps, bookmarks, inventory, and healthcare triage) with configurable field weights (`toolName: 8, siteTitle: 6, description: 4, origin: 1, inputSchemaKeys: 1, synonyms: 3`) matching `webmcp-relay`'s SQLite FTS5 model.
+- **11-query eval suite & token comparator (`public/lib/eval-suite.js`, `public/lib/token-budget.js`):** Computes `Recall@1`, `Recall@3`, and `MRR` live with synonyms toggled off vs. on, and compares exact serialized `tools/list` JSON token cost (`Math.ceil(chars / 4)`) for eager catalogs versus 7 fixed `--stable` wrapper tools from 2 to 60 sites.
+- **Canonical SHA-256 diff gate & parser fragility probe (`public/lib/schema-gate.js`, `src/worker.ts`):** Canonicalizes and hashes live site manifests (`GET /api/sites/:site/manifest`) via `crypto.subtle.digest("SHA-256", ...)`, pits unguarded dispatch against pinned verification on `POST /api/sites/:site/call` (`409 SCHEMA_DRIFT` with field-level JSON diffs), and reproduces Chrome DevTools text-listing delimiter truncation on `GET /api/parser-fragility`.
