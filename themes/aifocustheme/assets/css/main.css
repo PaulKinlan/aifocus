@@ -550,6 +550,15 @@ article {
   background: var(--background);
 }
 
+@media (min-width: 960px) {
+  article figure.ewa-demo,
+  .ewa-demo {
+    width: min(1120px, calc(100vw - 3rem));
+    max-width: none;
+    margin-inline: calc(50% - min(560px, calc(50vw - 1.5rem)));
+  }
+}
+
 /* /posts/ archive list (layouts/section.html). Each row is an article.h-entry.summary
    — the homepage's own list markup — so the rows inherit the site's list treatment
    (title and prose in the article's Georgia, the article's 1px separator, prose at

@@ -1,20 +1,21 @@
 ---
 title: "webrtc p2p agent swarm"
 seotitle: "WebRTC P2P Agent Swarm"
-description: "Two-peer WebRTC RTCDataChannel workbench using a Durable Object strictly for ephemeral SDP/ICE handshakes while syncing CRDT task logs into IndexedDB with Web Locks coordination."
+description: "Two-peer WebRTC RTCDataChannel workbench testing offline-partition same-taskId LWW conflict convergence, delta vector-clock sync, pc.getStats() ICE telemetry, IndexedDB + Web Locks storage, and SQLite Durable Object signaling introspection."
 date: 2026-12-01T09:17:00Z
+weight: 30
 draft: false
 authors:
   - paulkinlan
 lab_status: "experiment"
-layer: "6. Peer-to-Peer, Persistent Chrome & Agent Meshes"
+layer: "7. P2P Sync, Persistent Surfaces & Plugin Shells"
 why: "Coordinating state across two open tabs or two collaborators usually means routing every update and note through a central backend database even when both browsers are online simultaneously. Using a server strictly for the brief WebRTC SDP handshake and pushing task state directly peer-to-peer over `RTCDataChannel` keeps application data off the signaling server and resilient offline in IndexedDB."
 inspiration_posts:
   - title: "agent-do: my agent loop"
     href: "/agent-do-my-agent-loop/"
 hypothesis:
-  claim: "Using Cloudflare Durable Objects solely for ephemeral SDP/ICE handshakes while pushing CRDT task logs directly peer-to-peer over `RTCDataChannel` + IndexedDB keeps multi-tab and collaborator state private and functional off-server."
-  confirm_signal: "Two peers exchange CRDT deltas end-to-end with zero task bytes sent to the signaling server (`422` rejects payload writes on `SwarmSignaling`), maintaining consistent order across reconnects via `navigator.locks`."
+  claim: "Using Cloudflare Durable Objects solely for ephemeral SDP/ICE handshakes while pushing delta vector-clock CRDT updates directly peer-to-peer over `RTCDataChannel` + IndexedDB keeps multi-tab and collaborator state private, bandwidth-efficient, and convergent after offline partitions."
+  confirm_signal: "Two peers converge deterministically on concurrent same-`taskId` LWW edits after an offline partition using delta vector-clock sync, report active ICE candidate pairs via `pc.getStats()`, and record zero application task bytes on `SwarmSignaling` (`422` rejects payload writes, verifiable via live SQLite DO introspection)."
   falsify_signal: "Restrictive NATs/firewalls block direct UDP peer connections frequently enough to require TURN relay fallback for consumer networks."
 open_questions:
   - "How well does `BroadcastChannel` + `navigator.locks` handle same-origin multi-tab election without dropping WebRTC data channels on tab close?"
@@ -24,6 +25,8 @@ iterations:
     summary: "Built Peer A/B WebRTC `RTCDataChannel` CRDT workbench with SQLite Durable Object signaling (`422` data guard) and IndexedDB persistence."
   - date: "2026-12-01"
     summary: "Reordered workbench above setup docs, added live HTTP 422 signaling-guard probe and CSP-safe DOM syntax highlighting, hardened 700px embed responsiveness, and added no-cache static headers."
+  - date: "2026-12-02"
+    summary: "Added offline-partition same-`taskId` LWW conflict scenario over `RTCDataChannel`, real `pc.getStats()` ICE candidate pair telemetry, delta vector-clock synchronization, SQLite `SwarmSignaling` DO row introspection, dark mode, `?embed=1` height bridging, and `@container` diagrams."
 related_labs:
   - title: "reactive agent statecharts, blackboards & worker actors"
     href: "/labs/reactive-prompts/reactive-agent-machines/"
@@ -36,15 +39,14 @@ repo_url: "https://github.com/PaulKinlan/webrtc-agent-swarm"
 embed_height: 760
 primitives:
   - "RTCDataChannel"
+  - "WebRTC getStats() ICE Telemetry"
+  - "Delta Vector-Clock LWW CRDT"
   - "IndexedDB"
   - "Web Locks API"
   - "Durable Object SDP Signaling"
-related_posts:
-  - title: "agent-do: my agent loop"
-    href: "/agent-do-my-agent-loop/"
 graduated_post: ""
 ---
 
 ## What this lab tests
 
-[WebRTC Agent Swarm](https://webrtc-agent-swarm.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/webrtc-agent-swarm)) connects two browser peers over [`RTCDataChannel`](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel) using a Durable Object (`SwarmSignaling`) solely for ephemeral SDP/ICE handshakes while persisting CRDT logs locally in IndexedDB with `navigator.locks` leader coordination.
+[WebRTC Agent Swarm](https://webrtc-agent-swarm.kinlan-test.workers.dev) ([GitHub](https://github.com/PaulKinlan/webrtc-agent-swarm)) connects two browser peers over [`RTCDataChannel`](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel) using a Durable Object (`SwarmSignaling`) solely for ephemeral SDP/ICE handshakes (verifiable via live SQLite row introspection and `422` payload-guard probes). It persists CRDT logs locally in IndexedDB with `navigator.locks` leader coordination, reconciles concurrent same-`taskId` LWW conflicts across simulated offline partitions via delta vector-clock sync, and reports active transport paths through `pc.getStats()`.

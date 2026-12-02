@@ -7,4 +7,4 @@ track_order: 2
 layer: "5. Local Compute, Wasm & Zero-Framework UI"
 ---
 
-Synchronous UI signal graphs assume cheap, deterministic, acyclic updates—five assumptions that break around slow, nondeterministic model calls. These five labs isolate failure modes from @paulkinlan/reactive-prompt and test alternative browser abstractions head to head.
+Synchronous UI signal graphs assume cheap, deterministic, acyclic updates—five assumptions that break around slow, nondeterministic model calls. These four labs isolate failure modes from @paulkinlan/reactive-prompt and test alternative browser abstractions head to head.

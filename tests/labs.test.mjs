@@ -8,6 +8,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 
 const BANNED_TERMS = /\b(thinks|believes|knows|understands|wants|learns|remembers)\b/i;
+const HUMAN_DATE_RE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+202\d\b/;
 
 const EXPECTED_TRACKS = [
   "browser-containment",
@@ -18,9 +19,29 @@ const EXPECTED_TRACKS = [
   "local-compute",
   "agent-meshes",
   "platform-observability",
+  "agent-bridges-and-discovery",
 ];
 
-test("content/labs and archetypes/labs.md define 8 nested tracks and all 26 non-draft labs with hypotheses", () => {
+function discoverLabs() {
+  const labs = [];
+  for (const track of EXPECTED_TRACKS) {
+    const trackDir = path.join(root, "content/labs", track);
+    if (!fs.existsSync(trackDir)) continue;
+    for (const entry of fs.readdirSync(trackDir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".md") || entry.name === "_index.md") continue;
+      const slug = entry.name.slice(0, -3);
+      labs.push({
+        track,
+        slug,
+        labPath: `/labs/${track}/${slug}/`,
+        filePath: path.join(trackDir, entry.name),
+      });
+    }
+  }
+  return labs.sort((a, b) => a.labPath.localeCompare(b.labPath));
+}
+
+test("content/labs and archetypes/labs.md define 9 nested tracks and all 38 non-draft labs with hypotheses", () => {
   const indexPath = path.join(root, "content/labs/_index.md");
   const archetypePath = path.join(root, "archetypes/labs.md");
   assert.equal(fs.existsSync(indexPath), true, "content/labs/_index.md missing");
@@ -52,16 +73,11 @@ test("content/labs and archetypes/labs.md define 8 nested tracks and all 26 non-
     assert.equal(fs.existsSync(trackIndex), true, `Missing track index content/labs/${track}/_index.md`);
   }
 
-  const explorations = JSON.parse(fs.readFileSync(path.join(root, "data/explorations.json"), "utf8"));
-  assert.equal(explorations.length, 26);
+  const labs = discoverLabs();
+  assert.equal(labs.length, 38, `Expected 38 active labs across 9 tracks, found ${labs.length}`);
 
-  for (const item of explorations) {
-    assert.ok(item.track && EXPECTED_TRACKS.includes(item.track), `Valid track required on ${item.slug}`);
-    assert.equal(item.labPath, `/labs/${item.track}/${item.slug}/`);
-    const labFile = path.join(root, "content/labs", item.track, `${item.slug}.md`);
-    assert.equal(fs.existsSync(labFile), true, `Missing content/labs/${item.track}/${item.slug}.md`);
-
-    const raw = fs.readFileSync(labFile, "utf8");
+  for (const item of labs) {
+    const raw = fs.readFileSync(item.filePath, "utf8");
     assert.match(raw, /^draft:\s*false\b/m, `content/labs/${item.track}/${item.slug}.md must be draft: false`);
     for (const required of ["inspiration_posts:", "hypothesis:", "claim:", "confirm_signal:", "falsify_signal:", "open_questions:", "iterations:"]) {
       assert.ok(raw.includes(required), `content/labs/${item.track}/${item.slug}.md missing ${required}`);
@@ -70,25 +86,32 @@ test("content/labs and archetypes/labs.md define 8 nested tracks and all 26 non-
   }
 });
 
-test("static/js/labs-index.js and labs templates follow safety and prose hygiene", () => {
-  const scriptPath = path.join(root, "static/js/labs-index.js");
-  assert.equal(fs.existsSync(scriptPath), true, "static/js/labs-index.js missing");
-  const src = fs.readFileSync(scriptPath, "utf8");
-  assert.ok(src.length < 4096, "static/js/labs-index.js must remain under 4096 bytes");
-  assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/.test(src), false);
+test("labs client scripts and templates follow safety and prose hygiene", () => {
+  const indexScriptPath = path.join(root, "static/js/labs-index.js");
+  assert.equal(fs.existsSync(indexScriptPath), true, "static/js/labs-index.js missing");
+  const indexSrc = fs.readFileSync(indexScriptPath, "utf8");
+  assert.ok(indexSrc.length < 4096, "static/js/labs-index.js must remain under 4096 bytes");
+  assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/.test(indexSrc), false);
+
+  const embedScriptPath = path.join(root, "static/js/lab-embed.js");
+  assert.equal(fs.existsSync(embedScriptPath), true, "static/js/lab-embed.js missing");
+  const embedSrc = fs.readFileSync(embedScriptPath, "utf8");
+  assert.ok(embedSrc.length < 2048, "static/js/lab-embed.js must remain under 2048 bytes");
+  assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML|document\.write)\b/.test(embedSrc), false);
 
   const pageLayout = fs.readFileSync(path.join(root, "layouts/labs/page.html"), "utf8");
   assert.equal(/<aside\b/i.test(pageLayout), false, "layouts/labs/page.html must not use <aside> inside <article> (collides with theme float rule)");
 });
 
-test("built /labs/ section renders 8 tracks + 26 nested labs while staying completely isolated from root feeds, homepage, and authors", (t) => {
+test("built /labs/ section renders 9 tracks + 38 nested labs while staying completely isolated from root feeds, homepage, and authors", (t) => {
   const publicDir = path.join(root, "public");
   if (!fs.existsSync(publicDir)) {
     t.skip("public/ does not exist yet (run npm run build first)");
     return;
   }
 
-  const explorations = JSON.parse(fs.readFileSync(path.join(root, "data/explorations.json"), "utf8"));
+  const labs = discoverLabs();
+  assert.equal(labs.length, 38, `Expected 38 active labs across 9 tracks, found ${labs.length}`);
   const labsIndexHtml = fs.readFileSync(path.join(publicDir, "labs/index.html"), "utf8");
   const labsIndexXml = fs.readFileSync(path.join(publicDir, "labs/index.xml"), "utf8");
 
@@ -115,7 +138,6 @@ test("built /labs/ section renders 8 tracks + 26 nested labs while staying compl
   const reactiveHtml = fs.readFileSync(path.join(publicDir, "labs/reactive-prompts/index.html"), "utf8");
   const reactiveXml = fs.readFileSync(path.join(publicDir, "labs/reactive-prompts/index.xml"), "utf8");
   for (const slug of [
-    "reactive-dom-signals-for-prompts",
     "reactive-prompt-rosetta",
     "reactive-prompt-cells",
     "reactive-agent-machines",
@@ -125,7 +147,20 @@ test("built /labs/ section renders 8 tracks + 26 nested labs while staying compl
     assert.ok(reactiveXml.includes(`/labs/reactive-prompts/${slug}/`), `reactive-prompts RSS missing ${slug}`);
   }
 
-  for (const item of explorations) {
+  for (const expectedRel of [
+    "labs/reactive-prompts/reactive-dom-signals-for-prompts/index.html",
+    "labs/browser-containment/permission-replay-debugger/index.html",
+    "labs/hypermedia-and-islands/spec-polyfill-browser/index.html",
+    "labs/agent-bridges-and-discovery/acp-context-firewall-lab/index.html",
+  ]) {
+    assert.equal(
+      fs.existsSync(path.join(publicDir, expectedRel)),
+      true,
+      `Missing expected built page public/${expectedRel}`,
+    );
+  }
+
+  for (const item of labs) {
     assert.ok(labsIndexHtml.includes(item.labPath), `/labs/ index missing lab ${item.labPath}`);
     const builtHtmlPath = path.join(publicDir, "labs", item.track, item.slug, "index.html");
     assert.equal(
@@ -135,7 +170,7 @@ test("built /labs/ section renders 8 tracks + 26 nested labs while staying compl
     );
     const builtHtml = fs.readFileSync(builtHtmlPath, "utf8");
     assert.equal(/:date_(long|medium|short|full)/.test(builtHtml), false, `Unformatted Hugo date token in ${item.labPath}`);
-    assert.match(builtHtml, /December 1, 2026/, `Expected formatted human date in ${item.labPath}`);
+    assert.match(builtHtml, HUMAN_DATE_RE, `Expected formatted human date in ${item.labPath}`);
     assert.equal(
       fs.existsSync(path.join(publicDir, "labs", item.track, item.slug, "index.md")),
       true,

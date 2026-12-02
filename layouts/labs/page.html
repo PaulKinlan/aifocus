@@ -90,8 +90,14 @@
     {{ end }}
 
     {{ with .Params.live_url }}
+    {{- $embedSrc := . -}}
+    {{- if in . "?" -}}
+      {{- $embedSrc = printf "%s&embed=1" . -}}
+    {{- else -}}
+      {{- $embedSrc = printf "%s?embed=1" . -}}
+    {{- end -}}
     <figure class="ewa-demo">
-      <iframe src="{{ . }}" title="{{ $.Title }}" loading="lazy" allow="clipboard-write" style="--demo-height:{{ $.Params.embed_height | default 760 }}px"></iframe>
+      <iframe src="{{ $embedSrc }}" title="{{ $.Title }}" loading="lazy" allow="{{ $.Params.embed_allow | default "clipboard-write" }}" style="--demo-height:{{ $.Params.embed_height | default 760 }}px"></iframe>
       <figcaption>{{ with $.Description }}{{ . }} {{ end }}<a href="{{ . }}" target="_blank" rel="noopener">Open {{ $.Title }} full screen ↗</a></figcaption>
     </figure>
     {{ end }}
@@ -157,4 +163,6 @@
 
   <p><a href="{{ .CurrentSection.RelPermalink }}">← {{ .CurrentSection.Title }}</a> · <a href="/labs/">All labs</a></p>
 </section>
+
+<script type="module" src="/js/lab-embed.js"></script>
 {{ end }}

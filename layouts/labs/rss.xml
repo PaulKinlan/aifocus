@@ -14,14 +14,24 @@
     {{ with .OutputFormats.Get "RSS" }}{{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}{{ end }}
     {{- $rssLabs := sort (partial "labs-collect.html" .) "Date" "desc" -}}
     {{ range $rssLabs }}
+    {{- $why := .Params.why | default "" -}}
+    {{- $claim := "" -}}
+    {{- with .Params.hypothesis }}{{ $claim = .claim | default "" }}{{ end -}}
+    {{- $desc := "" -}}
+    {{- with $why -}}{{- $desc = printf "%s<p>%s</p>" $desc (. | markdownify) -}}{{- end -}}
+    {{- with $claim -}}{{- $desc = printf "%s<p><strong>Hypothesis:</strong> %s</p>" $desc (. | markdownify) -}}{{- end -}}
+    {{- $summary := partial "list-summary.html" . -}}
+    {{- if $summary -}}{{- $desc = printf "%s%s" $desc $summary -}}{{- end -}}
     <item>
       <title>{{ .Title }}</title>
       <link>{{ .Permalink }}</link>
       <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
       <author>{{ partial "authors_rss.html" .}}</author>
       <guid>{{ .Permalink }}</guid>
-      <description>{{ partial "list-summary.html" . | html }}</description>
+      <description>{{ $desc | html }}</description>
       <content:encoded>{{- printf "<![CDATA[" | safeHTML }}
+    {{- with $why }}<p>{{ . | markdownify | safeHTML }}</p>{{ end -}}
+    {{- with $claim }}<blockquote><p><strong>Hypothesis:</strong> {{ . | markdownify | safeHTML }}</p></blockquote>{{ end -}}
     {{- printf "%s" .Content | safeHTML }}
   {{- printf "]]>" | safeHTML }}</content:encoded>
     </item>

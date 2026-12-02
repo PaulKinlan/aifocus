@@ -150,10 +150,10 @@ function headerBlock(rulePath) {
 
 // The directives the /admin/* block is allowed to narrow relative to /*. Every
 // other directive must stay byte-identical to the /* value, because the guard's
-// job there is accidental-drift detection. These two are compared as source
-// lists instead: adding a source is what the guard must catch, and narrowing one
-// is the change (script-src and connect-src, aifocus-wwfp and aifocus-wn4o).
-const NARROWABLE = ["script-src", "connect-src"];
+// job there is accidental-drift detection. These directives are compared as
+// source lists instead: adding a source is what the guard must catch, and
+// narrowing one is the change (script-src, connect-src, and frame-src).
+const NARROWABLE = ["script-src", "connect-src", "frame-src"];
 
 // The CSP directive list as a comparable string, with each narrowable directive
 // replaced by a placeholder so the two policies can be compared for every OTHER
@@ -177,7 +177,7 @@ function directiveSources(policy, name) {
   return new Set(directive.slice(name.length).trim().split(/\s+/).filter(Boolean));
 }
 
-test("drift guard: the /admin/* policy narrows script-src and connect-src and changes nothing else", () => {
+test("drift guard: the /admin/* policy narrows script-src, connect-src, and frame-src and changes nothing else", () => {
   const policy = headerBlock("/admin/*")["Content-Security-Policy"];
   assert.ok(policy, "/admin/* declares its own Content-Security-Policy");
   const baseline = SECURITY_HEADERS["Content-Security-Policy"];
@@ -204,10 +204,25 @@ test("drift guard: the /admin/* policy narrows script-src and connect-src and ch
     "/admin/* connect-src must be exactly 'self' - no origin the /* policy allows may reappear here",
   );
 
+  // frame-src 'self': the moderation page embeds no third-party frames.
+  assert.deepEqual(
+    directiveSources(policy, "frame-src"),
+    new Set(["'self'"]),
+    "/admin/* frame-src must be exactly 'self'",
+  );
+
   assert.equal(
     directives(policy),
     directives(baseline),
-    "/admin/* CSP must be the /* CSP with only script-src and connect-src narrowed - change both together",
+    "/admin/* CSP must be the /* CSP with only script-src, connect-src, and frame-src narrowed - change both together",
+  );
+});
+
+test("permission-replay-debugger route scopes Permissions-Policy to its embedded worker origin", () => {
+  const block = headerBlock("/labs/delegated-authority/permission-replay-debugger/*");
+  assert.equal(
+    block["Permissions-Policy"],
+    'camera=(self "https://permission-replay-debugger.kinlan-test.workers.dev"), microphone=(self "https://permission-replay-debugger.kinlan-test.workers.dev"), geolocation=(self "https://permission-replay-debugger.kinlan-test.workers.dev"), payment=(), usb=()',
   );
 });
 

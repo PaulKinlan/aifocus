@@ -1,15 +1,25 @@
 {{ define "main" }}
-{{- $allLabs := sort (partial "labs-collect.html" .) "Date" "desc" -}}
-{{- $layers := slice -}}
+{{- $allLabs := partial "labs-collect.html" . -}}
+{{- $isRoot := eq . .FirstSection -}}
+{{- $tracks := sort .Sections ".Params.track_order" "asc" -}}
+{{- $presentStatuses := slice -}}
 {{- range $allLabs -}}
-  {{- with .Params.layer -}}
-    {{- if not (in $layers .) -}}
-      {{- $layers = $layers | append . -}}
-    {{- end -}}
+  {{- $s := .Params.lab_status | default "experiment" -}}
+  {{- if not (in $presentStatuses $s) -}}
+    {{- $presentStatuses = $presentStatuses | append $s -}}
   {{- end -}}
 {{- end -}}
-{{- $layers = sort $layers -}}
-{{- $isRoot := eq . .FirstSection -}}
+{{- $orderedStatuses := slice -}}
+{{- range (slice "idea" "experiment" "iterating" "graduated") -}}
+  {{- if in $presentStatuses . -}}
+    {{- $orderedStatuses = $orderedStatuses | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- range $presentStatuses -}}
+  {{- if not (in $orderedStatuses .) -}}
+    {{- $orderedStatuses = $orderedStatuses | append . -}}
+  {{- end -}}
+{{- end -}}
 <style>
   .labs-breadcrumb {
     margin-bottom: 0.75rem;
@@ -151,26 +161,29 @@
   <h2 id="all-labs-heading">{{ if $isRoot }}All experiments ({{ len $allLabs }}){{ else }}Labs in {{ .Title }} ({{ len $allLabs }}){{ end }}</h2>
 
   <div class="labs-controls">
+    {{- if $isRoot }}
     <label>
-      Architectural layer
-      <select data-labs-layer>
-        <option value="all">All layers</option>
-        {{- range $layers }}
-        <option value="{{ . }}">{{ . }}</option>
+      Track
+      <select data-labs-track>
+        <option value="all">All tracks</option>
+        {{- range $tracks }}
+        <option value="{{ path.Base .Path }}">{{ .LinkTitle }}</option>
         {{- end }}
       </select>
     </label>
+    {{- end }}
 
+    {{- if gt (len $orderedStatuses) 0 }}
     <label>
       Status
       <select data-labs-status>
         <option value="all">All statuses</option>
-        <option value="idea">Idea</option>
-        <option value="experiment">Experiment</option>
-        <option value="iterating">Iterating</option>
-        <option value="graduated">Graduated</option>
+        {{- range $orderedStatuses }}
+        <option value="{{ . }}">{{ . | title }}</option>
+        {{- end }}
       </select>
     </label>
+    {{- end }}
 
     <label class="labs-search-label">
       Filter keyword
@@ -185,13 +198,13 @@
   <div class="archive-list labs-list">
     {{ range $allLabs }}
     {{- $status := .Params.lab_status | default "experiment" -}}
-    {{- $layer := .Params.layer | default "General" -}}
+    {{- $trackSlug := path.Base .CurrentSection.Path -}}
     {{- $prims := .Params.primitives | default slice -}}
     {{- $hypClaim := "" -}}
     {{- with .Params.hypothesis }}{{ $hypClaim = .claim | default "" }}{{ end -}}
-    {{- $searchBlob := printf "%s %s %s %s %s %s %s" .Title .File.ContentBaseName .CurrentSection.Title $layer (.Description | default "") $hypClaim (delimit $prims " ") -}}
+    {{- $searchBlob := printf "%s %s %s %s %s %s %s" .Title .File.ContentBaseName .CurrentSection.Title $trackSlug (.Description | default "") $hypClaim (delimit $prims " ") -}}
     {{- $insp := .Params.inspiration_posts | default .Params.related_posts | default slice -}}
-    <article class="h-entry summary lab-row" data-lab-slug="{{ .File.ContentBaseName }}" data-layer="{{ $layer }}" data-status="{{ $status }}" data-search="{{ $searchBlob }}">
+    <article class="h-entry summary lab-row" data-lab-slug="{{ .File.ContentBaseName }}" data-track="{{ $trackSlug }}" data-status="{{ $status }}" data-search="{{ $searchBlob }}">
       <h3 class="p-name"><a class="u-url" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>
       <div class="metadata">
         <p><span class="lab-status-word">{{ $status }}</span>{{ if ne .CurrentSection $ }} · <a href="{{ .CurrentSection.RelPermalink }}">{{ .CurrentSection.Title }}</a>{{ end }} · <time class="dt-published" datetime="{{ .Date | time.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02" }}</time></p>

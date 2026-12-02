@@ -1,7 +1,7 @@
 const root = document.querySelector("[data-labs-index]");
 
 if (root) {
-  const layerSelect = root.querySelector("[data-labs-layer]");
+  const trackSelect = root.querySelector("[data-labs-track]");
   const statusSelect = root.querySelector("[data-labs-status]");
   const searchInput = root.querySelector("[data-labs-search]");
   const countEl = root.querySelector("[data-labs-count]");
@@ -9,21 +9,21 @@ if (root) {
   const cards = Array.from(root.querySelectorAll("article[data-lab-slug]"));
 
   function applyFilters() {
-    const layer = layerSelect ? layerSelect.value : "all";
+    const track = trackSelect ? trackSelect.value : "all";
     const status = statusSelect ? statusSelect.value : "all";
     const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
 
     let visible = 0;
     for (const card of cards) {
-      const cardLayer = card.getAttribute("data-layer") || "";
+      const cardTrack = card.getAttribute("data-track") || "";
       const cardStatus = card.getAttribute("data-status") || "";
       const cardSearch = (card.getAttribute("data-search") || "").toLowerCase();
 
-      const matchLayer = layer === "all" || cardLayer === layer;
+      const matchTrack = track === "all" || cardTrack === track;
       const matchStatus = status === "all" || cardStatus === status;
       const matchQuery = !query || cardSearch.includes(query);
 
-      const show = matchLayer && matchStatus && matchQuery;
+      const show = matchTrack && matchStatus && matchQuery;
       card.hidden = !show;
       if (show) visible += 1;
     }
@@ -33,12 +33,12 @@ if (root) {
     }
   }
 
-  if (layerSelect) layerSelect.addEventListener("change", applyFilters);
+  if (trackSelect) trackSelect.addEventListener("change", applyFilters);
   if (statusSelect) statusSelect.addEventListener("change", applyFilters);
   if (searchInput) searchInput.addEventListener("input", applyFilters);
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
-      if (layerSelect) layerSelect.value = "all";
+      if (trackSelect) trackSelect.value = "all";
       if (statusSelect) statusSelect.value = "all";
       if (searchInput) searchInput.value = "";
       applyFilters();

@@ -13,6 +13,6 @@ cascade:
 
 I build a lot of demos and scratchpad ideas when I am thinking about what posts to write next, so I decided to create this section as a working bench for small, runnable web platform and AI experiments. Every lab here is public and inspectable while it is still rough, but kept off the homepage and main RSS feed (`/index.xml`) until it matures enough to graduate into a full essay.
 
-I use LLMs a lot to help me itterate on ideas. All of these labs look quite similar because I've taken many of my older ideas and standarised them a bit and moved them on to a consistent hosting platform (Cloudflare in this case). During this transition I also decided to clean them up and modernize them a bit.
+I use LLMs a lot to help me iterate on ideas. All of these labs look quite similar because I've taken many of my older ideas and standardised them a bit and moved them on to a consistent hosting platform (Cloudflare in this case). During this transition I also decided to clean them up and modernize them a bit.
 
 If you want updates as new experiments land, subscribe to the separate [labs feed](/labs/index.xml).

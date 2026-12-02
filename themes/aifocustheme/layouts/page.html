@@ -14,6 +14,17 @@
         time:
         {{ .ReadingTime }}
         minutes</time></p>
+    {{- $gradLabs := slice -}}
+    {{- with site.GetPage "/labs" -}}
+      {{- range (partial "labs-collect.html" .) -}}
+        {{- if eq .Params.graduated_post $.RelPermalink -}}
+          {{- $gradLabs = $gradLabs | append . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if gt (len $gradLabs) 0 }}
+    <p class="graduated-from-lab">Graduated from lab: {{ range $i, $lab := $gradLabs }}{{ if $i }}, {{ end }}<a href="{{ $lab.RelPermalink }}">{{ $lab.LinkTitle }}</a>{{ end }}.</p>
+    {{- end }}
   </div>
 
   <div class="e-content">

@@ -1,8 +1,8 @@
 {{- $labs := slice -}}
-{{- range .RegularPages -}}
+{{- range .RegularPages.ByWeight -}}
   {{- $labs = $labs | append . -}}
 {{- end -}}
-{{- range .Sections -}}
+{{- range sort .Sections ".Params.track_order" "asc" -}}
   {{- range (partial "labs-collect.html" .) -}}
     {{- $labs = $labs | append . -}}
   {{- end -}}
