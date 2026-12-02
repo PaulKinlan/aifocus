@@ -20,6 +20,7 @@ const EXPECTED_TRACKS = [
   "agent-meshes",
   "platform-observability",
   "agent-bridges-and-discovery",
+  "browser-delivered-vms",
 ];
 
 function discoverLabs() {
@@ -41,7 +42,7 @@ function discoverLabs() {
   return labs.sort((a, b) => a.labPath.localeCompare(b.labPath));
 }
 
-test("content/labs and archetypes/labs.md define 9 nested tracks and all 38 non-draft labs with hypotheses", () => {
+test("content/labs and archetypes/labs.md define 10 nested tracks and all 43 non-draft labs with hypotheses", () => {
   const indexPath = path.join(root, "content/labs/_index.md");
   const archetypePath = path.join(root, "archetypes/labs.md");
   assert.equal(fs.existsSync(indexPath), true, "content/labs/_index.md missing");
@@ -83,7 +84,7 @@ test("content/labs and archetypes/labs.md define 9 nested tracks and all 38 non-
   }
 
   const labs = discoverLabs();
-  assert.equal(labs.length, 38, `Expected 38 active labs across 9 tracks, found ${labs.length}`);
+  assert.equal(labs.length, 43, `Expected 43 active labs across 10 tracks, found ${labs.length}`);
 
   for (const item of labs) {
     const raw = fs.readFileSync(item.filePath, "utf8");
@@ -126,7 +127,7 @@ test("labs client scripts and templates follow safety and prose hygiene", () => 
   assert.equal(/<aside\b/i.test(pageLayout), false, "layouts/labs/page.html must not use <aside> inside <article> (collides with theme float rule)");
 });
 
-test("built /labs/ section renders 9 tracks + 38 nested labs while staying completely isolated from root feeds, homepage, and authors", (t) => {
+test("built /labs/ section renders 10 tracks + 43 nested labs while staying completely isolated from root feeds, homepage, and authors", (t) => {
   const publicDir = path.join(root, "public");
   if (!fs.existsSync(publicDir)) {
     t.skip("public/ does not exist yet (run npm run build first)");
@@ -134,7 +135,7 @@ test("built /labs/ section renders 9 tracks + 38 nested labs while staying compl
   }
 
   const labs = discoverLabs();
-  assert.equal(labs.length, 38, `Expected 38 active labs across 9 tracks, found ${labs.length}`);
+  assert.equal(labs.length, 43, `Expected 43 active labs across 10 tracks, found ${labs.length}`);
   const labsIndexHtml = fs.readFileSync(path.join(publicDir, "labs/index.html"), "utf8");
   const labsIndexXml = fs.readFileSync(path.join(publicDir, "labs/index.xml"), "utf8");
 
@@ -175,6 +176,8 @@ test("built /labs/ section renders 9 tracks + 38 nested labs while staying compl
     "labs/browser-containment/permission-replay-debugger/index.html",
     "labs/hypermedia-and-islands/spec-polyfill-browser/index.html",
     "labs/agent-bridges-and-discovery/acp-context-firewall-lab/index.html",
+    "labs/web-protocols/malleable-accept-studio/index.html",
+    "labs/browser-delivered-vms/unkernel-headless-webmcp-ui/index.html",
   ]) {
     assert.equal(
       fs.existsSync(path.join(publicDir, expectedRel)),

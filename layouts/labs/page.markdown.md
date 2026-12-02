@@ -13,6 +13,9 @@
 {{- with .Params.live_url }}
 - Live demo: {{ . }}
 {{- end }}
+{{- with .Params.demo_app_url }}
+- Real-world demo app: {{ . }}
+{{- end }}
 {{- with .Params.repo_url }}
 - Source: {{ . }}
 {{- end }}

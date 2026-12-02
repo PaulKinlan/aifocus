@@ -12,10 +12,11 @@ layer: "4. Network Stack, Content Negotiation & Protocols"
 why: "When an AI assistant or aggregator quotes a web article, readers have no proof that the quote matches what the publisher actually served. Once a passage is copied into a summary, any intermediary can silently alter a word or drop context without the reader noticing."
 enables: "Verifiable AI quotes and tamper-evident citations that any browser can check locally using native `crypto.subtle.verify()` against a publisher's public `/.well-known` key directory—even when a CDN wraps the surrounding HTML page with ads or scripts."
 how_it_works:
-  - "Fetch a live signed HTML article from `/api/articles/:id` and load the publisher's Ed25519 public key exclusively from `/.well-known/http-message-signatures-directory`."
-  - "Click **Tamper 1 Word** to edit the HTML and watch both the whole-body SHA-256 `Content-Digest` and paragraph block digest fail with a word-level diff."
-  - "Click **Inject CDN Ad Wrapper** to see whole-body hashing break while signed per-paragraph DOM block digests (`X-Block-Digests`) remain verifiable."
-  - "Run the **Rogue Key**, **Corrupted Sig**, and **Wrong URL Path** attacks to verify that `crypto.subtle.verify()` returns `false` on every forgery or path-replay attempt."
+  - "Start at the live flow chart at the top of the demo: four stages (publisher origin, untrusted intermediary, three browser verification gates, verdict) with Yes/No decision gates and colour-coded outcome branches."
+  - "Fetch a live signed HTML article from `/api/articles/:id`; the browser loads the publisher's Ed25519 public key only from `/.well-known/http-message-signatures-directory` (Gate 1 checks the `kid` against `Signature-Input`)."
+  - "Click **Verify Authentic** to watch Gates 1, 2, and 3A pass (`crypto.subtle.verify(\"Ed25519\", …) === true` and an exact `Content-Digest` match) while Gate 3B is skipped."
+  - "Click **Tamper 1 Word** or **Inject CDN Ad Wrapper** to see Gate 3A fall back to per-paragraph `X-Block-Digests`: a one-word edit is caught at Gate 3B, while an injected wrapper is tolerated because the signed paragraphs still hash correctly."
+  - "Run **Rogue Key** (caught at Gate 1), **Corrupted Sig**, and **Wrong URL Path** (both caught at Gate 2), or edit the HTML by hand; select any node to inspect its live `kid`, bound `@path;req`, expected vs computed SHA-256 prefixes, and intact vs failed paragraph IDs."
 inspiration_posts:
   - title: "hypermedia was always the point"
     href: "/hypermedia/"
@@ -54,6 +55,10 @@ iterations:
     summary: "Wired `/.well-known` JWK discovery, signed per-paragraph `X-Block-Digests` with a CDN wrapper/whitespace falsification test, LCS word diffs, CSP-safe syntax highlighting, 700px layout fixes, and Worker CSP/`no-cache` headers."
   - date: "2026-12-02"
     summary: "Persisted Ed25519 keys in a SQLite `SigningKeyStore` Durable Object, deleted the insecure `X-Signature-Key-Jwk` header, upgraded signing to exact DOM block HTML and RFC 9421 `;req` request-target binding, added live Rogue-Key, Bad-Sig, and Wrong-Path falsification probes, and shipped dark mode, `?embed=1` height bridging, and `@container` diagrams."
+  - date: "2026-12-02"
+    summary: "Replaced the static architecture diagram with one live end-to-end flow chart at the top of the demo: four stages, three sequential verification gates (trust anchor, Ed25519 `;req` signature, `Content-Digest` with `X-Block-Digests` fallback), Yes/No branches, path highlighting for all six tests, fetches, and manual edits, and a click-to-inspect readout of live runtime values. Gate logic lives in `public/lib/flow.js` with node:test coverage of every scenario."
+  - date: "2026-12-02"
+    summary: "Added VeriQuote at `/app`: an AI research brief whose three inline citations are fetched live from `/api/articles/:id` and verified in the browser against the `/.well-known` Ed25519 key, with rogue-aggregator-edit (Quote Altered + word diff) and CDN-ad-wrapper (Quote Intact) toggles."
 related_labs:
   - title: "web bot auth & aipref gate"
     href: "/labs/web-protocols/web-bot-auth-aipref-gate/"
@@ -66,6 +71,8 @@ related_labs:
     note: "Transcludes quoted passages using `#:~:text=` and StretchText."
 live_url: "https://signed-web-citations.kinlan-test.workers.dev"
 repo_url: "https://github.com/PaulKinlan/signed-web-citations"
+demo_app_url: "https://signed-web-citations.kinlan-test.workers.dev/app"
+demo_app_label: "Open VeriQuote app (/app)"
 embed_height: 740
 primitives:
   - "RFC 9421 HTTP Message Signatures (;req)"

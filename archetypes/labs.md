@@ -38,6 +38,8 @@ related_labs: []
   #   href: "/labs/<track>/<other-slug>/"
   #   note: "How these experiments connect."
 live_url: "https://{{ .File.ContentBaseName }}.kinlan-test.workers.dev"
+demo_app_url: ""
+demo_app_label: ""
 repo_url: "https://github.com/PaulKinlan/{{ .File.ContentBaseName }}"
 embed_height: 760
 primitives: []

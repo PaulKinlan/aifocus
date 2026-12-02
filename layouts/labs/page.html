@@ -94,7 +94,7 @@
   <div class="metadata">
     <p><span class="lab-status-word">{{ $status }}</span>{{ if ne .CurrentSection .FirstSection }} in <a href="{{ .CurrentSection.RelPermalink }}">{{ .CurrentSection.Title }}</a>{{ end }} · Updated <time class="dt-published" datetime="{{ .Date | time.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date | time.Format ":date_long" }}</time>{{ with .Params.graduated_post }} · Graduated to <a href="{{ . }}">full essay</a>{{ end }}</p>
     {{- if or (gt (len $insp) 0) .Params.live_url .Params.repo_url -}}
-    <p>{{ if gt (len $insp) 0 }}Inspired by {{ range $i, $p := $insp }}{{ if $i }}, {{ end }}<a href="{{ $p.href }}">{{ $p.title }}</a>{{ end }}.{{ end }}{{ if and (gt (len $insp) 0) (or .Params.live_url .Params.repo_url) }} {{ end }}{{ with .Params.live_url }}<a href="{{ . }}" target="_blank" rel="noopener">Open live demo ↗</a>{{ end }}{{ if and .Params.live_url .Params.repo_url }} · {{ end }}{{ with .Params.repo_url }}<a href="{{ . }}" target="_blank" rel="noopener">View source on GitHub ↗</a>{{ end }}</p>
+    <p>{{ if gt (len $insp) 0 }}Inspired by {{ range $i, $p := $insp }}{{ if $i }}, {{ end }}<a href="{{ $p.href }}">{{ $p.title }}</a>{{ end }}.{{ end }}{{ if and (gt (len $insp) 0) (or .Params.live_url .Params.demo_app_url .Params.repo_url) }} {{ end }}{{ with .Params.live_url }}<a href="{{ . }}" target="_blank" rel="noopener">Open live demo ↗</a>{{ end }}{{ with .Params.demo_app_url }}{{ if $.Params.live_url }} · {{ end }}<a href="{{ . }}" target="_blank" rel="noopener">{{ $.Params.demo_app_label | default "Open real-world app (/app)" }} ↗</a>{{ end }}{{ if and (or .Params.live_url .Params.demo_app_url) .Params.repo_url }} · {{ end }}{{ with .Params.repo_url }}<a href="{{ . }}" target="_blank" rel="noopener">View source on GitHub ↗</a>{{ end }}</p>
     {{- end -}}
   </div>
 
@@ -127,7 +127,7 @@
     {{- end -}}
     <figure class="ewa-demo">
       <iframe src="{{ $embedSrc }}" title="{{ $.Title }}" loading="lazy" allow="{{ $.Params.embed_allow | default "clipboard-write" }}" style="--demo-height:{{ $.Params.embed_height | default 760 }}px"></iframe>
-      <figcaption>{{ with $.Description }}{{ . }} {{ end }}<a href="{{ . }}" target="_blank" rel="noopener">Open {{ $.Title }} full screen ↗</a></figcaption>
+      <figcaption>{{ with $.Description }}{{ . }} {{ end }}<a href="{{ . }}" target="_blank" rel="noopener">Open {{ $.Title }} full screen ↗</a>{{ with $.Params.demo_app_url }} · <a href="{{ . }}" target="_blank" rel="noopener">{{ $.Params.demo_app_label | default "Open real-world app (/app)" }} ↗</a>{{ end }}</figcaption>
     </figure>
     {{ end }}
 

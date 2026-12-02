@@ -1,7 +1,7 @@
 ---
 title: "webrtc p2p agent swarm"
 seotitle: "WebRTC P2P Agent Swarm"
-description: "Sync an offline-capable CRDT task list directly between browser peers over WebRTC RTCDataChannel while restricting the signaling Durable Object to 120-second handshake rows and verifying ICE paths via pc.getStats()."
+description: "Two browsers share a 3-lane incident dispatch board (RelayDesk) with no application server: a 5-step diagram shows the brief Durable Object handshake, the direct RTCDataChannel link, enqueue, claim/complete, and the offline split that merges by LWW CRDT on reconnect."
 date: 2026-12-01T09:17:00Z
 weight: 30
 draft: false
@@ -9,13 +9,15 @@ authors:
   - paulkinlan
 lab_status: "experiment"
 layer: "7. P2P Sync, Persistent Surfaces & Plugin Shells"
-why: "Coordinating shared state across open browser tabs or two collaborators usually sends every edit through a central backend database even when both browsers are online together. Using a server strictly for the brief [WebRTC signaling handshake](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling) and syncing an [LWW-Element-Set CRDT](https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type#LWW-Element-Set) directly over [`RTCDataChannel`](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel) keeps application state off the signaling server and usable offline in `IndexedDB`."
-enables: "Tab-to-tab and browser-to-browser peer sync for local agent task queues, collaborative notes, and offline checklists without operating central state servers, while measuring directly whether peer networks allow direct UDP links or fall back to a TURN relay."
+why: "Shared task boards usually send every edit through a central database, even when both people are online at the same time. Limiting the server to the brief [WebRTC signaling handshake](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling) and syncing an [LWW-Element-Set CRDT](https://en.wikipedia.org/wiki/Conflict-free_replicated_data_type#LWW-Element-Set) directly over [`RTCDataChannel`](https://developer.mozilla.org/en-US/docs/Web/API/RTCDataChannel) keeps board data off the server and keeps each peer usable offline in `IndexedDB`. The 5-step workflow diagram makes that lifecycle visible in one row, and the RelayDesk dispatch board shows it as a working app."
+enables: "Incident war rooms, field dispatch boards, agent task queues, and offline checklists that sync tab-to-tab or device-to-device without a state server: a Dispatch Desk and a Field Agent claim, annotate, and complete the same cards over WebRTC, keep working through a Wi-Fi drop, and merge automatically on reconnect, while `pc.getStats()` shows whether the path is direct or relayed through TURN."
 how_it_works:
-  - "Click **1. Spawn Peer B & Connect P2P** to mount Peer B in the paired iframe, exchange SDP/ICE through `SwarmSignaling`, stop HTTP polling once `RTCDataChannel` opens, and inspect active ICE candidate types from `pc.getStats()`."
-  - "Click **2. Run Offline LWW Conflict** to seed a shared task, disconnect P2P, apply colliding offline edits at the same Lamport clock (Peer A deletes while Peer B claims), then reconnect and confirm both peers converge on identical SHA-256 digests via vector-clock delta sync."
-  - "Click **3. Probe Locks, 422 & DB** to acquire the `navigator.locks` leader lease, test contention from Peer B, fire a blocked task payload at the signaling endpoint (HTTP `422`), and inspect local `IndexedDB` records."
-  - "Click **Introspect DO SQLite** to query `sqlite_master` on `SwarmSignaling` live and confirm zero application task tables or rows exist on the server."
+  - "Read the **5-step workflow diagram** at the top of the workbench (Brief Handshake → Direct P2P Link → Enqueue Task → Claim & Complete → Offline Split & Merge). Every action lights its step, and selecting a step shows live values from both peers: DO calls, the ICE pair, Lamport clock, lane counts, digests, and vector clocks."
+  - "Click **1. Connect Peer A & Peer B (WebRTC)** to mount the Field Agent (Peer B) iframe, swap SDP/ICE once through `SwarmSignaling`, open `RTCDataChannel`, and stop signaling polling (steps 1–2)."
+  - "Click **2. Run Enqueue → Claim → Complete** to watch a dispatch card cross the RelayDesk board's `Queued`, `Claimed (In Progress)`, and `Done` lanes: the Dispatch Desk enqueues it, the Field Agent claims it, adds a finding note, and completes it, and both peers end on the same SHA-256 digest (steps 3–4)."
+  - "Click **3. Simulate Offline Split & LWW Merge** to disconnect P2P, have Peer A delete while Peer B claims the same card at the same Lamport clock, reconnect, and confirm the peer-ID tie-break keeps the claim on both peers (step 5)."
+  - "Click **4. Prove Zero Server Storage (422 + SQLite + Locks)** to take the `navigator.locks` leader lease, get HTTP `422` for a task payload sent to the signaling endpoint, and read `sqlite_master` on the Durable Object."
+  - "Open the **RelayDesk app** (`/app`) for the same board without protocol panels: load the outage war-room tasks, work them from the Field Agent preview or a second tab, and flip **Wi-Fi Offline** to see changes merge on reconnect with a note about which edit was kept."
 inspiration_posts:
   - title: "agent-do: my agent loop"
     href: "/agent-do-my-agent-loop/"
@@ -55,6 +57,8 @@ iterations:
     summary: "Reordered workbench above setup docs, added live HTTP 422 signaling-guard probe and CSP-safe DOM syntax highlighting, hardened 700px embed responsiveness, and added no-cache static headers."
   - date: "2026-12-02"
     summary: "Added offline-partition same-`taskId` LWW conflict scenario over `RTCDataChannel`, real `pc.getStats()` ICE candidate pair telemetry, delta vector-clock synchronization, SQLite `SwarmSignaling` DO row introspection, dark mode, `?embed=1` height bridging, and `@container` diagrams."
+  - date: "2026-12-02"
+    summary: "Added an interactive 5-step workflow diagram (`#swarm-flow`) with a live inspector, turned the dual-peer workbench into the RelayDesk 3-lane dispatch board (Dispatch Desk ↔ Field Agent) with 4 guided demos, moved protocol diagnostics into collapsed sections, and shipped the standalone RelayDesk app on `/app` with a Wi-Fi Offline switch and merge report."
 related_labs:
   - title: "reactive agent statecharts, blackboards & worker actors"
     href: "/labs/reactive-prompts/reactive-agent-machines/"
@@ -63,6 +67,8 @@ related_labs:
     href: "/labs/agent-meshes/pip-web-coprocessor/"
     note: "Shares cross-window synchronization primitives over `BroadcastChannel`."
 live_url: "https://webrtc-agent-swarm.kinlan-test.workers.dev"
+demo_app_url: "https://webrtc-agent-swarm.kinlan-test.workers.dev/app"
+demo_app_label: "Open RelayDesk app (/app)"
 repo_url: "https://github.com/PaulKinlan/webrtc-agent-swarm"
 embed_height: 760
 primitives:
@@ -78,5 +84,7 @@ graduated_post: ""
 ## Under the hood
 
 [WebRTC Agent Swarm](https://webrtc-agent-swarm.kinlan-test.workers.dev) ([source on GitHub](https://github.com/PaulKinlan/webrtc-agent-swarm)) separates connection setup from data sync. A Cloudflare SQLite Durable Object (`SwarmSignaling` in `src/signaling-core.ts`) stores only SDP offers, answers, ICE candidates, and `bye` signals with a 120-second alarm TTL; `public/lib/signaling-guard.js` rejects any request carrying task or CRDT keys with HTTP `422`, and `GET /api/room/:id/status` queries `sqlite_master` directly to prove zero task tables exist on the server.
+
+The workbench and the [RelayDesk app](https://webrtc-agent-swarm.kinlan-test.workers.dev/app) project the same CRDT log into three lanes (`public/lib/relay-desk.js`, rendered by `public/lib/relay-board-view.js`): `enqueue` puts a card in `Queued`, `claim` moves it to `Claimed (In Progress)` with an owner, `note` attaches a field finding, `complete` moves it to `Done`, and `remove` writes a tombstone. The 5-step diagram (`public/lib/swarm-flow.js`) maps each of those actions to the step it exercises.
 
 Once `RTCDataChannel("agent-crdt")` opens, HTTP polling stops. Each peer maintains an append-only LWW-Element-Set CRDT (`public/lib/crdt-log.js`) in `IndexedDB` (`swarm_crdt_db`), computes FIPS 180-4 SHA-256 digests over the canonical log, exchanges vector-clock `crdt:hello` / `crdt:delta` frames so only missing operations cross the wire after an offline partition, coordinates single-leader leases with `navigator.locks`, and classifies active ICE candidate pairs through `pc.getStats()` (`public/lib/ice-stats.js`).

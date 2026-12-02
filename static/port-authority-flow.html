@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Port Authority AI Router and Pi coding agent: data flow and trust boundaries</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg-page: light-dark(#fafafa, #141414);
+  --bg-card: light-dark(#ffffff, #1e1e1e);
+  --bg-zone: light-dark(#f4f5f7, #1a1c20);
+  --text-main: light-dark(#1a1a1a, #e8e8e8);
+  --text-muted: light-dark(#555555, #b4b4b4);
+  --border-card: light-dark(#d6d6d6, #3a3a3a);
+  --border-zone: light-dark(#c4c8d0, #3c424d);
+  --focus-outline: light-dark(#1a5fb4, #629fed);
+  --accent: light-dark(#1a5fb4, #7fb0f5);
+  --accent-bg: light-dark(#e8f0fc, #1d2a40);
+  --from-bg: light-dark(#f3ecfb, #2a2236);
+  --from-border: light-dark(#7b4bb7, #b893e8);
+  --path-border: light-dark(#8aa4cf, #4f6a96);
+  --badge-bg: light-dark(#1a5fb4, #7fb0f5);
+  --badge-text: light-dark(#ffffff, #0f1724);
+  --ok-bg: light-dark(#e6f4ea, #15301e);
+  --ok-text: light-dark(#14532d, #a7e3b9);
+  --warn-bg: light-dark(#fff1dc, #3a2a12);
+  --warn-text: light-dark(#7a3d00, #f8c98a);
+  --info-bg: light-dark(#eef1f6, #232833);
+  --info-text: light-dark(#26324a, #c9d4ea);
+  --proposed-bg: light-dark(#fdeaea, #3a1a1a);
+  --proposed-text: light-dark(#8a1c1c, #f5a9a9);
+  --code-bg: light-dark(#f0f1f3, #262a31);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--text-main); background: var(--bg-page); line-height: 1.45; padding: .9rem;
+  font-size: .9rem;
+}
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; background: var(--code-bg); padding: 0 .2em; border-radius: .2rem; }
+h1 { font-size: 1rem; font-weight: 700; margin-bottom: .15rem; }
+.subhead { font-size: .8rem; color: var(--text-muted); margin-bottom: .6rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: 2px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+.tabs [role="tab"] {
+  border: 1px solid var(--border-card); background: var(--bg-card); border-radius: 999px;
+  padding: .3rem .7rem; font-size: .8rem;
+}
+.tabs [role="tab"][aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--badge-text); font-weight: 600; }
+
+.diagram { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .6rem; }
+.col { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.zone { border: 1px dashed var(--border-zone); background: var(--bg-zone); border-radius: .45rem; padding: .4rem; }
+.zone-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); }
+.zone-caption { font-size: .72rem; color: var(--text-muted); margin-bottom: .3rem; }
+.nodes { display: flex; flex-direction: column; gap: .3rem; }
+.node {
+  position: relative; text-align: left; width: 100%; background: var(--bg-card);
+  border: 1px solid var(--border-card); border-radius: .35rem; padding: .3rem .45rem .3rem .5rem;
+  transition: opacity .15s ease, border-color .15s ease, background .15s ease;
+}
+.node-title { display: block; font-size: .8rem; font-weight: 600; padding-right: 3.4rem; }
+.node-sub { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .7rem; color: var(--text-muted); }
+.node-steps { position: absolute; top: .3rem; right: .35rem; display: flex; gap: .15rem; }
+.node-steps span { background: var(--badge-bg); color: var(--badge-text); font-size: .62rem; font-weight: 700; border-radius: 999px; min-width: 1.05rem; padding: 0 .25rem; text-align: center; line-height: 1.05rem; }
+.diagram[data-scenario] .node[data-in-path="false"] { opacity: .45; }
+.node[data-in-path="true"] { border-color: var(--path-border); }
+.node[data-role="from"] { background: var(--from-bg); border-color: var(--from-border); border-width: 2px; opacity: 1; }
+.node[data-role="active"] { background: var(--accent-bg); border-color: var(--accent); border-width: 2px; opacity: 1; }
+.node[data-role="from"]::before, .node[data-role="active"]::before {
+  position: absolute; left: -1px; top: -.6rem; font-size: .58rem; font-weight: 700; text-transform: uppercase;
+  padding: 0 .3rem; border-radius: .2rem; line-height: 1.1rem;
+}
+.node[data-role="from"]::before { content: "from"; background: var(--from-border); color: var(--badge-text); }
+.node[data-role="active"]::before { content: "here"; background: var(--accent); color: var(--badge-text); }
+
+.walk { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: .45rem; padding: .6rem .75rem; }
+.controls { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.controls .nav { border: 1px solid var(--border-card); background: var(--bg-zone); border-radius: .35rem; padding: .2rem .65rem; font-size: .8rem; }
+.controls .nav:disabled { opacity: .45; cursor: default; }
+.dots { display: flex; gap: .25rem; flex-wrap: wrap; }
+.dots button { width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 1px solid var(--border-card); background: var(--bg-zone); font-size: .72rem; font-weight: 600; }
+.dots button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: var(--badge-text); }
+.counter { font-size: .75rem; color: var(--text-muted); margin-left: auto; }
+.step-title { font-size: .95rem; font-weight: 700; margin-bottom: .15rem; }
+.hop { font-size: .78rem; color: var(--text-muted); margin-bottom: .35rem; }
+.hop strong { color: var(--text-main); }
+.status { display: inline-block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: .25rem; padding: 0 .35rem; margin-left: .35rem; vertical-align: middle; }
+.status[data-kind="proposed"] { background: var(--proposed-bg); color: var(--proposed-text); }
+.status[data-kind="implemented"] { background: var(--ok-bg); color: var(--ok-text); }
+.body { font-size: .84rem; margin-bottom: .5rem; }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+.chip { border-radius: .35rem; padding: .3rem .45rem; font-size: .78rem; background: var(--info-bg); color: var(--info-text); }
+.chip-label { display: block; font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; opacity: .85; }
+.chip-value { font-weight: 700; }
+.chip[data-tone="ok"] { background: var(--ok-bg); color: var(--ok-text); }
+.chip[data-tone="warn"] { background: var(--warn-bg); color: var(--warn-text); }
+.chip code { background: transparent; padding: 0; }
+.fallback { font-size: .82rem; color: var(--text-muted); }
+
+@media (max-width: 640px) {
+  .diagram { grid-template-columns: minmax(0, 1fr); }
+  .chips { grid-template-columns: minmax(0, 1fr); }
+  .counter { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .node { transition: none; } }
+</style>
+<script defer src="/js/port-authority-flow.js"></script>
+</head>
+<body>
+<main>
+  <h1>Port Authority: data flow and trust boundaries</h1>
+  <p class="subhead">Pick a scenario, then step through it with Prev / Next, the numbered steps, or by selecting any component in the diagram. Each step lists what crosses the boundary, whether the raw API key or the prompt is visible there, and which browser primitive enforces it.</p>
+
+  <div class="tabs" role="tablist" aria-label="Scenario" id="tabs">
+    <button type="button" role="tab" id="tab-grant" aria-controls="walk" aria-selected="true" data-scenario="grant">1. Grant handshake</button>
+    <button type="button" role="tab" id="tab-chat" aria-controls="walk" aria-selected="false" tabindex="-1" data-scenario="chat">2. Zero-key chat</button>
+    <button type="button" role="tab" id="tab-pi" aria-controls="walk" aria-selected="false" tabindex="-1" data-scenario="pi">3. Pi coding agent</button>
+    <button type="button" role="tab" id="tab-proxy" aria-controls="walk" aria-selected="false" tabindex="-1" data-scenario="proxy">4. Client-side proxy</button>
+  </div>
+
+  <div class="diagram" id="diagram" role="group" aria-label="Components grouped by trust zone">
+    <div class="col">
+      <section class="zone" aria-labelledby="z-host">
+        <h2 class="zone-title" id="z-host">Host site origin</h2>
+        <p class="zone-caption">Untrusted by the router: <code>/chat/</code>, <code>/pi/</code>, or any HTTPS site</p>
+        <div class="nodes">
+          <button type="button" class="node" data-node="host"><span class="node-title">Host page + router.js</span><span class="node-sub">connect() → MessagePort</span></button>
+          <button type="button" class="node" data-node="agent"><span class="node-title">Pi agent loop</span><span class="node-sub">pi-agent-core@0.73.1</span></button>
+          <button type="button" class="node" data-node="rstream"><span class="node-title">Stream bridge</span><span class="node-sub">pi/router-stream.js</span></button>
+          <button type="button" class="node" data-node="tools"><span class="node-title">Coding tools</span><span class="node-sub">pi/tools.js</span></button>
+          <button type="button" class="node" data-node="workspace"><span class="node-title">Workspace files</span><span class="node-sub">OPFS / showDirectoryPicker()</span></button>
+        </div>
+      </section>
+      <section class="zone" aria-labelledby="z-sandbox">
+        <h2 class="zone-title" id="z-sandbox">Opaque origin</h2>
+        <p class="zone-caption"><code>sandbox="allow-scripts"</code>, CSP <code>default-src 'none'</code></p>
+        <div class="nodes">
+          <button type="button" class="node" data-node="sandbox"><span class="node-title">JS sandbox iframe</span><span class="node-sub">pi/sandbox.js</span></button>
+        </div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="zone" aria-labelledby="z-top">
+        <h2 class="zone-title" id="z-top">Router, top-level</h2>
+        <p class="zone-caption"><code>llmchannel.dev</code>, unpartitioned storage</p>
+        <div class="nodes">
+          <button type="button" class="node" data-node="pick"><span class="node-title">Router popup</span><span class="node-sub">pick.html + seal.js</span></button>
+          <button type="button" class="node" data-node="store"><span class="node-title">Encrypted account store</span><span class="node-sub">store.js</span></button>
+        </div>
+      </section>
+      <section class="zone" aria-labelledby="z-part">
+        <h2 class="zone-title" id="z-part">Router, partitioned</h2>
+        <p class="zone-caption"><code>llmchannel.dev</code> keyed under the host site</p>
+        <div class="nodes">
+          <button type="button" class="node" data-node="frame"><span class="node-title">Hidden router frame</span><span class="node-sub">frame.html + host.js</span></button>
+          <button type="button" class="node" data-node="fworker"><span class="node-title">Router worker</span><span class="node-sub">frame-worker.js</span></button>
+          <button type="button" class="node" data-node="grant"><span class="node-title">Site grant</span><span class="node-sub">IndexedDB router/grants</span></button>
+        </div>
+      </section>
+    </div>
+    <div class="col">
+      <section class="zone" aria-labelledby="z-egress">
+        <h2 class="zone-title" id="z-egress">Single-endpoint egress</h2>
+        <p class="zone-caption">One <code>connect-src</code> URL per provider</p>
+        <div class="nodes">
+          <button type="button" class="node" data-node="callworker"><span class="node-title">Call worker</span><span class="node-sub">/call-worker/&lt;provider&gt;.js</span></button>
+          <button type="button" class="node" data-node="quiet"><span class="node-title">No-op service worker</span><span class="node-sub">quiet.js</span></button>
+        </div>
+      </section>
+      <section class="zone" aria-labelledby="z-out">
+        <h2 class="zone-title" id="z-out">Model endpoints</h2>
+        <p class="zone-caption">Where inference runs</p>
+        <div class="nodes">
+          <button type="button" class="node" data-node="provider"><span class="node-title">Cloud provider API</span><span class="node-sub">Anthropic, OpenAI, OpenRouter, Gemini</span></button>
+          <button type="button" class="node" data-node="local"><span class="node-title">Local model</span><span class="node-sub">LanguageModel / Ollama</span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="walk" id="walk" role="tabpanel" aria-labelledby="tab-grant">
+    <div class="controls">
+      <button type="button" class="nav" id="prev">← Prev</button>
+      <div class="dots" id="dots" aria-label="Steps"></div>
+      <button type="button" class="nav" id="next">Next →</button>
+      <span class="counter" id="counter"></span>
+    </div>
+    <div id="panel" aria-live="polite">
+      <p class="fallback">This walkthrough needs JavaScript. The diagram above lists every component by trust zone.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
