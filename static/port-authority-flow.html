@@ -5,196 +5,353 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<title>Port Authority AI Router and Pi coding agent: data flow and trust boundaries</title>
+<title>Port Authority AI Router architecture and 13-step data-flow diagram</title>
 <style>
 :root {
   color-scheme: light dark;
-  --bg-page: light-dark(#fafafa, #141414);
-  --bg-card: light-dark(#ffffff, #1e1e1e);
-  --bg-zone: light-dark(#f4f5f7, #1a1c20);
-  --text-main: light-dark(#1a1a1a, #e8e8e8);
-  --text-muted: light-dark(#555555, #b4b4b4);
-  --border-card: light-dark(#d6d6d6, #3a3a3a);
-  --border-zone: light-dark(#c4c8d0, #3c424d);
-  --focus-outline: light-dark(#1a5fb4, #629fed);
-  --accent: light-dark(#1a5fb4, #7fb0f5);
-  --accent-bg: light-dark(#e8f0fc, #1d2a40);
-  --from-bg: light-dark(#f3ecfb, #2a2236);
-  --from-border: light-dark(#7b4bb7, #b893e8);
-  --path-border: light-dark(#8aa4cf, #4f6a96);
-  --badge-bg: light-dark(#1a5fb4, #7fb0f5);
-  --badge-text: light-dark(#ffffff, #0f1724);
-  --ok-bg: light-dark(#e6f4ea, #15301e);
-  --ok-text: light-dark(#14532d, #a7e3b9);
-  --warn-bg: light-dark(#fff1dc, #3a2a12);
-  --warn-text: light-dark(#7a3d00, #f8c98a);
-  --info-bg: light-dark(#eef1f6, #232833);
-  --info-text: light-dark(#26324a, #c9d4ea);
-  --proposed-bg: light-dark(#fdeaea, #3a1a1a);
-  --proposed-text: light-dark(#8a1c1c, #f5a9a9);
-  --code-bg: light-dark(#f0f1f3, #262a31);
+  --paper: light-dark(#fdfcf8, #1c1a17);
+  --panel: light-dark(#ffffff, #24211c);
+  --ink: light-dark(#0f1c3f, #e8e4dc);
+  --muted: light-dark(#56628a, #b0aba0);
+  --line: light-dark(#c9d1e0, #4d4841);
+  --control-line: light-dark(#837e6d, #9c9788);
+  --control-bg: light-dark(#f0eee6, #2d2924);
+  --control-bg-hover: light-dark(#e6e1d2, #3d3933);
+  --yellow: #f5b700;
+  --red: light-dark(#c41e3a, #ff7a8a);
+  --teal: light-dark(#087366, #2cd4bf);
+  --purple: light-dark(#5b39e0, #a78bfa);
+  --link: light-dark(#1a4fd6, #8ab4f8);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: var(--text-main); background: var(--bg-page); line-height: 1.45; padding: .9rem;
-  font-size: .9rem;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.45;
+  padding: .75rem;
+  font-size: .92rem;
 }
-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86em; background: var(--code-bg); padding: 0 .2em; border-radius: .2rem; }
-h1 { font-size: 1rem; font-weight: 700; margin-bottom: .15rem; }
-.subhead { font-size: .8rem; color: var(--text-muted); margin-bottom: .6rem; }
-button { font: inherit; color: inherit; cursor: pointer; }
-button:focus-visible { outline: 2px solid var(--focus-outline); outline-offset: 2px; }
+main { display: block; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .88em;
+  background: var(--control-bg);
+  padding: 0 .25em;
+  border-radius: .2rem;
+}
+figure.flow { margin: 0; overflow: visible; }
+.flow-art {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: .35rem;
+}
+.flow-art:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+svg {
+  min-width: 38rem;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+svg text {
+  fill: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+svg .url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  fill: var(--muted);
+}
+svg .csp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+svg .win { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+svg .bar { fill: color-mix(in oklab, var(--ink) 12%, var(--panel)); stroke: var(--ink); stroke-width: 2; }
+svg .addr { fill: var(--panel); stroke: var(--line); }
+svg .frame {
+  fill: color-mix(in oklab, var(--purple) 11%, var(--panel));
+  stroke: var(--purple);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+svg .work { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+svg .cog { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+svg .wire { stroke: var(--ink); stroke-width: 2; fill: none; marker-end: url(#tip); }
+svg .num { fill: var(--ink); }
+svg .numt { fill: var(--paper); font-weight: 700; font-size: 12px; }
+svg .store {
+  fill: color-mix(in oklab, var(--yellow) 18%, var(--panel));
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+svg .chip { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+.flow .hop { cursor: pointer; }
+.flow .hop,
+.flow [data-from],
+.flow [data-until] { transition: opacity .18s ease; }
+.flow[data-at] .hop { opacity: .14; }
+.flow[data-at] .hop.done { opacity: .52; }
+.flow[data-at] .hop.now { opacity: 1; }
+.flow[data-at] .hop.now .wire { stroke-width: 3.5; marker-end: url(#tip-bold); }
+.flow[data-at] .hop.now .num { fill: var(--yellow); stroke: var(--ink); stroke-width: 2; }
+.flow[data-at] .hop.now .numt { fill: #0f1c3f; }
+.flow .hop:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.flow .later { opacity: 0; }
+.flow .over { opacity: .25; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
-.tabs [role="tab"] {
-  border: 1px solid var(--border-card); background: var(--bg-card); border-radius: 999px;
-  padding: .3rem .7rem; font-size: .8rem;
+.flow-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  margin-top: .65rem;
 }
-.tabs [role="tab"][aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--badge-text); font-weight: 600; }
+.flow-bar button {
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  min-height: 40px;
+  padding: .4rem .85rem;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--control-bg);
+  color: var(--ink);
+  cursor: pointer;
+}
+.flow-bar button:hover:not(:disabled) { background: var(--control-bg-hover); }
+.flow-bar button.primary {
+  background: var(--link);
+  border-color: var(--link);
+  color: #ffffff;
+}
+.flow-bar button:disabled { opacity: .45; cursor: default; }
+.flow-bar button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.flow-count {
+  margin-left: auto;
+  font-size: .8rem;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
 
-.diagram { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: .6rem; }
-.col { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
-.zone { border: 1px dashed var(--border-zone); background: var(--bg-zone); border-radius: .45rem; padding: .4rem; }
-.zone-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); }
-.zone-caption { font-size: .72rem; color: var(--text-muted); margin-bottom: .3rem; }
-.nodes { display: flex; flex-direction: column; gap: .3rem; }
-.node {
-  position: relative; text-align: left; width: 100%; background: var(--bg-card);
-  border: 1px solid var(--border-card); border-radius: .35rem; padding: .3rem .45rem .3rem .5rem;
-  transition: opacity .15s ease, border-color .15s ease, background .15s ease;
+.flow-now {
+  margin-top: .55rem;
+  padding: .55rem .75rem;
+  border-radius: 6px;
+  border-left: 3px solid var(--link);
+  background: var(--control-bg);
+  font-size: .88rem;
+  font-weight: 600;
+  min-height: 3.1em;
 }
-.node-title { display: block; font-size: .8rem; font-weight: 600; padding-right: 3.4rem; }
-.node-sub { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .7rem; color: var(--text-muted); }
-.node-steps { position: absolute; top: .3rem; right: .35rem; display: flex; gap: .15rem; }
-.node-steps span { background: var(--badge-bg); color: var(--badge-text); font-size: .62rem; font-weight: 700; border-radius: 999px; min-width: 1.05rem; padding: 0 .25rem; text-align: center; line-height: 1.05rem; }
-.diagram[data-scenario] .node[data-in-path="false"] { opacity: .45; }
-.node[data-in-path="true"] { border-color: var(--path-border); }
-.node[data-role="from"] { background: var(--from-bg); border-color: var(--from-border); border-width: 2px; opacity: 1; }
-.node[data-role="active"] { background: var(--accent-bg); border-color: var(--accent); border-width: 2px; opacity: 1; }
-.node[data-role="from"]::before, .node[data-role="active"]::before {
-  position: absolute; left: -1px; top: -.6rem; font-size: .58rem; font-weight: 700; text-transform: uppercase;
-  padding: 0 .3rem; border-radius: .2rem; line-height: 1.1rem;
+figcaption {
+  font-size: .8rem;
+  color: var(--muted);
+  margin-top: .5rem;
 }
-.node[data-role="from"]::before { content: "from"; background: var(--from-border); color: var(--badge-text); }
-.node[data-role="active"]::before { content: "here"; background: var(--accent); color: var(--badge-text); }
+details.steps-details {
+  margin-top: .55rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: .4rem .75rem;
+}
+details.steps-details summary {
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+details.steps-details summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.steps {
+  display: grid;
+  gap: .5rem;
+  margin-top: .5rem;
+  padding-bottom: .35rem;
+  font-size: .84rem;
+}
+.steps p.step-group {
+  font-weight: 700;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+  margin-top: .35rem;
+}
+.steps ol {
+  padding-left: 1.35rem;
+  display: grid;
+  gap: .35rem;
+}
+.steps li.now {
+  background: color-mix(in oklab, var(--yellow) 26%, transparent);
+  box-shadow: 0 0 0 .3rem color-mix(in oklab, var(--yellow) 26%, transparent);
+  border-radius: 2px;
+}
 
-.walk { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: .45rem; padding: .6rem .75rem; }
-.controls { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-bottom: .5rem; }
-.controls .nav { border: 1px solid var(--border-card); background: var(--bg-zone); border-radius: .35rem; padding: .2rem .65rem; font-size: .8rem; }
-.controls .nav:disabled { opacity: .45; cursor: default; }
-.dots { display: flex; gap: .25rem; flex-wrap: wrap; }
-.dots button { width: 1.6rem; height: 1.6rem; border-radius: 999px; border: 1px solid var(--border-card); background: var(--bg-zone); font-size: .72rem; font-weight: 600; }
-.dots button[aria-current="step"] { background: var(--accent); border-color: var(--accent); color: var(--badge-text); }
-.counter { font-size: .75rem; color: var(--text-muted); margin-left: auto; }
-.step-title { font-size: .95rem; font-weight: 700; margin-bottom: .15rem; }
-.hop { font-size: .78rem; color: var(--text-muted); margin-bottom: .35rem; }
-.hop strong { color: var(--text-main); }
-.status { display: inline-block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; border-radius: .25rem; padding: 0 .35rem; margin-left: .35rem; vertical-align: middle; }
-.status[data-kind="proposed"] { background: var(--proposed-bg); color: var(--proposed-text); }
-.status[data-kind="implemented"] { background: var(--ok-bg); color: var(--ok-text); }
-.body { font-size: .84rem; margin-bottom: .5rem; }
-.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
-.chip { border-radius: .35rem; padding: .3rem .45rem; font-size: .78rem; background: var(--info-bg); color: var(--info-text); }
-.chip-label { display: block; font-size: .64rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; opacity: .85; }
-.chip-value { font-weight: 700; }
-.chip[data-tone="ok"] { background: var(--ok-bg); color: var(--ok-text); }
-.chip[data-tone="warn"] { background: var(--warn-bg); color: var(--warn-text); }
-.chip code { background: transparent; padding: 0; }
-.fallback { font-size: .82rem; color: var(--text-muted); }
-
-@media (max-width: 640px) {
-  .diagram { grid-template-columns: minmax(0, 1fr); }
-  .chips { grid-template-columns: minmax(0, 1fr); }
-  .counter { margin-left: 0; width: 100%; }
+@media (max-width: 600px) {
+  .flow-count { margin-left: 0; width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .node { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .flow .hop,
+  .flow [data-from],
+  .flow [data-until] { transition: none; }
+}
 </style>
 <script defer src="/js/port-authority-flow.js"></script>
 </head>
 <body>
 <main>
-  <h1>Port Authority: data flow and trust boundaries</h1>
-  <p class="subhead">Pick a scenario, then step through it with Prev / Next, the numbered steps, or by selecting any component in the diagram. Each step lists what crosses the boundary, whether the raw API key or the prompt is visible there, and which browser primitive enforces it.</p>
+  <figure class="flow" data-flow data-steps="frame-steps">
+    <div class="flow-art" tabindex="0">
+      <svg viewBox="0 0 960 578" role="img" aria-labelledby="f1-title f1-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="f1-title">The default path: a site embeds the router in a hidden iframe</title>
+        <desc id="f1-desc">A browser window for aifoc.us contains a hidden iframe from llmchannel.dev. Inside the iframe sit a main worker (frame-worker.js), a single-endpoint call worker (call-worker/anthropic.js), and partitioned per-site IndexedDB storage. A separate popup window for llmchannel.dev/pick.html reads unpartitioned top-level storage holding saved accounts. Thirteen numbered hops trace opening a port to the iframe, locating the iframe through window.opener, re-encrypting the API key over Web Crypto, counting requests atomically in partitioned storage, sending prompts through the call worker to the model provider, and streaming tokens back.</desc>
+        <defs>
+          <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink)"/></marker>
+          <marker id="tip-bold" viewBox="0 0 10 10" refX="7.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink)"/></marker>
+        </defs>
 
-  <div class="tabs" role="tablist" aria-label="Scenario" id="tabs">
-    <button type="button" role="tab" id="tab-grant" aria-controls="walk" aria-selected="true" data-scenario="grant">1. Grant handshake</button>
-    <button type="button" role="tab" id="tab-chat" aria-controls="walk" aria-selected="false" tabindex="-1" data-scenario="chat">2. Zero-key chat</button>
-    <button type="button" role="tab" id="tab-pi" aria-controls="walk" aria-selected="false" tabindex="-1" data-scenario="pi">3. Pi coding agent</button>
-    <button type="button" role="tab" id="tab-proxy" aria-controls="walk" aria-selected="false" tabindex="-1" data-scenario="proxy">4. Client-side proxy</button>
-  </div>
+        <rect class="win" x="10" y="10" width="432" height="556" rx="10"/>
+        <path class="bar" d="M10 46V20a10 10 0 0 1 10-10h412a10 10 0 0 1 10 10v26z"/>
+        <circle cx="28" cy="28" r="5" fill="var(--red)"/>
+        <circle cx="44" cy="28" r="5" fill="var(--yellow)"/>
+        <circle cx="60" cy="28" r="5" fill="var(--teal)"/>
+        <rect class="addr" x="76" y="17" width="356" height="22" rx="11"/>
+        <text class="url" x="86" y="31">aifoc.us/in-browser-ai-router/</text>
+        <text x="28" y="74" font-size="16" font-weight="700">A site's page</text>
+        <text x="28" y="94" font-size="13">Holds one end of a port. Never sees the key.</text>
 
-  <div class="diagram" id="diagram" role="group" aria-label="Components grouped by trust zone">
-    <div class="col">
-      <section class="zone" aria-labelledby="z-host">
-        <h2 class="zone-title" id="z-host">Host site origin</h2>
-        <p class="zone-caption">Untrusted by the router: <code>/chat/</code>, <code>/pi/</code>, or any HTTPS site</p>
-        <div class="nodes">
-          <button type="button" class="node" data-node="host"><span class="node-title">Host page + router.js</span><span class="node-sub">connect() → MessagePort</span></button>
-          <button type="button" class="node" data-node="agent"><span class="node-title">Pi agent loop</span><span class="node-sub">pi-agent-core@0.73.1</span></button>
-          <button type="button" class="node" data-node="rstream"><span class="node-title">Stream bridge</span><span class="node-sub">pi/router-stream.js</span></button>
-          <button type="button" class="node" data-node="tools"><span class="node-title">Coding tools</span><span class="node-sub">pi/tools.js</span></button>
-          <button type="button" class="node" data-node="workspace"><span class="node-title">Workspace files</span><span class="node-sub">OPFS / showDirectoryPicker()</span></button>
-        </div>
-      </section>
-      <section class="zone" aria-labelledby="z-sandbox">
-        <h2 class="zone-title" id="z-sandbox">Opaque origin</h2>
-        <p class="zone-caption"><code>sandbox="allow-scripts"</code>, CSP <code>default-src 'none'</code></p>
-        <div class="nodes">
-          <button type="button" class="node" data-node="sandbox"><span class="node-title">JS sandbox iframe</span><span class="node-sub">pi/sandbox.js</span></button>
-        </div>
-      </section>
-    </div>
-    <div class="col">
-      <section class="zone" aria-labelledby="z-top">
-        <h2 class="zone-title" id="z-top">Router, top-level</h2>
-        <p class="zone-caption"><code>llmchannel.dev</code>, unpartitioned storage</p>
-        <div class="nodes">
-          <button type="button" class="node" data-node="pick"><span class="node-title">Router popup</span><span class="node-sub">pick.html + seal.js</span></button>
-          <button type="button" class="node" data-node="store"><span class="node-title">Encrypted account store</span><span class="node-sub">store.js</span></button>
-        </div>
-      </section>
-      <section class="zone" aria-labelledby="z-part">
-        <h2 class="zone-title" id="z-part">Router, partitioned</h2>
-        <p class="zone-caption"><code>llmchannel.dev</code> keyed under the host site</p>
-        <div class="nodes">
-          <button type="button" class="node" data-node="frame"><span class="node-title">Hidden router frame</span><span class="node-sub">frame.html + host.js</span></button>
-          <button type="button" class="node" data-node="fworker"><span class="node-title">Router worker</span><span class="node-sub">frame-worker.js</span></button>
-          <button type="button" class="node" data-node="grant"><span class="node-title">Site grant</span><span class="node-sub">IndexedDB router/grants</span></button>
-        </div>
-      </section>
-    </div>
-    <div class="col">
-      <section class="zone" aria-labelledby="z-egress">
-        <h2 class="zone-title" id="z-egress">Single-endpoint egress</h2>
-        <p class="zone-caption">One <code>connect-src</code> URL per provider</p>
-        <div class="nodes">
-          <button type="button" class="node" data-node="callworker"><span class="node-title">Call worker</span><span class="node-sub">/call-worker/&lt;provider&gt;.js</span></button>
-          <button type="button" class="node" data-node="quiet"><span class="node-title">No-op service worker</span><span class="node-sub">quiet.js</span></button>
-        </div>
-      </section>
-      <section class="zone" aria-labelledby="z-out">
-        <h2 class="zone-title" id="z-out">Model endpoints</h2>
-        <p class="zone-caption">Where inference runs</p>
-        <div class="nodes">
-          <button type="button" class="node" data-node="provider"><span class="node-title">Cloud provider API</span><span class="node-sub">Anthropic, OpenAI, OpenRouter, Gemini</span></button>
-          <button type="button" class="node" data-node="local"><span class="node-title">Local model</span><span class="node-sub">LanguageModel / Ollama</span></button>
-        </div>
-      </section>
-    </div>
-  </div>
+        <rect class="frame" x="44" y="126" width="380" height="426" rx="6"/>
+        <text x="58" y="149" font-size="15" font-weight="700">Hidden iframe: the router frame</text>
+        <text x="58" y="168" font-size="13">Reads the host origin from the browser.</text>
+        <text class="url" x="58" y="186">llmchannel.dev/frame.html</text>
 
-  <section class="walk" id="walk" role="tabpanel" aria-labelledby="tab-grant">
-    <div class="controls">
-      <button type="button" class="nav" id="prev">← Prev</button>
-      <div class="dots" id="dots" aria-label="Steps"></div>
-      <button type="button" class="nav" id="next">Next →</button>
-      <span class="counter" id="counter"></span>
+        <rect class="store" x="58" y="200" width="258" height="100" rx="12"/>
+        <text x="72" y="221" font-size="13" font-weight="700">In your browser, for this site</text>
+        <text x="72" y="238" font-size="11">Partitioned per host site. No server.</text>
+        <g data-from="7">
+          <rect class="chip" x="72" y="254" width="96" height="30" rx="15"/>
+          <text x="120" y="274" text-anchor="middle" font-size="12" font-weight="600">the grant</text>
+        </g>
+        <g data-from="7">
+          <rect class="chip" x="176" y="254" width="124" height="30" rx="15"/>
+          <text x="238" y="274" text-anchor="middle" font-size="12" font-weight="600">encrypted key</text>
+        </g>
+
+        <g data-from="2">
+          <rect class="work" x="58" y="312" width="352" height="92" rx="16"/>
+          <path class="cog" d="M78 325.5v-5m0 23v-5m-9-6.5h5m8 0h5m-15.4-6.4 3.5 3.5m5.8 5.8 3.5 3.5m0-12.8-3.5 3.5m-5.8 5.8-3.5 3.5"/>
+          <circle class="cog" cx="78" cy="332" r="4"/>
+          <text x="96" y="337" font-size="15" font-weight="700">Worker</text>
+          <text x="72" y="360" font-size="13">Holds the site's port. Counts every request</text>
+          <text x="72" y="377" font-size="13">against the limit. No network access.</text>
+          <text class="url" x="72" y="394">llmchannel.dev/frame-worker.js</text>
+        </g>
+
+        <g data-from="7">
+          <rect class="work" x="58" y="432" width="352" height="104" rx="16"/>
+          <g transform="translate(0 118)">
+            <path class="cog" d="M78 325.5v-5m0 23v-5m-9-6.5h5m8 0h5m-15.4-6.4 3.5 3.5m5.8 5.8 3.5 3.5m0-12.8-3.5 3.5m-5.8 5.8-3.5 3.5"/>
+            <circle class="cog" cx="78" cy="332" r="4"/>
+          </g>
+          <text x="96" y="455" font-size="15" font-weight="700">Call worker</text>
+          <text x="72" y="476" font-size="13">Decrypts key in memory. No DOM. Strict CSP</text>
+          <text x="72" y="493" font-size="13">allows one endpoint out, no other code in.</text>
+          <text class="url" x="72" y="511">llmchannel.dev/call-worker/anthropic.js</text>
+          <text class="csp" x="72" y="527">CSP: only api.anthropic.com/v1/messages</text>
+        </g>
+
+        <g data-from="3" data-until="7">
+          <rect class="win" x="500" y="10" width="450" height="242" rx="10"/>
+          <path class="bar" d="M500 46V20a10 10 0 0 1 10-10h430a10 10 0 0 1 10 10v26z"/>
+          <circle cx="518" cy="28" r="5" fill="var(--red)"/>
+          <circle cx="534" cy="28" r="5" fill="var(--yellow)"/>
+          <circle cx="550" cy="28" r="5" fill="var(--teal)"/>
+          <rect class="addr" x="566" y="17" width="374" height="22" rx="11"/>
+          <text class="url" x="576" y="31">llmchannel.dev/pick.html</text>
+          <text x="518" y="74" font-size="16" font-weight="700">Popup window: the router window</text>
+          <text x="518" y="94" font-size="13">Open only while you choose.</text>
+          <rect class="store" x="518" y="126" width="414" height="110" rx="12"/>
+          <text x="532" y="149" font-size="13" font-weight="700">In your browser: the router's storage</text>
+          <text x="532" y="167" font-size="12">Only a top-level router window can read it.</text>
+          <g>
+            <rect class="chip" x="532" y="186" width="150" height="30" rx="15"/>
+            <text x="607" y="206" text-anchor="middle" font-size="12" font-weight="600">your accounts</text>
+          </g>
+          <g>
+            <rect class="chip" x="692" y="186" width="150" height="30" rx="15"/>
+            <text x="767" y="206" text-anchor="middle" font-size="12" font-weight="600">keys, encrypted</text>
+          </g>
+        </g>
+
+        <rect class="win" x="560" y="452" width="210" height="104" rx="50" ry="18"/>
+        <text x="665" y="492" font-size="15" font-weight="700" text-anchor="middle">Model provider</text>
+        <text class="url" x="665" y="512" text-anchor="middle">api.anthropic.com</text>
+        <text class="url" x="665" y="528" text-anchor="middle">or another</text>
+
+        <g class="hop" data-step="1" tabindex="0" role="button" aria-label="Step 1: embed router frame and transfer MessagePort"><path class="wire" d="M372 96V124"/><circle class="num" cx="394" cy="108" r="11"/><text class="numt" x="394" y="112" text-anchor="middle">1</text></g>
+        <g class="hop" data-step="2" tabindex="0" role="button" aria-label="Step 2: iframe forwards port to frame-worker"><path class="wire" d="M372 150V310"/><circle class="num" cx="394" cy="176" r="11"/><text class="numt" x="394" y="180" text-anchor="middle">2</text></g>
+        <g class="hop" data-step="3" tabindex="0" role="button" aria-label="Step 3: site opens router popup on click"><path class="wire" d="M442 60H498"/><circle class="num" cx="470" cy="42" r="11"/><text class="numt" x="470" y="46" text-anchor="middle">3</text></g>
+        <g class="hop" data-step="4" tabindex="0" role="button" aria-label="Step 4: popup locates router iframe via targetOrigin"><path class="wire" d="M500 96C466 96 458 146 426 146"/><circle class="num" cx="478" cy="102" r="11"/><text class="numt" x="478" y="106" text-anchor="middle">4</text></g>
+        <g class="hop" data-step="5" tabindex="0" role="button" aria-label="Step 5: iframe replies with browser-verified origin and ephemeral public key"><path class="wire" d="M424 172C458 172 466 126 498 126"/><circle class="num" cx="446" cy="180" r="11"/><text class="numt" x="446" y="184" text-anchor="middle">5</text></g>
+        <g class="hop" data-step="6" tabindex="0" role="button" aria-label="Step 6: popup re-wraps API key to iframe key via Web Crypto"><circle class="num" cx="716" cy="90" r="11"/><text class="numt" x="716" y="94" text-anchor="middle">6</text><text x="732" y="94" font-size="12">encrypts your key</text></g>
+        <g class="hop" data-step="7" tabindex="0" role="button" aria-label="Step 7: popup transfers grant and ciphertext to partitioned iframe storage"><path class="wire" d="M500 228C440 228 386 262 318 262"/><circle class="num" cx="462" cy="213" r="11"/><text class="numt" x="462" y="217" text-anchor="middle">7</text></g>
+        <g class="hop" data-step="8" tabindex="0" role="button" aria-label="Step 8: popup closes"><circle class="num" cx="862" cy="90" r="11"/><text class="numt" x="862" y="94" text-anchor="middle">8</text><text x="878" y="94" font-size="12">closes</text></g>
+        <g class="hop" data-step="9" tabindex="0" role="button" aria-label="Step 9: site posts prompt with reply port to frame-worker"><path class="wire" d="M26 100C20 190 22 330 56 356"/><circle class="num" cx="24" cy="236" r="11"/><text class="numt" x="24" y="240" text-anchor="middle">9</text></g>
+        <g class="hop" data-step="10" tabindex="0" role="button" aria-label="Step 10: worker atomically increments grant counter"><path class="wire" d="M334 312V284H318"/><circle class="num" cx="352" cy="298" r="11"/><text class="numt" x="352" y="302" text-anchor="middle">10</text></g>
+        <g class="hop" data-step="11" tabindex="0" role="button" aria-label="Step 11: worker forwards prompt and wrapped key to call worker"><path class="wire" d="M226 404V430"/><circle class="num" cx="248" cy="417" r="11"/><text class="numt" x="248" y="421" text-anchor="middle">11</text></g>
+        <g class="hop" data-step="12" tabindex="0" role="button" aria-label="Step 12: call worker unwraps key in memory and calls provider"><path class="wire" d="M410 470C480 470 490 496 558 496"/><circle class="num" cx="478" cy="462" r="11"/><text class="numt" x="478" y="466" text-anchor="middle">12</text></g>
+        <g class="hop" data-step="13" tabindex="0" role="button" aria-label="Step 13: provider streams chunks back down reply port"><path class="wire" d="M560 528C490 528 480 508 412 508"/><circle class="num" cx="486" cy="534" r="11"/><text class="numt" x="486" y="538" text-anchor="middle">13</text></g>
+      </svg>
     </div>
-    <div id="panel" aria-live="polite">
-      <p class="fallback">This walkthrough needs JavaScript. The diagram above lists every component by trust zone.</p>
+
+    <div class="flow-bar">
+      <button type="button" class="primary" data-go="start">Step through it</button>
+      <button type="button" data-go="back" hidden>Back</button>
+      <button type="button" data-go="next" hidden>Next</button>
+      <button type="button" data-go="all" hidden>Show it all</button>
+      <span class="flow-count" id="flow-count">All 13 hops visible</span>
     </div>
-  </section>
+
+    <p class="flow-now" role="status" aria-live="polite">All 13 steps shown. Press Step through it or select any numbered marker to inspect each hop.</p>
+
+    <figcaption>Solid boxes with address bars are browser windows; dashed boxes are iframes. Boxes with a cog are Dedicated Workers, shaded boxes are local browser storage, and the rounded box is the remote model API. When a host blocks third-party frames, the router keeps <code>pick.html</code> open and runs both workers inside the popup instead. If a browser fails to enforce Dedicated Worker CSP, the call worker falls back to a hidden <code>/call/&lt;provider&gt;</code> iframe.</figcaption>
+
+    <details class="steps-details">
+      <summary>Read all 13 steps as text</summary>
+      <div class="steps" id="frame-steps">
+        <p class="step-group">When the site loads</p>
+        <ol>
+          <li data-step="1">The site appends a hidden <code>llmchannel.dev/frame.html</code> iframe and transfers one end of a <code>MessageChannel</code> into it, keeping the other end as its prompt port.</li>
+          <li data-step="2">The iframe spawns <code>frame-worker.js</code> (with <code>connect-src 'none'</code>) and forwards the site's prompt port into it.</li>
+        </ol>
+        <p class="step-group">When you choose a model</p>
+        <ol start="3">
+          <li data-step="3">You click Connect / Choose a model, which opens <code>llmchannel.dev/pick.html</code> as a top-level popup that can read your saved accounts.</li>
+          <li data-step="4"><code>pick.js</code> loops through <code>opener[i]</code> frames and posts a fresh Channel C port with <code>targetOrigin</code> pinned to <code>https://llmchannel.dev</code> so the browser drops host decoys.</li>
+          <li data-step="5">The real router iframe replies on Channel C with the browser-stamped host origin (captured on step 1) and an ephemeral ECDH P-256 public key. The popup shows that origin for approval.</li>
+          <li data-step="6">You pick an account, model, and request/day cap. Web Crypto re-wraps your API key directly from top-level storage to the iframe's public key without exposing plaintext in popup JS.</li>
+          <li data-step="7">The popup sends the grant metadata and wrapped ciphertext across Channel C to the iframe, which stores them in partitioned IndexedDB alongside its non-extractable <code>["decrypt"]</code> <code>CryptoKey</code>.</li>
+          <li data-step="8">The popup closes, leaving no router UI on screen.</li>
+        </ol>
+        <p class="step-group">On every prompt (or lent MessagePort / Pi turn)</p>
+        <ol start="9">
+          <li data-step="9">The host site posts a prompt and a fresh per-request reply port down Channel A into <code>frame-worker.js</code>.</li>
+          <li data-step="10"><code>frame-worker.js</code> verifies expiry and cap in one <code>readwrite</code> IndexedDB transaction and increments the request counter atomically (deleting the grant if spent).</li>
+          <li data-step="11">The worker forwards the prompt, ciphertext, and <code>["decrypt"]</code> handle to <code>/call-worker/&lt;provider&gt;.js</code> (a Dedicated Worker whose CSP allows outbound requests only to that provider's single URL).</li>
+          <li data-step="12">After verifying its own CSP via <code>securitypolicyviolation</code>, the call worker decrypts the API key in memory and sends the HTTPS request straight to the model provider.</li>
+          <li data-step="13">The provider streams chunks back through the call worker and <code>frame-worker.js</code> down the reply port to the host site.</li>
+        </ol>
+      </div>
+    </details>
+  </figure>
 </main>
 </body>
 </html>

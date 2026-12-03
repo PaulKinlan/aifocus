@@ -16,6 +16,8 @@
   --control-bg-hover: #d8d2bf;
   --muted: #6b6b6b;
   --radius: 6px;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+    "Liberation Mono", monospace;
 }
 
 @supports (color: light-dark(#000, #fff)) {
@@ -270,8 +272,24 @@ article {
   }
 
   code {
-    background-color: hsl(from var(--background) h s calc(l * 0.95));
-    outline: solid 2px hsl(from var(--background) h s calc(l * 0.95));
+    font-family: var(--font-mono);
+  }
+
+  /* Inline code only; fenced blocks (<pre><code>) are styled below.
+     font-size-adjust: 0.44 scales monospace glyphs slightly below Georgia's
+     ~0.48 x-height so code spans sit calmly inside serif prose across
+     SF Mono, Menlo, Consolas, and DejaVu Sans Mono. */
+  :not(pre) > code {
+    font-size: 1em;
+    font-size-adjust: 0.44;
+    background-color: var(--bg-secondary);
+    border: 1px solid rgba(128, 124, 114, 0.22);
+    border-color: color-mix(in srgb, var(--color) 11%, transparent);
+    border-radius: 4px;
+    padding: 0.08em 0.32em;
+    outline: none;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   h1,
@@ -381,14 +399,8 @@ article {
 
     code {
       background-color: rgba(0, 0, 0, 0.05);
-      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-color: rgba(0, 0, 0, 0.12);
       color: #000000;
-      padding: 0.1em 0.3em;
-      border-radius: 2px;
-      font-size: 0.9em;
-      font-family:
-        SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
-      outline: none;
     }
 
     a {
@@ -433,16 +445,31 @@ article {
     }
   }
 
-  pre:has(code) {
+  pre {
     margin-bottom: 1em;
     overflow-x: auto;
+    padding: 1em 1.15em;
+    border-radius: 8px;
+    background-color: var(--bg-secondary);
+    border: 1px solid rgba(128, 124, 114, 0.22);
+    border-color: color-mix(in srgb, var(--color) 11%, transparent);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  pre > code {
+    font-family: inherit;
+    font-size: inherit;
+    font-size-adjust: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    outline: none;
   }
 
   div.highlight pre {
-    overflow-x: auto;
-    padding: 1em;
-    border-radius: 1em;
-    margin-bottom: 1em;
+    border-radius: 10px;
   }
 
   table {
@@ -537,6 +564,12 @@ article {
     border-radius: 1em; /* Circular image */
     float: left;
     margin-right: 1em;
+  }
+}
+
+@supports not (font-size-adjust: 0.44) {
+  article :not(pre) > code {
+    font-size: 0.83em;
   }
 }
 
@@ -884,11 +917,6 @@ footer {
     border-bottom: 1px solid #333333;
   }
 
-  article code {
-    background-color: #2a2723;
-    outline: solid 2px #2a2723;
-  }
-
   article h1,
   article h2,
   article h3,
@@ -932,7 +960,7 @@ footer {
 
   article .warning-content code {
     background-color: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.2);
     color: #e0e0e0;
   }
 
