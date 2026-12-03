@@ -1,0 +1,6 @@
+<details class="article-details">
+  <summary>{{ .Get 0 }}</summary>
+  <div class="article-details-body">
+    {{ .Inner | strings.TrimSpace | .Page.RenderString (dict "display" "block") }}
+  </div>
+</details>

@@ -335,15 +335,15 @@ details.steps-details summary:focus-visible { outline: 2px solid var(--link); ou
         <p class="step-group">When you choose a model</p>
         <ol start="3">
           <li data-step="3">You click Connect / Choose a model, which opens <code>llmchannel.dev/pick.html</code> as a top-level popup that can read your saved accounts.</li>
-          <li data-step="4"><code>pick.js</code> loops through <code>opener[i]</code> frames and posts a fresh Channel C port with <code>targetOrigin</code> pinned to <code>https://llmchannel.dev</code> so the browser drops host decoys.</li>
-          <li data-step="5">The real router iframe replies on Channel C with the browser-stamped host origin (captured on step 1) and an ephemeral ECDH P-256 public key. The popup shows that origin for approval.</li>
+          <li data-step="4"><code>pick.js</code> loops through <code>opener[i]</code> frames and posts a fresh popup-to-iframe port with <code>targetOrigin</code> pinned to <code>https://llmchannel.dev</code> so the browser drops host decoys.</li>
+          <li data-step="5">The real router iframe replies on that port with the browser-stamped host origin (captured on step 1) and an ephemeral ECDH P-256 public key. The popup shows that origin for approval.</li>
           <li data-step="6">You pick an account, model, and request/day cap. Web Crypto re-wraps your API key directly from top-level storage to the iframe's public key without exposing plaintext in popup JS.</li>
-          <li data-step="7">The popup sends the grant metadata and wrapped ciphertext across Channel C to the iframe, which stores them in partitioned IndexedDB alongside its non-extractable <code>["decrypt"]</code> <code>CryptoKey</code>.</li>
+          <li data-step="7">The popup sends the grant metadata and wrapped ciphertext across that port to the iframe, which stores them in partitioned IndexedDB alongside its non-extractable <code>["decrypt"]</code> <code>CryptoKey</code>.</li>
           <li data-step="8">The popup closes, leaving no router UI on screen.</li>
         </ol>
         <p class="step-group">On every prompt (or lent MessagePort / Pi turn)</p>
         <ol start="9">
-          <li data-step="9">The host site posts a prompt and a fresh per-request reply port down Channel A into <code>frame-worker.js</code>.</li>
+          <li data-step="9">The host site posts a prompt and a fresh per-request reply port down the site-to-iframe port into <code>frame-worker.js</code>.</li>
           <li data-step="10"><code>frame-worker.js</code> verifies expiry and cap in one <code>readwrite</code> IndexedDB transaction and increments the request counter atomically (deleting the grant if spent).</li>
           <li data-step="11">The worker forwards the prompt, ciphertext, and <code>["decrypt"]</code> handle to <code>/call-worker/&lt;provider&gt;.js</code> (a Dedicated Worker whose CSP allows outbound requests only to that provider's single URL).</li>
           <li data-step="12">After verifying its own CSP via <code>securitypolicyviolation</code>, the call worker decrypts the API key in memory and sends the HTTPS request straight to the model provider.</li>

@@ -472,6 +472,64 @@ article {
     border-radius: 10px;
   }
 
+  details.article-details {
+    clear: both;
+    margin: 1rem 0 1.25rem;
+    border: 1px solid rgba(128, 124, 114, 0.25);
+    border-color: color-mix(in srgb, var(--color) 16%, transparent);
+    border-radius: var(--radius);
+    background-color: var(--bg-secondary);
+    overflow: hidden;
+  }
+
+  details.article-details > summary {
+    cursor: pointer;
+    padding: 0.65rem 0.9rem;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans,
+      Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color);
+    list-style: none;
+  }
+
+  details.article-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.article-details > summary::before {
+    content: "▸";
+    display: inline-block;
+    font-size: 0.85em;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+
+  details.article-details[open] > summary::before {
+    transform: rotate(90deg);
+  }
+
+  details.article-details > summary:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+
+  details.article-details .article-details-body {
+    padding: 0.75rem 0.95rem 0.95rem;
+    border-top: 1px solid rgba(128, 124, 114, 0.2);
+    border-top-color: color-mix(in srgb, var(--color) 12%, transparent);
+    background-color: var(--background);
+  }
+
+  details.article-details .article-details-body > :last-child {
+    margin-bottom: 0;
+  }
+
   table {
     display: block;
     overflow-x: auto;
