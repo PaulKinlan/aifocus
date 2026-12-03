@@ -8,13 +8,14 @@ draft: true
 authors:
   - paulkinlan
 ---
+Ok, this is a really long post, but I think it showcases something that I've been thinking about a lot since last year's post "[calling apis from the browser shouldn't mean exposing keys](/dangerous/)" in which I wrote about an awkward split facing anyone building a client-side web app that calls a language model, which results in two unfortuntate situations:
 
-Last year in [calling apis from the browser shouldn't mean exposing keys](/dangerous/), I wrote about an awkward split facing anyone building a client-side web app that calls a language model. You have two bad defaults:
+1. You have to run a backend proxy just to hide a provider API key, which means paying for every visitor's inference calls, operating a server, and securing a new proxy surface.
+2. You need to ask visitors to paste their own API key directly into your page (relying on escape hatches like `anthropic-dangerous-direct-browser-access` or `dangerouslyAllowBrowser`), at which point every script running on your origin can read the raw key string and exfiltrate it anywhere.
 
-1. Run a backend proxy just to hide a provider API key — which means paying for every visitor's inference calls, operating a server, and securing a new proxy surface.
-2. Ask visitors to paste their own API key directly into your page (relying on escape hatches like `anthropic-dangerous-direct-browser-access` or `dangerouslyAllowBrowser`), at which point every script running on your origin can read the raw key string and exfiltrate it anywhere.
+Before I go further, there has been some progress to solve the problem I described. [OpenAI has a partner app program](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites) that lets use your subscription inside another app, and so does [Anthropic](https://support.claude.com/en/articles/18467148-use-your-claude-platform-account-in-a-third-party-app).
 
-In that post I pointed to Web Cryptography's [`CryptoKey`](https://w3c.github.io/webcrypto/#cryptokey-interface) model — opaque handles stored in IndexedDB that scripts can invoke without reading the underlying key bytes — and floated a platform-level `Subscription` or `Session` concept: something the browser holds on the user's behalf and applies to a model API (I used Chrome's `LanguageModel` as the example), so a page can use "my preferred service" and "my identity" without ever seeing a key and without the developer running a proxy. That primitive does not exist yet, so the question became what a browser-native pattern for delegated model access could look like with the primitives that ship today.
+Back to my post, I pointed to Web Cryptography's [`CryptoKey`](https://w3c.github.io/webcrypto/#cryptokey-interface) little known "opaque handles" object that enables keys to be stored in IndexedDB that scripts can invoke without reading the underlying key bytes, and I floated floated a platform-level `Subscription` or `Session` concept which would allow the browser to hold on the user's behalf and applies to a model API, so a page can use "my preferred service" and "my identity" without ever seeing a key and without the developer running a proxy. That primitive does not exist yet, so the question became what a browser-native pattern for delegated model access could look like with the primitives that ship today.
 
 I built an experiment to test how far existing web platform primitives can carry this today: the [Port Authority AI Router](https://port-authority.dev/ai-router/) ([source on GitHub](https://github.com/PaulKinlan/port-authority), live router origin at [llmchannel.dev](https://llmchannel.dev/)).
 
