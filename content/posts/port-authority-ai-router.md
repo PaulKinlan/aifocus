@@ -208,12 +208,12 @@ Each provider in [the router's endpoint map](https://github.com/PaulKinlan/port-
 | `/call-worker/gemini.js` | `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` |
 | `/call-worker/ollama.js` | `http://localhost:11434/v1/chat/completions` |
 
-Unlike an HTML document, `new Worker()` has no DOM, no `location.href` navigation, no `<form>`, and no `<img>` or `<link>` elements to leak data through navigations or subresources. When you switch from Anthropic to OpenAI, `host.js` drains active requests, terminates `/call-worker/anthropic.js`, and spawns `/call-worker/openai.js`. Because CSP `connect-src` still leaves gaps around preloads, DNS prefetch, WebRTC, and WebTransport on HTML contexts, `src/worker.js` (`routerConnectionAllowlist()`) also emits Chrome's draft [WICG `Connection-Allowlist`](https://github.com/WICG/connection-allowlists) header ([spec](https://wicg.github.io/connection-allowlists/)) to lock down all network traffic with the exception of the call to the LLM.
+Unlike an HTML document, `new Worker()` has no DOM, no `location.href` navigation, no `<form>`, and no `<img>` or `<link>` elements to leak data through navigations or subresources. When you switch from Anthropic to OpenAI, `host.js` drains active requests, terminates `/call-worker/anthropic.js`, and spawns `/call-worker/openai.js`. Because CSP `connect-src` still leaves gaps around preloads, DNS prefetch, WebRTC, and WebTransport on HTML contexts, [the worker](https://github.com/PaulKinlan/port-authority/blob/main/src/worker.js) also emits Chrome's draft [WICG `Connection-Allowlist`](https://github.com/WICG/connection-allowlists) header ([spec](https://wicg.github.io/connection-allowlists/)) to lock down all network traffic with the exception of the call to the LLM.
 
 Worker CSP enforcement has varied across browser engines, so `call-worker.js` checks its active policy before accepting an encrypted key or port:
 
 ```js
-// sites/router/call-worker.js
+// call-worker.js
 const heldTo = () => new Promise((resolve) => {
   const late = setTimeout(() => resolve(null), 1500);
   addEventListener("securitypolicyviolation", (event) => {
@@ -227,15 +227,15 @@ const heldTo = () => new Promise((resolve) => {
 });
 ```
 
-If CSP holds, that `fetch()` fires a `securitypolicyviolation` event whose `originalPolicy` must match `callWorkerPolicy(provider)`. If the browser skips worker CSP, `src/worker.js` returns `204 No Content` immediately so the worker replies `{ t: "unfit" }` right away, and we fall back to a hidden `/call/<provider>` iframe using the `connect-src` plus `base-uri 'none'; form-action 'none'` to keep things locked down.
+If CSP holds, that `fetch()` fires a `securitypolicyviolation` event whose `originalPolicy` must match `callWorkerPolicy(provider)`. If the browser skips worker CSP, the server returns `204 No Content` immediately so the worker replies `{ t: "unfit" }` right away, and we fall back to a hidden `/call/<provider>` iframe using the `connect-src` plus `base-uri 'none'; form-action 'none'` to keep things locked down.
 
 So far all we have been building is a simple chat interface. I wanted to really push this model and see if we can build a coding agent using the same `MessagePort` method across multi-turn tool calls, file edits, and untrusted code execution, where a typical local setup leaves an API key in an environment variable that any executed code can read.
 
 WEll.... It turns out that you can. [`port-authority.dev/pi/`](https://port-authority.dev/pi/) runs that loop in the browser with zero API keys anywhere in the port-authority site
-Pi's agent loop comes from my favourite harness, [`pi`](https://github.com/earendil-works/pi) and it adds in `createRouterStreamFn()` from `sites/main/pi/router-stream.js`:
+Pi's agent loop comes from my favourite harness, [`pi`](https://github.com/earendil-works/pi), wired to the router with a `createRouterStreamFn()` adapter:
 
 ```js
-// sites/main/pi/app.js: bootPiSdk()
+// app.js: bootPiSdk()
 agent = new core.Agent({
   initialState: { 
     systemPrompt: DEFAULT_SYSTEM_PROMPT, 
@@ -253,7 +253,7 @@ agent = new core.Agent({
 ```
 
 ```js
-// sites/main/pi/router-stream.js: createRouterStreamFn()
+// router-stream.js: createRouterStreamFn()
 const { messages, tools } = piContextToOpenAI(context);
 const body = {
   messages,
