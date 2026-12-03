@@ -23,6 +23,12 @@ The core design flips credential custody. You store your provider API keys once 
 
 Everything below comes directly from building, attacking, and testing that architecture in Chromium. The same router now also backs a full coding agent: the [Pi agent harness](https://port-authority.dev/pi/) runs a tool-calling agent loop, file tools, and a JavaScript sandbox entirely in the browser with zero API keys anywhere in the page.
 
+## Try Chat and Pi inline
+
+You can try both demos right here using your own key saved on [llmchannel.dev](https://llmchannel.dev/) (or Chrome's built-in `LanguageModel` if available). Because Port Authority refuses router handshakes inside nested frames (`parent !== top`) to prevent origin-borrowing, and top-level `/chat/` and `/pi/` set `X-Frame-Options: DENY` and `frame-ancestors 'none'` against clickjacking, this page connects to `llmchannel.dev` directly under `aifoc.us` and uses `ai.lend()` to transfer bounded `MessagePort`s into dedicated in-memory embed routes (`port-authority.dev/chat/embed/` and `port-authority.dev/pi/embed/`) that cannot reach saved IndexedDB conversations, OPFS workspaces, or `showDirectoryPicker()` folders.
+
+{{< port-authority-demos >}}
+
 ## The end-to-end data flow
 
 Before the details, here is the whole path in one place. The diagram below groups every component by trust zone — the untrusted host site, an opaque sandbox, the router origin at top level and partitioned under the host, the single-endpoint call worker, and the model endpoints. Each scenario walks a real flow hop by hop and lists what crosses each boundary, whether the raw API key or the prompt is visible at that point, and which browser primitive enforces it. Scenario 4 marks the hooks that are proposals rather than shipped code.
@@ -294,7 +300,7 @@ Port Authority resolves this with three mechanisms working together (`keep.js`, 
 
 A chat box is the easy case. The harder test of the "capability, not credential" idea is a coding agent: a loop that calls the model many times per task, receives tool calls, reads and writes files, executes code, and feeds results back. On a typical setup that agent holds an API key in an environment variable or config file, and anything it executes can read it.
 
-[`port-authority.dev/pi/`](https://port-authority.dev/pi/) runs that loop in the browser with zero API keys anywhere in the page. There is no key field in `sites/main/pi/`, nothing in `localStorage`, and no backend. The agent holds a single `MessagePort` into the router, bounded by the request cap and day limit you set in the popup. Every agent turn is one `chat.completions.create()` request against that grant. The `/pi/` and `/chat/` pages are served with `X-Frame-Options: DENY` and `frame-ancestors 'none'` so they cannot be framed for clickjacking.
+[`port-authority.dev/pi/`](https://port-authority.dev/pi/) runs that loop in the browser with zero API keys anywhere in the page. There is no key field in `sites/main/pi/`, nothing in `localStorage`, and no backend. The agent holds a single `MessagePort` into the router, bounded by the request cap and day limit you set in the popup. Every agent turn is one `chat.completions.create()` request against that grant. The top-level `/pi/` and `/chat/` pages keep `X-Frame-Options: DENY` and `frame-ancestors 'none'` so they cannot be framed for clickjacking; the `/pi/embed/` and `/chat/embed/` routes used in the inline demo above allow framing only from this site, run strictly in memory (no OPFS, IndexedDB, or `showDirectoryPicker()`), and accept only lent `MessagePort`s via `fromPort()`.
 
 ### `pi-agent-core` and the router stream bridge
 
