@@ -1,0 +1,199 @@
+<section class="pa-demos" id="pa-inline-demos" aria-label="Interactive Port Authority Chat and Pi demos">
+  <style>
+    .pa-demos {
+      margin: 1.5rem 0 2rem;
+      border: 1px solid var(--control-line);
+      border-radius: var(--radius);
+      background: var(--background);
+      color: var(--color);
+      overflow: hidden;
+    }
+    .pa-demos-host {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--line);
+    }
+    .pa-demos-status-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      min-width: 14rem;
+      flex: 1 1 18rem;
+    }
+    .pa-demos-dot {
+      width: 0.65rem;
+      height: 0.65rem;
+      margin-top: 0.35rem;
+      border-radius: 999px;
+      flex: none;
+      background: var(--muted);
+      border: 1px solid var(--control-line);
+    }
+    .pa-demos-dot.on {
+      background: #16a34a;
+      border-color: #15803d;
+    }
+    .pa-demos-status {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .pa-demos-budget {
+      margin: 0.15rem 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .pa-demos-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .pa-demos-controls button,
+    .pa-demos-tabs button[role="tab"] {
+      min-height: 44px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .pa-demos-controls button.accent {
+      background: var(--link);
+      border-color: var(--link);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .pa-demos-controls button.is-attention {
+      outline: 3px solid var(--link);
+      outline-offset: 2px;
+    }
+    .pa-demos-manage {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0.25rem 0.4rem;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .pa-demos-notice {
+      margin: 0;
+      padding: 0.65rem 1rem;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--line);
+      border-left: 4px solid var(--link);
+      font-size: 0.88rem;
+    }
+    .pa-demos-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 0.75rem;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--background);
+    }
+    .pa-demos-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .pa-demos-tabs button[role="tab"] {
+      background: var(--bg-secondary);
+      border: 1px solid var(--control-line);
+      color: var(--color);
+      border-radius: var(--radius);
+    }
+    .pa-demos-tabs button[role="tab"][aria-selected="true"] {
+      background: var(--control-bg-hover);
+      border-color: var(--link);
+      font-weight: 650;
+      box-shadow: inset 0 -2px 0 var(--link);
+    }
+    .pa-demos-ext {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.86rem;
+    }
+    .pa-demos-ext a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .pa-demos-panel iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: var(--background);
+    }
+    #pa-frame-chat {
+      height: 600px;
+    }
+    #pa-frame-pi {
+      height: 660px;
+    }
+    .pa-demos-noscript {
+      margin: 0;
+      padding: 0.85rem 1rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.92rem;
+    }
+    @media (max-width: 640px) {
+      #pa-frame-chat {
+        height: 540px;
+      }
+      #pa-frame-pi {
+        height: 580px;
+      }
+    }
+  </style>
+
+  <div class="pa-demos-host">
+    <div class="pa-demos-status-wrap">
+      <span class="pa-demos-dot" id="pa-embed-dot" aria-hidden="true"></span>
+      <div>
+        <p class="pa-demos-status" id="pa-embed-status">Connecting to router on llmchannel.dev...</p>
+        <p class="pa-demos-budget" id="pa-embed-budget">Grants are scoped to this article origin and lent via bounded MessagePorts.</p>
+      </div>
+    </div>
+    <div class="pa-demos-controls">
+      <button type="button" id="pa-embed-choose" class="accent" disabled>Connect a model</button>
+      <button type="button" id="pa-embed-relend" hidden>Relend ports</button>
+      <button type="button" id="pa-embed-forget" hidden>Forget grant</button>
+      <a class="pa-demos-manage" href="https://llmchannel.dev/" target="_blank" rel="noopener">Manage keys ↗</a>
+    </div>
+  </div>
+
+  <p class="pa-demos-notice" id="pa-embed-notice" role="status" aria-live="polite" hidden></p>
+
+  <div class="pa-demos-bar">
+    <div class="pa-demos-tabs" role="tablist" aria-label="Embedded Port Authority demos">
+      <button type="button" role="tab" id="pa-tab-chat" data-app="chat" aria-selected="true" aria-controls="pa-panel-chat" tabindex="0">Chat (10-request lent port)</button>
+      <button type="button" role="tab" id="pa-tab-pi" data-app="pi" aria-selected="false" aria-controls="pa-panel-pi" tabindex="-1">Pi coding agent (20-request lent port)</button>
+    </div>
+    <div class="pa-demos-ext">
+      <a href="https://port-authority.dev/chat/" target="_blank" rel="noopener">Open full Chat ↗</a>
+      <a href="https://port-authority.dev/pi/" target="_blank" rel="noopener">Open full Pi ↗</a>
+    </div>
+  </div>
+
+  <div class="pa-demos-panel" id="pa-panel-chat" role="tabpanel" aria-labelledby="pa-tab-chat">
+    <iframe id="pa-frame-chat" src="https://port-authority.dev/chat/embed/" title="Port Authority zero-key Chat demo (embedded via lent MessagePort)" loading="lazy"></iframe>
+  </div>
+
+  <div class="pa-demos-panel" id="pa-panel-pi" role="tabpanel" aria-labelledby="pa-tab-pi" hidden>
+    <iframe id="pa-frame-pi" title="Port Authority zero-key Pi coding agent demo (embedded via lent MessagePort)"></iframe>
+  </div>
+
+  <noscript>
+    <p class="pa-demos-noscript">JavaScript is required to connect top-level MessagePorts inline. Open <a href="https://port-authority.dev/chat/">Port Authority Chat</a> or <a href="https://port-authority.dev/pi/">Pi Agent Harness</a> in a new tab.</p>
+  </noscript>
+</section>
+<script type="module" src="/js/port-authority-embed.js"></script>
