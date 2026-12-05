@@ -38,6 +38,10 @@
 <meta name="description" content="{{ $desc }}">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{{ .Permalink }}">
+<link rel="me" href="https://bsky.app/profile/aifoc.us">
+{{- if or (eq .Type "posts") (and .IsPage (eq .Section "labs")) }}
+<link rel="site.standard.document" href="at://did:web:aifoc.us/site.standard.document/{{ partial "standard-doc-tid.html" . }}">
+{{- end }}
 {{ partialCached "head/css.html" . }}
 {{ partialCached "head/js.html" . }}
 <link rel="preconnect" href="https://fonts.googleapis.com">

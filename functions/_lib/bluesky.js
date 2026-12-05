@@ -3,36 +3,55 @@
 //   1. Connected external ATProto OAuth 2.1 session (DPoP-bound, stored in READER_DB)
 //   2. Self-hosted did:web micro-PDS Durable Object (workers/pds via ATPROTO_PDS)
 //
-// No cron automation: newly deployed essays appear in /admin/ for manual review
-// and publishing, alongside a custom post composer (text + auto URL/hashtag/mention
-// facets + external link card or 1-4 image uploads).
+// Features:
+//   - Essays (/index.json) and Labs (/labs/index.json) publishing & baseline seeding
+//   - Multi-post threads (reply.root / reply.parent chaining)
+//   - Quote-posts (app.bsky.embed.record & app.bsky.embed.recordWithMedia)
+//   - Threadgate & postgate access/embedding controls
+//   - Record deletion / unpublishing (with thread + gates cleanup)
+//   - Saved composer drafts (bluesky_drafts)
+//   - Canonical Standard.site publication & document sync (site.standard.document)
 
 import {
   AtprotoError,
   assertPublicHttpsUrl,
   getActiveOAuthSession,
   getAtprotoStatus,
+  normalizeDid,
   normalizeHandle,
   oauthClientConfig,
   openOAuthClient,
   randomToken,
   resolveHandle,
 } from "./atproto-oauth.js";
-import { nextTid } from "./atproto-tid.js";
+import { deterministicDocTid, nextTid } from "./atproto-tid.js";
 import { serveCard } from "./og.js";
 import { normalizePostPath } from "./reader.js";
 
 export const SELF_HOSTED = "self-hosted-pds";
 export const PDS_OBJECT_NAME = "primary";
+export const PUBLIC_APPVIEW = "https://public.api.bsky.app";
+export const PUBLICATION_COLLECTION = "site.standard.publication";
+export const DOCUMENT_COLLECTION = "site.standard.document";
 export const MAX_GRAPHEMES = 300;
+export const MAX_THREAD_POSTS = 10;
 export const MAX_THUMB_BYTES = 976_560;
 export const MAX_IMAGES = 4;
 export const MAX_ALT_GRAPHEMES = 2000;
 export const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+export const THREADGATE_MODES = new Set([
+  "everyone",
+  "nobody",
+  "mentioned",
+  "following",
+  "mentioned_and_following",
+]);
 
 const MAX_TITLE_GRAPHEMES = 120;
 const MAX_DESCRIPTION_GRAPHEMES = 280;
 const MAX_HASHTAG_GRAPHEMES = 64;
+const MAX_DRAFT_PAYLOAD_BYTES = 20_000;
+const MAX_DRAFTS = 50;
 const ELLIPSIS = "…";
 
 const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
@@ -49,6 +68,15 @@ function requireDb(env) {
     throw err;
   }
   return env.READER_DB;
+}
+
+function isMissingSchemaError(err) {
+  return /no such (?:table|column)|has no column named/i.test(String(err?.message || err));
+}
+
+async function sha256Hex(text) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(String(text ?? ""))));
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ---------------------------------------------------------------------------
@@ -314,13 +342,14 @@ export async function uploadSessionBlob(session, origin, mimeType, bytes) {
   return data.blob;
 }
 
-async function commitFeedPost(session, record, state = {}) {
+async function commitRecord(session, { collection, rkey, record, action = "create", state = {} }) {
   if (session.mode === SELF_HOSTED) {
-    const rkey = nextTid();
-    const collection = "app.bsky.feed.post";
+    const targetRkey = rkey || nextTid();
     state.recordAttempted = true;
     try {
-      const res = await session.stub.commitOps(session.origin, [{ action: "create", collection, rkey, record }]);
+      const res = await session.stub.commitOps(session.origin, [
+        { action, collection, rkey: targetRkey, record },
+      ]);
       const r = res?.results?.[0];
       if (!r?.uri) throw new Error("commitOps returned no uri");
       state.recordCreated = true;
@@ -328,11 +357,11 @@ async function commitFeedPost(session, record, state = {}) {
     } catch (err) {
       let found = null;
       try {
-        found = await session.stub.getRecordInfo(session.origin, collection, rkey);
+        found = await session.stub.getRecordInfo(session.origin, collection, targetRkey);
       } catch {
         throw err;
       }
-      if (found?.uri) {
+      if (found?.uri && action === "create") {
         state.recordCreated = true;
         return { uri: found.uri, cid: found.cid || null };
       }
@@ -343,16 +372,85 @@ async function commitFeedPost(session, record, state = {}) {
   }
 
   state.recordAttempted = true;
-  const res = await session.fetch("/xrpc/com.atproto.repo.createRecord", {
+  const endpoint = action === "update" ? "/xrpc/com.atproto.repo.putRecord" : "/xrpc/com.atproto.repo.createRecord";
+  const body = {
+    repo: session.did,
+    collection,
+    ...(rkey ? { rkey } : {}),
+    record,
+  };
+  const res = await session.fetch(endpoint, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ repo: session.did, collection: "app.bsky.feed.post", record }),
+    body: JSON.stringify(body),
   });
-  if (!res.ok) throw await xrpcError(res, "createRecord");
+  if (!res.ok) throw await xrpcError(res, action === "update" ? "putRecord" : "createRecord");
   const data = await res.json();
   if (!data?.uri) throw new Error("createRecord returned no uri");
   state.recordCreated = true;
   return { uri: data.uri, cid: data.cid || null };
+}
+
+async function commitFeedPost(session, record, state = {}) {
+  return commitRecord(session, { collection: "app.bsky.feed.post", record, action: "create", state });
+}
+
+function parseAtUriParts(atUri) {
+  const m = /^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(String(atUri || "").trim());
+  if (!m) return null;
+  return { did: m[1], collection: m[2], rkey: m[3] };
+}
+
+async function applyPostGates(session, rootUri, { threadgate = "everyone", disableQuotes = false } = {}) {
+  const parts = parseAtUriParts(rootUri);
+  if (!parts) return { threadgateUri: null, postgateUri: null };
+  const rootRkey = parts.rkey;
+  const out = { threadgateUri: null, postgateUri: null };
+
+  if (threadgate && threadgate !== "everyone") {
+    let allow = [];
+    if (threadgate === "nobody") {
+      allow = [];
+    } else if (threadgate === "mentioned") {
+      allow = [{ $type: "app.bsky.feed.threadgate#mentionRule" }];
+    } else if (threadgate === "following") {
+      allow = [{ $type: "app.bsky.feed.threadgate#followingRule" }];
+    } else if (threadgate === "mentioned_and_following") {
+      allow = [
+        { $type: "app.bsky.feed.threadgate#mentionRule" },
+        { $type: "app.bsky.feed.threadgate#followingRule" },
+      ];
+    }
+    const tg = await commitRecord(session, {
+      collection: "app.bsky.feed.threadgate",
+      rkey: rootRkey,
+      record: {
+        $type: "app.bsky.feed.threadgate",
+        post: rootUri,
+        allow,
+        createdAt: new Date().toISOString(),
+      },
+      action: "create",
+    });
+    out.threadgateUri = tg.uri;
+  }
+
+  if (disableQuotes === true) {
+    const pg = await commitRecord(session, {
+      collection: "app.bsky.feed.postgate",
+      rkey: rootRkey,
+      record: {
+        $type: "app.bsky.feed.postgate",
+        post: rootUri,
+        embeddingRules: [{ $type: "app.bsky.feed.postgate#disableRule" }],
+        createdAt: new Date().toISOString(),
+      },
+      action: "create",
+    });
+    out.postgateUri = pg.uri;
+  }
+
+  return out;
 }
 
 export async function maybeRequestCrawl(session) {
@@ -371,7 +469,7 @@ export async function maybeRequestCrawl(session) {
 }
 
 // ---------------------------------------------------------------------------
-// Essay catalog (/index.json + og_hooks) & thumbnail loader
+// Catalog (/index.json essays + /labs/index.json labs + og_hooks) & thumbs
 // ---------------------------------------------------------------------------
 
 export async function loadEssays(env, origin) {
@@ -406,6 +504,7 @@ export async function loadEssays(env, origin) {
       if (!path) return null;
       return {
         href: path,
+        kind: "essay",
         url: `${siteOrigin}${path}`,
         title: String(a?.title || path).trim(),
         date: String(a?.date || ""),
@@ -417,11 +516,58 @@ export async function loadEssays(env, origin) {
     .filter(Boolean);
 }
 
-export function findEssay(essays, href) {
+export async function loadLabs(env, origin) {
+  const siteOrigin = oauthClientConfig(env).siteOrigin;
+  const baseUrl = origin || siteOrigin;
+  let labs = [];
+  if (env?.ASSETS?.fetch) {
+    try {
+      const res = await env.ASSETS.fetch(new Request(new URL("/labs/index.json", baseUrl)));
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        labs = Array.isArray(data?.labs) ? data.labs : [];
+      }
+    } catch {
+      return [];
+    }
+  }
+  return labs
+    .map((item) => {
+      let path;
+      try {
+        path = normalizePostPath(new URL(item.url).pathname);
+      } catch {
+        path = normalizePostPath(String(item?.url || ""));
+      }
+      if (!path) return null;
+      return {
+        href: path,
+        kind: "lab",
+        url: `${siteOrigin}${path}`,
+        title: String(item?.title || path).trim(),
+        date: String(item?.date || ""),
+        summary: String(item?.summary || "").trim(),
+        track: String(item?.track || "").trim(),
+        labStatus: String(item?.status || "experiment").trim(),
+        hook: "",
+        ogThumbPath: null,
+      };
+    })
+    .filter(Boolean);
+}
+
+export async function loadCatalog(env, origin) {
+  const [essays, labs] = await Promise.all([loadEssays(env, origin), loadLabs(env, origin)]);
+  return [...essays, ...labs].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+}
+
+export function findCatalogItem(items, href) {
   const norm = normalizePostPath(String(href || ""));
   if (!norm) return null;
-  return essays.find((e) => e.href === norm) || null;
+  return items.find((e) => e.href === norm) || null;
 }
+
+export const findEssay = findCatalogItem;
 
 export async function composeEssayPost(essay, { env = {}, customText, resolveHandleFn = resolveHandle, fetchFn } = {}) {
   const siteOrigin = oauthClientConfig(env).siteOrigin;
@@ -510,6 +656,174 @@ export async function loadEssayThumb(env, origin, essayPath) {
 }
 
 // ---------------------------------------------------------------------------
+// Quote-posts & embed builder
+// ---------------------------------------------------------------------------
+
+export function parsePostRefInput(rawInput) {
+  const trimmed = String(rawInput ?? "").trim();
+  if (!trimmed) return null;
+
+  const atMatch = /^at:\/\/([^/\s]+)\/app\.bsky\.feed\.post\/([a-zA-Z0-9._:~-]+)$/.exec(trimmed);
+  if (atMatch) {
+    return { actor: atMatch[1], rkey: atMatch[2] };
+  }
+
+  let u;
+  try {
+    u = new URL(trimmed);
+  } catch {
+    const err = new Error("Quote reference must be an at:// post URI or https://bsky.app/profile/.../post/... URL");
+    err.status = 400;
+    throw err;
+  }
+  if (u.protocol !== "https:" || (u.hostname !== "bsky.app" && u.hostname !== "www.bsky.app")) {
+    const err = new Error("Quote URL must be on bsky.app");
+    err.status = 400;
+    throw err;
+  }
+  const webMatch = /^\/profile\/([^/]+)\/post\/([a-zA-Z0-9._:~-]+)\/?$/.exec(u.pathname);
+  if (!webMatch) {
+    const err = new Error("Quote URL must match https://bsky.app/profile/<handle>/post/<rkey>");
+    err.status = 400;
+    throw err;
+  }
+  return { actor: decodeURIComponent(webMatch[1]), rkey: decodeURIComponent(webMatch[2]) };
+}
+
+export async function resolveQuoteRef(rawInput, { env = {}, origin, session, fetchFn = fetch, resolveHandleFn = resolveHandle } = {}) {
+  const parsed = parsePostRefInput(rawInput);
+  if (!parsed) return null;
+  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+  const { actor, rkey } = parsed;
+
+  let did;
+  if (actor.startsWith("did:")) {
+    did = normalizeDid(actor);
+    if (!did) {
+      const err = new Error(`Unsupported quote DID: ${actor}`);
+      err.status = 400;
+      throw err;
+    }
+  } else if (session?.handle && actor.toLowerCase() === String(session.handle).toLowerCase()) {
+    did = session.did;
+  } else {
+    const siteHost = new URL(siteOrigin).hostname.toLowerCase();
+    const cleanActor = actor.toLowerCase().replace(/^@/, "");
+    if (cleanActor === siteHost && pdsStub(env)) {
+      did = `did:web:${siteHost}`;
+    } else {
+      const handle = normalizeHandle(actor);
+      if (!handle) {
+        const err = new Error(`Invalid quote handle: ${actor}`);
+        err.status = 400;
+        throw err;
+      }
+      const res = await resolveHandleFn(handle, fetchFn ? { fetchFn } : {});
+      did = typeof res === "string" ? res : res?.did;
+      if (!did) {
+        const err = new Error(`Could not resolve handle @${handle}`);
+        err.status = 404;
+        throw err;
+      }
+    }
+  }
+
+  const atUri = `at://${did}/app.bsky.feed.post/${rkey}`;
+  const stub = pdsStub(env);
+  const localDid = `did:web:${new URL(siteOrigin).hostname.toLowerCase()}`;
+  if (stub && did === localDid) {
+    const info = await stub.getRecordInfo(siteOrigin, "app.bsky.feed.post", rkey);
+    if (info?.uri && info?.cid) {
+      return {
+        uri: info.uri,
+        cid: info.cid,
+        webUrl: `https://bsky.app/profile/${new URL(siteOrigin).hostname}/post/${rkey}`,
+        authorHandle: new URL(siteOrigin).hostname,
+        authorName: "",
+        text: "",
+      };
+    }
+  }
+
+  let res;
+  try {
+    res = await fetchFn(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?uris=${encodeURIComponent(atUri)}`, {
+      headers: { Accept: "application/json" },
+    });
+  } catch (err) {
+    const e = new Error(`Failed to fetch quoted post: ${String(err?.message || err)}`);
+    e.status = 502;
+    throw e;
+  }
+  if (!res.ok) {
+    const e = new Error(`Quoted post lookup failed (HTTP ${res.status})`);
+    e.status = res.status >= 400 && res.status < 500 ? res.status : 502;
+    throw e;
+  }
+  const body = await res.json().catch(() => null);
+  const post = Array.isArray(body?.posts) ? body.posts[0] : null;
+  if (!post?.uri || !post?.cid) {
+    const e = new Error(`Quoted post not found: ${atUri}`);
+    e.status = 404;
+    throw e;
+  }
+  const authorHandle = String(post.author?.handle || did);
+  return {
+    uri: post.uri,
+    cid: post.cid,
+    webUrl: `https://bsky.app/profile/${encodeURIComponent(authorHandle)}/post/${encodeURIComponent(rkey)}`,
+    authorHandle,
+    authorName: String(post.author?.displayName || ""),
+    text: String(post.record?.text || "").slice(0, 300),
+  };
+}
+
+export function buildPostEmbed({ mediaEmbed, quoteRef } = {}) {
+  const hasMedia = Boolean(mediaEmbed && mediaEmbed.$type);
+  const hasQuote = Boolean(quoteRef?.uri && quoteRef?.cid);
+
+  if (hasMedia && hasQuote) {
+    return {
+      embedKind: "recordWithMedia",
+      embed: {
+        $type: "app.bsky.embed.recordWithMedia",
+        record: {
+          $type: "app.bsky.embed.record",
+          record: { uri: quoteRef.uri, cid: quoteRef.cid },
+        },
+        media: mediaEmbed,
+      },
+    };
+  }
+  if (hasQuote) {
+    return {
+      embedKind: "record",
+      embed: {
+        $type: "app.bsky.embed.record",
+        record: { uri: quoteRef.uri, cid: quoteRef.cid },
+      },
+    };
+  }
+  if (hasMedia) {
+    return {
+      embedKind: mediaEmbed.$type === "app.bsky.embed.images" ? "images" : "external",
+      embed: mediaEmbed,
+    };
+  }
+  return { embedKind: "none", embed: undefined };
+}
+
+function validateThreadgateOption(threadgate) {
+  const mode = String(threadgate || "everyone").trim() || "everyone";
+  if (!THREADGATE_MODES.has(mode)) {
+    const err = new Error(`Invalid threadgate mode: ${mode}`);
+    err.status = 400;
+    throw err;
+  }
+  return mode;
+}
+
+// ---------------------------------------------------------------------------
 // D1 ledger helpers
 // ---------------------------------------------------------------------------
 
@@ -520,37 +834,38 @@ async function countRows(db) {
 
 export async function seedBlueskyBaseline(env, origin) {
   const db = requireDb(env);
-  const essays = await loadEssays(env, origin);
+  const [essays, labs] = await Promise.all([loadEssays(env, origin), loadLabs(env, origin)]);
+  const catalog = [...essays, ...labs];
   const now = Date.now();
   let seededCount = 0;
-  for (let i = 0; i < essays.length; i += 80) {
-    const batch = essays.slice(i, i + 80);
+  for (let i = 0; i < catalog.length; i += 80) {
+    const batch = catalog.slice(i, i + 80);
     const results = await db.batch(
       batch.map((e) =>
         db
           .prepare(
             `INSERT INTO bluesky_posts (href, kind, title, status, embed_kind, attempts, created_at, updated_at)
-             VALUES (?, 'essay', ?, 'seeded', 'none', 0, ?, ?)
+             VALUES (?, ?, ?, 'seeded', 'none', 0, ?, ?)
              ON CONFLICT(href) DO NOTHING`,
           )
-          .bind(e.href, String(e.title || e.href).slice(0, 300), now, now),
+          .bind(e.href, e.kind || "essay", String(e.title || e.href).slice(0, 300), now, now),
       ),
     );
     for (const r of results || []) seededCount += Number(r?.meta?.changes || 0);
   }
-  log("seeded", { seededCount, totalEssays: essays.length });
-  return { ok: true, seededCount, totalEssays: essays.length };
+  log("seeded", { seededCount, totalEssays: essays.length, totalLabs: labs.length });
+  return { ok: true, seededCount, totalEssays: essays.length, totalLabs: labs.length, totalItems: catalog.length };
 }
 
 export async function setEssaySkipped(env, origin, href, skipped = true) {
   const db = requireDb(env);
-  const essays = await loadEssays(env, origin);
-  const essay = findEssay(essays, href);
-  if (!essay) return { ok: false, status: 404, error: `Unknown essay href: ${href}` };
+  const catalog = await loadCatalog(env, origin);
+  const item = findCatalogItem(catalog, href);
+  if (!item) return { ok: false, status: 404, error: `Unknown catalog href: ${href}` };
 
-  const existing = await db.prepare("SELECT href, status FROM bluesky_posts WHERE href = ?").bind(essay.href).first();
+  const existing = await db.prepare("SELECT href, status FROM bluesky_posts WHERE href = ?").bind(item.href).first();
   if (existing && (existing.status === "posted" || existing.status === "posting")) {
-    return { ok: false, status: 409, error: `${essay.href} is already '${existing.status}'` };
+    return { ok: false, status: 409, error: `${item.href} is already '${existing.status}'` };
   }
 
   const now = Date.now();
@@ -558,49 +873,66 @@ export async function setEssaySkipped(env, origin, href, skipped = true) {
     await db
       .prepare(
         `INSERT INTO bluesky_posts (href, kind, title, status, embed_kind, attempts, created_at, updated_at)
-         VALUES (?, 'essay', ?, 'skipped', 'none', 0, ?, ?)
-         ON CONFLICT(href) DO UPDATE SET status = 'skipped', title = excluded.title, updated_at = excluded.updated_at
-         WHERE bluesky_posts.status IN ('seeded', 'skipped', 'failed')`,
+         VALUES (?, ?, ?, 'skipped', 'none', 0, ?, ?)
+         ON CONFLICT(href) DO UPDATE SET status = 'skipped', kind = excluded.kind, title = excluded.title, updated_at = excluded.updated_at
+         WHERE bluesky_posts.status IN ('seeded', 'skipped', 'failed', 'deleted')`,
       )
-      .bind(essay.href, String(essay.title || essay.href).slice(0, 300), now, now)
+      .bind(item.href, item.kind || "essay", String(item.title || item.href).slice(0, 300), now, now)
       .run();
-    log("skipped-essay", { href: essay.href });
-    return { ok: true, href: essay.href, status: "skipped" };
+    log("skipped-item", { href: item.href, kind: item.kind });
+    return { ok: true, href: item.href, kind: item.kind, status: "skipped" };
   }
 
-  await db.prepare("DELETE FROM bluesky_posts WHERE href = ? AND status IN ('skipped', 'seeded', 'failed')").bind(essay.href).run();
-  log("unskipped-essay", { href: essay.href });
-  return { ok: true, href: essay.href, status: "ready" };
+  await db
+    .prepare("DELETE FROM bluesky_posts WHERE href = ? AND status IN ('skipped', 'seeded', 'failed', 'deleted')")
+    .bind(item.href)
+    .run();
+  log("unskipped-item", { href: item.href, kind: item.kind });
+  return { ok: true, href: item.href, kind: item.kind, status: "ready" };
 }
 
-async function claimEssay(db, essay, allowed) {
+async function claimEssay(db, item, allowed) {
   const now = Date.now();
   const placeholders = allowed.map(() => "?").join(", ");
   const res = await db
     .prepare(
       `INSERT INTO bluesky_posts (href, kind, title, status, embed_kind, attempts, created_at, updated_at)
-       VALUES (?, 'essay', ?, 'posting', 'external', 1, ?, ?)
+       VALUES (?, ?, ?, 'posting', 'external', 1, ?, ?)
        ON CONFLICT(href) DO UPDATE SET
-         status = 'posting', title = excluded.title, error = NULL,
+         status = 'posting', kind = excluded.kind, title = excluded.title, error = NULL,
          attempts = bluesky_posts.attempts + 1, updated_at = excluded.updated_at
        WHERE bluesky_posts.status IN (${placeholders})`,
     )
-    .bind(essay.href, String(essay.title || essay.href).slice(0, 300), now, now, ...allowed)
+    .bind(item.href, item.kind || "essay", String(item.title || item.href).slice(0, 300), now, now, ...allowed)
     .run();
   return Number(res?.meta?.changes || 0) === 1;
 }
 
-async function markPosted(db, key, { postText, linkUrl = null, embedKind = "none", uri, cid, webUrl }) {
+async function markPosted(db, key, { postText, linkUrl = null, embedKind = "none", uri, cid, webUrl, meta = null }) {
   const now = Date.now();
-  await db
-    .prepare(
-      `UPDATE bluesky_posts
-       SET status = 'posted', post_text = ?, link_url = COALESCE(?, link_url), embed_kind = ?,
-           at_uri = ?, cid = ?, web_url = ?, error = NULL, posted_at = ?, updated_at = ?
-       WHERE href = ? AND status = 'posting'`,
-    )
-    .bind(postText, linkUrl, embedKind, uri, cid, webUrl, now, now, key)
-    .run();
+  const metaJson = meta ? JSON.stringify(meta) : null;
+  try {
+    await db
+      .prepare(
+        `UPDATE bluesky_posts
+         SET status = 'posted', post_text = ?, link_url = COALESCE(?, link_url), embed_kind = ?,
+             at_uri = ?, cid = ?, web_url = ?, meta_json = ?, error = NULL, posted_at = ?, updated_at = ?
+         WHERE href = ? AND status = 'posting'`,
+      )
+      .bind(postText, linkUrl, embedKind, uri, cid, webUrl, metaJson, now, now, key)
+      .run();
+  } catch (err) {
+    if (!isMissingSchemaError(err)) throw err;
+    await db
+      .prepare(
+        `UPDATE bluesky_posts
+         SET status = 'posted', post_text = ?, link_url = COALESCE(?, link_url), embed_kind = ?,
+             at_uri = ?, cid = ?, web_url = ?, error = NULL, posted_at = ?, updated_at = ?
+         WHERE href = ? AND status = 'posting'`,
+      )
+      .bind(postText, linkUrl, embedKind, uri, cid, webUrl, now, now, key)
+      .run();
+  }
 }
 
 async function markFailed(db, key, err, postText) {
@@ -622,22 +954,305 @@ async function markStuck(db, key, message, postText, extra = {}) {
     .run();
 }
 
+async function invalidateThreadCache(db, href) {
+  if (!db || !href || !href.startsWith("/")) return;
+  await db.prepare("DELETE FROM bluesky_thread_cache WHERE post = ?").bind(href).run().catch(() => {});
+}
+
 // ---------------------------------------------------------------------------
-// Publish essay
+// Standard.site Publication & Document sync (did:web micro-PDS)
 // ---------------------------------------------------------------------------
+
+async function buildStandardDocumentRecord(item, publicationUri, { bskyPostRef = null } = {}) {
+  const rkey = await deterministicDocTid(item.date, item.href);
+  const ymd = String(item.date || "").trim().slice(0, 10);
+  const publishedAt = /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? `${ymd}T00:00:00.000Z` : new Date().toISOString();
+  const desc = truncateGraphemes(stripHtml(item.hook || item.summary || ""), 500);
+  const record = {
+    $type: DOCUMENT_COLLECTION,
+    site: publicationUri,
+    path: item.href,
+    title: truncateGraphemes(stripHtml(item.title || item.href), 128),
+    publishedAt,
+    ...(desc ? { description: desc } : {}),
+    ...(bskyPostRef?.uri && bskyPostRef?.cid ? { bskyPostRef: { uri: bskyPostRef.uri, cid: bskyPostRef.cid } } : {}),
+  };
+  const contentHash = await sha256Hex(JSON.stringify(record));
+  return { rkey, record, contentHash };
+}
+
+export async function syncStandardDocument(env, { origin, item, bskyPostRef = null, force = false } = {}) {
+  const stub = pdsStub(env);
+  if (!stub) return { ok: false, skipped: true, reason: "no-pds" };
+  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+  const db = env?.READER_DB || null;
+
+  const pub = await stub.ensurePublication(siteOrigin);
+  const { rkey, record, contentHash } = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
+  const existingInfo = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, rkey);
+
+  let ledgerRow = null;
+  if (db) {
+    try {
+      ledgerRow = await db.prepare("SELECT * FROM standard_documents WHERE href = ?").bind(item.href).first();
+    } catch (err) {
+      if (!isMissingSchemaError(err)) throw err;
+      return { ok: false, skipped: true, reason: "schema-missing" };
+    }
+  }
+
+  if (!force && existingInfo?.uri && ledgerRow?.content_hash === contentHash) {
+    return {
+      ok: true,
+      skipped: true,
+      atUri: existingInfo.uri,
+      cid: existingInfo.cid,
+      rkey,
+      publicationUri: pub.uri,
+    };
+  }
+
+  const commitRes = await stub.commitOps(siteOrigin, [
+    { action: existingInfo ? "update" : "create", collection: DOCUMENT_COLLECTION, rkey, record },
+  ]);
+  const res = commitRes?.results?.[0];
+  if (!res?.uri || !res?.cid) {
+    throw new Error(`Failed to commit Standard.site document for ${item.href}`);
+  }
+
+  const now = Date.now();
+  if (db) {
+    await db
+      .prepare(
+        `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(href) DO UPDATE SET
+           kind = excluded.kind,
+           rkey = excluded.rkey,
+           at_uri = excluded.at_uri,
+           cid = excluded.cid,
+           publication_uri = excluded.publication_uri,
+           bsky_post_uri = excluded.bsky_post_uri,
+           bsky_post_cid = excluded.bsky_post_cid,
+           content_hash = excluded.content_hash,
+           synced_at = excluded.synced_at,
+           updated_at = excluded.updated_at`,
+      )
+      .bind(
+        item.href,
+        item.kind || "essay",
+        rkey,
+        res.uri,
+        res.cid,
+        pub.uri,
+        bskyPostRef?.uri || null,
+        bskyPostRef?.cid || null,
+        contentHash,
+        now,
+        now,
+      )
+      .run()
+      .catch((err) => {
+        if (!isMissingSchemaError(err)) throw err;
+      });
+    await invalidateThreadCache(db, item.href);
+  }
+
+  return {
+    ok: true,
+    skipped: false,
+    atUri: res.uri,
+    cid: res.cid,
+    rkey,
+    publicationUri: pub.uri,
+  };
+}
+
+export async function syncAllStandardDocuments(env, { origin, force = false } = {}) {
+  const db = requireDb(env);
+  const stub = pdsStub(env);
+  if (!stub) {
+    return { ok: false, status: 503, error: "ATPROTO_PDS Durable Object binding is missing" };
+  }
+  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+  const catalog = await loadCatalog(env, siteOrigin);
+  const pub = await stub.ensurePublication(siteOrigin);
+
+  const [ledgerRes, postsRes] = await Promise.all([
+    db.prepare("SELECT href, rkey, at_uri, cid, content_hash FROM standard_documents").all().catch((err) => {
+      if (isMissingSchemaError(err)) {
+        const e = new Error("D1 migration 0013_bluesky_enhancements.sql must be applied before syncing Standard.site documents");
+        e.status = 503;
+        throw e;
+      }
+      throw err;
+    }),
+    db.prepare("SELECT href, at_uri, cid FROM bluesky_posts WHERE status = 'posted' AND at_uri IS NOT NULL").all(),
+  ]);
+
+  const ledgerByHref = new Map((ledgerRes.results || []).map((r) => [r.href, r]));
+  const postByHref = new Map((postsRes.results || []).map((r) => [r.href, r]));
+
+  const pending = [];
+  let skippedCount = 0;
+
+  for (const item of catalog) {
+    const postRow = postByHref.get(item.href);
+    const bskyPostRef = postRow?.at_uri && postRow?.cid ? { uri: postRow.at_uri, cid: postRow.cid } : null;
+    const built = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
+    const existingLedger = ledgerByHref.get(item.href);
+
+    let inPds = null;
+    if (!force && existingLedger?.content_hash === built.contentHash) {
+      inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
+      if (inPds?.uri) {
+        skippedCount += 1;
+        continue;
+      }
+    } else {
+      inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
+    }
+
+    pending.push({
+      item,
+      bskyPostRef,
+      action: inPds?.uri ? "update" : "create",
+      ...built,
+    });
+  }
+
+  let syncedCount = 0;
+  const now = Date.now();
+  for (let i = 0; i < pending.length; i += 50) {
+    const chunk = pending.slice(i, i + 50);
+    const commitRes = await stub.commitOps(
+      siteOrigin,
+      chunk.map((p) => ({ action: p.action, collection: DOCUMENT_COLLECTION, rkey: p.rkey, record: p.record })),
+    );
+    const results = commitRes?.results || [];
+    const stmts = [];
+    for (let j = 0; j < chunk.length; j += 1) {
+      const p = chunk[j];
+      const committed = results[j];
+      if (!committed?.uri || !committed?.cid) continue;
+      syncedCount += 1;
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(href) DO UPDATE SET
+               kind = excluded.kind,
+               rkey = excluded.rkey,
+               at_uri = excluded.at_uri,
+               cid = excluded.cid,
+               publication_uri = excluded.publication_uri,
+               bsky_post_uri = excluded.bsky_post_uri,
+               bsky_post_cid = excluded.bsky_post_cid,
+               content_hash = excluded.content_hash,
+               synced_at = excluded.synced_at,
+               updated_at = excluded.updated_at`,
+          )
+          .bind(
+            p.item.href,
+            p.item.kind || "essay",
+            p.rkey,
+            committed.uri,
+            committed.cid,
+            pub.uri,
+            p.bskyPostRef?.uri || null,
+            p.bskyPostRef?.cid || null,
+            p.contentHash,
+            now,
+            now,
+          ),
+      );
+      stmts.push(db.prepare("DELETE FROM bluesky_thread_cache WHERE post = ?").bind(p.item.href));
+    }
+    if (stmts.length) await db.batch(stmts);
+  }
+
+  const crawl = await maybeRequestCrawl({ mode: SELF_HOSTED, stub, origin: siteOrigin });
+  log("synced-standard-docs", { syncedCount, skippedCount, totalCount: catalog.length });
+  return {
+    ok: true,
+    publicationUri: pub.uri,
+    syncedCount,
+    skippedCount,
+    totalCount: catalog.length,
+    ...(crawl ? { crawl } : {}),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Publish essay or lab (+ optional thread, quote-post, gates, Standard.site)
+// ---------------------------------------------------------------------------
+
+async function prepareFollowUpPosts(rawExtraPosts, { resolveHandleFn = resolveHandle, fetchFn } = {}) {
+  const list = Array.isArray(rawExtraPosts) ? rawExtraPosts : [];
+  const prepared = [];
+  for (let i = 0; i < list.length; i += 1) {
+    const clean = String(list[i] ?? "").replace(/\r\n?/g, "\n").trim();
+    if (!clean) {
+      const err = new Error(`Thread post ${i + 2} is empty`);
+      err.status = 400;
+      throw err;
+    }
+    const len = graphemeLength(clean);
+    if (len > MAX_GRAPHEMES) {
+      const err = new Error(`Thread post ${i + 2} is ${len} graphemes (max ${MAX_GRAPHEMES})`);
+      err.status = 400;
+      throw err;
+    }
+    const facets = await buildFacets(clean, { resolveHandleFn, fetchFn });
+    prepared.push({ text: clean, graphemes: len, bytes: utf8Length(clean), facets });
+  }
+  return prepared;
+}
 
 export async function publishEssay(
   env,
-  { origin, href, text: customText, includeCard = true, force = false, dryRun = false, fetchFn, resolveHandleFn = resolveHandle } = {},
+  {
+    origin,
+    href,
+    text: customText,
+    posts,
+    extraPosts = [],
+    includeCard = true,
+    quote = "",
+    threadgate = "everyone",
+    disableQuotes = false,
+    force = false,
+    dryRun = false,
+    fetchFn,
+    resolveHandleFn = resolveHandle,
+  } = {},
 ) {
   const db = requireDb(env);
   const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const essays = await loadEssays(env, siteOrigin);
-  const essay = findEssay(essays, href);
-  if (!essay) return { ok: false, status: 404, error: `Unknown essay href: ${href}` };
+  const catalog = await loadCatalog(env, siteOrigin);
+  const item = findCatalogItem(catalog, href);
+  if (!item) return { ok: false, status: 404, error: `Unknown catalog href: ${href}` };
 
-  const composed = await composeEssayPost(essay, { env, customText, resolveHandleFn, fetchFn });
-  const existing = await db.prepare("SELECT * FROM bluesky_posts WHERE href = ?").bind(essay.href).first();
+  const gateMode = validateThreadgateOption(threadgate);
+  const threadArray = Array.isArray(posts) ? posts : null;
+  const leadOverride = customText !== undefined ? customText : threadArray?.[0];
+  const rawFollowUps = [...(threadArray ? threadArray.slice(1) : []), ...(Array.isArray(extraPosts) ? extraPosts : [])];
+  if (1 + rawFollowUps.length > MAX_THREAD_POSTS) {
+    return { ok: false, status: 400, error: `Threads are limited to ${MAX_THREAD_POSTS} posts` };
+  }
+
+  const composed = await composeEssayPost(item, { env, customText: leadOverride, resolveHandleFn, fetchFn });
+  const followUps = await prepareFollowUpPosts(rawFollowUps, { resolveHandleFn, fetchFn });
+
+  let quoteRef = null;
+  if (typeof quote === "string" && quote.trim()) {
+    quoteRef = await resolveQuoteRef(quote, { env, origin: siteOrigin, fetchFn, resolveHandleFn });
+  }
+
+  const previewMedia = includeCard ? composed.embed : null;
+  const previewBuilt = buildPostEmbed({ mediaEmbed: previewMedia, quoteRef });
+  const existing = await db.prepare("SELECT * FROM bluesky_posts WHERE href = ?").bind(item.href).first();
 
   if (dryRun) {
     return {
@@ -646,12 +1261,21 @@ export async function publishEssay(
       existing: existing || null,
       preview: {
         href: composed.href,
+        kind: item.kind,
         text: composed.text,
         graphemes: composed.graphemes,
         bytes: composed.bytes,
         facets: composed.facets,
-        embed: includeCard ? composed.embed : null,
-        thumbPath: includeCard ? essay.ogThumbPath : null,
+        embed: previewBuilt.embed || null,
+        embedKind: previewBuilt.embedKind,
+        quote: quoteRef,
+        threadgate: gateMode,
+        disableQuotes: Boolean(disableQuotes),
+        posts: [
+          { text: composed.text, graphemes: composed.graphemes, bytes: composed.bytes, facets: composed.facets },
+          ...followUps,
+        ],
+        thumbPath: includeCard ? item.ogThumbPath : null,
       },
     };
   }
@@ -665,7 +1289,7 @@ export async function publishEssay(
     return {
       ok: false,
       status: 409,
-      error: `${essay.href} is already '${existing.status}'${existing.web_url ? ` (${existing.web_url})` : ""}; pass force: true to repost`,
+      error: `${item.href} is already '${existing.status}'${existing.web_url ? ` (${existing.web_url})` : ""}; pass force: true to repost`,
       existing,
     };
   }
@@ -674,84 +1298,145 @@ export async function publishEssay(
     await seedBlueskyBaseline(env, siteOrigin);
   }
 
-  const allowed = force ? ["seeded", "skipped", "failed", "posted", "posting"] : ["seeded", "skipped", "failed"];
-  if (!(await claimEssay(db, essay, allowed))) {
-    return { ok: false, status: 409, error: `${essay.href} is currently being posted or not eligible` };
+  const allowed = force
+    ? ["seeded", "skipped", "failed", "deleted", "posted", "posting"]
+    : ["seeded", "skipped", "failed", "deleted"];
+  if (!(await claimEssay(db, item, allowed))) {
+    return { ok: false, status: 409, error: `${item.href} is currently being posted or not eligible` };
   }
 
   const state = { recordAttempted: false, recordCreated: false };
   let session;
   let result;
+  let gates = { threadgateUri: null, postgateUri: null };
+  let threadUris = [];
+  let finalEmbedKind = previewBuilt.embedKind;
   try {
     session = await openSession(env, mode, { fetchFn });
-    const record = {
-      $type: "app.bsky.feed.post",
-      text: composed.text,
-      ...(composed.facets.length ? { facets: composed.facets } : {}),
-      createdAt: new Date().toISOString(),
-      langs: ["en"],
-    };
     let thumbPath = null;
+    let mediaEmbed = null;
     if (includeCard) {
       const external = { ...composed.embed.external };
-      const thumb = await loadEssayThumb(env, siteOrigin, essay.href);
+      const thumb = await loadEssayThumb(env, siteOrigin, item.href);
       if (thumb.ok) {
         external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, thumb.mimeType, thumb.bytes);
         thumbPath = thumb.path;
       }
-      record.embed = { $type: "app.bsky.embed.external", external };
+      mediaEmbed = { $type: "app.bsky.embed.external", external };
     }
-    const { uri, cid } = await commitFeedPost(session, record, state);
-    result = { uri, cid, webUrl: webUrlFor(session, uri), thumbPath };
+    const built = buildPostEmbed({ mediaEmbed, quoteRef });
+    finalEmbedKind = built.embedKind;
+
+    const record = {
+      $type: "app.bsky.feed.post",
+      text: composed.text,
+      ...(composed.facets.length ? { facets: composed.facets } : {}),
+      ...(built.embed ? { embed: built.embed } : {}),
+      createdAt: new Date().toISOString(),
+      langs: ["en"],
+    };
+
+    const root = await commitFeedPost(session, record, state);
+    threadUris = [root.uri];
+    let prev = root;
+    for (const part of followUps) {
+      const replyRec = {
+        $type: "app.bsky.feed.post",
+        text: part.text,
+        ...(part.facets.length ? { facets: part.facets } : {}),
+        reply: {
+          root: { uri: root.uri, cid: root.cid },
+          parent: { uri: prev.uri, cid: prev.cid },
+        },
+        createdAt: new Date().toISOString(),
+        langs: ["en"],
+      };
+      const nextRef = await commitFeedPost(session, replyRec, state);
+      threadUris.push(nextRef.uri);
+      prev = nextRef;
+    }
+
+    gates = await applyPostGates(session, root.uri, {
+      threadgate: gateMode,
+      disableQuotes: Boolean(disableQuotes),
+    });
+
+    result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri), thumbPath };
   } catch (err) {
     const message = String(err?.message || err);
     if (state.recordAttempted && !err?.status) {
       const note = `ambiguous publish failure; verify before forcing repost: ${message}`;
-      await markStuck(db, essay.href, note, composed.text).catch(() => {});
-      log("stuck", { href: essay.href, error: message });
+      await markStuck(db, item.href, note, composed.text).catch(() => {});
+      log("stuck", { href: item.href, error: message });
       return { ok: false, status: 502, error: note };
     }
-    await markFailed(db, essay.href, err, composed.text).catch(() => {});
-    log("failed", { href: essay.href, error: message });
+    await markFailed(db, item.href, err, composed.text).catch(() => {});
+    log("failed", { href: item.href, error: message });
     return { ok: false, status: err?.status || 502, error: message };
   }
 
   try {
-    await markPosted(db, essay.href, {
+    await markPosted(db, item.href, {
       postText: composed.text,
       linkUrl: composed.url,
-      embedKind: includeCard ? "external" : "none",
+      embedKind: finalEmbedKind,
       uri: result.uri,
       cid: result.cid,
       webUrl: result.webUrl,
+      meta: {
+        kind: item.kind,
+        threadUris,
+        ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+        threadgate: gateMode,
+        disableQuotes: Boolean(disableQuotes),
+        ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+        ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+      },
     });
   } catch (writeErr) {
     const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
-    await markStuck(db, essay.href, note, composed.text, result).catch(() => {});
+    await markStuck(db, item.href, note, composed.text, result).catch(() => {});
     return { ok: false, status: 502, error: note };
   }
 
+  await invalidateThreadCache(db, item.href);
+  let standardDocument = null;
+  try {
+    standardDocument = await syncStandardDocument(env, {
+      origin: siteOrigin,
+      item,
+      bskyPostRef: result.uri && result.cid ? { uri: result.uri, cid: result.cid } : null,
+    });
+  } catch (syncErr) {
+    log("standard-doc-sync-error", { href: item.href, error: String(syncErr?.message || syncErr) });
+  }
+
   const crawl = await maybeRequestCrawl(session);
-  log("posted-essay", { href: essay.href, atUri: result.uri });
+  log("posted-item", { href: item.href, kind: item.kind, atUri: result.uri, threadLength: threadUris.length });
   return {
     ok: true,
     entry: {
-      href: essay.href,
-      kind: "essay",
-      title: essay.title,
+      href: item.href,
+      kind: item.kind || "essay",
+      title: item.title,
       atUri: result.uri,
       cid: result.cid,
       webUrl: result.webUrl,
       thumbPath: result.thumbPath,
+      embedKind: finalEmbedKind,
+      threadUris,
+      ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+      ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
       text: composed.text,
       facets: composed.facets,
+      ...(standardDocument?.ok ? { standardDocument } : {}),
     },
     ...(crawl ? { crawl } : {}),
   };
 }
 
 // ---------------------------------------------------------------------------
-// Publish custom post (text + optional external card OR 1-4 images)
+// Publish custom post (single or thread + external card / 1-4 images / quote)
 // ---------------------------------------------------------------------------
 
 function normalizeBytes(input) {
@@ -763,16 +1448,46 @@ function normalizeBytes(input) {
 
 export async function publishCustomPost(
   env,
-  { origin, text, embed = { type: "none" }, dryRun = false, fetchFn, resolveHandleFn = resolveHandle } = {},
+  {
+    origin,
+    text,
+    posts,
+    embed = { type: "none" },
+    quote = "",
+    threadgate = "everyone",
+    disableQuotes = false,
+    dryRun = false,
+    fetchFn,
+    resolveHandleFn = resolveHandle,
+  } = {},
 ) {
   const db = requireDb(env);
   const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const cleanText = String(text ?? "").replace(/\r\n?/g, "\n").trim();
-  if (!cleanText) return { ok: false, status: 400, error: "Post text is required" };
-  const gLen = graphemeLength(cleanText);
-  if (gLen > MAX_GRAPHEMES) {
-    return { ok: false, status: 400, error: `Post text is ${gLen} graphemes (max ${MAX_GRAPHEMES})` };
+  const gateMode = validateThreadgateOption(threadgate);
+
+  const rawPosts = Array.isArray(posts) && posts.length > 0 ? posts : [text];
+  if (rawPosts.length > MAX_THREAD_POSTS) {
+    return { ok: false, status: 400, error: `Threads are limited to ${MAX_THREAD_POSTS} posts` };
   }
+
+  const postInputs = [];
+  for (let i = 0; i < rawPosts.length; i += 1) {
+    const clean = String(rawPosts[i] ?? "").replace(/\r\n?/g, "\n").trim();
+    if (!clean) {
+      return { ok: false, status: 400, error: i === 0 ? "Post text is required" : `Thread post ${i + 1} is empty` };
+    }
+    const gLen = graphemeLength(clean);
+    if (gLen > MAX_GRAPHEMES) {
+      return {
+        ok: false,
+        status: 400,
+        error: `${i === 0 ? "Post" : `Thread post ${i + 1}`} text is ${gLen} graphemes (max ${MAX_GRAPHEMES})`,
+      };
+    }
+    postInputs.push({ text: clean, graphemes: gLen, bytes: utf8Length(clean) });
+  }
+  const cleanText = postInputs[0].text;
+  const gLen = postInputs[0].graphemes;
 
   const embedType = String(embed?.type || "none");
   if (!["none", "external", "images"].includes(embedType)) {
@@ -834,7 +1549,45 @@ export async function publishCustomPost(
     }
   }
 
-  const facets = await buildFacets(cleanText, { resolveHandleFn, fetchFn });
+  let quoteRef = null;
+  if (typeof quote === "string" && quote.trim()) {
+    quoteRef = await resolveQuoteRef(quote, { env, origin: siteOrigin, fetchFn, resolveHandleFn });
+  }
+
+  const computedPosts = [];
+  for (const p of postInputs) {
+    computedPosts.push({
+      ...p,
+      facets: await buildFacets(p.text, { resolveHandleFn, fetchFn }),
+    });
+  }
+  const facets = computedPosts[0].facets;
+
+  const previewMedia =
+    embedType === "external"
+      ? {
+          $type: "app.bsky.embed.external",
+          external: {
+            uri: validatedExternal.uri,
+            title: validatedExternal.title,
+            description: validatedExternal.description,
+            thumb: validatedExternal.thumb
+              ? { path: validatedExternal.thumb.path, size: validatedExternal.thumb.size, mimeType: validatedExternal.thumb.mimeType }
+              : null,
+          },
+        }
+      : embedType === "images"
+        ? {
+            $type: "app.bsky.embed.images",
+            images: validatedImages.map((im) => ({
+              alt: im.alt,
+              mimeType: im.mimeType,
+              size: im.size,
+              ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}),
+            })),
+          }
+        : null;
+  const previewBuilt = buildPostEmbed({ mediaEmbed: previewMedia, quoteRef });
 
   if (dryRun) {
     return {
@@ -845,23 +1598,12 @@ export async function publishCustomPost(
         graphemes: gLen,
         bytes: utf8Length(cleanText),
         facets,
-        embed:
-          embedType === "external"
-            ? {
-                $type: "app.bsky.embed.external",
-                external: {
-                  uri: validatedExternal.uri,
-                  title: validatedExternal.title,
-                  description: validatedExternal.description,
-                  thumb: validatedExternal.thumb ? { path: validatedExternal.thumb.path, size: validatedExternal.thumb.size, mimeType: validatedExternal.thumb.mimeType } : null,
-                },
-              }
-            : embedType === "images"
-              ? {
-                  $type: "app.bsky.embed.images",
-                  images: validatedImages.map((im) => ({ alt: im.alt, mimeType: im.mimeType, size: im.size, ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}) })),
-                }
-              : null,
+        embed: previewBuilt.embed || null,
+        embedKind: previewBuilt.embedKind,
+        quote: quoteRef,
+        threadgate: gateMode,
+        disableQuotes: Boolean(disableQuotes),
+        posts: computedPosts,
       },
     };
   }
@@ -879,37 +1621,72 @@ export async function publishCustomPost(
       `INSERT INTO bluesky_posts (href, kind, title, status, post_text, link_url, embed_kind, attempts, created_at, updated_at)
        VALUES (?, 'custom', ?, 'posting', ?, ?, ?, 1, ?, ?)`,
     )
-    .bind(key, titleSummary, cleanText, linkUrl, embedType, now, now)
+    .bind(key, titleSummary, cleanText, linkUrl, previewBuilt.embedKind, now, now)
     .run();
 
   const state = { recordAttempted: false, recordCreated: false };
   let session;
   let result;
+  let gates = { threadgateUri: null, postgateUri: null };
+  let threadUris = [];
+  let finalEmbedKind = previewBuilt.embedKind;
   try {
     session = await openSession(env, mode, { fetchFn });
-    const record = {
-      $type: "app.bsky.feed.post",
-      text: cleanText,
-      ...(facets.length ? { facets } : {}),
-      createdAt: new Date().toISOString(),
-      langs: ["en"],
-    };
+    let mediaEmbed = null;
     if (embedType === "external") {
       const external = { uri: validatedExternal.uri, title: validatedExternal.title, description: validatedExternal.description };
       if (validatedExternal.thumb) {
         external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, validatedExternal.thumb.mimeType, validatedExternal.thumb.bytes);
       }
-      record.embed = { $type: "app.bsky.embed.external", external };
+      mediaEmbed = { $type: "app.bsky.embed.external", external };
     } else if (embedType === "images") {
       const images = [];
       for (const im of validatedImages) {
         const blob = await uploadSessionBlob(session, session.origin || siteOrigin, im.mimeType, im.bytes);
         images.push({ image: blob, alt: im.alt, ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}) });
       }
-      record.embed = { $type: "app.bsky.embed.images", images };
+      mediaEmbed = { $type: "app.bsky.embed.images", images };
     }
-    const { uri, cid } = await commitFeedPost(session, record, state);
-    result = { uri, cid, webUrl: webUrlFor(session, uri) };
+
+    const built = buildPostEmbed({ mediaEmbed, quoteRef });
+    finalEmbedKind = built.embedKind;
+
+    const rootRecord = {
+      $type: "app.bsky.feed.post",
+      text: computedPosts[0].text,
+      ...(computedPosts[0].facets.length ? { facets: computedPosts[0].facets } : {}),
+      ...(built.embed ? { embed: built.embed } : {}),
+      createdAt: new Date().toISOString(),
+      langs: ["en"],
+    };
+
+    const root = await commitFeedPost(session, rootRecord, state);
+    threadUris = [root.uri];
+    let prev = root;
+    for (let i = 1; i < computedPosts.length; i += 1) {
+      const part = computedPosts[i];
+      const replyRec = {
+        $type: "app.bsky.feed.post",
+        text: part.text,
+        ...(part.facets.length ? { facets: part.facets } : {}),
+        reply: {
+          root: { uri: root.uri, cid: root.cid },
+          parent: { uri: prev.uri, cid: prev.cid },
+        },
+        createdAt: new Date().toISOString(),
+        langs: ["en"],
+      };
+      const nextRef = await commitFeedPost(session, replyRec, state);
+      threadUris.push(nextRef.uri);
+      prev = nextRef;
+    }
+
+    gates = await applyPostGates(session, root.uri, {
+      threadgate: gateMode,
+      disableQuotes: Boolean(disableQuotes),
+    });
+
+    result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri) };
   } catch (err) {
     const message = String(err?.message || err);
     if (state.recordAttempted && !err?.status) {
@@ -927,10 +1704,19 @@ export async function publishCustomPost(
     await markPosted(db, key, {
       postText: cleanText,
       linkUrl,
-      embedKind: embedType,
+      embedKind: finalEmbedKind,
       uri: result.uri,
       cid: result.cid,
       webUrl: result.webUrl,
+      meta: {
+        kind: "custom",
+        threadUris,
+        ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+        threadgate: gateMode,
+        disableQuotes: Boolean(disableQuotes),
+        ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+        ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+      },
     });
   } catch (writeErr) {
     const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
@@ -939,7 +1725,7 @@ export async function publishCustomPost(
   }
 
   const crawl = await maybeRequestCrawl(session);
-  log("posted-custom", { key, atUri: result.uri, embedType });
+  log("posted-custom", { key, atUri: result.uri, embedKind: finalEmbedKind, threadLength: threadUris.length });
   return {
     ok: true,
     entry: {
@@ -949,12 +1735,231 @@ export async function publishCustomPost(
       atUri: result.uri,
       cid: result.cid,
       webUrl: result.webUrl,
-      embedKind: embedType,
+      embedKind: finalEmbedKind,
+      threadUris,
+      ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+      ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
       text: cleanText,
       facets,
     },
     ...(crawl ? { crawl } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Delete / unpublish Bluesky post (thread + gates cleanup)
+// ---------------------------------------------------------------------------
+
+export async function deletePublishedPost(env, { origin, href, fetchFn } = {}) {
+  const db = requireDb(env);
+  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+  const rawHref = String(href || "").trim();
+  if (!rawHref) return { ok: false, status: 400, error: "href is required" };
+  const lookupHref = rawHref.startsWith("custom:") ? rawHref : normalizePostPath(rawHref) || rawHref;
+
+  let row;
+  try {
+    row = await db
+      .prepare("SELECT href, kind, status, at_uri, cid, meta_json FROM bluesky_posts WHERE href = ?")
+      .bind(lookupHref)
+      .first();
+  } catch (err) {
+    if (!isMissingSchemaError(err)) throw err;
+    row = await db
+      .prepare("SELECT href, kind, status, at_uri, cid FROM bluesky_posts WHERE href = ?")
+      .bind(lookupHref)
+      .first();
+  }
+
+  if (!row) return { ok: false, status: 404, error: `Unknown post entry: ${lookupHref}` };
+  if (!row.at_uri || !["posted", "posting"].includes(row.status)) {
+    return { ok: false, status: 409, error: `${row.href} is '${row.status}' and has no published ATProto record` };
+  }
+
+  const mode = await authMode(env);
+  if (!mode) {
+    return { ok: false, status: 503, error: "Bluesky publisher is not configured" };
+  }
+
+  const session = await openSession(env, mode, { fetchFn });
+  let meta = {};
+  if (row.meta_json) {
+    try {
+      meta = JSON.parse(row.meta_json) || {};
+    } catch {
+      meta = {};
+    }
+  }
+
+  const targetUris = [];
+  const seen = new Set();
+  const pushUri = (u) => {
+    if (typeof u === "string" && u.startsWith("at://") && !seen.has(u)) {
+      seen.add(u);
+      targetUris.push(u);
+    }
+  };
+  pushUri(meta.threadgateUri);
+  pushUri(meta.postgateUri);
+  const threadList = Array.isArray(meta.threadUris) ? [...meta.threadUris].reverse() : [];
+  for (const u of threadList) pushUri(u);
+  pushUri(row.at_uri);
+
+  const parsedTargets = targetUris.map((u) => ({ uri: u, parts: parseAtUriParts(u) })).filter((t) => t.parts);
+  if (!parsedTargets.length) {
+    return { ok: false, status: 400, error: `Malformed at_uri: ${row.at_uri}` };
+  }
+  const ownerMismatch = parsedTargets.find((t) => t.parts.did !== session.did);
+  if (ownerMismatch) {
+    return {
+      ok: false,
+      status: 409,
+      error: `Record belongs to ${ownerMismatch.parts.did}, but active publisher is ${session.did}`,
+    };
+  }
+
+  const deletedUris = [];
+  if (session.mode === SELF_HOSTED) {
+    const ops = [];
+    for (const t of parsedTargets) {
+      const exists = await session.stub.getRecordInfo(siteOrigin, t.parts.collection, t.parts.rkey);
+      if (exists?.uri) {
+        ops.push({ action: "delete", collection: t.parts.collection, rkey: t.parts.rkey });
+        deletedUris.push(t.uri);
+      }
+    }
+    if (ops.length) {
+      await session.stub.commitOps(siteOrigin, ops);
+    }
+  } else {
+    for (const t of parsedTargets) {
+      const res = await session.fetch("/xrpc/com.atproto.repo.deleteRecord", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ repo: session.did, collection: t.parts.collection, rkey: t.parts.rkey }),
+      });
+      if (res.ok || res.status === 404) {
+        deletedUris.push(t.uri);
+        continue;
+      }
+      const errBody = await res.clone().json().catch(() => null);
+      if (res.status === 400 && /not\s*found/i.test(String(errBody?.error || errBody?.message || ""))) {
+        deletedUris.push(t.uri);
+        continue;
+      }
+      throw await xrpcError(res, "deleteRecord");
+    }
+  }
+
+  const now = Date.now();
+  await db
+    .prepare("UPDATE bluesky_posts SET status = 'deleted', error = NULL, updated_at = ? WHERE href = ?")
+    .bind(now, row.href)
+    .run();
+
+  await invalidateThreadCache(db, row.href);
+  if (row.href.startsWith("/")) {
+    try {
+      const catalog = await loadCatalog(env, siteOrigin);
+      const item = findCatalogItem(catalog, row.href);
+      if (item) {
+        const docRow = await db.prepare("SELECT href FROM standard_documents WHERE href = ?").bind(row.href).first().catch(() => null);
+        if (docRow) {
+          await syncStandardDocument(env, { origin: siteOrigin, item, bskyPostRef: null, force: true });
+        }
+      }
+    } catch {
+      // Best-effort Standard.site ref cleanup.
+    }
+  }
+
+  const crawl = await maybeRequestCrawl(session);
+  log("deleted-post", { href: row.href, deletedUris });
+  return { ok: true, href: row.href, deletedUris, ...(crawl ? { crawl } : {}) };
+}
+
+// ---------------------------------------------------------------------------
+// Composer drafts CRUD (bluesky_drafts)
+// ---------------------------------------------------------------------------
+
+export async function listBlueskyDrafts(env) {
+  const db = requireDb(env);
+  try {
+    const { results = [] } = await db
+      .prepare("SELECT id, title, payload, created_at, updated_at FROM bluesky_drafts ORDER BY updated_at DESC LIMIT ?")
+      .bind(MAX_DRAFTS)
+      .all();
+    return results.map((r) => {
+      let data = {};
+      try {
+        data = JSON.parse(r.payload) || {};
+      } catch {
+        data = {};
+      }
+      return {
+        id: r.id,
+        title: r.title,
+        data,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      };
+    });
+  } catch (err) {
+    if (isMissingSchemaError(err)) return [];
+    throw err;
+  }
+}
+
+export async function saveBlueskyDraft(env, { id, title, data } = {}) {
+  const db = requireDb(env);
+  if (!data || typeof data !== "object") {
+    return { ok: false, status: 400, error: "Draft payload object is required" };
+  }
+  const posts = Array.isArray(data.posts)
+    ? data.posts.slice(0, MAX_THREAD_POSTS).map((p) => String(p ?? "").slice(0, 2000))
+    : [String(data.text ?? "").slice(0, 2000)];
+  const sanitized = {
+    posts,
+    embedType: ["none", "external", "images"].includes(data.embedType) ? data.embedType : "none",
+    essayPath: String(data.essayPath || "").slice(0, 300),
+    linkUrl: String(data.linkUrl || "").slice(0, 1000),
+    title: String(data.title || "").slice(0, 200),
+    description: String(data.description || "").slice(0, 500),
+    quoteInput: String(data.quoteInput || "").slice(0, 500),
+    threadgate: THREADGATE_MODES.has(data.threadgate) ? data.threadgate : "everyone",
+    disableQuotes: Boolean(data.disableQuotes),
+  };
+  const payload = JSON.stringify(sanitized);
+  if (utf8Length(payload) > MAX_DRAFT_PAYLOAD_BYTES) {
+    return { ok: false, status: 400, error: "Draft payload too large" };
+  }
+
+  const draftId = typeof id === "string" && /^[a-zA-Z0-9_-]{4,64}$/.test(id.trim()) ? id.trim() : `draft_${randomToken(8)}`;
+  const rawTitle = String(title || sanitized.posts[0]?.split(/\r?\n/)[0] || sanitized.title || "Untitled draft").trim();
+  const cleanTitle = truncateGraphemes(rawTitle || "Untitled draft", 80);
+  const now = Date.now();
+
+  await db
+    .prepare(
+      `INSERT INTO bluesky_drafts (id, title, payload, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET title = excluded.title, payload = excluded.payload, updated_at = excluded.updated_at`,
+    )
+    .bind(draftId, cleanTitle, payload, now, now)
+    .run();
+
+  return {
+    ok: true,
+    draft: { id: draftId, title: cleanTitle, data: sanitized, updatedAt: now },
+  };
+}
+
+export async function deleteBlueskyDraft(env, id) {
+  const db = requireDb(env);
+  const draftId = String(id || "").trim();
+  if (!draftId) return { ok: false, status: 400, error: "Draft id is required" };
+  const res = await db.prepare("DELETE FROM bluesky_drafts WHERE id = ?").bind(draftId).run();
+  return { ok: true, id: draftId, deleted: Number(res?.meta?.changes || 0) > 0 };
 }
 
 // ---------------------------------------------------------------------------
@@ -964,38 +1969,64 @@ export async function publishCustomPost(
 export async function getBlueskyStatus(env, origin) {
   const db = requireDb(env);
   const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const essays = await loadEssays(env, siteOrigin);
+  const [essays, labs] = await Promise.all([loadEssays(env, siteOrigin), loadLabs(env, siteOrigin)]);
+  const catalog = [...essays, ...labs].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
-  const [countRes, historyRes, allRowsRes] = await Promise.all([
-    db.prepare("SELECT status, COUNT(*) AS n FROM bluesky_posts GROUP BY status").all(),
-    db
+  let historyRes;
+  try {
+    historyRes = await db
+      .prepare(
+        `SELECT href, kind, title, status, post_text, link_url, embed_kind, at_uri, web_url, meta_json, error, attempts, posted_at, updated_at
+         FROM bluesky_posts
+         WHERE status IN ('posted', 'failed', 'posting', 'skipped', 'deleted')
+         ORDER BY COALESCE(posted_at, updated_at) DESC LIMIT 50`,
+      )
+      .all();
+  } catch (err) {
+    if (!isMissingSchemaError(err)) throw err;
+    historyRes = await db
       .prepare(
         `SELECT href, kind, title, status, post_text, link_url, embed_kind, at_uri, web_url, error, attempts, posted_at, updated_at
          FROM bluesky_posts
-         WHERE status IN ('posted', 'failed', 'posting', 'skipped')
+         WHERE status IN ('posted', 'failed', 'posting', 'skipped', 'deleted')
          ORDER BY COALESCE(posted_at, updated_at) DESC LIMIT 50`,
       )
-      .all(),
+      .all();
+  }
+
+  const [countRes, allRowsRes, stdRes, drafts] = await Promise.all([
+    db.prepare("SELECT status, COUNT(*) AS n FROM bluesky_posts GROUP BY status").all(),
     db.prepare("SELECT href, kind, status, attempts, error, web_url, posted_at FROM bluesky_posts").all(),
+    db
+      .prepare("SELECT href, at_uri, rkey, synced_at FROM standard_documents")
+      .all()
+      .catch((err) => {
+        if (isMissingSchemaError(err)) return { results: [] };
+        throw err;
+      }),
+    listBlueskyDrafts(env),
   ]);
 
-  const counts = { seeded: 0, skipped: 0, posting: 0, posted: 0, failed: 0, ready: 0 };
+  const counts = { seeded: 0, skipped: 0, posting: 0, posted: 0, failed: 0, deleted: 0, ready: 0 };
   for (const r of countRes.results || []) counts[r.status] = Number(r.n || 0);
 
   const byHref = new Map((allRowsRes.results || []).map((r) => [r.href, r]));
-  const baselineSeeded = (allRowsRes.results || []).some((r) => r.kind === "essay");
+  const stdByHref = new Map((stdRes.results || []).map((r) => [r.href, r]));
+  const baselineSeeded = (allRowsRes.results || []).some((r) => r.kind === "essay" || r.kind === "lab");
 
-  const readyEssays = [];
-  for (const essay of essays) {
-    const row = byHref.get(essay.href);
+  const readyItems = [];
+  for (const item of catalog) {
+    const row = byHref.get(item.href);
     if (!row || row.status === "failed") {
-      const composed = await composeEssayPost(essay, { env, resolveHandleFn: null });
-      readyEssays.push({
-        href: essay.href,
-        title: essay.title,
-        date: essay.date,
+      const composed = await composeEssayPost(item, { env, resolveHandleFn: null });
+      readyItems.push({
+        href: item.href,
+        kind: item.kind,
+        title: item.title,
+        date: item.date,
+        track: item.track || null,
         url: composed.url,
-        ogThumbPath: essay.ogThumbPath,
+        ogThumbPath: item.ogThumbPath,
         status: row ? row.status : "new",
         attempts: Number(row?.attempts || 0),
         error: row?.error || null,
@@ -1004,7 +2035,7 @@ export async function getBlueskyStatus(env, origin) {
       });
     }
   }
-  counts.ready = readyEssays.length;
+  counts.ready = readyItems.length;
 
   const atproto = await getAtprotoStatus(env);
   const oauth = atproto.oauth;
@@ -1024,6 +2055,35 @@ export async function getBlueskyStatus(env, origin) {
     [SELF_HOSTED]: "Self-hosted ATProto micro-PDS",
   };
 
+  const mapCatalogRow = (e) => {
+    const row = byHref.get(e.href);
+    const std = stdByHref.get(e.href);
+    return {
+      href: e.href,
+      kind: e.kind,
+      title: e.title,
+      date: e.date,
+      track: e.track || null,
+      url: e.url,
+      ogThumbPath: e.ogThumbPath,
+      status: row?.status || "new",
+      webUrl: row?.web_url || null,
+      standardDocUri: std?.at_uri || null,
+    };
+  };
+
+  const history = (historyRes.results || []).map((r) => {
+    let meta = null;
+    if (r.meta_json) {
+      try {
+        meta = JSON.parse(r.meta_json);
+      } catch {
+        meta = null;
+      }
+    }
+    return { ...r, meta };
+  });
+
   return {
     configured: Boolean(mode),
     mode,
@@ -1039,20 +2099,18 @@ export async function getBlueskyStatus(env, origin) {
     redirectUri: atproto.redirectUri,
     baselineSeeded,
     totalEssays: essays.length,
+    totalLabs: labs.length,
+    totalItems: catalog.length,
     counts,
-    ready: readyEssays,
-    history: historyRes.results || [],
-    essays: essays.map((e) => {
-      const row = byHref.get(e.href);
-      return {
-        href: e.href,
-        title: e.title,
-        date: e.date,
-        url: e.url,
-        ogThumbPath: e.ogThumbPath,
-        status: row?.status || "new",
-        webUrl: row?.web_url || null,
-      };
-    }),
+    ready: readyItems,
+    history,
+    essays: essays.map(mapCatalogRow),
+    catalog: catalog.map(mapCatalogRow),
+    drafts,
+    standardDocs: {
+      publicationUri: selfHosted?.publicationUri || null,
+      syncedCount: stdByHref.size,
+      totalCount: catalog.length,
+    },
   };
 }

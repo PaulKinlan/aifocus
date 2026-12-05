@@ -465,3 +465,36 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
   assert.equal(crawlErr.status, "HTTP 429");
   assert.match(crawlErr.error, /RateLimited/);
 });
+
+test("AtprotoPds Standard.site publication record and /.well-known/site.standard.publication", async () => {
+  const { pds } = await makePds();
+  const pub1 = await pds.ensurePublication(ORIGIN);
+  assert.equal(pub1.created, true);
+  assert.match(pub1.uri, /^at:\/\/did:web:aifoc\.us\/site\.standard\.publication\/[2-7a-z]{13}$/);
+  assert.equal(pub1.record.$type, "site.standard.publication");
+  assert.equal(pub1.record.url, ORIGIN);
+  assert.equal(pub1.record.name, "AI Focus");
+  assert.equal(pub1.record.preferences.showInDiscover, true);
+
+  // Idempotent when nothing changed.
+  const pub2 = await pds.ensurePublication(ORIGIN);
+  assert.equal(pub2.created, false);
+  assert.equal(pub2.uri, pub1.uri);
+  assert.equal(pub2.cid, pub1.cid);
+
+  // Setting a profile avatar automatically propagates to publication icon on ensurePublication.
+  await pds.updateProfile(ORIGIN, {
+    avatar: { mimeType: "image/png", bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2]) },
+  });
+  const pubWithIcon = await pds.ensurePublication(ORIGIN);
+  assert.equal(pubWithIcon.record.icon?.$type, "blob");
+
+  const ident = await pds.getIdentity(ORIGIN);
+  assert.equal(ident.publicationUri, pub1.uri);
+
+  const wk = await pds.fetch(new Request(`${ORIGIN}/.well-known/site.standard.publication`));
+  assert.equal(wk.status, 200);
+  assert.match(wk.headers.get("content-type"), /^text\/plain/);
+  assert.equal(wk.headers.get("access-control-allow-origin"), "*");
+  assert.equal(await wk.text(), pub1.uri);
+});

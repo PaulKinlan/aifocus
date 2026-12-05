@@ -39,3 +39,35 @@ export function nextTid(prevTid) {
   if (clockId === null) clockId = crypto.getRandomValues(new Uint16Array(1))[0] & 0x3ff;
   return encodeTid(ts, clockId);
 }
+
+/**
+ * Deterministic 13-character ATProto TID derived from a page's YYYY-MM-DD date
+ * and normalized root-relative path (/slug/ or /labs/track/slug/).
+ * Matches themes/aifocustheme/layouts/_partials/standard-doc-tid.html byte-for-byte.
+ */
+export async function deterministicDocTid(dateStr, href) {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(String(dateStr ?? "").trim());
+  let unixSec = 1704067200;
+  if (match) {
+    const ms = Date.parse(`${match[1]}T00:00:00Z`);
+    if (Number.isFinite(ms)) {
+      const sec = Math.floor(ms / 1000);
+      if (sec > 0) unixSec = sec;
+    }
+  }
+  let normPath = String(href || "/").trim();
+  if (!normPath.startsWith("/")) normPath = `/${normPath}`;
+  if (!normPath.endsWith("/")) normPath = `${normPath}/`;
+
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normPath)));
+  let hashHex = "";
+  for (let i = 0; i < 4; i += 1) {
+    hashHex += digest[i].toString(16).padStart(2, "0");
+  }
+  const val20 = parseInt(hashHex.slice(0, 5), 16);
+  const val12 = parseInt(hashHex.slice(5, 8), 16);
+  const subSecMicros = val20 % 1_000_000;
+  const id = val12 % 1024;
+  const tsMicros = BigInt(unixSec) * 1_000_000n + BigInt(subSecMicros);
+  return encodeTid(tsMicros, id);
+}

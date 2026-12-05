@@ -1,0 +1,14 @@
+{{- $labs := sort (partial "labs-collect.html" .) "Date" "desc" -}}
+{{- $items := slice -}}
+{{- range $labs -}}
+  {{- $desc := .Params.why | default .Description | default (.Summary | plainify | chomp) -}}
+  {{- $items = $items | append (dict
+    "title" .Title
+    "url" .Permalink
+    "date" (.Date.Format "2006-01-02")
+    "summary" ($desc | plainify | chomp)
+    "track" .CurrentSection.Title
+    "status" (.Params.lab_status | default "experiment")
+  ) -}}
+{{- end -}}
+{{- dict "section" "labs" "baseURL" site.BaseURL "labs" $items | jsonify -}}

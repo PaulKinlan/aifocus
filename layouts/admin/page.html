@@ -44,6 +44,11 @@
 .bsky-error { color: #b3261e; font-size: .85rem; }
 .bsky-details { margin: 1.5rem 0; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 4px; }
 .bsky-details summary { cursor: pointer; font-weight: 600; }
+.bsky-filter-tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.bsky-filter-tabs button[aria-pressed="true"] { outline: 2px solid var(--link); outline-offset: -2px; }
+.bsky-badge { display: inline-block; padding: .05rem .4rem; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; }
+.bsky-thread-item { padding: .5rem; border: 1px solid var(--line); border-radius: 4px; margin: .4rem 0; }
+.bsky-select { font: inherit; padding: .35rem .45rem; }
 </style>
 <section class="mod">
   <h1>{{ .Title }}</h1>

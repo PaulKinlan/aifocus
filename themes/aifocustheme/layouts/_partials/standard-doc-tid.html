@@ -1,0 +1,33 @@
+{{- /* Deterministic 13-character ATProto TID derived from .Date ("2006-01-02")
+       and .RelPermalink, matching deterministicDocTid() in functions/_lib/atproto-tid.js. */ -}}
+{{- $ymd := .Date.Format "2006-01-02" -}}
+{{- $t := time.AsTime (printf "%sT00:00:00Z" $ymd) -}}
+{{- $unix := $t.Unix -}}
+{{- if le $unix 0 -}}
+  {{- $unix = 1704067200 -}}
+{{- end -}}
+{{- $hash := sha256 .RelPermalink -}}
+{{- $hex := dict "0" 0 "1" 1 "2" 2 "3" 3 "4" 4 "5" 5 "6" 6 "7" 7 "8" 8 "9" 9 "a" 10 "b" 11 "c" 12 "d" 13 "e" 14 "f" 15 -}}
+{{- $val20 := 0 -}}
+{{- range $i := seq 0 4 -}}
+  {{- $ch := substr $hash $i 1 -}}
+  {{- $val20 = add (mul $val20 16) (index $hex $ch) -}}
+{{- end -}}
+{{- $val12 := 0 -}}
+{{- range $i := seq 5 7 -}}
+  {{- $ch := substr $hash $i 1 -}}
+  {{- $val12 = add (mul $val12 16) (index $hex $ch) -}}
+{{- end -}}
+{{- $subSec := mod $val20 1000000 -}}
+{{- $clock := mod $val12 1024 -}}
+{{- $ts := add (mul $unix 1000000) $subSec -}}
+{{- $s32 := "234567abcdefghijklmnopqrstuvwxyz" -}}
+{{- $top := "" -}}
+{{- range $i := seq 1 11 -}}
+  {{- $rem := mod $ts 32 -}}
+  {{- $top = printf "%s%s" (substr $s32 $rem 1) $top -}}
+  {{- $ts = div $ts 32 -}}
+{{- end -}}
+{{- $c1 := substr $s32 (div $clock 32) 1 -}}
+{{- $c2 := substr $s32 (mod $clock 32) 1 -}}
+{{- printf "%s%s%s" $top $c1 $c2 -}}

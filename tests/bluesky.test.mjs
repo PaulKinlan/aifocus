@@ -5,13 +5,15 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createD1 } from "./helpers/d1.mjs";
 import { AUD, TEAM, makeSigner } from "./helpers/reader-fixtures.mjs";
 import { resetAccessCache } from "../functions/_lib/access.js";
 
-import { decodeTid, encodeTid, isValidTid, nextTid } from "../functions/_lib/atproto-tid.js";
+import { decodeTid, deterministicDocTid, encodeTid, isValidTid, nextTid } from "../functions/_lib/atproto-tid.js";
 import {
   finishOAuthCallback,
   getAtprotoStatus,
@@ -22,26 +24,41 @@ import {
 } from "../functions/_lib/atproto-oauth.js";
 import {
   MAX_GRAPHEMES,
+  MAX_THREAD_POSTS,
   MAX_THUMB_BYTES,
   buildFacets,
+  buildPostEmbed,
   composeEssayPost,
+  deletePublishedPost,
   getBlueskyStatus,
+  loadLabs,
   publishCustomPost,
   publishEssay,
   seedBlueskyBaseline,
   setEssaySkipped,
+  syncAllStandardDocuments,
 } from "../functions/_lib/bluesky.js";
+import { getEssayBlueskyDiscussion } from "../functions/_lib/bluesky-social.js";
 
 import { onRequest as onMiddleware } from "../functions/_middleware.js";
 import { onRequest as onOAuthRoute } from "../functions/oauth/[[path]].js";
 import { onRequest as onXrpcRoute } from "../functions/xrpc/[[path]].js";
 import { onRequest as onDidJson } from "../functions/.well-known/did.json.js";
 import { onRequest as onAtprotoDid } from "../functions/.well-known/atproto-did.js";
+import { onRequest as onStandardPub } from "../functions/.well-known/site.standard.publication.js";
 import { onRequestGet as onAtprotoCallback } from "../functions/admin/atproto/callback.js";
 import { onRequestGet as onBlueskyIndex } from "../functions/api/admin/bluesky/index.js";
 import { onRequestPost as onBlueskySeed } from "../functions/api/admin/bluesky/seed.js";
 import { onRequestPost as onBlueskySkip } from "../functions/api/admin/bluesky/skip.js";
 import { onRequestPost as onBlueskyPublish } from "../functions/api/admin/bluesky/publish.js";
+import { onRequestPost as onBlueskyDelete } from "../functions/api/admin/bluesky/delete.js";
+import { onRequestPost as onBlueskySyncDocs } from "../functions/api/admin/bluesky/sync-docs.js";
+import {
+  onRequestDelete as onBlueskyDraftDelete,
+  onRequestGet as onBlueskyDraftGet,
+  onRequestPost as onBlueskyDraftPost,
+} from "../functions/api/admin/bluesky/drafts.js";
+import { onRequestGet as onReaderBluesky } from "../functions/api/reader/bluesky.js";
 import { onRequestGet as onPdsIndex } from "../functions/api/admin/pds/index.js";
 import { onRequestPost as onPdsCrawl } from "../functions/api/admin/pds/crawl.js";
 import { onRequestPost as onPdsProfile } from "../functions/api/admin/pds/profile.js";
@@ -51,7 +68,7 @@ import { onRequestPost as onOAuthDisconnect } from "../functions/api/admin/atpro
 import { onRequestPost as onDomainDid } from "../functions/api/admin/atproto/did.js";
 
 const ORIGIN = "https://aifoc.us";
-const MIGRATIONS = ["0004_og_hooks.sql", "0009_admin_actions.sql", "0012_bluesky.sql"].map((f) =>
+const MIGRATIONS = ["0004_og_hooks.sql", "0009_admin_actions.sql", "0012_bluesky.sql", "0013_bluesky_enhancements.sql"].map((f) =>
   fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)),
 );
 
@@ -70,6 +87,25 @@ const ESSAYS = [
   },
 ];
 
+const LABS = [
+  {
+    url: `${ORIGIN}/labs/browser-containment/slice-capability-mesh/`,
+    title: "Slice capability mesh",
+    date: "2026-12-03",
+    summary: "Exploring browser-level containment for autonomous tool runners.",
+    track: "Browser Containment",
+    status: "experiment",
+  },
+  {
+    url: `${ORIGIN}/labs/reactive-prompts/reactive-goal-ui/`,
+    title: "Reactive goal UI",
+    date: "2026-12-03",
+    summary: "Declarative goal state attached directly to DOM views.",
+    track: "Reactive Prompts",
+    status: "iterating",
+  },
+];
+
 const FAKE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0xff, 0xd9]);
 const FAKE_PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -81,6 +117,7 @@ function makeStubPds() {
     displayName: "AI Focus",
     description: "Essays and labs by @paul.kinlan.me. https://aifoc.us",
   };
+  let pubRkey = null;
   let seq = 0;
   let lastCrawl = null;
 
@@ -96,6 +133,8 @@ function makeStubPds() {
         dataCid: `bafyreidata${seq}`,
         recordsCount: records.size + 1,
         postsCount: [...records.keys()].filter((k) => k.startsWith("app.bsky.feed.post/")).length,
+        standardDocsCount: [...records.keys()].filter((k) => k.startsWith("site.standard.document/")).length,
+        publicationUri: pubRkey ? `at://did:web:aifoc.us/site.standard.publication/${pubRkey}` : null,
         blobsCount: blobs.size,
         firehoseSeq: seq + 3,
         connectedSubscribers: 0,
@@ -108,6 +147,26 @@ function makeStubPds() {
     async getProfile() {
       return profile;
     },
+    async ensurePublication(origin = ORIGIN, patch = {}) {
+      const rkey = pubRkey || "3k7pub0000001";
+      const existing = records.get(`site.standard.publication/${rkey}`);
+      const record = {
+        $type: "site.standard.publication",
+        url: origin,
+        name: patch.name || existing?.record?.name || profile.displayName || "AI Focus",
+        description: patch.description || existing?.record?.description || "Essays and labs",
+        preferences: { showInDiscover: true },
+        ...(profile.avatar ? { icon: profile.avatar } : {}),
+      };
+      if (existing && JSON.stringify(existing.record) === JSON.stringify(record)) {
+        return { uri: existing.uri, cid: existing.cid, rkey, record: existing.record, created: false };
+      }
+      const res = await stub.commitOps(origin, [
+        { action: existing ? "update" : "create", collection: "site.standard.publication", rkey, record },
+      ]);
+      pubRkey = rkey;
+      return { uri: res.results[0].uri, cid: res.results[0].cid, rkey, record, created: !existing };
+    },
     async putBlob(_origin, mimeType, bytes) {
       const cid = `bafkrei${(blobs.size + 1).toString().padStart(20, "a")}`;
       blobs.set(cid, { mimeType, bytes: new Uint8Array(bytes) });
@@ -117,13 +176,14 @@ function makeStubPds() {
       seq += 1;
       const results = [];
       for (const op of ops) {
-        const path = `${op.collection}/${op.rkey}`;
+        const pathKey = `${op.collection}/${op.rkey}`;
         if (op.action === "delete") {
-          records.delete(path);
+          records.delete(pathKey);
+          results.push({ action: "delete", uri: `at://did:web:aifoc.us/${pathKey}`, cid: null });
         } else {
-          const cid = `bafyrei${seq.toString().padStart(20, "b")}`;
-          records.set(path, { uri: `at://did:web:aifoc.us/${path}`, cid, record: op.record });
-          results.push({ action: op.action, uri: `at://did:web:aifoc.us/${path}`, cid });
+          const cid = `bafyrei${seq.toString().padStart(20, "b")}${results.length}`;
+          records.set(pathKey, { uri: `at://did:web:aifoc.us/${pathKey}`, cid, record: op.record });
+          results.push({ action: op.action, uri: `at://did:web:aifoc.us/${pathKey}`, cid });
         }
       }
       return { did: "did:web:aifoc.us", handle: "aifoc.us", rev: `rev${seq}`, commitCid: `bafyreicommit${seq}`, results };
@@ -163,6 +223,10 @@ function makeStubPds() {
       const p = new URL(request.url).pathname;
       if (p === "/.well-known/did.json") return Response.json({ id: "did:web:aifoc.us" });
       if (p === "/.well-known/atproto-did") return new Response("did:web:aifoc.us", { headers: { "content-type": "text/plain" } });
+      if (p === "/.well-known/site.standard.publication") {
+        const pub = await stub.ensurePublication(ORIGIN);
+        return new Response(pub.uri, { headers: { "content-type": "text/plain; charset=utf-8" } });
+      }
       if (p === "/xrpc/_health") return Response.json({ version: "aifocus-micro-pds/1" });
       if (p === "/xrpc/com.atproto.sync.subscribeRepos") {
         return new Response(null, { status: 200, headers: { "x-ws-mock": "1" } });
@@ -179,7 +243,7 @@ function makeStubPds() {
   };
 }
 
-function makeEnv(extra = {}, pds = makeStubPds()) {
+function makeEnv({ labs = null, ...extra } = {}, pds = makeStubPds()) {
   const db = createD1(MIGRATIONS);
   return {
     db,
@@ -190,14 +254,17 @@ function makeEnv(extra = {}, pds = makeStubPds()) {
       ATPROTO_PDS: pds.binding,
       ASSETS: {
         fetch: async (req) => {
-          const path = new URL(req.url).pathname;
-          if (path === "/index.json") {
+          const p = new URL(req.url).pathname;
+          if (p === "/index.json") {
             return Response.json({ articles: ESSAYS });
           }
-          if (path === "/images/card.jpeg") {
+          if (p === "/labs/index.json" && labs) {
+            return Response.json({ section: "labs", labs });
+          }
+          if (p === "/images/card.jpeg") {
             return new Response(FAKE_JPEG, { status: 200, headers: { "content-type": "image/jpeg" } });
           }
-          if (path === "/images/bluesky-avatar.png" || path === "/images/bluesky-banner.png") {
+          if (p === "/images/bluesky-avatar.png" || p === "/images/bluesky-banner.png") {
             return new Response(FAKE_PNG, { status: 200, headers: { "content-type": "image/png" } });
           }
           return new Response("Not Found", { status: 404 });
@@ -295,7 +362,13 @@ test("seedBlueskyBaseline, setEssaySkipped, and publishEssay work end-to-end on 
   assert.equal(pub.entry.href, "/setting-goals/");
   assert.equal(pub.entry.thumbPath, "/images/card.jpeg");
   assert.equal(pds.blobs.size, 1);
-  assert.equal(pds.records.size, 1);
+  // 1 app.bsky.feed.post + 1 site.standard.publication + 1 site.standard.document
+  assert.equal(pds.records.size, 3);
+  assert.ok(pub.entry.standardDocument?.atUri);
+
+  const stdRow = await db.prepare("SELECT at_uri, bsky_post_uri, bsky_post_cid FROM standard_documents WHERE href = ?").bind("/setting-goals/").first();
+  assert.equal(stdRow.bsky_post_uri, pub.entry.atUri);
+  assert.equal(stdRow.bsky_post_cid, pub.entry.cid);
 
   // Duplicate publish returns 409 unless force: true.
   const dup = await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
@@ -566,6 +639,15 @@ test("public /oauth, /xrpc, /.well-known routes and WebSocket middleware passthr
   const didRes = await onDidJson({ request: new Request(`${ORIGIN}/.well-known/did.json`), env });
   assert.equal((await didRes.json()).id, "did:web:aifoc.us");
 
+  const pubWkRes = await onStandardPub({ request: new Request(`${ORIGIN}/.well-known/site.standard.publication`), env });
+  assert.equal(pubWkRes.status, 200);
+  assert.ok(pubWkRes.headers.get("Strict-Transport-Security"));
+  assert.match(await pubWkRes.text(), /^at:\/\/did:web:aifoc\.us\/site\.standard\.publication\//);
+
+  const noPdsPub = await onStandardPub({ request: new Request(`${ORIGIN}/.well-known/site.standard.publication`), env: {} });
+  assert.equal(noPdsPub.status, 404);
+  assert.ok(noPdsPub.headers.get("Strict-Transport-Security"));
+
   const xrpcRes = await onXrpcRoute({ request: new Request(`${ORIGIN}/xrpc/_health`), env });
   assert.equal((await xrpcRes.json()).version, "aifocus-micro-pds/1");
 
@@ -721,4 +803,410 @@ test("admin API routes enforce Access JWT, same-origin POST, validation, and adm
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("deterministicDocTid matches built Hugo HTML <link rel='site.standard.document'>, rel='me', footer, and /labs/index.json", async (t) => {
+  const tidA = await deterministicDocTid("2026-12-03", "/labs/browser-containment/slice-capability-mesh/");
+  const tidB = await deterministicDocTid("2026-12-03", "/labs/reactive-prompts/reactive-goal-ui/");
+  assert.equal(isValidTid(tidA), true);
+  assert.equal(isValidTid(tidB), true);
+  assert.notEqual(tidA, tidB);
+  assert.equal(await deterministicDocTid("2026-12-03T18:30:00Z", "/labs/browser-containment/slice-capability-mesh/"), tidA);
+
+  const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../public");
+  if (!fs.existsSync(publicDir)) {
+    t.skip("public/ does not exist yet (run npm run build first)");
+    return;
+  }
+
+  const rootIdx = JSON.parse(fs.readFileSync(path.join(publicDir, "index.json"), "utf8"));
+  const labsIdx = JSON.parse(fs.readFileSync(path.join(publicDir, "labs/index.json"), "utf8"));
+  assert.equal(labsIdx.labs.length, 44);
+  assert.equal(rootIdx.articles.some((a) => /\/labs\//.test(a.url || "")), false);
+
+  const seenTids = new Set();
+  for (const entry of [...rootIdx.articles, ...labsIdx.labs]) {
+    const p = new URL(entry.url).pathname;
+    const html = fs.readFileSync(path.join(publicDir, p.slice(1), "index.html"), "utf8");
+    const match = /site\.standard\.document\/([2-7a-z]{13})/.exec(html);
+    assert.ok(match, `Missing <link rel='site.standard.document'> on ${p}`);
+    const expectedTid = await deterministicDocTid(entry.date, p);
+    assert.equal(match[1], expectedTid, `TID mismatch on ${p}`);
+    assert.equal(seenTids.has(expectedTid), false, `TID collision on ${expectedTid}`);
+    seenTids.add(expectedTid);
+    assert.match(html, /https:\/\/bsky\.app\/profile\/aifoc\.us/, `Missing @aifoc.us discovery link on ${p}`);
+  }
+});
+
+test("labs catalog integration, multi-post threads, quote-posts, threadgate/postgate, delete/unpublish, drafts, and Standard.site bulk sync", async () => {
+  const { db, pds, env } = makeEnv({ labs: LABS });
+
+  // 1. Catalog & seeding cover both essays and labs.
+  const loadedLabs = await loadLabs(env, ORIGIN);
+  assert.equal(loadedLabs.length, 2);
+
+  const seeded = await seedBlueskyBaseline(env, ORIGIN);
+  assert.equal(seeded.seededCount, 4);
+  assert.equal(seeded.totalEssays, 2);
+  assert.equal(seeded.totalLabs, 2);
+
+  // Unskip one lab and publish it as a 2-post thread with threadgate + postgate.
+  await setEssaySkipped(env, ORIGIN, "/labs/reactive-prompts/reactive-goal-ui/", false);
+  const labPub = await publishEssay(env, {
+    origin: ORIGIN,
+    href: "/labs/reactive-prompts/reactive-goal-ui/",
+    text: "Shipping Reactive Goal UI lab https://aifoc.us/labs/reactive-prompts/reactive-goal-ui/",
+    extraPosts: ["Includes live declarative DOM demos and hypothesis checks."],
+    threadgate: "mentioned_and_following",
+    disableQuotes: true,
+    resolveHandleFn: null,
+  });
+  assert.equal(labPub.ok, true);
+  assert.equal(labPub.entry.kind, "lab");
+  assert.equal(labPub.entry.threadUris.length, 2);
+  assert.ok(labPub.entry.threadgateUri);
+  assert.ok(labPub.entry.postgateUri);
+
+  // Verify reply chaining on PDS post #2 + matching rkey on threadgate & postgate.
+  const rootRkey = labPub.entry.atUri.split("/").pop();
+  const replyRkey = labPub.entry.threadUris[1].split("/").pop();
+  const replyRec = pds.records.get(`app.bsky.feed.post/${replyRkey}`)?.record;
+  assert.equal(replyRec.reply.root.uri, labPub.entry.atUri);
+  assert.equal(replyRec.reply.parent.uri, labPub.entry.atUri);
+  assert.ok(pds.records.has(`app.bsky.feed.threadgate/${rootRkey}`));
+  assert.ok(pds.records.has(`app.bsky.feed.postgate/${rootRkey}`));
+
+  // 2. Thread bounds & quote-post + recordWithMedia validation.
+  const overPosts = await publishCustomPost(env, {
+    origin: ORIGIN,
+    posts: Array.from({ length: MAX_THREAD_POSTS + 1 }, (_, i) => `Post ${i + 1}`),
+    resolveHandleFn: null,
+  });
+  assert.equal(overPosts.ok, false);
+  assert.equal(overPosts.status, 400);
+
+  const quoteFetch = async (url) => {
+    const u = String(url);
+    if (u.startsWith("https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts")) {
+      return Response.json({
+        posts: [
+          {
+            uri: "at://did:plc:quoteduser000000000000/app.bsky.feed.post/3k111",
+            cid: "bafyreiquotedcid",
+            author: { handle: "alice.bsky.social", displayName: "Alice" },
+            record: { text: "Original insight" },
+          },
+        ],
+      });
+    }
+    throw new Error(`Unexpected URL: ${u}`);
+  };
+
+  const quoteOnly = await publishCustomPost(env, {
+    origin: ORIGIN,
+    posts: ["Thread post 1", "Thread post 2", "Thread post 3"],
+    quote: "https://bsky.app/profile/alice.bsky.social/post/3k111?s=1",
+    resolveHandleFn: async () => ({ did: "did:plc:quoteduser000000000000" }),
+    fetchFn: quoteFetch,
+  });
+  assert.equal(quoteOnly.ok, true);
+  assert.equal(quoteOnly.entry.embedKind, "record");
+  assert.equal(quoteOnly.entry.threadUris.length, 3);
+
+  const builtMediaQuote = buildPostEmbed({
+    mediaEmbed: { $type: "app.bsky.embed.external", external: { uri: `${ORIGIN}/setting-goals/`, title: "Goals", description: "D" } },
+    quoteRef: { uri: "at://did:plc:quoteduser000000000000/app.bsky.feed.post/3k111", cid: "bafyreiquotedcid" },
+  });
+  assert.equal(builtMediaQuote.embedKind, "recordWithMedia");
+  assert.equal(builtMediaQuote.embed.$type, "app.bsky.embed.recordWithMedia");
+
+  // 3. Delete / unpublish cleans up root, thread replies, gates, cache, and clears Standard.site bskyPostRef.
+  await db
+    .prepare("INSERT INTO bluesky_thread_cache (post, payload, fetched_at, expires_at) VALUES (?, ?, ?, ?)")
+    .bind("/labs/reactive-prompts/reactive-goal-ui/", "{}", Date.now(), Date.now() + 60000)
+    .run();
+
+  const delRes = await deletePublishedPost(env, {
+    origin: ORIGIN,
+    href: "/labs/reactive-prompts/reactive-goal-ui/",
+  });
+  assert.equal(delRes.ok, true);
+  assert.equal(delRes.deletedUris.length, 4);
+  assert.equal(pds.records.has(`app.bsky.feed.post/${rootRkey}`), false);
+  assert.equal(pds.records.has(`app.bsky.feed.post/${replyRkey}`), false);
+  assert.equal(pds.records.has(`app.bsky.feed.threadgate/${rootRkey}`), false);
+  assert.equal(pds.records.has(`app.bsky.feed.postgate/${rootRkey}`), false);
+  assert.equal(
+    (await db.prepare("SELECT status FROM bluesky_posts WHERE href = ?").bind("/labs/reactive-prompts/reactive-goal-ui/").first()).status,
+    "deleted",
+  );
+  assert.equal(
+    await db.prepare("SELECT post FROM bluesky_thread_cache WHERE post = ?").bind("/labs/reactive-prompts/reactive-goal-ui/").first(),
+    null,
+  );
+  const stdAfterDel = await db
+    .prepare("SELECT bsky_post_uri FROM standard_documents WHERE href = ?")
+    .bind("/labs/reactive-prompts/reactive-goal-ui/")
+    .first();
+  assert.equal(stdAfterDel.bsky_post_uri, null);
+
+  // DID ownership mismatch refuses deletion cleanly with 409.
+  await db
+    .prepare(
+      `INSERT INTO bluesky_posts (href, kind, title, status, at_uri, created_at, updated_at)
+       VALUES ('custom:foreign', 'custom', 'Foreign', 'posted', 'at://did:plc:someoneelse/app.bsky.feed.post/3k999', 1, 1)`,
+    )
+    .run();
+  const foreignDel = await deletePublishedPost(env, { origin: ORIGIN, href: "custom:foreign" });
+  assert.equal(foreignDel.ok, false);
+  assert.equal(foreignDel.status, 409);
+
+  // 4. Bulk Standard.site sync (create then incremental skip) + admin endpoints + drafts CRUD.
+  const sync1 = await syncAllStandardDocuments(env, { origin: ORIGIN });
+  assert.equal(sync1.ok, true);
+  assert.equal(sync1.totalCount, 4);
+  assert.ok(sync1.syncedCount >= 3);
+
+  const sync2 = await syncAllStandardDocuments(env, { origin: ORIGIN });
+  assert.equal(sync2.syncedCount, 0);
+  assert.equal(sync2.skippedCount, 4);
+
+  resetAccessCache();
+  const { sign, fetchImpl } = await makeSigner();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fetchImpl;
+  try {
+    const jwt = await sign({ aud: AUD, iss: `https://${TEAM}`, exp: Math.floor(Date.now() / 1000) + 600, email: "paul@aifoc.us" });
+    const auth = { "Cf-Access-Jwt-Assertion": jwt };
+    const authEnv = { ...env, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+
+    // Cross-origin & unauth guards on new admin routes.
+    assert.equal((await onBlueskyDelete({ request: adminReq("/api/admin/bluesky/delete", { method: "POST", body: { target: quoteOnly.entry.href } }), env: authEnv })).status, 403);
+    assert.equal((await onBlueskySyncDocs({ request: adminReq("/api/admin/bluesky/sync-docs", { method: "POST", body: {}, headers: auth, origin: "https://evil.example" }), env: authEnv })).status, 403);
+    assert.equal((await onBlueskyDraftGet({ request: adminReq("/api/admin/bluesky/drafts"), env: authEnv })).status, 403);
+
+    // Drafts CRUD lifecycle via routes.
+    const saveDraft = await (
+      await onBlueskyDraftPost({
+        request: adminReq("/api/admin/bluesky/drafts", {
+          method: "POST",
+          body: { posts: ["Draft post one", "Draft follow-up"], threadgate: "following", disableQuotes: true },
+          headers: auth,
+        }),
+        env: authEnv,
+      })
+    ).json();
+    assert.equal(saveDraft.ok, true);
+    const listDrafts = await (await onBlueskyDraftGet({ request: adminReq("/api/admin/bluesky/drafts", { headers: auth }), env: authEnv })).json();
+    assert.equal(listDrafts.drafts.length, 1);
+    assert.equal(listDrafts.drafts[0].data.posts.length, 2);
+
+    const statusPayload = await getBlueskyStatus(authEnv, ORIGIN);
+    assert.equal(statusPayload.drafts.length, 1);
+    assert.equal(statusPayload.totalLabs, 2);
+    assert.equal(statusPayload.standardDocs.syncedCount, 4);
+
+    const delDraft = await (
+      await onBlueskyDraftDelete({
+        request: adminReq(`/api/admin/bluesky/drafts?id=${encodeURIComponent(saveDraft.draft.id)}`, { method: "DELETE", headers: auth }),
+        env: authEnv,
+      })
+    ).json();
+    assert.equal(delDraft.deleted, true);
+
+    const apiSync = await (
+      await onBlueskySyncDocs({
+        request: adminReq("/api/admin/bluesky/sync-docs", { method: "POST", body: { force: true }, headers: auth }),
+        env: authEnv,
+      })
+    ).json();
+    assert.equal(apiSync.syncedCount, 4);
+
+    const apiDel = await (
+      await onBlueskyDelete({
+        request: adminReq("/api/admin/bluesky/delete", {
+          method: "POST",
+          body: { target: quoteOnly.entry.href },
+          headers: auth,
+        }),
+        env: authEnv,
+      })
+    ).json();
+    assert.equal(apiDel.ok, true);
+    assert.equal(apiDel.deletedUris.length, 3);
+
+    const actions = db.raw.prepare("SELECT action FROM admin_actions ORDER BY id").all().map((r) => r.action);
+    for (const expected of ["bluesky_draft_save", "bluesky_draft_delete", "bluesky_sync_docs", "bluesky_delete"]) {
+      assert.ok(actions.includes(expected), `Missing audit action ${expected}`);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("getEssayBlueskyDiscussion and GET /api/reader/bluesky aggregate thread, quotes, Constellation backlinks, cache, and sanitize inputs", async () => {
+  const { db, env } = makeEnv();
+  const essayHref = "/slice-for-agents/";
+  const canonicalAtUri = "at://did:web:aifoc.us/app.bsky.feed.post/3kroot000001";
+
+  await db
+    .prepare(
+      `INSERT INTO bluesky_posts (href, kind, title, status, post_text, at_uri, cid, web_url, posted_at, created_at, updated_at)
+       VALUES (?, 'essay', 'Slice', 'posted', 'Essay lead', ?, 'bafyrootcid', 'https://bsky.app/profile/aifoc.us/post/3kroot000001', 1000, 1000, 1000)`,
+    )
+    .bind(essayHref, canonicalAtUri)
+    .run();
+
+  await db
+    .prepare(
+      `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+       VALUES (?, 'essay', '3kstd0000001', 'at://did:web:aifoc.us/site.standard.document/3kstd0000001', 'bafystd', 'at://did:web:aifoc.us/site.standard.publication/3kpub', ?, 'bafyrootcid', 'hash1', 1000, 1000)`,
+    )
+    .bind(essayHref, canonicalAtUri)
+    .run();
+
+  let fetchCalls = 0;
+  const mockFetch = async (url) => {
+    fetchCalls += 1;
+    const u = String(url);
+    if (u.includes("/xrpc/app.bsky.feed.getPostThread")) {
+      return Response.json({
+        thread: {
+          post: {
+            uri: canonicalAtUri,
+            cid: "bafyrootcid",
+            likeCount: 14,
+            repostCount: 4,
+            replyCount: 1,
+            quoteCount: 1,
+            author: { did: "did:web:aifoc.us", handle: "aifoc.us", avatar: "https://cdn.bsky.app/img/avatar/plain/aifoc/ok" },
+            record: { text: "Essay lead", createdAt: "2026-12-03T10:00:00Z" },
+          },
+          replies: [
+            {
+              post: {
+                uri: "at://did:plc:bob000000000000/app.bsky.feed.post/3kreply1",
+                cid: "bafyreply1",
+                likeCount: 5,
+                repostCount: 1,
+                replyCount: 0,
+                author: {
+                  did: "did:plc:bob000000000000",
+                  handle: "bob.example",
+                  displayName: "Bob",
+                  // Untrusted avatar host must be stripped to null.
+                  avatar: "https://tracker.evil.example/pixel.png",
+                },
+                record: { text: "Great point about containment.", createdAt: "2026-12-03T10:05:00Z" },
+              },
+              replies: [],
+            },
+          ],
+        },
+      });
+    }
+    if (u.includes("/xrpc/app.bsky.feed.getQuotes")) {
+      return Response.json({
+        posts: [
+          {
+            uri: "at://did:plc:carol0000000000/app.bsky.feed.post/3kquote1",
+            cid: "bafyquote1",
+            likeCount: 7,
+            author: { did: "did:plc:carol0000000000", handle: "carol.example", avatar: "https://cdn.bsky.app/img/avatar/plain/carol/1" },
+            record: { text: "Worth reading!", createdAt: "2026-12-03T11:00:00Z" },
+          },
+        ],
+      });
+    }
+    if (u.startsWith("https://constellation.microcosm.blue/") && u.includes("embed.external.uri")) {
+      return Response.json({
+        links: [
+          // Already seen as canonical / quote / reply -> must be deduplicated out of mentions.
+          { did: "did:plc:carol0000000000", collection: "app.bsky.feed.post", rkey: "3kquote1" },
+          // Organic network share.
+          { did: "did:plc:dan000000000000", collection: "app.bsky.feed.post", rkey: "3kmention1" },
+        ],
+      });
+    }
+    if (u.startsWith("https://constellation.microcosm.blue/")) {
+      return Response.json({ links: [] });
+    }
+    if (u.includes("/xrpc/app.bsky.feed.getPosts")) {
+      return Response.json({
+        posts: [
+          {
+            uri: "at://did:plc:dan000000000000/app.bsky.feed.post/3kmention1",
+            cid: "bafymention1",
+            likeCount: 9,
+            author: { did: "did:plc:dan000000000000", handle: "dan.example", displayName: "Dan" },
+            record: { text: "Shared organically!", createdAt: "2026-12-03T12:00:00Z" },
+          },
+        ],
+      });
+    }
+    if (u.includes("/xrpc/app.bsky.feed.searchPosts")) {
+      return Response.json({
+        posts: [
+          {
+            uri: "at://did:plc:erin00000000000/app.bsky.feed.post/3ksearchmatch",
+            cid: "bafysearchmatch",
+            likeCount: 3,
+            author: { did: "did:plc:erin00000000000", handle: "erin.example" },
+            record: { text: "Reading https://aifoc.us/slice-for-agents/ tonight", createdAt: "2026-12-03T13:00:00Z" },
+          },
+          {
+            uri: "at://did:plc:noise0000000000/app.bsky.feed.post/3knoise",
+            cid: "bafynoise",
+            author: { did: "did:plc:noise0000000000", handle: "noise.example" },
+            record: { text: "Unrelated fuzzy text result without the URL", createdAt: "2026-12-03T13:05:00Z" },
+          },
+        ],
+      });
+    }
+    throw new Error(`Unexpected social fetch URL: ${u}`);
+  };
+
+  const baseNow = Date.now();
+  const first = await getEssayBlueskyDiscussion(env, { origin: ORIGIN, post: essayHref, fetchFn: mockFetch, now: baseNow });
+  assert.equal(first.cached, false);
+  assert.equal(first.totals.likes, 14);
+  assert.equal(first.totals.reposts, 4);
+  assert.equal(first.replies.length, 1);
+  assert.equal(first.replies[0].author.avatarUrl, null); // untrusted host stripped
+  assert.equal(first.quotes.length, 1);
+  assert.equal(first.mentions.length, 2); // Dan (Constellation) + Erin (search match); Carol deduped, noise filtered out
+  assert.equal(first.standardDocument.rkey, "3kstd0000001");
+  assert.equal(first.standardDocument.pdslsUrl, "https://pdsls.dev/at://did:web:aifoc.us/site.standard.document/3kstd0000001");
+  const firstCalls = fetchCalls;
+
+  // Second read hits D1 cache without touching upstream fetchFn.
+  const second = await getEssayBlueskyDiscussion(env, { origin: ORIGIN, post: essayHref, fetchFn: mockFetch, now: baseNow + 500 });
+  assert.equal(second.cached, true);
+  assert.equal(fetchCalls, firstCalls);
+
+  // HTTP endpoint check (served directly from D1 cache populated above): security headers + Cache-Control + invalid path check.
+  const routeRes = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=${encodeURIComponent(essayHref)}`), env });
+  assert.equal(routeRes.status, 200);
+  assert.equal(routeRes.headers.get("Cache-Control"), "public, max-age=180, stale-while-revalidate=600");
+  assert.ok(routeRes.headers.get("Strict-Transport-Security"));
+  const routeBody = await routeRes.json();
+  assert.equal(routeBody.cached, true);
+  assert.equal(routeBody.totals.likes, 14);
+
+  const badRes = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=//evil.example/x`), env });
+  assert.equal(badRes.status, 400);
+
+  // Graceful degradation when upstream endpoints fail.
+  const degraded = await getEssayBlueskyDiscussion(env, {
+    origin: ORIGIN,
+    post: essayHref,
+    bypassCache: true,
+    fetchFn: async () => {
+      throw new Error("Network down");
+    },
+    now: baseNow + 100_000,
+  });
+  assert.equal(degraded.canonicalPost.atUri, canonicalAtUri);
+  assert.deepEqual(degraded.replies, []);
+  assert.deepEqual(degraded.mentions, []);
 });

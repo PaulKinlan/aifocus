@@ -4,6 +4,7 @@
 import { safeHref, safePostPath } from "./safe-href.js";
 
 const MAX_GRAPHEMES = 300;
+const MAX_THREAD_POSTS = 10;
 const MAX_THUMB_BYTES = 976_560;
 const MAX_PDS_IMAGE_BYTES = 1_000_000;
 const MAX_IMAGES = 4;
@@ -13,6 +14,14 @@ const INITIAL_READY_LIMIT = 10;
 const POST_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const PDS_MIMES = new Set(["image/jpeg", "image/png"]);
 const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
+
+const THREADGATE_OPTIONS = [
+  ["everyone", "Anyone can reply"],
+  ["mentioned", "Mentioned accounts only"],
+  ["following", "Accounts you follow"],
+  ["mentioned_and_following", "Mentioned + accounts you follow"],
+  ["nobody", "Nobody can reply"],
+];
 
 function graphemeLength(text) {
   let count = 0;
@@ -172,17 +181,33 @@ function attachGraphemeCounter(textarea, countNode, onChange) {
   return sync;
 }
 
+function makeThreadgateSelect(initialValue, onChange) {
+  const select = el("select", { className: "bsky-select" });
+  for (const [val, label] of THREADGATE_OPTIONS) {
+    const opt = el("option", { value: val }, label);
+    if (initialValue === val) opt.selected = true;
+    select.append(opt);
+  }
+  select.addEventListener("change", () => onChange(select.value));
+  return select;
+}
+
 export function mountBlueskyAdmin({ container, statusEl, countEl }) {
   let showAllReady = false;
+  let readyFilter = "all";
   let lastActionNote = "";
   let settingsExpanded = false;
   let composerState = {
-    text: "",
+    posts: [""],
     embedType: "none",
     essayPath: "",
     linkUrl: "",
     title: "",
     description: "",
+    quoteInput: "",
+    threadgate: "everyone",
+    disableQuotes: false,
+    activeDraftId: null,
     thumbFile: null,
     thumbPreview: null,
     images: [],
@@ -202,12 +227,16 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
 
   function resetComposer() {
     composerState = {
-      text: "",
+      posts: [""],
       embedType: "none",
       essayPath: "",
       linkUrl: "",
       title: "",
       description: "",
+      quoteInput: "",
+      threadgate: "everyone",
+      disableQuotes: false,
+      activeDraftId: null,
       thumbFile: null,
       thumbPreview: null,
       images: [],
@@ -215,25 +244,51 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
   }
 
   function renderReadySection(data, reload) {
-    const ready = Array.isArray(data.ready) ? data.ready : [];
+    const allReady = Array.isArray(data.ready) ? data.ready : [];
+    const essayCount = allReady.filter((r) => (r.kind || "essay") === "essay").length;
+    const labCount = allReady.filter((r) => r.kind === "lab").length;
+    const filtered = readyFilter === "all"
+      ? allReady
+      : allReady.filter((r) => (r.kind || "essay") === readyFilter);
+
     const section = el("section", { className: "bsky-section" });
     section.append(
-      el("h2", {}, `Ready to publish (${ready.length})`),
+      el("h2", {}, `Ready to publish (${allReady.length})`),
       el(
         "p",
         { className: "bsky-note" },
-        "No automatic posting cron is active. Newly deployed essays appear here for review, text edits, and manual publishing with their share card thumbnail.",
+        "No automatic posting cron is active. Newly deployed essays and labs appear here for review, thread expansion, and manual publishing.",
       ),
     );
 
-    if (!data.baselineSeeded && ready.length > 5) {
+    const filterTabs = el("div", { className: "bsky-filter-tabs", role: "group", "aria-label": "Filter ready queue by kind" });
+    for (const [key, label] of [
+      ["all", `All (${allReady.length})`],
+      ["essay", `Essays (${essayCount})`],
+      ["lab", `Labs (${labCount})`],
+    ]) {
+      filterTabs.append(
+        el("button", {
+          type: "button",
+          "aria-pressed": String(readyFilter === key),
+          onClick: () => {
+            readyFilter = key;
+            showAllReady = false;
+            reload();
+          },
+        }, label),
+      );
+    }
+    section.append(filterTabs);
+
+    if (!data.baselineSeeded && allReady.length > 5) {
       const warn = el(
         "div",
         { className: "bsky-stat" },
         el(
           "p",
           { className: "bsky-note" },
-          `Baseline has not been seeded yet (${ready.length} existing essays are listed as ready). Seed existing essays first so back-catalog articles are marked seeded instead of queued all at once.`,
+          `Baseline has not been seeded yet (${allReady.length} existing items are listed as ready). Seed existing essays and labs first so back-catalog items are marked seeded instead of queued all at once.`,
         ),
       );
       const seedNowBtn = el("button", {
@@ -242,23 +297,23 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           seedNowBtn.disabled = true;
           try {
             const res = await requestJson("/api/admin/bluesky/seed", { method: "POST", body: {} });
-            await reload(`Seeded ${res.seededCount} existing essays.`);
+            await reload(`Seeded ${res.seededCount} existing items.`);
           } catch (err) {
             setNote(`Seed failed: ${err.message}`, true);
             seedNowBtn.disabled = false;
           }
         },
-      }, "Seed existing essays as baseline");
+      }, "Seed existing essays and labs as baseline");
       warn.append(el("div", { className: "mod-actions" }, seedNowBtn));
       section.append(warn);
     }
 
-    if (!ready.length) {
-      section.append(el("p", { className: "bsky-note" }, "All deployed essays have already been seeded, skipped, or published."));
+    if (!filtered.length) {
+      section.append(el("p", { className: "bsky-note" }, "No ready items match this filter."));
       return section;
     }
 
-    const visible = showAllReady ? ready : ready.slice(0, INITIAL_READY_LIMIT);
+    const visible = showAllReady ? filtered : filtered.slice(0, INITIAL_READY_LIMIT);
     const list = el("ol", { className: "mod-list" });
 
     for (const item of visible) {
@@ -266,9 +321,11 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       const meta = el(
         "p",
         { className: "mod-meta" },
+        el("span", { className: "bsky-badge" }, item.kind || "essay"),
         internalLink(item.href, item.title || item.href),
+        item.track ? el("span", {}, item.track) : null,
         item.date ? el("span", {}, item.date.slice(0, 10)) : null,
-        el("span", {}, item.status === "failed" ? `failed (attempts: ${item.attempts})` : "new"),
+        el("span", {}, item.status === "failed" ? `failed (attempts: ${item.attempts})` : item.status || "new"),
         item.error ? el("span", { className: "bsky-error" }, item.error) : null,
       );
 
@@ -284,26 +341,112 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
 
       const textarea = el("textarea", {
         className: "bsky-textarea",
-        rows: 5,
+        rows: 4,
         value: item.suggestedText || "",
       });
       const countNode = el("span", { className: "bsky-count" });
       const includeCardInput = el("input", { type: "checkbox", checked: true });
-      const includeCardLabel = el("label", { className: "bsky-row" }, includeCardInput, el("span", {}, "Attach share card thumbnail"));
+      const includeCardLabel = el("label", { className: "bsky-row" }, includeCardInput, el("span", {}, "Attach link card"));
       const previewPre = el("pre", { className: "bsky-pre", hidden: true });
+
+      const extraPosts = [];
+      let itemThreadgate = "everyone";
+      let itemDisableQuotes = false;
+      const itemQuoteInput = el("input", {
+        className: "bsky-input",
+        type: "text",
+        placeholder: "Optional quote URL or at:// URI",
+      });
+      const followUpListEl = el("div", { className: "bsky-col" });
 
       const publishBtn = el("button", { type: "button" }, "Publish");
       const dryRunBtn = el("button", { type: "button" }, "Dry run");
       const skipBtn = el("button", { type: "button" }, "Skip");
 
-      attachGraphemeCounter(textarea, countNode, (len, over) => {
-        publishBtn.disabled = len === 0 || over;
+      const syncValid = () => {
+        const leadLen = graphemeLength(textarea.value);
+        const followInvalid = extraPosts.some((v) => {
+          const l = graphemeLength(v);
+          return l === 0 || l > MAX_GRAPHEMES;
+        });
+        const bad = leadLen === 0 || leadLen > MAX_GRAPHEMES || followInvalid;
+        publishBtn.disabled = bad;
+        dryRunBtn.disabled = bad;
+      };
+
+      const renderFollowUps = () => {
+        followUpListEl.replaceChildren();
+        extraPosts.forEach((val, idx) => {
+          const ta = el("textarea", {
+            className: "bsky-textarea",
+            rows: 3,
+            value: val,
+            placeholder: `Thread reply ${idx + 2}...`,
+          });
+          const cnt = el("span", { className: "bsky-count" });
+          ta.addEventListener("input", () => {
+            extraPosts[idx] = ta.value;
+            syncValid();
+          });
+          attachGraphemeCounter(ta, cnt, syncValid);
+          const rm = el("button", {
+            type: "button",
+            onClick: () => {
+              extraPosts.splice(idx, 1);
+              renderFollowUps();
+              syncValid();
+            },
+          }, "Remove reply");
+          followUpListEl.append(
+            el("div", { className: "bsky-thread-item" }, el("span", { className: "bsky-note" }, `Post ${idx + 2}`), ta, el("div", { className: "bsky-row" }, cnt, rm)),
+          );
+        });
+      };
+
+      const addFollowUpBtn = el("button", {
+        type: "button",
+        onClick: () => {
+          if (1 + extraPosts.length >= MAX_THREAD_POSTS) {
+            setNote(`Threads are limited to ${MAX_THREAD_POSTS} posts.`, true);
+            return;
+          }
+          extraPosts.push("");
+          renderFollowUps();
+          syncValid();
+        },
+      }, "+ Add thread reply");
+
+      const disableQuotesInput = el("input", {
+        type: "checkbox",
+        onChange: () => {
+          itemDisableQuotes = disableQuotesInput.checked;
+        },
       });
+      const optionsDetails = el(
+        "details",
+        { className: "bsky-details" },
+        el("summary", {}, "Thread replies, quote post & reply controls"),
+        el(
+          "div",
+          { className: "bsky-col" },
+          followUpListEl,
+          el("div", { className: "mod-actions" }, addFollowUpBtn),
+          el("label", {}, "Quote post (optional)", itemQuoteInput),
+          el(
+            "div",
+            { className: "bsky-row" },
+            el("label", { className: "bsky-row" }, "Who can reply", makeThreadgateSelect(itemThreadgate, (v) => { itemThreadgate = v; })),
+            el("label", { className: "bsky-row" }, disableQuotesInput, el("span", {}, "Disable quote posts")),
+          ),
+        ),
+      );
+
+      attachGraphemeCounter(textarea, countNode, syncValid);
 
       const runEssayPublish = async (dryRun) => {
         const cleanHref = safePostPath(item.href);
         if (!cleanHref) {
-          setNote("Invalid essay path.", true);
+          setNote("Invalid item path.", true);
           return;
         }
         publishBtn.disabled = true;
@@ -312,11 +455,15 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           const out = await requestJson("/api/admin/bluesky/publish", {
             method: "POST",
             body: {
-              mode: "essay",
+              mode: item.kind === "lab" ? "lab" : "essay",
               href: safePostPath(item.href),
               text: textarea.value,
+              extraPosts: [...extraPosts],
               includeCard: includeCardInput.checked,
-              force: item.status === "failed",
+              quote: itemQuoteInput.value.trim(),
+              threadgate: itemThreadgate,
+              disableQuotes: itemDisableQuotes,
+              force: item.status === "failed" || item.status === "deleted",
               dryRun,
             },
           });
@@ -330,9 +477,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         } catch (err) {
           setNote(`Publish failed: ${err.message}`, true);
         } finally {
-          const len = graphemeLength(textarea.value);
-          publishBtn.disabled = len === 0 || len > MAX_GRAPHEMES;
-          dryRunBtn.disabled = false;
+          syncValid();
         }
       };
 
@@ -341,7 +486,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       skipBtn.addEventListener("click", async () => {
         const cleanHref = safePostPath(item.href);
         if (!cleanHref) {
-          setNote("Invalid essay path.", true);
+          setNote("Invalid item path.", true);
           return;
         }
         skipBtn.disabled = true;
@@ -358,20 +503,20 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       });
 
       const actions = el("div", { className: "mod-actions" }, publishBtn, dryRunBtn, skipBtn);
-      li.append(meta, thumbImg, textarea, el("div", { className: "bsky-row" }, countNode, includeCardLabel), actions, previewPre);
+      li.append(meta, thumbImg, textarea, el("div", { className: "bsky-row" }, countNode, includeCardLabel), optionsDetails, actions, previewPre);
       list.append(li);
     }
 
     section.append(list);
 
-    if (ready.length > INITIAL_READY_LIMIT) {
+    if (filtered.length > INITIAL_READY_LIMIT) {
       const toggleBtn = el("button", {
         type: "button",
         onClick: () => {
           showAllReady = !showAllReady;
           reload();
         },
-      }, showAllReady ? "Show first 10 essays" : `Show all ${ready.length} ready essays`);
+      }, showAllReady ? "Show first 10 items" : `Show all ${filtered.length} ready items`);
       section.append(el("div", { className: "mod-actions" }, toggleBtn));
     }
 
@@ -379,38 +524,143 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
   }
 
   function renderComposerSection(data, reload) {
-    const essays = Array.isArray(data.essays) ? data.essays : [];
+    const catalog = Array.isArray(data.catalog) ? data.catalog : Array.isArray(data.essays) ? data.essays : [];
+    const drafts = Array.isArray(data.drafts) ? data.drafts : [];
     const section = el("section", { className: "bsky-section" });
     section.append(
-      el("h2", {}, "Custom post composer"),
-      el("p", { className: "bsky-note" }, "Write a custom post with automatic URL, hashtag, and mention facets, plus an optional external link card or 1 to 4 images."),
+      el("h2", {}, "Custom post & thread composer"),
+      el(
+        "p",
+        { className: "bsky-note" },
+        "Compose a single post or multi-post thread (up to 10 posts) with automatic link/hashtag/mention facets, optional quote post, reply/quote controls, link card, or 1 to 4 images.",
+      ),
     );
 
-    const textarea = el("textarea", {
-      id: "bsky-custom-text",
-      className: "bsky-textarea",
-      rows: 5,
-      placeholder: "Write custom post copy (links, #tags, @handle.bsky.social mentions)...",
-      value: composerState.text,
-    });
-    textarea.addEventListener("input", () => {
-      composerState.text = textarea.value;
-    });
+    if (!Array.isArray(composerState.posts) || composerState.posts.length === 0) {
+      composerState.posts = [""];
+    }
 
-    const countNode = el("span", { className: "bsky-count" });
     const dryRunPre = el("pre", { className: "bsky-pre", hidden: true });
-    const publishBtn = el("button", { type: "button" }, "Publish custom post");
+    const publishBtn = el("button", { type: "button" }, "Publish");
     const dryRunBtn = el("button", { type: "button" }, "Dry run");
+    const saveDraftBtn = el("button", { type: "button" }, composerState.activeDraftId ? "Update draft" : "Save draft");
+    const addThreadBtn = el("button", { type: "button" }, "+ Add thread post");
+    const clearBtn = el("button", {
+      type: "button",
+      onClick: () => {
+        resetComposer();
+        reload("Cleared composer.");
+      },
+    }, "Reset");
 
     const updateButtons = () => {
-      const len = graphemeLength(composerState.text);
-      const over = len > MAX_GRAPHEMES;
+      const posts = composerState.posts || [""];
+      const anyInvalid = posts.some((p) => {
+        const len = graphemeLength(p);
+        return len === 0 || len > MAX_GRAPHEMES;
+      });
       const missingImages = composerState.embedType === "images" && composerState.images.length === 0;
-      publishBtn.disabled = len === 0 || over || missingImages;
-      dryRunBtn.disabled = len === 0 || over;
+      publishBtn.disabled = anyInvalid || missingImages;
+      dryRunBtn.disabled = anyInvalid;
+      saveDraftBtn.disabled = posts.every((p) => !String(p || "").trim());
+      addThreadBtn.disabled = posts.length >= MAX_THREAD_POSTS;
+      publishBtn.textContent = posts.length > 1 ? `Publish thread (${posts.length})` : "Publish custom post";
     };
 
-    attachGraphemeCounter(textarea, countNode, updateButtons);
+    const threadListEl = el("div", { className: "bsky-col" });
+    const renderThreadInputs = () => {
+      threadListEl.replaceChildren();
+      composerState.posts.forEach((postText, idx) => {
+        const ta = el("textarea", {
+          id: idx === 0 ? "bsky-custom-text" : undefined,
+          className: "bsky-textarea",
+          rows: idx === 0 ? 5 : 3,
+          placeholder: idx === 0
+            ? "Write custom post copy (links, #tags, @handle.bsky.social mentions)..."
+            : `Thread post ${idx + 1}...`,
+          value: postText,
+        });
+        ta.addEventListener("input", () => {
+          composerState.posts[idx] = ta.value;
+          updateButtons();
+        });
+        const countNode = el("span", { className: "bsky-count" });
+        attachGraphemeCounter(ta, countNode, updateButtons);
+
+        const row = el("div", { className: "bsky-row" }, countNode);
+        if (composerState.posts.length > 1) {
+          row.append(
+            el("button", {
+              type: "button",
+              disabled: idx === 0,
+              onClick: () => {
+                [composerState.posts[idx - 1], composerState.posts[idx]] = [composerState.posts[idx], composerState.posts[idx - 1]];
+                renderThreadInputs();
+                updateButtons();
+              },
+            }, "Move up"),
+          );
+        }
+        if (idx > 0) {
+          row.append(
+            el("button", {
+              type: "button",
+              onClick: () => {
+                composerState.posts.splice(idx, 1);
+                renderThreadInputs();
+                updateButtons();
+              },
+            }, "Remove post"),
+          );
+        }
+
+        const itemBox = el(
+          "div",
+          { className: composerState.posts.length > 1 ? "bsky-thread-item" : "bsky-col" },
+          composerState.posts.length > 1 ? el("span", { className: "bsky-note" }, `Post ${idx + 1} of ${composerState.posts.length}`) : null,
+          ta,
+          row,
+        );
+        threadListEl.append(itemBox);
+      });
+    };
+    renderThreadInputs();
+
+    addThreadBtn.addEventListener("click", () => {
+      if (composerState.posts.length >= MAX_THREAD_POSTS) return;
+      composerState.posts.push("");
+      renderThreadInputs();
+      updateButtons();
+    });
+
+    const quoteInput = el("input", {
+      className: "bsky-input",
+      type: "text",
+      placeholder: "Optional quote post URL (https://bsky.app/profile/.../post/...) or at:// URI",
+      value: composerState.quoteInput,
+    });
+    quoteInput.addEventListener("input", () => {
+      composerState.quoteInput = quoteInput.value;
+    });
+
+    const disableQuotesInput = el("input", {
+      type: "checkbox",
+      checked: composerState.disableQuotes,
+      onChange: () => {
+        composerState.disableQuotes = disableQuotesInput.checked;
+      },
+    });
+    const gateControls = el(
+      "div",
+      { className: "bsky-col" },
+      el("label", {}, "Quote post (optional; combines with link card or images)", quoteInput),
+      el(
+        "div",
+        { className: "bsky-row" },
+        el("label", { className: "bsky-row" }, "Who can reply", makeThreadgateSelect(composerState.threadgate, (v) => { composerState.threadgate = v; })),
+        el("label", { className: "bsky-row" }, disableQuotesInput, el("span", {}, "Disable quote posts")),
+      ),
+    );
 
     const modeGroup = el("div", { className: "bsky-row" });
     const modeOptions = [
@@ -439,11 +689,10 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       modeGroup.append(el("label", { className: "bsky-row" }, radio, el("span", {}, label)));
     }
 
-    // External card controls
-    const essaySelect = el("select", { className: "bsky-input" }, el("option", { value: "" }, "Optional: prefill card from an essay (auto /og thumbnail)"));
-    for (const essay of essays) {
-      const opt = el("option", { value: essay.href }, `${essay.title} (${essay.href})`);
-      if (composerState.essayPath === essay.href) opt.selected = true;
+    const essaySelect = el("select", { className: "bsky-input" }, el("option", { value: "" }, "Optional: prefill card from an essay or lab"));
+    for (const item of catalog) {
+      const opt = el("option", { value: item.href }, `[${item.kind || "essay"}] ${item.title} (${item.href})`);
+      if (composerState.essayPath === item.href) opt.selected = true;
       essaySelect.append(opt);
     }
 
@@ -484,14 +733,14 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       hidden: true,
     });
     const refreshThumbPreview = () => {
-      const essayMatch = essays.find((e) => e.href === composerState.essayPath);
-      const shown = safeImagePreview(thumbPreviewImg, composerState.thumbPreview, essayMatch?.ogThumbPath);
+      const match = catalog.find((e) => e.href === composerState.essayPath);
+      const shown = safeImagePreview(thumbPreviewImg, composerState.thumbPreview, match?.ogThumbPath);
       thumbPreviewImg.hidden = !shown;
     };
     refreshThumbPreview();
 
     essaySelect.addEventListener("change", () => {
-      const chosen = essays.find((e) => e.href === essaySelect.value);
+      const chosen = catalog.find((e) => e.href === essaySelect.value);
       composerState.essayPath = chosen ? chosen.href : "";
       if (chosen) {
         composerState.linkUrl = chosen.url || "";
@@ -541,7 +790,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
     });
 
     externalBox.append(
-      el("label", {}, "Prefill essay card", essaySelect),
+      el("label", {}, "Prefill essay or lab card", essaySelect),
       el("label", {}, "Link URL (https)", linkUrlInput),
       el("label", {}, "Card title", titleInput),
       el("label", {}, "Card description", descInput),
@@ -549,7 +798,6 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       thumbPreviewImg,
     );
 
-    // Image list controls (1-4 images)
     const imageListEl = el("div", { className: "bsky-col" });
     const renderImageItems = () => {
       imageListEl.replaceChildren();
@@ -659,8 +907,12 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
 
         if (needsMultipart) {
           const form = new FormData();
-          form.set("text", composerState.text);
+          form.set("text", composerState.posts[0] || "");
+          form.set("threadPosts", JSON.stringify(composerState.posts));
           form.set("embedType", composerState.embedType);
+          form.set("quote", composerState.quoteInput.trim());
+          form.set("threadgate", composerState.threadgate);
+          form.set("disableQuotes", composerState.disableQuotes ? "true" : "false");
           form.set("dryRun", dryRun ? "true" : "false");
           if (composerState.embedType === "external") {
             form.set("linkUrl", composerState.linkUrl.trim());
@@ -692,8 +944,12 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
             method: "POST",
             body: {
               mode: "custom",
-              text: composerState.text,
+              text: composerState.posts[0] || "",
+              posts: [...composerState.posts],
               embed,
+              quote: composerState.quoteInput.trim(),
+              threadgate: composerState.threadgate,
+              disableQuotes: composerState.disableQuotes,
               dryRun,
             },
           });
@@ -704,8 +960,12 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           dryRunPre.textContent = JSON.stringify(out, null, 2);
           setNote("Custom post dry run complete.");
         } else {
+          const prevDraft = composerState.activeDraftId;
           resetComposer();
-          await reload(`Published custom post (${out.entry?.atUri || "done"}).`);
+          if (prevDraft) {
+            await requestJson(`/api/admin/bluesky/drafts?id=${encodeURIComponent(prevDraft)}`, { method: "DELETE" }).catch(() => {});
+          }
+          await reload(`Published post (${out.entry?.atUri || "done"}).`);
         }
       } catch (err) {
         setNote(`Custom post failed: ${err.message}`, true);
@@ -714,25 +974,110 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       }
     };
 
+    saveDraftBtn.addEventListener("click", async () => {
+      saveDraftBtn.disabled = true;
+      try {
+        const res = await requestJson("/api/admin/bluesky/drafts", {
+          method: "POST",
+          body: {
+            id: composerState.activeDraftId || undefined,
+            data: {
+              posts: [...composerState.posts],
+              embedType: composerState.embedType,
+              essayPath: composerState.essayPath,
+              linkUrl: composerState.linkUrl,
+              title: composerState.title,
+              description: composerState.description,
+              quoteInput: composerState.quoteInput,
+              threadgate: composerState.threadgate,
+              disableQuotes: composerState.disableQuotes,
+            },
+          },
+        });
+        composerState.activeDraftId = res.draft?.id || null;
+        await reload(`Saved draft "${res.draft?.title || "Untitled"}".`);
+      } catch (err) {
+        setNote(`Draft save failed: ${err.message}`, true);
+        updateButtons();
+      }
+    });
+
     publishBtn.addEventListener("click", () => submitCustom(false));
     dryRunBtn.addEventListener("click", () => submitCustom(true));
     updateButtons();
 
+    const draftsBox = el("details", { className: "bsky-details", open: drafts.length > 0 });
+    draftsBox.append(el("summary", {}, `Saved drafts (${drafts.length})`));
+    if (!drafts.length) {
+      draftsBox.append(el("p", { className: "bsky-note" }, "No saved drafts yet."));
+    } else {
+      const draftList = el("ol", { className: "mod-list" });
+      for (const d of drafts) {
+        const loadBtn = el("button", {
+          type: "button",
+          onClick: () => {
+            const payload = d.data || {};
+            composerState = {
+              posts: Array.isArray(payload.posts) && payload.posts.length ? [...payload.posts] : [""],
+              embedType: payload.embedType || "none",
+              essayPath: payload.essayPath || "",
+              linkUrl: payload.linkUrl || "",
+              title: payload.title || "",
+              description: payload.description || "",
+              quoteInput: payload.quoteInput || "",
+              threadgate: payload.threadgate || "everyone",
+              disableQuotes: Boolean(payload.disableQuotes),
+              activeDraftId: d.id,
+              thumbFile: null,
+              thumbPreview: null,
+              images: [],
+            };
+            reload(`Loaded draft "${d.title}".`);
+          },
+        }, "Load");
+        const delDraftBtn = el("button", {
+          type: "button",
+          onClick: async () => {
+            delDraftBtn.disabled = true;
+            try {
+              await requestJson(`/api/admin/bluesky/drafts?id=${encodeURIComponent(d.id)}`, { method: "DELETE" });
+              if (composerState.activeDraftId === d.id) composerState.activeDraftId = null;
+              await reload(`Deleted draft "${d.title}".`);
+            } catch (err) {
+              setNote(`Draft delete failed: ${err.message}`, true);
+              delDraftBtn.disabled = false;
+            }
+          },
+        }, "Delete");
+        draftList.append(
+          el(
+            "li",
+            { className: "mod-item" },
+            el("p", { className: "mod-meta" }, el("strong", {}, d.title), el("span", {}, formatDateTime(d.updatedAt))),
+            el("div", { className: "mod-actions" }, loadBtn, delDraftBtn),
+          ),
+        );
+      }
+      draftsBox.append(draftList);
+    }
+
     section.append(
-      textarea,
-      el("div", { className: "bsky-row" }, countNode),
+      threadListEl,
+      el("div", { className: "mod-actions" }, addThreadBtn),
+      gateControls,
       modeGroup,
       externalBox,
       imagesBox,
-      el("div", { className: "mod-actions" }, publishBtn, dryRunBtn),
+      el("div", { className: "mod-actions" }, publishBtn, dryRunBtn, saveDraftBtn, clearBtn),
       dryRunPre,
+      draftsBox,
     );
     return section;
   }
 
   function renderHistoryAndCatalog(data, reload) {
     const history = Array.isArray(data.history) ? data.history : [];
-    const essays = Array.isArray(data.essays) ? data.essays : [];
+    const catalog = Array.isArray(data.catalog) ? data.catalog : Array.isArray(data.essays) ? data.essays : [];
     const section = el("section", { className: "bsky-section" });
     section.append(el("h2", {}, `Recent history (${history.length})`));
 
@@ -742,27 +1087,35 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       const list = el("ol", { className: "mod-list" });
       for (const row of history) {
         const li = el("li", { className: "mod-item" });
-        const linkNode = row.kind === "essay" ? internalLink(row.href, row.title || row.href) : el("strong", {}, row.title || row.href);
-        const viewNode = row.web_url ? extLink(row.web_url, "View on Bluesky") : null;
+        const linkNode = row.kind === "essay" || row.kind === "lab"
+          ? internalLink(row.href, row.title || row.href)
+          : el("strong", {}, row.title || row.href);
+        const viewNode = row.web_url && row.status !== "deleted" ? extLink(row.web_url, "View on Bluesky") : null;
+        const threadNote = Array.isArray(row.meta?.threadUris) && row.meta.threadUris.length > 1
+          ? `${row.meta.threadUris.length}-post thread`
+          : null;
         const meta = el(
           "p",
           { className: "mod-meta" },
-          el("span", {}, row.kind || "essay"),
+          el("span", { className: "bsky-badge" }, row.kind || "essay"),
           linkNode,
           el("span", {}, `${row.status}${row.embed_kind && row.embed_kind !== "none" ? ` (${row.embed_kind})` : ""}`),
+          threadNote ? el("span", {}, threadNote) : null,
           el("span", {}, formatDateTime(row.posted_at || row.updated_at)),
           viewNode,
         );
         li.append(meta);
         if (row.post_text) li.append(el("p", {}, row.post_text));
         if (row.error) li.append(el("p", { className: "bsky-error" }, row.error));
-        if (row.kind === "essay" && row.status === "skipped") {
+
+        const actions = el("div", { className: "mod-actions" });
+        if ((row.kind === "essay" || row.kind === "lab") && (row.status === "skipped" || row.status === "deleted")) {
           const unskipBtn = el("button", {
             type: "button",
             onClick: async () => {
               const cleanHref = safePostPath(row.href);
               if (!cleanHref) {
-                setNote("Invalid essay path.", true);
+                setNote("Invalid path.", true);
                 return;
               }
               unskipBtn.disabled = true;
@@ -778,40 +1131,63 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
               }
             },
           }, "Move back to ready");
-          li.append(el("div", { className: "mod-actions" }, unskipBtn));
+          actions.append(unskipBtn);
         }
+        if (row.at_uri && (row.status === "posted" || row.status === "posting")) {
+          const delBtn = el("button", {
+            type: "button",
+            onClick: async () => {
+              if (!window.confirm(`Delete this post from Bluesky (${row.at_uri})?`)) return;
+              delBtn.disabled = true;
+              try {
+                await requestJson("/api/admin/bluesky/delete", {
+                  method: "POST",
+                  body: { target: row.href },
+                });
+                await reload(`Deleted post ${row.href} from Bluesky.`);
+              } catch (err) {
+                setNote(`Delete failed: ${err.message}`, true);
+                delBtn.disabled = false;
+              }
+            },
+          }, "Delete from Bluesky");
+          actions.append(delBtn);
+        }
+        if (actions.childNodes.length) li.append(actions);
         list.append(li);
       }
       section.append(list);
     }
 
     const catalogDetails = el("details", { className: "bsky-details" });
-    catalogDetails.append(el("summary", {}, `All deployed essays (${essays.length})`));
+    catalogDetails.append(el("summary", {}, `All deployed essays and labs (${catalog.length})`));
     const catalogList = el("ol", { className: "mod-list" });
-    for (const essay of essays) {
+    for (const item of catalog) {
       const li = el("li", { className: "mod-item" });
       const meta = el(
         "p",
         { className: "mod-meta" },
-        internalLink(essay.href, essay.title || essay.href),
-        el("span", {}, essay.status),
-        essay.webUrl ? extLink(essay.webUrl, "View on Bluesky") : null,
+        el("span", { className: "bsky-badge" }, item.kind || "essay"),
+        internalLink(item.href, item.title || item.href),
+        el("span", {}, item.status),
+        item.standardDocUri ? el("span", {}, "Standard.site synced") : null,
+        item.webUrl ? extLink(item.webUrl, "View on Bluesky") : null,
       );
       const actions = el("div", { className: "mod-actions" });
-      if (essay.status === "skipped" || essay.status === "seeded") {
+      if (item.status === "skipped" || item.status === "seeded" || item.status === "deleted") {
         actions.append(
           el("button", {
             type: "button",
             onClick: async () => {
-              const cleanHref = safePostPath(essay.href);
+              const cleanHref = safePostPath(item.href);
               if (!cleanHref) {
-                setNote("Invalid essay path.", true);
+                setNote("Invalid path.", true);
                 return;
               }
               try {
                 await requestJson("/api/admin/bluesky/skip", {
                   method: "POST",
-                  body: { href: safePostPath(essay.href), skipped: false },
+                  body: { href: safePostPath(item.href), skipped: false },
                 });
                 await reload(`Moved ${cleanHref} to ready list.`);
               } catch (err) {
@@ -826,13 +1202,13 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           type: "button",
           onClick: () => {
             composerState.embedType = "external";
-            composerState.essayPath = essay.href;
-            composerState.linkUrl = essay.url || "";
-            composerState.title = essay.title || "";
-            if (!composerState.text.trim()) {
-              composerState.text = `${essay.title}\n\n${essay.url}`;
+            composerState.essayPath = item.href;
+            composerState.linkUrl = item.url || "";
+            composerState.title = item.title || "";
+            if (!composerState.posts[0]?.trim()) {
+              composerState.posts[0] = `${item.title}\n\n${item.url}`;
             }
-            reload(`Prefilled composer from ${essay.href}.`);
+            reload(`Prefilled composer from ${item.href}.`);
             const target = container.querySelector("#bsky-custom-text");
             if (target) target.focus();
           },
@@ -852,11 +1228,11 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
     details.addEventListener("toggle", () => {
       settingsExpanded = details.open;
     });
-    details.append(el("summary", {}, "Identity, Self-Hosted Micro-PDS & ATProto OAuth Settings"));
+    details.append(el("summary", {}, "Identity, Self-Hosted Micro-PDS, Standard.site & ATProto OAuth Settings"));
 
-    // A. Self-Hosted Micro-PDS
+    // A. Self-Hosted Micro-PDS + Standard.site
     const pdsSub = el("div", { className: "bsky-section" });
-    pdsSub.append(el("h3", {}, "Self-hosted did:web Micro-PDS (ATPROTO_PDS)"));
+    pdsSub.append(el("h3", {}, "Self-hosted did:web Micro-PDS & Standard.site (ATPROTO_PDS)"));
     if (!pdsData?.ok && !data.selfHosted?.available) {
       pdsSub.append(
         el("p", { className: "bsky-note" }, data.selfHosted?.error || "ATPROTO_PDS Durable Object binding is not configured on this environment."),
@@ -864,12 +1240,14 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
     } else {
       const ident = pdsData?.identity || data.selfHosted || {};
       const profile = pdsData?.profile || {};
+      const stdDocs = data.standardDocs || {};
       const statsGrid = el(
         "div",
         { className: "bsky-grid" },
         buildStat("DID", ident.did || "-"),
         buildStat("Handle", ident.handle || "-"),
         buildStat("Records / Posts / Blobs", `${ident.recordsCount ?? 0} / ${ident.postsCount ?? 0} / ${ident.blobsCount ?? 0}`),
+        buildStat("Standard.site documents", `${stdDocs.syncedCount ?? 0} / ${stdDocs.totalCount ?? 0} (PDS: ${ident.standardDocsCount ?? 0})`),
         buildStat("Firehose seq / Subscribers", `${ident.firehoseSeq ?? 0} / ${ident.connectedSubscribers ?? 0}`),
         buildStat(
           "Last relay crawl",
@@ -881,9 +1259,13 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         { className: "mod-meta" },
         internalLink("/.well-known/did.json", "did.json"),
         internalLink("/.well-known/atproto-did", "atproto-did"),
+        internalLink("/.well-known/site.standard.publication", "site.standard.publication"),
         internalLink("/xrpc/_health", "xrpc/_health"),
       );
       pdsSub.append(statsGrid, wellKnownLinks);
+      if (stdDocs.publicationUri || ident.publicationUri) {
+        pdsSub.append(el("p", { className: "bsky-note" }, `Publication AT-URI: ${stdDocs.publicationUri || ident.publicationUri}`));
+      }
       if (ident.lastCrawlError) {
         pdsSub.append(el("p", { className: "bsky-error" }, `Last crawl error: ${ident.lastCrawlError}`));
       }
@@ -957,6 +1339,20 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         }
       };
 
+      const syncDocsBtn = el("button", {
+        type: "button",
+        onClick: async () => {
+          syncDocsBtn.disabled = true;
+          try {
+            const res = await requestJson("/api/admin/bluesky/sync-docs", { method: "POST", body: {} });
+            await reload(`Standard.site synced ${res.syncedCount} document(s), skipped ${res.skippedCount} unchanged (${res.totalCount} total).`);
+          } catch (err) {
+            setNote(`Standard.site sync failed: ${err.message}`, true);
+            syncDocsBtn.disabled = false;
+          }
+        },
+      }, "Sync essays & labs to Standard.site");
+
       pdsSub.append(
         el(
           "div",
@@ -968,6 +1364,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
             { className: "mod-actions" },
             el("button", { type: "button", onClick: () => updateProfile({ displayName: displayInput.value, description: descInput.value }, "Saved micro-PDS profile.") }, "Save profile"),
             el("button", { type: "button", onClick: () => updateProfile({ applyDefaults: true }, "Applied recommended profile defaults.") }, "Apply recommended defaults"),
+            syncDocsBtn,
             el("button", {
               type: "button",
               onClick: async () => {
@@ -1101,6 +1498,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
   function renderSummarySection(data, reload) {
     const section = el("section", { className: "bsky-section" });
     const counts = data.counts || {};
+    const stdDocs = data.standardDocs || {};
     section.append(
       el(
         "div",
@@ -1108,6 +1506,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         buildStat("Active mode", data.modeLabel || "Unconfigured"),
         buildStat("Handle / DID", [data.handle, data.did].filter(Boolean).join(" / ") || "-"),
         buildStat("PDS", data.pds || "-"),
+        buildStat("Standard.site docs", `${stdDocs.syncedCount ?? 0} / ${stdDocs.totalCount ?? 0}`),
         buildStat("Counts (ready / posted / seeded / skipped / failed)", `${counts.ready ?? 0} / ${counts.posted ?? 0} / ${counts.seeded ?? 0} / ${counts.skipped ?? 0} / ${counts.failed ?? 0}`),
       ),
     );
@@ -1118,13 +1517,13 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         seedBtn.disabled = true;
         try {
           const res = await requestJson("/api/admin/bluesky/seed", { method: "POST", body: {} });
-          await reload(`Seeded ${res.seededCount} existing essays (${res.totalEssays} total).`);
+          await reload(`Seeded ${res.seededCount} existing items (${res.totalItems ?? res.totalEssays} total).`);
         } catch (err) {
           setNote(`Seed failed: ${err.message}`, true);
           seedBtn.disabled = false;
         }
       },
-    }, "Seed existing essays as baseline");
+    }, "Seed existing essays & labs");
 
     const refreshBtn = el("button", {
       type: "button",
@@ -1133,6 +1532,19 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
 
     const actions = el("div", { className: "mod-actions" }, seedBtn, refreshBtn);
     if (data.selfHosted?.available) {
+      const syncBtn = el("button", {
+        type: "button",
+        onClick: async () => {
+          syncBtn.disabled = true;
+          try {
+            const res = await requestJson("/api/admin/bluesky/sync-docs", { method: "POST", body: {} });
+            await reload(`Standard.site synced ${res.syncedCount}, skipped ${res.skippedCount} unchanged (${res.totalCount} total).`);
+          } catch (err) {
+            setNote(`Standard.site sync failed: ${err.message}`, true);
+            syncBtn.disabled = false;
+          }
+        },
+      }, "Sync Standard.site docs");
       const crawlBtn = el("button", {
         type: "button",
         onClick: async () => {
@@ -1146,7 +1558,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           }
         },
       }, "Request relay crawl");
-      actions.append(crawlBtn);
+      actions.append(syncBtn, crawlBtn);
     }
 
     const feedback = el("p", { id: "bsky-feedback", className: "bsky-note", role: "status" }, lastActionNote);

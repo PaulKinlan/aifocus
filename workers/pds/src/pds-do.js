@@ -31,7 +31,10 @@ import { buildMst, getMstProofBlocks, buildCommitDiffBlocks, verifyCommitInducti
 export const FIREHOSE_KEEP = 5000;
 export const DEFAULT_RELAY = 'https://bsky.network';
 export const PROFILE_PATH = 'app.bsky.actor.profile/self';
+export const PUBLICATION_COLLECTION = 'site.standard.publication';
+export const DOCUMENT_COLLECTION = 'site.standard.document';
 export const DEFAULT_DISPLAY_NAME = 'AI Focus';
+export const DEFAULT_PUBLICATION_DESCRIPTION = 'Essays and live web-platform labs on how AI is changing the web and web development, by Paul Kinlan.';
 export const PROFILE_MAX_IMAGE_BYTES = 1_000_000;
 export const PROFILE_ALLOWED_MIMES = ['image/jpeg', 'image/png'];
 export const DEFAULT_AVATAR_PATH = '/images/bluesky-avatar.png';
@@ -454,6 +457,72 @@ export class AtprotoPds extends DurableObject {
     return toAtprotoJson(decodeDagCborExact(repo.recordBlocks.get(cid.toString())));
   }
 
+  /** Create or update the canonical site.standard.publication record for this PDS. */
+  async ensurePublication(origin, patch = {}) {
+    await this.ensureInitialized(origin);
+    const ident = this.#identityBase();
+    const existingRkey = this.#meta('standard_pub_rkey');
+    const repo = await this.#loadRepo();
+    const existingCid = existingRkey ? repo.entries.get(`${PUBLICATION_COLLECTION}/${existingRkey}`) : null;
+    const existingRecord = existingCid ? toAtprotoJson(decodeDagCborExact(repo.recordBlocks.get(existingCid.toString()))) : null;
+
+    const rkey = existingRkey && RKEY_RE.test(existingRkey) ? existingRkey : nextTid();
+    const profile = await this.getProfile(origin);
+    const record = {
+      $type: PUBLICATION_COLLECTION,
+      url: ident.origin,
+      name: String(patch.name ?? existingRecord?.name ?? profile?.displayName ?? DEFAULT_DISPLAY_NAME).trim().slice(0, 128),
+      description: String(patch.description ?? existingRecord?.description ?? DEFAULT_PUBLICATION_DESCRIPTION).trim().slice(0, 500),
+      preferences: {
+        showInDiscover: patch.showInDiscover !== undefined ? Boolean(patch.showInDiscover) : existingRecord?.preferences?.showInDiscover !== false,
+      },
+      ...(profile?.avatar ? { icon: profile.avatar } : {}),
+    };
+
+    if (existingRecord && JSON.stringify(existingRecord) === JSON.stringify(record)) {
+      return {
+        uri: `at://${ident.did}/${PUBLICATION_COLLECTION}/${rkey}`,
+        cid: existingCid.toString(),
+        rkey,
+        record: existingRecord,
+        created: false,
+      };
+    }
+
+    const res = await this.commitOps(origin, [
+      { action: existingRecord ? 'update' : 'create', collection: PUBLICATION_COLLECTION, rkey, record },
+    ]);
+    this.#setMeta('standard_pub_rkey', rkey);
+    const entry = res.results[0];
+    return {
+      uri: entry.uri,
+      cid: entry.cid,
+      rkey,
+      record,
+      created: !existingRecord,
+    };
+  }
+
+  async getPublicationInfo(origin) {
+    await this.ensureInitialized(origin);
+    const existingRkey = this.#meta('standard_pub_rkey');
+    if (existingRkey) {
+      const repo = await this.#loadRepo();
+      const cid = repo.entries.get(`${PUBLICATION_COLLECTION}/${existingRkey}`);
+      if (cid) {
+        const ident = this.#identityBase();
+        return {
+          uri: `at://${ident.did}/${PUBLICATION_COLLECTION}/${existingRkey}`,
+          cid: cid.toString(),
+          rkey: existingRkey,
+          record: toAtprotoJson(decodeDagCborExact(repo.recordBlocks.get(cid.toString()))),
+          created: false,
+        };
+      }
+    }
+    return this.ensurePublication(origin);
+  }
+
   /** Update profile fields (displayName, description, avatar, banner) on app.bsky.actor.profile/self, keeping untouched fields. */
   async updateProfile(origin, { displayName, description, avatar, banner } = {}) {
     await this.ensureInitialized(origin);
@@ -522,6 +591,7 @@ export class AtprotoPds extends DurableObject {
   async getIdentity(origin) {
     const ident = await this.ensureInitialized(origin);
     const count = (q) => Number(this.#sql.exec(q).toArray()[0]?.n || 0);
+    const pubRkey = this.#meta('standard_pub_rkey');
     return {
       did: ident.did,
       handle: ident.handle,
@@ -532,6 +602,8 @@ export class AtprotoPds extends DurableObject {
       dataCid: this.#meta('data_cid'),
       recordsCount: count('SELECT COUNT(*) AS n FROM records'),
       postsCount: count(`SELECT COUNT(*) AS n FROM records WHERE path LIKE 'app.bsky.feed.post/%'`),
+      standardDocsCount: count(`SELECT COUNT(*) AS n FROM records WHERE path LIKE '${DOCUMENT_COLLECTION}/%'`),
+      publicationUri: pubRkey ? `at://${ident.did}/${PUBLICATION_COLLECTION}/${pubRkey}` : null,
       blobsCount: count('SELECT COUNT(*) AS n FROM blobs'),
       firehoseSeq: this.#maxSeq(),
       connectedSubscribers: this.ctx.getWebSockets().length,
@@ -604,6 +676,10 @@ export class AtprotoPds extends DurableObject {
       }
       if (p === '/.well-known/atproto-did') {
         return new Response(ident.did, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
+      }
+      if (p === '/.well-known/site.standard.publication') {
+        const pub = await this.getPublicationInfo(url.origin);
+        return new Response(pub.uri, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } });
       }
       if (!p.startsWith('/xrpc/')) return xrpcErr(404, 'NotFound', 'Not found');
       const method = p.slice('/xrpc/'.length);

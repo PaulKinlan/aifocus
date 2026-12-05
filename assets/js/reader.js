@@ -14,7 +14,7 @@
 
 import { quotePatternFor } from "./quote-pattern.js";
 import { countLabel, mergeRuns, snapToWords } from "./highlight-runs.js";
-import { safeHref, safeImgSrc } from "./safe-href.js";
+import { safeHref, safeImgSrc, safePostPath } from "./safe-href.js";
 import { signInControls, takeSignInResult } from "./signin.js";
 
 const section = document.querySelector("#reader");
@@ -278,6 +278,20 @@ const STATUS_LABELS = {
   spam: "Not published",
 };
 
+const blueskyShareIntentUrl = ({ body, quote } = {}) => {
+  const pageUrl = new URL(post || "/", window.location.origin).href;
+  const cleanBody = String(body || "").trim();
+  const maxContentLen = Math.max(40, 290 - pageUrl.length - 4);
+  let draft = cleanBody;
+  if (quote?.exact) {
+    const q = shorten(String(quote.exact).trim(), 90);
+    draft = cleanBody ? `"${q}"\n\n${cleanBody}` : `"${q}"`;
+  }
+  const trimmed = draft.length > maxContentLen ? shorten(draft, maxContentLen) : draft;
+  const full = trimmed ? `${trimmed}\n\n${pageUrl}` : pageUrl;
+  return safeHref(`https://bsky.app/intent/compose?text=${encodeURIComponent(full)}`);
+};
+
 // Sign-in options link back to this essay.
 const signInOptions = (providers) => signInControls(providers, post);
 
@@ -435,6 +449,16 @@ const renderItem = (item, depth = 0) => {
     meta.append(reply);
   }
   if (item.mine) {
+    const shareHref = safeHref(blueskyShareIntentUrl(item));
+    if (shareHref) {
+      const share = document.createElement("a");
+      share.className = "reader-bsky-share";
+      share.href = shareHref;
+      share.target = "_blank";
+      share.rel = "noopener noreferrer";
+      share.textContent = "Share on Bluesky";
+      meta.append(share);
+    }
     const del = document.createElement("button");
     del.type = "button";
     del.textContent = "Delete";
@@ -572,6 +596,152 @@ const render = () => {
   renderMarginNotes();
 };
 
+const renderBskyPostItem = (item, depth = 0) => {
+  const li = document.createElement("li");
+  li.className = "reader-item";
+  if (item.text) {
+    const p = document.createElement("p");
+    p.textContent = item.text;
+    li.append(p);
+  }
+  const meta = document.createElement("p");
+  meta.className = "reader-meta";
+  meta.append(renderWho(item.author || {}, "Bluesky user"));
+  if (item.createdAt) {
+    const d = new Date(item.createdAt);
+    if (!Number.isNaN(d.getTime())) {
+      const when = document.createElement("time");
+      when.dateTime = d.toISOString();
+      when.textContent = d.toLocaleDateString();
+      meta.append(when);
+    }
+  }
+  const stats = [];
+  if (item.likeCount > 0) stats.push(`${item.likeCount} likes`);
+  if (item.repostCount > 0) stats.push(`${item.repostCount} reposts`);
+  if (stats.length) {
+    meta.append(stats.join(" · "));
+  }
+  if (safeHref(item.webUrl)) {
+    const link = document.createElement("a");
+    link.href = safeHref(item.webUrl);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer ugc";
+    link.textContent = "View on Bluesky";
+    meta.append(link);
+  }
+  li.append(meta);
+  if (Array.isArray(item.replies) && item.replies.length) {
+    const sub = document.createElement("ol");
+    sub.className = "reader-list reader-replies";
+    if (depth >= 2) sub.classList.add("reader-replies-flat");
+    sub.append(...item.replies.map((r) => renderBskyPostItem(r, depth + 1)));
+    li.append(sub);
+  }
+  return li;
+};
+
+const renderBlueskyDiscussion = (data) => {
+  const box = section.querySelector("[data-bluesky]");
+  if (!box || !data) return;
+
+  const replies = Array.isArray(data.replies) ? data.replies : [];
+  const quotes = Array.isArray(data.quotes) ? data.quotes : [];
+  const mentions = Array.isArray(data.mentions) ? data.mentions : [];
+  const totals = data.totals || {};
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Discussion on Bluesky";
+
+  const summary = document.createElement("div");
+  summary.className = "reader-bsky-summary";
+  const rawCtaUrl = data.canonicalPost?.webUrl || blueskyShareIntentUrl({});
+  if (safeHref(rawCtaUrl)) {
+    const cta = document.createElement("a");
+    cta.className = "reader-bsky-cta";
+    cta.href = safeHref(rawCtaUrl);
+    cta.target = "_blank";
+    cta.rel = "noopener noreferrer";
+    cta.textContent = data.canonicalPost?.webUrl ? "Discuss on Bluesky" : "Share on Bluesky";
+    summary.append(cta);
+  }
+
+  const parts = [];
+  if (totals.likes) parts.push(`${totals.likes} likes`);
+  if (totals.reposts) parts.push(`${totals.reposts} reposts`);
+  if (totals.replies) parts.push(`${totals.replies} replies`);
+  if (totals.quotes) parts.push(`${totals.quotes} quotes`);
+  if (totals.mentions) parts.push(`${totals.mentions} network mentions`);
+  if (parts.length) {
+    const statSpan = document.createElement("span");
+    statSpan.className = "reader-bsky-stats";
+    statSpan.textContent = parts.join(" · ");
+    summary.append(statSpan);
+  }
+
+  if (data.standardDocument && safePostPath(data.standardDocument.recordPath)) {
+    const recLink = document.createElement("a");
+    recLink.className = "reader-bsky-stats";
+    recLink.href = safePostPath(data.standardDocument.recordPath);
+    recLink.target = "_blank";
+    recLink.rel = "noopener noreferrer";
+    recLink.textContent = "ATProto document record";
+    summary.append(recLink);
+  }
+  if (data.standardDocument && safeHref(data.standardDocument.pdslsUrl)) {
+    const pdsls = document.createElement("a");
+    pdsls.className = "reader-bsky-stats";
+    pdsls.href = safeHref(data.standardDocument.pdslsUrl);
+    pdsls.target = "_blank";
+    pdsls.rel = "noopener noreferrer";
+    pdsls.textContent = "Inspect on pdsls.dev";
+    summary.append(pdsls);
+  }
+
+  const children = [heading, summary];
+
+  if (replies.length) {
+    const list = document.createElement("ol");
+    list.className = "reader-list";
+    list.append(...replies.map((r) => renderBskyPostItem(r, 0)));
+    children.push(list);
+  }
+
+  if (quotes.length) {
+    const qHead = document.createElement("h4");
+    qHead.className = "reader-bsky-sub";
+    qHead.textContent = `Quote posts (${quotes.length})`;
+    const qList = document.createElement("ol");
+    qList.className = "reader-list";
+    qList.append(...quotes.map((q) => renderBskyPostItem(q, 0)));
+    children.push(qHead, qList);
+  }
+
+  if (mentions.length) {
+    const mHead = document.createElement("h4");
+    mHead.className = "reader-bsky-sub";
+    mHead.textContent = `Also shared across Bluesky (${mentions.length})`;
+    const mList = document.createElement("ol");
+    mList.className = "reader-list";
+    mList.append(...mentions.map((m) => renderBskyPostItem(m, 0)));
+    children.push(mHead, mList);
+  }
+
+  box.replaceChildren(...children);
+  box.hidden = false;
+};
+
+const loadBluesky = async () => {
+  const box = section.querySelector("[data-bluesky]");
+  if (!box) return;
+  try {
+    const data = await api(`/api/reader/bluesky?post=${encodeURIComponent(post)}`);
+    renderBlueskyDiscussion(data);
+  } catch {
+    // Non-fatal: keep Bluesky discussion hidden if endpoint is unavailable.
+  }
+};
+
 const refresh = async () => {
   state = await api(`/api/reader/state?post=${encodeURIComponent(post)}`);
   render();
@@ -706,6 +876,7 @@ const init = async () => {
     return;
   }
   section.hidden = false;
+  loadBluesky();
 
   // Back from a sign-in attempt: report the outcome once, then drop the
   // parameter so a reload does not repeat it.
@@ -720,9 +891,15 @@ const init = async () => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const bodyText = data.get("body");
+    const shareOnBluesky = data.get("shareOnBluesky") === "1";
     try {
-      const saved = await createAnnotation({ type: "comment", body: data.get("body") });
+      const saved = await createAnnotation({ type: "comment", body: bodyText });
       form.reset();
+      if (shareOnBluesky) {
+        const intentUrl = safeHref(blueskyShareIntentUrl({ body: bodyText }));
+        if (intentUrl) window.open(intentUrl, "_blank", "noopener,noreferrer");
+      }
       setStatus(saved?.status === "approved"
         ? "Comment posted."
         : "Comment saved. Other readers will see it once it is approved.");
@@ -819,15 +996,22 @@ const init = async () => {
   noteForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = new FormData(noteForm);
+    const bodyText = data.get("body");
+    const quoteSnapshot = pendingQuote;
+    const shareOnBluesky = data.get("shareOnBluesky") === "1";
     try {
       const saved = await createAnnotation({
         type: "note",
-        quote: pendingQuote,
-        body: data.get("body"),
+        quote: quoteSnapshot,
+        body: bodyText,
       });
       noteForm.reset();
       dialog.close();
       window.getSelection()?.removeAllRanges();
+      if (shareOnBluesky) {
+        const intentUrl = safeHref(blueskyShareIntentUrl({ body: bodyText, quote: quoteSnapshot }));
+        if (intentUrl) window.open(intentUrl, "_blank", "noopener,noreferrer");
+      }
       setStatus(saved?.status === "approved"
         ? "Note posted."
         : "Note saved. Other readers will see it once it is approved.");
