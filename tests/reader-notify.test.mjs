@@ -127,6 +127,20 @@ test("mailer worker sends only to its configured recipient from its configured s
   assert.equal((await mailer.fetch(new Request("https://aifocus-mailer/send"), env)).status, 405);
   const unconfigured = { ...env, MODERATION_EMAIL_TO: "" };
   assert.equal((await mailer.fetch(new Request("https://x/", { method: "POST", body: "{}" }), unconfigured)).status, 503);
+  const whitespaceOnly = { ...env, MODERATION_EMAIL_TO: " ,  " };
+  assert.equal((await mailer.fetch(new Request("https://x/", { method: "POST", body: "{}" }), whitespaceOnly)).status, 503);
+
+  sent.length = 0;
+  const multiEnv = { ...env, MODERATION_EMAIL_TO: "paul@aifoc.us, paul.kinlan@gmail.com" };
+  res = await mailer.fetch(
+    new Request("https://aifocus-mailer/send", {
+      method: "POST",
+      body: JSON.stringify({ subject: "Multi", text: "body", to: "attacker@evil.test" }),
+    }),
+    multiEnv,
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(sent[0].to, ["paul@aifoc.us", "paul.kinlan@gmail.com"]);
 
   const failing = { ...env, EMAIL: { send: async () => { const e = new Error("no"); e.code = "E_SENDER_NOT_VERIFIED"; throw e; } } };
   const errors = console.error;

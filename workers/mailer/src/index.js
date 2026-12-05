@@ -9,7 +9,11 @@ const MAX_TEXT = 8000;
 export default {
   async fetch(request, env) {
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
-    if (!env.EMAIL || !env.MODERATION_EMAIL_TO || !env.MODERATION_EMAIL_FROM) {
+    const recipients = String(env.MODERATION_EMAIL_TO || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!env.EMAIL || !recipients.length || !env.MODERATION_EMAIL_FROM) {
       return new Response("Mailer not configured", { status: 503 });
     }
     let input;
@@ -25,7 +29,7 @@ export default {
     try {
       const result = await env.EMAIL.send({
         from: { email: env.MODERATION_EMAIL_FROM, name: "aifoc.us comments" },
-        to: env.MODERATION_EMAIL_TO,
+        to: recipients.length === 1 ? recipients[0] : recipients,
         subject,
         text,
       });
