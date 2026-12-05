@@ -22,7 +22,7 @@ flowchart TD
 Use existing Chromium extensibility hooks inside `devtrial` (Plan 01) whenever visual experiments do not need to alter sibling CSS layout flow or extract live cross-origin pixels.
 
 ### Mechanisms
-- `CSS.paintWorklet` + `CSS.registerProperty()` for custom CSS backgrounds, borders, or paint effects driven synchronously by typed CSS custom properties.
+- `CSS.paintWorklet` + `CSS.registerProperty()` + CSS Typed OM (plus flag-gated CSS Layout Worklets) for custom CSS backgrounds, borders, paint effects, and experimental layout callbacks driven synchronously by typed CSS custom properties.
 - Custom Elements + Shadow DOM + `ElementInternals` for new semantic tags, form participation, ARIA role exposure, and slot composition.
 - WebGL2 / WebGPU canvas overlays linked via `ResizeObserver` and `IntersectionObserver`.
 
@@ -79,6 +79,10 @@ When layout cascade interaction, speculative parsing, compositing security bound
 
 ### Using Voicebox `fence` Environments as the Sidecar Execution Substrate
 Running experimental native C++/Rust renderers cleanly benefits from Voicebox's `L1.5` `fence` design ([03-native-escape-hatch.md](./03-native-escape-hatch.md)): transient `systemd-run --user` + `bwrap` isolation enforces `Seccomp: 2`, `CapEff: 0`, read-only system mounts (`EROFS`), auto-expiry via `RuntimeMaxSec`, and scrubbed child environments (`lib/fence-child-env.mjs`). Moving generated stress-app fixtures from Chrome `opfs` into the fenced renderer and pulling WPT/telemetry outputs back uses `voicebox-transport/1` verified bundles (`<= 100` files, `<= 4 MiB`, SHA-256 verified, dotfiles refused) instead of mounting shared host filesystem paths.
+
+### Engine Selection Inside Tier 4 (Ladybird vs. Servo)
+- **Ladybird (`LibWeb` / `LibJS`, `~5-20s` incremental build in a warm `ccache`/`sccache` container):** Primary automated C++ target when synthesizing parser states, cascade rules, or stacking-context invariants from spec text. Ladybird copies numbered WHATWG/W3C algorithm steps verbatim above C++/Rust blocks (with deviations flagged `// AD-HOC:`), names classes directly after spec nouns (`Navigable`, `HTMLParser`, `Transferable`), and sits at ~1/50th of Chromium's C++ LOC, pairing cleanly with `.idl` generation and headless WPT verification (see [05-llm-spec-prototyping-targets.md](./05-llm-spec-prototyping-targets.md)).
+- **Servo (`~15-45s` incremental Rust build):** Strong modular crate isolation for parallel CSS layout, WebGPU, and crypto primitives, though Rust borrow-checker constraints across cyclic DOM graphs tend to require extra compile-retry iterations in automated agent loops.
 
 ### Limits & Exit Criteria
 Small engines differ from Blink across niche web-compat quirks, extensions, and GPU driver workarounds. Tier 4 succeeds as an **architecture and ergonomics filter**, not as a web-compatibility oracle: once Mode A + 50 stress apps prove the design holds and clarify WebIDL + WPT invariants, a human Blink engineer (or spec-guided agent) ports only the winning ~0.1% design into Chromium cleanly.

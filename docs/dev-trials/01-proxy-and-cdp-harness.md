@@ -1,6 +1,6 @@
 # 01. Proxy & CDP Dev Trial Harness (`Fauxmium` + `Interceptium`)
 
-This plan details how to evolve [Fauxmium](https://github.com/PaulKinlan/fauxmium) and [Interceptium](https://github.com/PaulKinlan/interceptium) into `devtrial`, a unified harness that tests proposed web platform features in a stock [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing) binary over the [Chrome DevTools Protocol (CDP)](https://chromedevtools.github.io/devtools-protocol/) before modifying Chromium C++ code.
+This plan details how to evolve [Fauxmium](https://github.com/PaulKinlan/fauxmium) and [Interceptium](https://github.com/PaulKinlan/interceptium) into `devtrial`, a unified harness that tests proposed web platform features in a stock [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing) binary over the [Chrome DevTools Protocol (CDP)](https://chromedevtools.github.io/devtools-protocol/) (or [WebDriver BiDi](https://w3c.github.io/webdriver-bidi/)) before modifying Chromium C++ code. This zero-compile harness (`< 100ms` script/proxy iteration, `~2s` agent bundle generation) serves as **Tier 1** of the two-tier spec compiler loop described in [05-llm-spec-prototyping-targets.md](./05-llm-spec-prototyping-targets.md).
 
 ## Architecture Overview
 
@@ -30,7 +30,7 @@ flowchart LR
 ### 2. HTTP and Markup Transformation (`CDP Fetch`)
 Enable `Fetch.enable` with separate patterns for `Request` and `Response` stages:
 - Request stage injects negotiation headers (e.g., `Accept: text/markdown` or experimental client hints), tests policy headers before servers adopt them, or forwards mock capability declarations.
-- Response stage strips conflicting CSP directives only in explicit debug mode, injects experimental response headers (such as `Connection-Allowlist`, `Content-Usage`, or trial tokens), and runs streaming transforms (for example compiling proposed declarative HTML attributes like `<web-island>` or `<ai-prompt>` into standard Custom Elements + templates before the HTML parser finishes).
+- Response stage strips conflicting CSP directives only in explicit debug mode, injects experimental response headers (such as `Connection-Allowlist`, `Content-Usage`, or trial tokens), and runs streaming AST or PostCSS transforms (for example compiling proposed declarative HTML attributes like `<web-island>`, custom tags, or novel CSS syntax into standard Custom Elements, templates, and custom properties before Blink parses them).
 
 ### 3. Main-World WebIDL Shims (`Page.addScriptToEvaluateOnNewDocument`)
 Register shims on every new document (including same-site and cross-site subframes via `Target.setAutoAttach({ autoAttach: true, waitForDebuggerOnStart: true, flatten: true })`) so experimental APIs exist before page modules evaluate:
