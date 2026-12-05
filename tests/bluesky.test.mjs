@@ -197,6 +197,9 @@ function makeEnv(extra = {}, pds = makeStubPds()) {
           if (path === "/images/card.jpeg") {
             return new Response(FAKE_JPEG, { status: 200, headers: { "content-type": "image/jpeg" } });
           }
+          if (path === "/images/bluesky-avatar.png" || path === "/images/bluesky-banner.png") {
+            return new Response(FAKE_PNG, { status: 200, headers: { "content-type": "image/png" } });
+          }
           return new Response("Not Found", { status: 404 });
         },
       },
@@ -619,7 +622,8 @@ test("admin API routes enforce Access JWT, same-origin POST, validation, and adm
 
     const pdsIdx = await (await onPdsIndex({ request: adminReq("/api/admin/pds", { headers: auth }), env })).json();
     assert.equal(pdsIdx.identity.did, "did:web:aifoc.us");
-    assert.equal(pdsIdx.defaultBannerPath, "/images/card.jpeg");
+    assert.equal(pdsIdx.defaultAvatarPath, "/images/bluesky-avatar.png");
+    assert.equal(pdsIdx.defaultBannerPath, "/images/bluesky-banner.png");
 
     // Seed, skip, publish multipart custom image post.
     const seedRes = await (await onBlueskySeed({ request: adminReq("/api/admin/bluesky/seed", { method: "POST", body: {}, headers: auth }), env })).json();
@@ -649,6 +653,7 @@ test("admin API routes enforce Access JWT, same-origin POST, validation, and adm
     });
     const profJson = await profRes.json();
     assert.equal(profJson.ok, true);
+    assert.match(profJson.avatarPath, /^\/xrpc\/com\.atproto\.sync\.getBlob\?/);
     assert.match(profJson.bannerPath, /^\/xrpc\/com\.atproto\.sync\.getBlob\?/);
 
     const badImg = await onPdsProfileImage({

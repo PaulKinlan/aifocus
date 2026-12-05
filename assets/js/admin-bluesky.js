@@ -980,8 +980,8 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
               },
             }, "Request relay crawl"),
           ),
-          el("div", { className: "bsky-row" }, avatarImg, el("label", {}, "Upload avatar (JPEG/PNG <= 1 MB)", avatarFileInput), el("button", { type: "button", onClick: () => updateProfile({ clearAvatar: true }, "Cleared avatar.") }, "Clear avatar")),
-          el("div", { className: "bsky-col" }, bannerImg, el("div", { className: "bsky-row" }, el("label", {}, "Upload banner (JPEG/PNG <= 1 MB)", bannerFileInput), el("button", { type: "button", onClick: () => updateProfile({ useDefaultBanner: true }, "Applied default banner.") }, "Use /images/card.jpeg"), el("button", { type: "button", onClick: () => updateProfile({ clearBanner: true }, "Cleared banner.") }, "Clear banner"))),
+          el("div", { className: "bsky-row" }, avatarImg, el("label", {}, "Upload avatar (JPEG/PNG <= 1 MB)", avatarFileInput), el("button", { type: "button", onClick: () => updateProfile({ useDefaultAvatar: true }, "Applied default avatar.") }, "Use default avatar"), el("button", { type: "button", onClick: () => updateProfile({ clearAvatar: true }, "Cleared avatar.") }, "Clear avatar")),
+          el("div", { className: "bsky-col" }, bannerImg, el("div", { className: "bsky-row" }, el("label", {}, "Upload banner (JPEG/PNG <= 1 MB)", bannerFileInput), el("button", { type: "button", onClick: () => updateProfile({ useDefaultBanner: true }, "Applied default banner.") }, "Use default banner"), el("button", { type: "button", onClick: () => updateProfile({ clearBanner: true }, "Cleared banner.") }, "Clear banner"))),
         ),
       );
     }

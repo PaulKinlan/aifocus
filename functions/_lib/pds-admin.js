@@ -9,8 +9,8 @@ import { isSameOrigin, json } from "./reader.js";
 
 export const PROFILE_MAX_IMAGE_BYTES = 1_000_000;
 export const PROFILE_ALLOWED_MIMES = ["image/jpeg", "image/png"];
-export const DEFAULT_AVATAR_PATH = null;
-export const DEFAULT_BANNER_PATH = "/images/card.jpeg";
+export const DEFAULT_AVATAR_PATH = "/images/bluesky-avatar.png";
+export const DEFAULT_BANNER_PATH = "/images/bluesky-banner.png";
 
 export function recommendedProfile(hostname) {
   return {

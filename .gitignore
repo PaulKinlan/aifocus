@@ -1,5 +1,6 @@
 public/
 node_modules/
+.wrangler/
 .DS_Store
 assets/jsconfig.json
 resources/
