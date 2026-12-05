@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>W3C Compute Pressure via Lazy &lt;link rel="spec"&gt; + Proxy</title>
+  <link rel="stylesheet" href="/shared.css">
+  <link rel="spec"
+        href="/specs/w3c-compute-pressure.spec.md"
+        data-mount="window.PressureObserver"
+        data-transport="macos-thermal"
+        data-format="spec-doc">
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
+    <a href="/window-api.html">window.api.*</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>W3C <code>PressureObserver</code> via Lazy <code>&lt;link rel="spec"&gt;</code> + <code>Proxy</code></h1>
+    <p class="muted">At HTML response time the Interceptium CDP proxy does <strong>not</strong> fetch <code>/specs/w3c-compute-pressure.spec.md</code> or invoke the synthesizer. Instead it injects a lightweight JavaScript <code>new Proxy()</code> placeholder at <code>window.PressureObserver</code>. Only when page code constructs an instance and calls <code>observe("cpu")</code> does the trap trigger spec fetching, WebIDL synthesis, <code>node:vm</code> verification, and host binding.</p>
+
+    <div class="row">
+      <span class="badge warn" id="proxy-status">Proxy Status: checking...</span>
+      <span class="badge" id="load-timing">Load check: --</span>
+    </div>
+
+    <div class="row">
+      <button type="button" class="primary" id="btn-observe">1. Construct &amp; observe("cpu")</button>
+      <button type="button" id="btn-sources">2. Read knownSources</button>
+      <button type="button" id="btn-records">3. takeRecords()</button>
+      <button type="button" id="btn-disconnect" disabled>4. disconnect()</button>
+      <button type="button" id="btn-refresh-traps">Refresh Trap Log</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="muted">Observed CPU Pressure State</div>
+        <div class="metric" id="pressure-state">--</div>
+        <div class="muted" id="pressure-meta">Source: cpu | Updates: 0</div>
+      </div>
+      <div class="card">
+        <div class="muted">PressureObserver.knownSources</div>
+        <div class="metric" id="known-sources">--</div>
+        <div class="muted" id="ctor-status">Instance not constructed yet</div>
+      </div>
+    </div>
+
+    <h2>Live <code>PressureRecord</code> Stream</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Source</th>
+          <th>State</th>
+          <th>Timestamp (DOMHighResTimeStamp)</th>
+        </tr>
+      </thead>
+      <tbody id="records-body"></tbody>
+    </table>
+
+    <h2>Proxy Trap Trace</h2>
+    <pre id="trap-log">No Proxy traps recorded yet.</pre>
+
+    <section id="provenance-panel"></section>
+  </main>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const statusBadge = document.getElementById("proxy-status");
+    const loadTiming = document.getElementById("load-timing");
+    const pressureStateEl = document.getElementById("pressure-state");
+    const pressureMetaEl = document.getElementById("pressure-meta");
+    const knownSourcesEl = document.getElementById("known-sources");
+    const ctorStatusEl = document.getElementById("ctor-status");
+    const recordsBody = document.getElementById("records-body");
+    const trapLogEl = document.getElementById("trap-log");
+    const btnObserve = document.getElementById("btn-observe");
+    const btnDisconnect = document.getElementById("btn-disconnect");
+
+    let observer = null;
+    let updateCount = 0;
+    const recentRecords = [];
+
+    function renderTraps() {
+      const PO = window.PressureObserver;
+      if (!PO) {
+        statusBadge.textContent = "Proxy Status: missing (open via CDP harness)";
+        statusBadge.className = "badge err";
+        return;
+      }
+      if (PO.__isLazySpecProxy && typeof PO.__specState === "function") {
+        const st = PO.__specState();
+        statusBadge.textContent = st.materialized
+          ? "Proxy Status: Materialized"
+          : "Proxy Status: Pending Lazy Proxy (0ms spec fetch on load)";
+        statusBadge.className = st.materialized ? "badge ok" : "badge warn";
+        trapLogEl.textContent = st.trapLog.length
+          ? JSON.stringify(st.trapLog, null, 2)
+          : "No Proxy traps fired yet. Click '1. Construct & observe(\"cpu\")' to trigger lazy materialization.";
+      } else {
+        statusBadge.textContent = "Native / Direct PressureObserver present";
+        statusBadge.className = "badge ok";
+      }
+    }
+
+    function appendRecordRows(changes) {
+      for (const rec of changes) {
+        recentRecords.unshift({
+          idx: ++updateCount,
+          source: rec.source,
+          state: rec.state,
+          time: Math.round(rec.time * 100) / 100,
+        });
+      }
+      if (recentRecords.length > 15) recentRecords.length = 15;
+      recordsBody.replaceChildren(
+        ...recentRecords.map((row) => {
+          const tr = document.createElement("tr");
+          for (const val of [String(row.idx), row.source, row.state, String(row.time)]) {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.append(td);
+          }
+          return tr;
+        }),
+      );
+      if (recentRecords[0]) {
+        pressureStateEl.textContent = recentRecords[0].state;
+        pressureMetaEl.textContent = `Source: ${recentRecords[0].source} | Updates: ${updateCount}`;
+      }
+    }
+
+    const tMountCheck = performance.now();
+    loadTiming.textContent = `DOM ready in ${Math.round(tMountCheck)}ms`;
+    renderTraps();
+
+    window.addEventListener("spec-materialized", renderTraps);
+
+    btnObserve.addEventListener("click", async () => {
+      if (!window.PressureObserver) return;
+      try {
+        btnObserve.disabled = true;
+        if (!observer) {
+          observer = new window.PressureObserver((changes) => {
+            appendRecordRows(changes);
+          });
+          ctorStatusEl.textContent = "Constructed PressureObserver; calling observe('cpu')...";
+          renderTraps();
+        }
+        await observer.observe("cpu", { sampleInterval: 1000 });
+        btnDisconnect.disabled = false;
+        ctorStatusEl.textContent = "Observing cpu pressure state";
+        renderTraps();
+      } catch (err) {
+        btnObserve.disabled = false;
+        ctorStatusEl.textContent = `Error: ${err?.message || err}`;
+        renderTraps();
+      }
+    });
+
+    document.getElementById("btn-sources").addEventListener("click", async () => {
+      if (!window.PressureObserver) return;
+      if (window.PressureObserver.__isLazySpecProxy && typeof window.PressureObserver.__materialize === "function") {
+        await window.PressureObserver.__materialize();
+      }
+      knownSourcesEl.textContent = JSON.stringify(window.PressureObserver.knownSources || []);
+      renderTraps();
+    });
+
+    document.getElementById("btn-records").addEventListener("click", () => {
+      if (!observer || typeof observer.takeRecords !== "function") return;
+      const queued = observer.takeRecords();
+      appendRecordRows(queued);
+      renderTraps();
+    });
+
+    btnDisconnect.addEventListener("click", () => {
+      if (observer) observer.disconnect();
+      btnObserve.disabled = false;
+      btnDisconnect.disabled = true;
+      ctorStatusEl.textContent = "Disconnected observer";
+      renderTraps();
+    });
+
+    document.getElementById("btn-refresh-traps").addEventListener("click", renderTraps);
+  </script>
+</body>
+</html>

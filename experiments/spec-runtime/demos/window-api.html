@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zero-Spec Dynamic API Discovery via window.api.*</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
+    <a href="/window-api.html">window.api.*</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>Zero-Spec API Discovery (<code>window.api.*</code> Proxy)</h1>
+    <p class="muted">This page declares <strong>no</strong> <code>&lt;script type="text/spec"&gt;</code> and <strong>no</strong> <code>&lt;link rel="spec"&gt;</code>. When JavaScript calls an invented method under <code>window.api.*</code>, the recursive <code>new Proxy()</code> captures the property path, argument shapes, and caller intent, sends them to the host Binding Planner to match against audited transports, synthesizes and verifies the browser binding in <code>node:vm</code>, and caches it for subsequent calls.</p>
+
+    <h2>1. Preset Discovery Calls</h2>
+    <div class="row">
+      <button type="button" class="primary" data-preset="thermal">system.getThermalSummary()</button>
+      <button type="button" data-preset="haptics">trackpad.tap("alignment")</button>
+      <button type="button" data-preset="light">room.getLightingRecommendation()</button>
+      <button type="button" data-preset="ble">fitness.watchHeartRate(cb)</button>
+      <button type="button" id="btn-stop-ble" disabled>Stop HR Stream</button>
+      <button type="button" data-preset="compose">device.getEnvironmentProfile()</button>
+      <button type="button" data-preset="unsupported">usb.flashRawFirmware() (Refused)</button>
+    </div>
+
+    <h2>2. Custom <code>window.api.*</code> Scratchpad</h2>
+    <textarea id="scratchpad" spellcheck="false">return await window.api.system.getThermalSummary();</textarea>
+    <div class="row">
+      <button type="button" class="primary" id="btn-run">Run Code</button>
+      <button type="button" id="btn-reset">Reset Materialized APIs</button>
+      <button type="button" id="btn-freeze">Freeze Last Call to &lt;script type="text/spec"&gt;</button>
+      <span class="badge" id="exec-status">Ready</span>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Backend Binding Plan</h2>
+        <pre id="plan-view">Call any window.api.* method to inspect the Binding Planner decision.</pre>
+      </section>
+      <section class="card">
+        <h2>Execution Result / Refusal</h2>
+        <pre id="result-view">Waiting for first call...</pre>
+      </section>
+    </div>
+
+    <h2>Synthesized Implementation &amp; Frozen Spec Output</h2>
+    <pre id="code-view">No dynamic binding materialized yet.</pre>
+
+    <h2>In-Page Discovered Endpoint Registry</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Dot Path</th>
+          <th>Matched Transports</th>
+          <th>Calls</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="registry-rows"></tbody>
+    </table>
+
+    <section id="provenance-panel"></section>
+  </main>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const scratchpad = document.getElementById("scratchpad");
+    const execStatus = document.getElementById("exec-status");
+    const planView = document.getElementById("plan-view");
+    const resultView = document.getElementById("result-view");
+    const codeView = document.getElementById("code-view");
+    const registryRows = document.getElementById("registry-rows");
+    const btnStopBle = document.getElementById("btn-stop-ble");
+
+    let activeBleHandle = null;
+    let lastDiscoveredPath = null;
+
+    const PRESETS = {
+      thermal: `return await window.api.system.getThermalSummary();`,
+      haptics: `return await window.api.trackpad.tap("alignment");`,
+      light: `return await window.api.room.getLightingRecommendation();`,
+      ble: `const readings = [];
+return await window.api.fitness.watchHeartRate({ mode: "simulator" }, (reading) => {
+  readings.push(reading);
+  document.getElementById("result-view").textContent = JSON.stringify({ liveReadings: readings.slice(-5) }, null, 2);
+});`,
+      compose: `return await window.api.device.getEnvironmentProfile();`,
+      unsupported: `return await window.api.usb.flashRawFirmware({ vendorId: 0x1234 });`,
+    };
+
+    function refreshRegistryTable() {
+      if (!window.api || typeof window.api.__inspect !== "function") return;
+      const { materialized } = window.api.__inspect();
+      if (!materialized.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "No dynamic endpoints materialized yet.";
+        tr.append(td);
+        registryRows.replaceChildren(tr);
+        return;
+      }
+      registryRows.replaceChildren(
+        ...materialized.map((item) => {
+          const tr = document.createElement("tr");
+          const transports = item.plan?.matchedTransports?.length ? item.plan.matchedTransports.join(" + ") : "pure-js";
+          for (const cellText of [`window.api.${item.path}`, transports, String(item.callCount), item.plan?.status || "ok"]) {
+            const td = document.createElement("td");
+            td.textContent = cellText;
+            tr.append(td);
+          }
+          return tr;
+        }),
+      );
+    }
+
+    window.addEventListener("api-discovered", (ev) => {
+      const d = ev.detail || {};
+      lastDiscoveredPath = d.path || lastDiscoveredPath;
+      planView.textContent = JSON.stringify(d.plan || { error: d.error }, null, 2);
+      if (d.code) codeView.textContent = d.code;
+      refreshRegistryTable();
+    });
+
+    window.addEventListener("api-called", refreshRegistryTable);
+
+    async function runSnippet() {
+      if (!window.api) {
+        execStatus.textContent = "window.api Proxy missing (open via CDP harness)";
+        execStatus.className = "badge err";
+        return;
+      }
+      const code = scratchpad.value;
+      window.api.__setCallerContext(code);
+      const t0 = performance.now();
+      try {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        const fn = new AsyncFunction(code);
+        const out = await fn();
+        const elapsed = Math.round(performance.now() - t0);
+        if (out && typeof out.stop === "function") {
+          if (activeBleHandle) activeBleHandle.stop();
+          activeBleHandle = out;
+          btnStopBle.disabled = false;
+        }
+        execStatus.textContent = `Resolved in ${elapsed}ms`;
+        execStatus.className = "badge ok";
+        resultView.textContent = JSON.stringify(out, (_k, v) => (typeof v === "function" ? "[Function]" : v), 2);
+        refreshRegistryTable();
+      } catch (err) {
+        const elapsed = Math.round(performance.now() - t0);
+        execStatus.textContent = `${err?.name || "Error"} (${elapsed}ms)`;
+        execStatus.className = "badge err";
+        if (err?.plan) planView.textContent = JSON.stringify(err.plan, null, 2);
+        resultView.textContent = JSON.stringify({ error: err?.name || "Error", message: err?.message || String(err) }, null, 2);
+        refreshRegistryTable();
+      } finally {
+        window.api.__setCallerContext("");
+      }
+    }
+
+    for (const btn of document.querySelectorAll("[data-preset]")) {
+      btn.addEventListener("click", () => {
+        scratchpad.value = PRESETS[btn.dataset.preset] || "";
+        runSnippet();
+      });
+    }
+
+    document.getElementById("btn-run").addEventListener("click", runSnippet);
+
+    btnStopBle.addEventListener("click", () => {
+      if (activeBleHandle) {
+        activeBleHandle.stop();
+        activeBleHandle = null;
+      }
+      btnStopBle.disabled = true;
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (activeBleHandle) {
+        activeBleHandle.stop();
+        activeBleHandle = null;
+        btnStopBle.disabled = true;
+      }
+      const removed = window.api?.__reset ? window.api.__reset() : 0;
+      execStatus.textContent = `Reset ${removed} endpoint(s)`;
+      execStatus.className = "badge";
+      refreshRegistryTable();
+    });
+
+    document.getElementById("btn-freeze").addEventListener("click", () => {
+      if (!lastDiscoveredPath || !window.api?.__exportSpec) return;
+      const exported = window.api.__exportSpec(lastDiscoveredPath);
+      if (exported) {
+        codeView.textContent = `<!-- Copy into <head> for static deterministic loading -->\n${exported}`;
+      }
+    });
+
+    refreshRegistryTable();
+  </script>
+</body>
+</html>

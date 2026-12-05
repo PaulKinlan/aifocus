@@ -68,7 +68,7 @@ p { margin: .5rem 0; }
   font-variant-numeric: tabular-nums;
 }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .75rem 0; }
-button, select, input[type="range"] {
+button, select, input[type="range"], textarea {
   font: inherit;
   padding: .45rem .85rem;
   border: 1px solid var(--line);
@@ -76,6 +76,13 @@ button, select, input[type="range"] {
   background: var(--bg);
   color: var(--fg);
   cursor: pointer;
+}
+textarea {
+  width: 100%;
+  min-height: 7.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .85rem;
+  cursor: text;
 }
 button.primary {
   background: var(--accent);
@@ -124,3 +131,4 @@ canvas.chart {
 }
 .badge.ok { border-color: var(--ok); color: var(--ok); }
 .badge.warn { border-color: var(--warn); color: var(--warn); }
+.badge.err { border-color: #dc2626; color: #dc2626; }

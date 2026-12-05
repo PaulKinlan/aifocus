@@ -2,7 +2,32 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
-import { processHtmlDocument } from "./pipeline.js";
+import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "./pipeline.js";
+import { buildWindowApiProxyScript } from "./proxy-shells.js";
+
+const DEFAULT_ALLOWED_SPEC_HOSTS = new Set([
+  "w3c.github.io",
+  "wicg.github.io",
+  "whatwg.org",
+  "tc39.es",
+]);
+
+async function fetchSpecForCdp(specUrl, origin, allowRemoteSpecs = false) {
+  const parsed = new URL(specUrl);
+  const sameOrigin = parsed.origin === origin;
+  if (!sameOrigin) {
+    if (parsed.protocol !== "https:") {
+      throw new Error(`Blocked non-HTTPS remote spec URL: ${specUrl}`);
+    }
+    if (!allowRemoteSpecs && !DEFAULT_ALLOWED_SPEC_HOSTS.has(parsed.hostname)) {
+      throw new Error(`Remote spec host '${parsed.hostname}' blocked (launch with --allow-remote-specs to enable)`);
+    }
+  }
+  const r = await fetch(specUrl, { signal: AbortSignal.timeout(10_000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status} fetching ${specUrl}`);
+  const text = await r.text();
+  return text.slice(0, 256 * 1024);
+}
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -23,6 +48,13 @@ const CLIENT_RPC_SHIM = `(() => {
   let nextId = 1;
   const pending = new Map();
   const subs = new Map();
+
+  if (!window.__specMaterializedTargets || typeof window.__specMaterializedTargets !== "object") {
+    Object.defineProperty(window, "__specMaterializedTargets", {
+      value: Object.create(null),
+      configurable: true,
+    });
+  }
 
   Object.defineProperty(window, "__specHostDeliver", {
     configurable: true,
@@ -70,7 +102,29 @@ const CLIENT_RPC_SHIM = `(() => {
       };
     },
   });
+
+  Object.defineProperty(window, "__specRuntimeMaterialize", {
+    configurable: true,
+    value: (specMeta, trigger = {}) =>
+      new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        window.__specHostRpc(JSON.stringify({ kind: "materialize-spec", id, specMeta, trigger }));
+      }),
+  });
+
+  Object.defineProperty(window, "__specRuntimeDiscoverApi", {
+    configurable: true,
+    value: (request) =>
+      new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        window.__specHostRpc(JSON.stringify({ kind: "discover-api", id, request }));
+      }),
+  });
 })();`;
+
+const CLIENT_BOOTSTRAP_SCRIPT = `${CLIENT_RPC_SHIM}\n${buildWindowApiProxyScript()}`;
 
 export async function launchSpecBrowser({
   origin,
@@ -78,6 +132,7 @@ export async function launchSpecBrowser({
   router,
   llmOptions = {},
   useCache = true,
+  allowRemoteSpecs = false,
   onProvenance,
   onLog = console.log,
 } = {}) {
@@ -109,7 +164,7 @@ export async function launchSpecBrowser({
     await client.send("Runtime.enable");
     await client.send("Page.enable");
     await client.send("Runtime.addBinding", { name: "__specHostRpc" });
-    await client.send("Page.addScriptToEvaluateOnNewDocument", { source: CLIENT_RPC_SHIM });
+    await client.send("Page.addScriptToEvaluateOnNewDocument", { source: CLIENT_BOOTSTRAP_SCRIPT });
     await client.send("Fetch.enable", {
       patterns: [{ urlPattern: `${origin}/*`, requestStage: "Response" }],
     });
@@ -180,6 +235,78 @@ export async function launchSpecBrowser({
         const subId = `${executionContextId}:${msg.subId}`;
         pageSubIds.delete(subId);
         router.unsubscribe(subId);
+      } else if (msg.kind === "materialize-spec") {
+        try {
+          const cleanOrigin = router.assertOriginAllowed(callerOrigin);
+          const res = await materializeLazySpec({
+            specMeta: msg.specMeta,
+            trigger: msg.trigger || {},
+            fetchSpec: (specUrl) => fetchSpecForCdp(specUrl, origin, allowRemoteSpecs),
+            router,
+            llmOptions,
+            useCache,
+          });
+          await client.send("Runtime.evaluate", {
+            expression: res.code,
+            executionContextId,
+          });
+          if (onProvenance) onProvenance(cleanOrigin, res.provenance);
+          onLog(
+            `[spec-runtime] lazy-materialize ${res.provenance.mount} (${res.provenance.transport}) -> ${res.provenance.provider}/${res.provenance.model} cached=${res.cached} (${res.provenance.resolveMs}ms)`,
+          );
+          await deliver(executionContextId, {
+            kind: "res",
+            id: msg.id,
+            result: { provenance: res.provenance, cached: res.cached },
+          });
+        } catch (err) {
+          await deliver(executionContextId, {
+            kind: "res",
+            id: msg.id,
+            error: String(err?.message || err),
+            errorCode: err?.code || "Error",
+          });
+        }
+      } else if (msg.kind === "discover-api") {
+        try {
+          const cleanOrigin = router.assertOriginAllowed(callerOrigin);
+          const res = await discoverAndMaterializeApi({
+            request: msg.request,
+            router,
+            llmOptions,
+            useCache,
+          });
+          if (res.status === "materialized") {
+            await client.send("Runtime.evaluate", {
+              expression: res.code,
+              executionContextId,
+            });
+            if (onProvenance) onProvenance(cleanOrigin, res.provenance);
+            onLog(
+              `[spec-runtime] discover window.api.${msg.request?.path} -> [${res.plan.matchedTransports.join("+") || "pure-js"}] (${res.provenance.provider}/${res.provenance.model}, cached=${res.cached}, ${res.provenance.resolveMs}ms)`,
+            );
+          } else {
+            onLog(`[spec-runtime] discover refused window.api.${msg.request?.path}: ${res.error}`);
+          }
+          await deliver(executionContextId, {
+            kind: "res",
+            id: msg.id,
+            result: {
+              status: res.status,
+              plan: res.plan,
+              provenance: res.provenance,
+              code: res.code || null,
+              error: res.error || null,
+            },
+          });
+        } catch (err) {
+          await deliver(executionContextId, {
+            kind: "res",
+            id: msg.id,
+            error: String(err?.message || err),
+            errorCode: err?.code || "Error",
+          });
+        }
       }
     });
 
@@ -200,11 +327,7 @@ export async function launchSpecBrowser({
         const out = await processHtmlDocument({
           html: rawHtml,
           url: request.url,
-          fetchSpec: async (specUrl) => {
-            const r = await fetch(specUrl);
-            if (!r.ok) throw new Error(`HTTP ${r.status} fetching ${specUrl}`);
-            return r.text();
-          },
+          fetchSpec: (specUrl) => fetchSpecForCdp(specUrl, origin, allowRemoteSpecs),
           router,
           llmOptions,
           useCache,

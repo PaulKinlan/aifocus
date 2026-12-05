@@ -26,7 +26,7 @@ export function resolveProvider(env = process.env, opts = {}) {
   return { provider: "mock", model: "deterministic-mock-v1" };
 }
 
-function createModelInstance(config, env = process.env) {
+export function createModelInstance(config, env = process.env) {
   switch (config.provider) {
     case "google": {
       const apiKey = env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -55,6 +55,93 @@ export function stripCodeFences(raw) {
 
 export function synthesizeMock(spec) {
   const mountProp = String(spec.mount || "").replace(/^navigator\./, "") || "capability";
+
+  if (spec.mount === "window.PressureObserver" || /\bPressureObserver\b/.test(String(spec.text || ""))) {
+    return `(() => {
+  class PressureRecord {
+    #source;
+    #state;
+    #time;
+    constructor(source, state, time) {
+      this.#source = source;
+      this.#state = state;
+      this.#time = time;
+    }
+    get source() { return this.#source; }
+    get state() { return this.#state; }
+    get time() { return this.#time; }
+    toJSON() {
+      return { source: this.#source, state: this.#state, time: this.#time };
+    }
+  }
+
+  class PressureObserver {
+    #callback;
+    #records = [];
+    #observedSources = new Set();
+    #unsub = null;
+
+    static get knownSources() {
+      return Object.freeze(["cpu"]);
+    }
+
+    constructor(callback) {
+      if (typeof callback !== "function") {
+        throw new TypeError("PressureObserver constructor requires a callback function");
+      }
+      this.#callback = callback;
+    }
+
+    async observe(source, options = {}) {
+      if (source !== "cpu") {
+        throw new DOMException("Unsupported PressureSource: " + String(source), "NotSupportedError");
+      }
+      const interval = Number(options?.sampleInterval ?? 1000);
+      if (!Number.isFinite(interval) || interval < 0) {
+        throw new TypeError("sampleInterval must be a non-negative number");
+      }
+      this.disconnect();
+      this.#observedSources.add("cpu");
+      const intervalMs = Math.max(1000, interval);
+      this.#unsub = window.__specRuntimeSubscribe("macos-thermal", "watch", { intervalMs }, (snap) => {
+        if (!this.#observedSources.has("cpu")) return;
+        const state = ["nominal", "fair", "serious", "critical"].includes(snap?.thermalState)
+          ? snap.thermalState
+          : "nominal";
+        const rec = new PressureRecord("cpu", state, performance.now());
+        this.#records.push(rec);
+        const batch = this.#records.splice(0, this.#records.length);
+        try {
+          this.#callback(batch, this);
+        } catch {}
+      });
+    }
+
+    unobserve(source) {
+      this.#observedSources.delete(source);
+      if (this.#observedSources.size === 0) {
+        this.disconnect();
+      }
+    }
+
+    disconnect() {
+      this.#observedSources.clear();
+      this.#records.length = 0;
+      if (this.#unsub) {
+        try { this.#unsub(); } catch {}
+        this.#unsub = null;
+      }
+    }
+
+    takeRecords() {
+      return this.#records.splice(0, this.#records.length);
+    }
+  }
+
+  Object.defineProperty(window, "PressureRecord", { value: PressureRecord, configurable: true, enumerable: true, writable: true });
+  Object.defineProperty(window, "PressureObserver", { value: PressureObserver, configurable: true, enumerable: true, writable: true });
+})();`;
+  }
 
   switch (spec.transport) {
     case "ble-gatt":
@@ -333,12 +420,12 @@ export function synthesizeMock(spec) {
 
 function buildSystemPrompt(spec, transportSchema) {
   return [
-    "You synthesize self-contained browser JavaScript IIFE shims implementing a requested Web API on navigator.*.",
+    "You synthesize self-contained browser JavaScript IIFE shims implementing a requested Web API on window.* or navigator.*.",
     "Rules:",
     "1. Return ONLY raw JavaScript code wrapped in an IIFE (() => { ... })(). No markdown fences, no commentary.",
     "2. Never invent Node.js imports, fetch calls to host endpoints, or dynamic eval.",
     "3. Use ONLY window.__specRuntimeCall(transport, method, params) and window.__specRuntimeSubscribe(transport, method, params, onEvent) for host communication.",
-    "4. Always mount the interface cleanly via Object.defineProperty(navigator, ..., { value: api, configurable: true, enumerable: true }).",
+    "4. Always mount the interface cleanly at Target mount using Object.defineProperty(targetObj, leafProp, { value: impl, configurable: true, enumerable: true, writable: true }).",
     "5. Honor AbortSignal cleanly so aborting unsubscribes host streams immediately.",
     "6. Match standard WebIDL validation and TypeError checks strictly.",
     "",

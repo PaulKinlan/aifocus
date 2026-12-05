@@ -19,6 +19,62 @@ function walkElements(node, out = []) {
   return out;
 }
 
+function textContent(node) {
+  if (!node) return "";
+  if (typeof node.value === "string") return node.value;
+  let out = "";
+  for (const child of node.childNodes || []) {
+    const tag = String(child.tagName || "").toLowerCase();
+    if (tag === "script" || tag === "style" || tag === "noscript") continue;
+    out += textContent(child);
+  }
+  return out;
+}
+
+function hasClass(node, className) {
+  const cls = (node.attrs || []).find((a) => String(a.name || "").toLowerCase() === "class")?.value || "";
+  return cls.split(/\s+/).includes(className);
+}
+
+export function extractSpecDigestFromHtml(rawText, { maxChars = 24000 } = {}) {
+  const raw = String(rawText || "");
+  if (!/<!doctype\s+html|<html[\s>]/i.test(raw)) {
+    return raw.trim().slice(0, maxChars);
+  }
+
+  const doc = parse(raw);
+  const elements = walkElements(doc);
+  const titleParts = [];
+  const idlBlocks = [];
+  const headingParts = [];
+  const proseParts = [];
+
+  for (const el of elements) {
+    const tag = String(el.tagName || "").toLowerCase();
+    if (tag === "title") {
+      const t = textContent(el).replace(/\s+/g, " ").trim();
+      if (t) titleParts.push(`# ${t}`);
+    } else if ((tag === "pre" || tag === "code") && (hasClass(el, "idl") || hasClass(el, "def"))) {
+      const t = textContent(el).trim();
+      if (t) idlBlocks.push(t);
+    } else if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") {
+      const t = textContent(el).replace(/\s+/g, " ").trim();
+      if (t) headingParts.push(`## ${t}`);
+    } else if (tag === "p" || tag === "li") {
+      const t = textContent(el).replace(/\s+/g, " ").trim();
+      if (t && t.length > 20) proseParts.push(t);
+    }
+  }
+
+  const sections = [];
+  if (titleParts.length) sections.push(titleParts[0]);
+  if (idlBlocks.length) sections.push("## WebIDL Interfaces\n" + idlBlocks.join("\n\n"));
+  if (headingParts.length) sections.push("## Outline\n" + headingParts.slice(0, 24).join("\n"));
+  if (proseParts.length) sections.push("## Specification Notes\n" + proseParts.slice(0, 40).join("\n\n"));
+  const combined = sections.join("\n\n").trim() || raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return combined.slice(0, maxChars);
+}
+
 export function sha256Hex(text) {
   return crypto.createHash("sha256").update(String(text ?? ""), "utf8").digest("hex");
 }
@@ -59,6 +115,7 @@ export async function extractCapabilitySpecs(html, { baseUrl = "http://127.0.0.1
       const specHash = sha256Hex(JSON.stringify({ mount, transport, format, text }));
       specs.push({
         sourceKind: "inline-script",
+        mode: "eager",
         mount,
         transport,
         format,
@@ -87,6 +144,7 @@ export async function extractCapabilitySpecs(html, { baseUrl = "http://127.0.0.1
       const specHash = sha256Hex(JSON.stringify({ mount, transport, format, integrity, text }));
       specs.push({
         sourceKind: "external-link",
+        mode: "eager",
         mount,
         transport,
         format,
@@ -96,6 +154,53 @@ export async function extractCapabilitySpecs(html, { baseUrl = "http://127.0.0.1
         specHash,
         insertAt: typeof endOffset === "number" ? endOffset : null,
       });
+    } else if (tag === "link" && attrs.rel?.toLowerCase().split(/\s+/).includes("spec")) {
+      const href = (attrs.href || "").trim();
+      const mount = (attrs["data-mount"] || "").trim();
+      const transport = (attrs["data-transport"] || "").trim() || null;
+      const format = (attrs["data-format"] || "spec-doc").trim().toLowerCase();
+      const integrity = (attrs.integrity || "").trim() || null;
+      const mode = (attrs["data-mode"] || "lazy-proxy").trim().toLowerCase();
+      if (!href || !mount) continue;
+
+      const resolvedUrl = new URL(href, baseUrl).toString();
+      const endOffset = el.sourceCodeLocation?.endOffset;
+
+      if (mode === "eager") {
+        if (typeof fetchSpec !== "function") {
+          throw new Error(`Eager <link rel="spec" href="${href}"> requires fetchSpec`);
+        }
+        const rawText = String(await fetchSpec(resolvedUrl));
+        if (integrity) verifySriIntegrity(rawText, integrity);
+        const text = extractSpecDigestFromHtml(rawText);
+        const specHash = sha256Hex(JSON.stringify({ mount, transport, format, integrity, text }));
+        specs.push({
+          sourceKind: "external-spec",
+          mode: "eager",
+          mount,
+          transport,
+          format,
+          text,
+          integrity,
+          href: resolvedUrl,
+          specHash,
+          insertAt: typeof endOffset === "number" ? endOffset : null,
+        });
+      } else {
+        const specHash = sha256Hex(JSON.stringify({ mount, transport, format, integrity, href: resolvedUrl, mode: "lazy-proxy" }));
+        specs.push({
+          sourceKind: "external-spec-proxy",
+          mode: "lazy-proxy",
+          mount,
+          transport,
+          format,
+          text: null,
+          integrity,
+          href: resolvedUrl,
+          specHash,
+          insertAt: typeof endOffset === "number" ? endOffset : null,
+        });
+      }
     }
   }
 

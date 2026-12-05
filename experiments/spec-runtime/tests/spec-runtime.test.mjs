@@ -3,13 +3,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
 
+import { planApiBindingMock } from "../src/api-discovery.js";
 import { buildAllHelpers } from "../src/build-helpers.js";
 import { clearCachedArtifacts, getCachedArtifact, listCachedArtifacts, putCachedArtifact } from "../src/cache.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
 import { resolveProvider, synthesizeAndVerify, synthesizeMock } from "../src/llm-bridge.js";
-import { processHtmlDocument } from "../src/pipeline.js";
-import { extractCapabilitySpecs, injectSynthesizedShims, sha256Hex, verifySriIntegrity } from "../src/spec-parser.js";
+import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
+import { buildWindowApiProxyScript } from "../src/proxy-shells.js";
+import { extractCapabilitySpecs, extractSpecDigestFromHtml, injectSynthesizedShims, sha256Hex, verifySriIntegrity } from "../src/spec-parser.js";
 import { assertHexUuid, bleGattTransport, buildSimulatedHeartRatePacket } from "../src/transports/ble-gatt.js";
 import { TransportRouter } from "../src/transports/index.js";
 import {
@@ -21,7 +24,7 @@ import {
 } from "../src/transports/macos-ambient-light.js";
 import { createMacosHapticsTransport, HAPTICS_COOLDOWN_MS } from "../src/transports/macos-haptics.js";
 import { createMacosThermalTransport, macosThermalTransport, parsePmsetBattery } from "../src/transports/macos-thermal.js";
-import { verifySynthesizedShim } from "../src/verifier.js";
+import { verifyDiscoveredApi, verifySynthesizedShim } from "../src/verifier.js";
 
 function makeTempCacheDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "spec-runtime-test-"));
@@ -378,4 +381,329 @@ test("sha256Hex and injectSynthesizedShims fallback insertion work without offse
     },
   ]);
   assert.match(out, /navigator\.test = 1;[\s\S]*<\/head>/);
+});
+
+test("<link rel='spec'> parses as lazy-proxy without fetching during HTML pass and digests HTML specs", async () => {
+  let fetchCalled = 0;
+  const html = fs.readFileSync(path.join(DEMOS_DIR, "compute-pressure.html"), "utf8");
+  const specs = await extractCapabilitySpecs(html, {
+    baseUrl: "http://127.0.0.1/",
+    fetchSpec: async () => {
+      fetchCalled += 1;
+      return "";
+    },
+  });
+  assert.equal(specs.length, 1);
+  assert.equal(fetchCalled, 0);
+  assert.equal(specs[0].sourceKind, "external-spec-proxy");
+  assert.equal(specs[0].mode, "lazy-proxy");
+  assert.equal(specs[0].mount, "window.PressureObserver");
+  assert.equal(specs[0].text, null);
+
+  const sampleW3cHtml = `<!doctype html><html><head><title>Compute Pressure Level 1</title><script>ignored()</script></head><body><h1>Compute Pressure</h1><pre class="idl">interface PressureObserver { Promise<undefined> observe(DOMString source); };</pre><p>Coarse CPU thermal and load states for adaptive web applications.</p></body></html>`;
+  const digest = extractSpecDigestFromHtml(sampleW3cHtml);
+  assert.match(digest, /# Compute Pressure Level 1/);
+  assert.match(digest, /interface PressureObserver/);
+  assert.doesNotMatch(digest, /ignored\(\)/);
+
+  const cacheDir = makeTempCacheDir();
+  const router = new TransportRouter({ autoConsent: true });
+  try {
+    const res = await processHtmlDocument({
+      html,
+      url: "http://127.0.0.1/compute-pressure.html",
+      fetchSpec: readDemoSpecFromDisk,
+      router,
+      llmOptions: { mock: true },
+      cacheDir,
+    });
+    assert.equal(res.artifacts.length, 1);
+    assert.equal(res.artifacts[0].materialized, false);
+    assert.equal(res.artifacts[0].synthesisMs, 0);
+    assert.match(res.html, /__LazySpecTarget/);
+  } finally {
+    router.closeAll();
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("Lazy <link rel='spec'> Proxy materializes window.PressureObserver on first observe() and caches on disk", async () => {
+  const cacheDir = makeTempCacheDir();
+  const router = new TransportRouter({ allowedOrigins: ["http://127.0.0.1"], autoConsent: true });
+  try {
+    const html = fs.readFileSync(path.join(DEMOS_DIR, "compute-pressure.html"), "utf8");
+    const docRes = await processHtmlDocument({
+      html,
+      url: "http://127.0.0.1/compute-pressure.html",
+      router,
+      llmOptions: { mock: true },
+      cacheDir,
+    });
+
+    const scriptMatch = /<script data-spec-mount="window\.PressureObserver"[^>]*>([\s\S]*?)<\/script>/.exec(docRes.html);
+    assert.ok(scriptMatch, "Proxy script must be injected for window.PressureObserver");
+    const proxyScript = scriptMatch[1].replace(/<\\\/script/gi, "</script");
+
+    const dispatchedEvents = [];
+    const activeSubs = new Map();
+    let subSeq = 0;
+
+    class MockCustomEvent extends Event {
+      constructor(type, init = {}) {
+        super(type, init);
+        this.detail = init?.detail ?? null;
+      }
+    }
+
+    const sandbox = {
+      navigator: { userActivation: { isActive: true } },
+      EventTarget,
+      Event,
+      CustomEvent: MockCustomEvent,
+      AbortController,
+      AbortSignal,
+      DOMException,
+      Error,
+      TypeError,
+      Object,
+      Array,
+      Set,
+      Map,
+      Promise,
+      Date,
+      Math,
+      JSON,
+      performance: { now: () => Date.now() },
+      setTimeout,
+      clearTimeout,
+      __specMaterializedTargets: Object.create(null),
+      dispatchEvent: (ev) => {
+        dispatchedEvents.push(ev);
+        return true;
+      },
+      __specRuntimeCall: (t, m, p) => router.call("http://127.0.0.1", t, m, p),
+      __specRuntimeSubscribe: (t, m, p, onEvent) => {
+        const sid = `vm-sub-${++subSeq}`;
+        let stopped = false;
+        activeSubs.set(sid, true);
+        router.subscribe("http://127.0.0.1", sid, t, m, p, (payload) => {
+          if (!stopped) onEvent(payload);
+        });
+        return () => {
+          stopped = true;
+          activeSubs.delete(sid);
+          router.unsubscribe(sid);
+        };
+      },
+      __specRuntimeMaterialize: async (specMeta, trigger) => {
+        const res = await materializeLazySpec({
+          specMeta,
+          trigger,
+          fetchSpec: readDemoSpecFromDisk,
+          router,
+          llmOptions: { mock: true },
+          cacheDir,
+        });
+        vm.runInContext(res.code, ctx);
+        return { provenance: res.provenance, cached: res.cached };
+      },
+    };
+    sandbox.window = sandbox;
+    sandbox.self = sandbox;
+    sandbox.globalThis = sandbox;
+    const ctx = vm.createContext(sandbox);
+
+    vm.runInContext(proxyScript, ctx);
+    assert.equal(sandbox.PressureObserver.__isLazySpecProxy, true);
+    assert.equal(sandbox.PressureObserver.__specState().materialized, false);
+
+    // Construct observer BEFORE materialization has occurred.
+    const updates = [];
+    sandbox._cb = (changes) => updates.push(...changes);
+    const obs = vm.runInContext(`new window.PressureObserver(window._cb)`, ctx);
+    assert.equal(sandbox.PressureObserver.__specState().materialized, false);
+
+    // Calling observe("cpu") triggers lazy fetch, synthesis, node:vm verification, and binding.
+    await obs.observe("cpu", { sampleInterval: 1000 });
+    await new Promise((r) => setTimeout(r, 80));
+
+    assert.equal(sandbox.PressureObserver.__specState().materialized, true);
+    assert.ok(sandbox.PressureObserver.knownSources.includes("cpu"));
+    assert.ok(updates.length >= 1);
+    assert.equal(updates[0].source, "cpu");
+    assert.ok(["nominal", "fair", "serious", "critical"].includes(updates[0].state));
+    assert.ok(dispatchedEvents.some((e) => e.type === "spec-materialized"));
+
+    obs.disconnect();
+    assert.equal(activeSubs.size, 0);
+    assert.equal(router.activeSubscriptions.size, 0);
+
+    // Second materialization for same spec hits disk cache.
+    const secondMat = await materializeLazySpec({
+      specMeta: docRes.specs[0],
+      trigger: { kind: "test-second" },
+      fetchSpec: readDemoSpecFromDisk,
+      router,
+      llmOptions: { mock: true },
+      cacheDir,
+    });
+    assert.equal(secondMat.cached, true);
+  } finally {
+    router.closeAll();
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("window.api.* recursive Proxy plans transports, materializes, caches, composes, refuses unsafe calls, and exports specs", async () => {
+  const cacheDir = makeTempCacheDir();
+  const router = new TransportRouter({ allowedOrigins: ["http://127.0.0.1"], autoConsent: true });
+  try {
+    const activeSubs = new Map();
+    let subSeq = 0;
+
+    class MockCustomEvent extends Event {
+      constructor(type, init = {}) {
+        super(type, init);
+        this.detail = init?.detail ?? null;
+      }
+    }
+
+    const sandbox = {
+      navigator: { userActivation: { isActive: true } },
+      EventTarget,
+      Event,
+      CustomEvent: MockCustomEvent,
+      AbortController,
+      AbortSignal,
+      DataView,
+      Uint8Array,
+      ArrayBuffer,
+      DOMException,
+      Error,
+      TypeError,
+      performance: { now: () => Date.now() },
+      setTimeout,
+      clearTimeout,
+      dispatchEvent: () => true,
+      __specRuntimeCall: (t, m, p) => router.call("http://127.0.0.1", t, m, p),
+      __specRuntimeSubscribe: (t, m, p, onEvent) => {
+        const sid = `api-sub-${++subSeq}`;
+        activeSubs.set(sid, true);
+        router.subscribe("http://127.0.0.1", sid, t, m, p, onEvent);
+        return () => {
+          activeSubs.delete(sid);
+          router.unsubscribe(sid);
+        };
+      },
+      __specRuntimeDiscoverApi: async (request) => {
+        const res = await discoverAndMaterializeApi({
+          request,
+          router,
+          llmOptions: { mock: true },
+          cacheDir,
+        });
+        if (res.status === "materialized") {
+          vm.runInContext(res.code, ctx);
+        }
+        return {
+          status: res.status,
+          plan: res.plan,
+          provenance: res.provenance,
+          code: res.code || null,
+          error: res.error || null,
+        };
+      },
+    };
+    sandbox.window = sandbox;
+    sandbox.self = sandbox;
+    sandbox.globalThis = sandbox;
+    const ctx = vm.createContext(sandbox);
+
+    vm.runInContext(buildWindowApiProxyScript(), ctx);
+    assert.equal(sandbox.api.__isDynamicApiProxy, true);
+
+    // 1. Single transport: thermal
+    sandbox.api.__setCallerContext("await window.api.system.getThermalSummary()");
+    const therm = await vm.runInContext(`window.api.system.getThermalSummary()`, ctx);
+    assert.ok(["nominal", "fair", "serious", "critical"].includes(therm.thermalState));
+    assert.ok(therm.recommendation);
+
+    // Second invocation reuses in-page materialized registry without re-discovering.
+    const therm2 = await vm.runInContext(`window.api.system.getThermalSummary()`, ctx);
+    assert.ok(therm2.thermalState);
+    const insp1 = sandbox.api.__inspect();
+    assert.equal(insp1.materialized.find((m) => m.path === "system.getThermalSummary")?.callCount, 2);
+
+    // 2. User-activated haptics
+    const hap = await vm.runInContext(`window.api.trackpad.tap("alignment")`, ctx);
+    assert.equal(hap.ok, true);
+    assert.equal(hap.pattern, "alignment");
+
+    // 3. Ambient light
+    const light = await vm.runInContext(`window.api.room.getLightingRecommendation()`, ctx);
+    assert.equal(light.quantized, true);
+    assert.ok([5, 30, 180, 650, 2500].includes(light.illuminance));
+
+    // 4. Streaming BLE heart rate + cleanup
+    const hrEvents = [];
+    sandbox._hrCb = (r) => hrEvents.push(r);
+    const hrHandle = await vm.runInContext(`window.api.fitness.watchHeartRate({ mode: "simulator" }, window._hrCb)`, ctx);
+    await new Promise((r) => setTimeout(r, 90));
+    hrHandle.stop();
+    assert.ok(hrEvents.length >= 1);
+    assert.equal(typeof hrEvents[0].bpm, "number");
+    assert.equal(activeSubs.size, 0);
+
+    // 5. Multi-transport composition (thermal + ambient light)
+    const profile = await vm.runInContext(`window.api.device.getEnvironmentProfile()`, ctx);
+    assert.deepEqual([...profile.composedFrom], ["macos-thermal", "macos-ambient-light"]);
+    assert.ok(profile.recommendedTheme === "dark" || profile.recommendedTheme === "light");
+
+    // 6. Explicit refusal for unbridged USB capability
+    await assert.rejects(
+      () => vm.runInContext(`window.api.usb.flashRawFirmware({ vendorId: 0x1234 })`, ctx),
+      (err) => err.name === "CapabilityUnavailableError" && err.plan?.status === "unsupported",
+    );
+
+    // 7. Pure-JS fallback for non-hardware math helper
+    const zoneRes = await vm.runInContext(`window.api.math.classifyHeartRateZone(155, 190)`, ctx);
+    assert.equal(zoneRes.zone, "threshold");
+
+    // 8. Export discovered endpoint into reproducible <script type="text/spec">
+    const exported = sandbox.api.__exportSpec("system.getThermalSummary");
+    assert.match(exported, /<script type="text\/spec"/);
+    assert.match(exported, /data-transport="macos-thermal"/);
+  } finally {
+    router.closeAll();
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("verifyDiscoveredApi enforces Binding Plan transport allowlist and demo-server serves new demos", async () => {
+  const plan = planApiBindingMock(
+    { path: "system.getThermalSummary", argShapes: [], callerContext: "" },
+    [{ name: "macos-thermal" }, { name: "macos-haptics" }],
+  );
+  assert.deepEqual(plan.matchedTransports, ["macos-thermal"]);
+
+  const escalatedCode = `(() => {
+    window.__specInstalledApis["system.getThermalSummary"] = async () => {
+      return window.__specRuntimeCall("macos-haptics", "perform", { pattern: "generic", userActivation: true });
+    };
+  })();`;
+  const check = await verifyDiscoveredApi({ path: "system.getThermalSummary", argShapes: [] }, plan, escalatedCode);
+  assert.equal(check.ok, false);
+  assert.match(check.error, /Security invariant violation/);
+
+  const cacheDir = makeTempCacheDir();
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0 });
+  try {
+    for (const p of ["/compute-pressure.html", "/window-api.html", "/specs/w3c-compute-pressure.spec.md"]) {
+      const r = await fetch(`${origin}${p}`);
+      assert.equal(r.status, 200, `Expected 200 for ${p}`);
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
 });

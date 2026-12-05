@@ -42,6 +42,15 @@ export class TransportRouter {
     return [...this.transports.keys()];
   }
 
+  listTransportSchemas() {
+    return [...this.transports.values()].map((t) => ({
+      name: t.name,
+      schemaVersion: t.schemaVersion,
+      description: t.description,
+      schemaText: t.schemaText,
+    }));
+  }
+
   assertOriginAllowed(rawOrigin) {
     let origin;
     try {

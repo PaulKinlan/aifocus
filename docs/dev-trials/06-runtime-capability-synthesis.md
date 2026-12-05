@@ -15,6 +15,8 @@ How should a web document declare the APIs or hardware interfaces it requires be
 | `<meta name="capability" content="...">` | Immediate (`<head>`) | Low (flat key/value string only; cannot hold WebIDL, binary packet docs, or assertions cleanly) | None | Minimal if restricted to registered names | Lightweight hint / telemetry tag only |
 | `<script type="text/spec" ...>` | Immediate (`<head>` before author `<script type="module">`) | High (holds WebIDL blocks, hardware protocol descriptions, and inline executable assertions; completely inert in unpatched browsers) | Content hash per page only (inline text) | Direct untrusted author string if fed to a model with host privileges | **Primary authoring surface** for single-file prototypes and rapid iteration |
 | `<link rel="capability-spec" href="..." integrity="sha384-...">` | Early (`<head>`, fetched once by interceptor) | High (same structured or prose format in an external `.spec` document) | **High** (shared cache key + exact [Subresource Integrity](https://w3c.github.io/webappsec-subresource-integrity/) digest match across sites) | Verified exact byte hash before synthesis or cache reuse | **Canonical shareable spec surface** for reproducible provenance |
+| `<link rel="spec" href="..." data-mount="window.PressureObserver">` | Zero-block `<head>` placeholder (`new Proxy()`) | Very High (external W3C/WHATWG spec URLs or HTML drafts parsed for WebIDL + processing steps) | High (cached by extracted spec hash; optional SRI digest check) | Same-origin or allowlisted standards hosts (256 KB cap + `node:vm` verification) | **Lazy materialization** for large multi-section standards such as [W3C Compute Pressure](https://w3c.github.io/compute-pressure/) |
+| `window.api.*` (zero declaration) | Page runtime call site (`new Proxy()` + `apply` trap) | Adaptive (captures dot-path, argument shapes, and caller context at invocation) | Content-addressed per call-site signature & transport schema version | Two-stage Binding Planner restricts generated JS to allowlisted transports (`unsupported` refusal otherwise) | **On-the-fly API discovery** & iterative prototyping before freezing into a `<script type="text/spec">` |
 | HTTP `Link: <...>; rel="capability-spec"` | Response header arrival | High (external `.spec` target) | High (with `integrity` parameter / signed digest) | Same as external `<link>`, plus header-only injection | Future streaming optimization |
 
 Combining **`<script type="text/spec">` and SRI-pinned `<link rel="capability-spec">`** directly addresses the reproducibility problem noted in [browserless.md](../../content/posts/browserless.md): pages using inline `<script type="text/spec">` iterate rapidly, while pages linking an integrity-pinned external `.spec` share one deterministic synthesized binding across origins and test runs.
@@ -81,6 +83,8 @@ The runnable prototype in [`../../experiments/spec-runtime/`](../../experiments/
 | **macOS Taptic Engine** (`navigator.haptics`) | `macos-haptics`: Compiled Swift `NSHapticFeedbackManager` helper + `userActivation` + `50ms` rate limit | Tactile physical verification directly on MacBook trackpads where desktop Chromium `navigator.vibrate()` is a no-op; tests transient user activation and abuse rate caps | Inline `<script type="text/spec" data-format="webidl">` (`demos/haptics.html`) |
 | **System Thermal & Battery Telemetry** (`navigator.thermal`) | `macos-thermal`: `Foundation.ProcessInfo.processInfo.thermalState` + `pmset -g batt` | Adaptive canvas workload scaling particle count and frame budget in response to live host thermal pressure (`nominal`, `fair`, `serious`, `critical`) and battery state | Inline `<script type="text/spec" data-format="webidl">` (`demos/thermal.html`) |
 | **Quantized Ambient Light** (`navigator.ambientLight`) | `macos-ambient-light`: `ioreg` ambient lux & display brightness quantized at the host boundary to 5 buckets (`5`, `30`, `180`, `650`, `2500` lux) | Enforcing anti-fingerprinting privacy quantization *inside* the host transport rather than asking untrusted page scripts to behave honestly | External SRI-pinned `<link rel="capability-spec" integrity="sha384-...">` (`demos/ambient-light.html` + `demos/specs/ambient-light.spec`) |
+| **W3C Compute Pressure** (`window.PressureObserver`) | `macos-thermal`: `ProcessInfo.thermalState` subscription (`nominal`..`critical`) | Deferred synthesis via JavaScript [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) (`construct`/`get` traps) that fetches and compiles the spec only when `observe("cpu")` runs | Lazy `<link rel="spec" data-mount="window.PressureObserver">` (`demos/compute-pressure.html` + `demos/specs/w3c-compute-pressure.spec.md`) |
+| **Dynamic Discovery Playground** (`window.api.*`) | All 4 transports (`macos-thermal`, `macos-haptics`, `macos-ambient-light`, `ble-gatt`) plus multi-transport composition & explicit refusal | Mapping unannounced `window.api.<domain>.<method>(...)` calls onto allowlisted host transports, refusing unbridged requests (`CapabilityUnavailableError`), and exporting a frozen `<script type="text/spec">` | Zero-declaration recursive `new Proxy()` (`demos/window-api.html`) |
 
 ### Measuring Format Tradeoffs (`compare-formats.html`)
 Comparing `heart-rate.html` (`data-format="webidl"`), `heart-rate-prose.html` (`data-format="prose"`), and `ambient-light.html` (`<link rel="capability-spec" integrity="sha384-...">`) over `/api/provenance` captures:
@@ -99,17 +103,19 @@ experiments/spec-runtime/
 ├── package.json
 ├── README.md
 ├── helpers/                     # Fixed-argv macOS Swift helpers (CoreBluetooth, AppKit haptics, ProcessInfo thermal)
-├── demos/                       # Four hardware demo pages + prose comparison + SRI-pinned .spec file
+├── demos/                       # Six interactive demo pages + complex W3C spec & SRI-pinned .spec fixtures
 └── src/
     ├── build-helpers.js         # Compiles Swift helpers into .cache/bin/ on macOS
     ├── cache.js                 # Content-addressed artifact store (.cache/artifacts/)
-    ├── spec-parser.js           # parse5 spec extraction, SRI verification & <head> injection
-    ├── verifier.js              # Isolated node:vm WebIDL & GATT binary vector verifier
+    ├── spec-parser.js           # parse5 spec extraction, HTML spec digestion, SRI verification & <head> injection
+    ├── proxy-shells.js          # Lazy <link rel="spec"> Proxy shell and recursive window.api.* Proxy generator
+    ├── api-discovery.js         # Binding Planner + synthesizer mapping dynamic calls to audited transports
+    ├── verifier.js              # Isolated node:vm WebIDL, Compute Pressure & Binding Plan security verifier
     ├── llm-bridge.js            # Vercel AI SDK provider router (Google, Groq, Anthropic, OpenAI, Ollama, Mock)
-    ├── pipeline.js              # End-to-end HTML transform orchestrator
-    ├── cdp-harness.js           # Chrome for Testing + CDP Fetch.enable + Runtime.addBinding RPC
+    ├── pipeline.js              # Eager, lazy Proxy, and dynamic API discovery orchestration
+    ├── cdp-harness.js           # Chrome for Testing + CDP Fetch.enable + Runtime.addBinding + Runtime.evaluate
     ├── demo-server.js           # Local HTTP server for demos, /specs/, and /api/provenance
-    ├── cli.js                   # Interactive runner (--mock, --provider, --demo, --auto-consent)
+    ├── cli.js                   # Interactive runner (--mock, --provider, --demo, --auto-consent, --allow-remote-specs)
     └── transports/              # Pre-audited ble-gatt, macos-haptics, macos-thermal, macos-ambient-light
 ```
 

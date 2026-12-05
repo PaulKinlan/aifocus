@@ -10,6 +10,7 @@ function parseArgs(argv) {
     useCache: true,
     autoConsent: false,
     noBrowser: false,
+    allowRemoteSpecs: false,
     provider: undefined,
     model: undefined,
     port: 0,
@@ -20,6 +21,7 @@ function parseArgs(argv) {
     else if (arg === "--no-cache") opts.useCache = false;
     else if (arg === "--auto-consent") opts.autoConsent = true;
     else if (arg === "--no-browser") opts.noBrowser = true;
+    else if (arg === "--allow-remote-specs") opts.allowRemoteSpecs = true;
     else if (arg.startsWith("--provider=")) opts.provider = arg.slice("--provider=".length);
     else if (arg.startsWith("--model=")) opts.model = arg.slice("--model=".length);
     else if (arg.startsWith("--port=")) opts.port = Number(arg.slice("--port=".length)) || 0;
@@ -60,6 +62,7 @@ async function main() {
     router,
     llmOptions: opts,
     useCache: opts.useCache,
+    allowRemoteSpecs: opts.allowRemoteSpecs,
     onProvenance: (url, art) => runtimeLog.push({ url, ...art }),
   });
 

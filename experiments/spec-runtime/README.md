@@ -2,7 +2,7 @@
 
 A local, runnable prototype implementing [06-runtime-capability-synthesis.md](../../docs/dev-trials/06-runtime-capability-synthesis.md) and [browserless.md](../../content/posts/browserless.md).
 
-Pages declare missing capabilities using inert `<script type="text/spec">` blocks or SRI-pinned `<link rel="capability-spec" integrity="sha384-...">`. An Interceptium-style CDP proxy (`Fetch.enable` response hook + `Runtime.addBinding`) extracts the spec, synthesizes a pure-JS WebIDL shim + protocol decoder (via Vercel AI SDK or deterministic offline `--mock`), verifies it against contract assertions inside an isolated `node:vm` sandbox, caches the verified artifact on disk, and injects it before author scripts run.
+Pages declare missing capabilities using inert `<script type="text/spec">` blocks, SRI-pinned `<link rel="capability-spec" integrity="sha384-...">`, lazy `<link rel="spec" data-mount="window.PressureObserver">`, or zero-declaration calls to `window.api.*`. An Interceptium-style CDP proxy (`Fetch.enable` response hook + `Runtime.addBinding` + `Runtime.evaluate`) either synthesizes specs up front or mounts lightweight JavaScript `Proxy` shells that materialize and `node:vm`-verify bindings only when invoked.
 
 ## Quickstart
 
@@ -16,11 +16,13 @@ npm test
 npm run start:mock
 
 # Or auto-consent host transports for rapid exploration
+node src/cli.js --mock --auto-consent --demo=compute-pressure
+node src/cli.js --mock --auto-consent --demo=window-api
 node src/cli.js --mock --auto-consent --demo=heart-rate
 
-# Or use any Vercel AI SDK provider (auto-detected from env vars)
-GEMINI_API_KEY=... node src/cli.js --demo=compare-formats
-GROQ_API_KEY=...   node src/cli.js --demo=haptics
+# Allow fetching external W3C/WHATWG specs over HTTPS in <link rel="spec">
+GEMINI_API_KEY=... node src/cli.js --allow-remote-specs --demo=compute-pressure
+GROQ_API_KEY=...   node src/cli.js --demo=window-api
 ```
 
 ## Supported Providers
@@ -41,4 +43,6 @@ Set `--provider=<name>` (or `SPEC_LLM_PROVIDER`) or export one of:
 - `/haptics.html`: macOS Force Touch Taptic Engine (`navigator.haptics`, `userActivation` + 20 Hz cooldown)
 - `/thermal.html`: macOS Thermal Pressure & Battery Telemetry (`navigator.thermal`, adaptive canvas workload)
 - `/ambient-light.html`: Host-quantized Ambient Light (`navigator.ambientLight`, loaded via `<link rel="capability-spec" integrity="sha384-...">`)
+- `/compute-pressure.html`: W3C Compute Pressure Level 1 (`window.PressureObserver`) via lazy `<link rel="spec">` + `new Proxy()` trap materialization
+- `/window-api.html`: Zero-spec dynamic discovery playground over recursive `window.api.*` `new Proxy()`, multi-transport planning, capability refusal, and spec export
 - `/compare-formats.html`: Side-by-side latency, SRI provenance, and assertion verification comparison over `/api/provenance`

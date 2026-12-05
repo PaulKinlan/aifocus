@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import vm from "node:vm";
 
-function resolveMount(navigatorObj, mountPath) {
+function resolveMount(sandbox, mountPath) {
   const parts = String(mountPath || "").split(".");
-  if (parts[0] === "navigator") parts.shift();
-  let cur = navigatorObj;
+  let cur = sandbox.navigator;
+  if (parts[0] === "window" || parts[0] === "self" || parts[0] === "globalThis") {
+    parts.shift();
+    cur = sandbox.window;
+  } else if (parts[0] === "navigator") {
+    parts.shift();
+    cur = sandbox.navigator;
+  } else {
+    cur = sandbox.window;
+  }
   for (const key of parts) {
-    if (!cur || typeof cur !== "object") return undefined;
+    if (!cur || (typeof cur !== "object" && typeof cur !== "function")) return undefined;
     cur = cur[key];
   }
   return cur;
@@ -49,6 +57,9 @@ function createSandbox(spec) {
     setTimeout,
     clearTimeout,
     console,
+    performance: { now: () => Date.now() },
+    __specInstalledApis: Object.create(null),
+    __specCapturedUserActivation: true,
     __specRuntimeCall: async (transport, method, params = {}) => {
       calls.push({ kind: "call", transport, method, params });
       if (transport === "ble-gatt" && method === "listDevices") {
@@ -101,7 +112,7 @@ function createSandbox(spec) {
     calls,
     emitSubEvent: (evt) => subCallback?.(evt),
     stats: () => ({ activeSubs, totalSubsCreated }),
-    mount: () => resolveMount(sandbox.navigator, spec.mount),
+    mount: () => resolveMount(sandbox, spec.mount),
   };
 }
 
@@ -115,10 +126,29 @@ export async function verifySynthesizedShim(spec, code) {
     const script = new vm.Script(code, { filename: `${spec.transport}-shim.js` });
     script.runInContext(env.ctx, { timeout: 1000 });
     const api = env.mount();
-    assert.ok(api && typeof api === "object", `${spec.mount} must be defined on navigator`);
+    assert.ok(api && (typeof api === "object" || typeof api === "function"), `${spec.mount} must be defined`);
     pass(`mount ${spec.mount} exists`);
 
-    if (spec.transport === "ble-gatt") {
+    if (spec.mount === "window.PressureObserver") {
+      assert.equal(typeof api, "function", "PressureObserver constructor function required");
+      assert.ok(Array.isArray(api.knownSources) && api.knownSources.includes("cpu"), "knownSources must include cpu");
+      assert.throws(() => new api(), TypeError);
+      pass("PressureObserver.knownSources and callback TypeError guard");
+
+      let delivered = null;
+      const obs = new api((records) => {
+        delivered = records;
+      });
+      await assert.rejects(() => obs.observe("invalid-source"));
+      await obs.observe("cpu", { sampleInterval: 1000 });
+      await new Promise((r) => setTimeout(r, 15));
+      assert.ok(Array.isArray(delivered) && delivered.length >= 1, "PressureObserver must deliver records");
+      assert.equal(delivered[0].source, "cpu");
+      assert.ok(["nominal", "fair", "serious", "critical"].includes(delivered[0].state));
+      obs.disconnect();
+      assert.equal(env.stats().activeSubs, 0, "disconnect() must unsubscribe thermal watch");
+      pass("PressureObserver observe('cpu'), PressureRecord shape, and disconnect()");
+    } else if (spec.transport === "ble-gatt") {
       assert.equal(typeof api.start, "function", "heartRate.start() required");
       assert.equal(typeof api.stop, "function", "heartRate.stop() required");
       assert.equal(typeof api.parseMeasurement, "function", "heartRate.parseMeasurement() required");
@@ -202,6 +232,123 @@ export async function verifySynthesizedShim(spec, code) {
       ac.abort();
       assert.equal(env.stats().activeSubs, 0, "AbortSignal must stop ambient light watcher");
       pass("start() + live bucket transition + AbortSignal cleanup");
+    }
+
+    return {
+      ok: true,
+      passed: assertions.length,
+      failed: 0,
+      assertions,
+      error: null,
+      durationMs: Date.now() - start,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      passed: assertions.length,
+      failed: 1,
+      assertions: [...assertions, { name: "contract", ok: false, error: String(err?.message || err) }],
+      error: String(err?.stack || err?.message || err).slice(0, 600),
+      durationMs: Date.now() - start,
+    };
+  }
+}
+
+function buildMockArgsForShapes(argShapes = []) {
+  const cbEvents = [];
+  const abortControllers = [];
+  const args = [];
+  for (const shape of argShapes) {
+    switch (shape?.kind) {
+      case "function":
+        args.push((...payload) => cbEvents.push(payload));
+        break;
+      case "AbortSignal": {
+        const ac = new AbortController();
+        abortControllers.push(ac);
+        args.push(ac.signal);
+        break;
+      }
+      case "number":
+        args.push(typeof shape.sample === "number" ? shape.sample : 120);
+        break;
+      case "boolean":
+        args.push(Boolean(shape.sample));
+        break;
+      case "string":
+        args.push(typeof shape.sample === "string" && shape.sample ? shape.sample : "alignment");
+        break;
+      case "array":
+        args.push(["generic", "alignment"]);
+        break;
+      case "object": {
+        const obj = { ...(shape.sample && typeof shape.sample === "object" ? shape.sample : {}) };
+        if (shape.keys?.includes("mode") && !obj.mode) obj.mode = "simulator";
+        args.push(obj);
+        break;
+      }
+      default:
+        args.push(undefined);
+        break;
+    }
+  }
+  return { args, cbEvents, abortControllers };
+}
+
+export async function verifyDiscoveredApi(request, plan, code) {
+  const start = Date.now();
+  const assertions = [];
+  const pass = (name) => assertions.push({ name, ok: true });
+  const allowedTransports = new Set(plan?.matchedTransports || []);
+  const env = createSandbox({
+    mount: request.path,
+    transport: plan?.matchedTransports?.[0] || "pure-js",
+  });
+
+  try {
+    const script = new vm.Script(code, { filename: `api-${request.path}.js` });
+    script.runInContext(env.ctx, { timeout: 1000 });
+    const fn = env.sandbox.__specInstalledApis?.[request.path];
+    assert.equal(typeof fn, "function", `Expected window.__specInstalledApis["${request.path}"] function`);
+    pass(`registers window.__specInstalledApis["${request.path}"]`);
+
+    const { args, abortControllers } = buildMockArgsForShapes(request.argShapes || []);
+    const retPromise = fn(...args);
+    // Give single-shot BLE simulator calls a mock reading packet if subscribed.
+    const checkTimer = setTimeout(() => {
+      if (allowedTransports.has("ble-gatt") && env.stats().totalSubsCreated > 0) {
+        env.emitSubEvent({ event: "reading", deviceName: "Mock HR", bytes: [0x06, 76], ts: Date.now() });
+      }
+    }, 10);
+
+    const ret = await retPromise;
+    clearTimeout(checkTimer);
+
+    for (const c of env.calls) {
+      assert.ok(
+        allowedTransports.has(c.transport),
+        `Security invariant violation: synthesized code called '${c.transport}' outside Binding Plan [${[...allowedTransports].join(", ")}]`,
+      );
+    }
+    pass(
+      allowedTransports.size
+        ? `only invokes Binding Plan transports (${[...allowedTransports].join(", ")})`
+        : "makes zero host transport calls (pure-js)",
+    );
+
+    if (ret && typeof ret.stop === "function") {
+      ret.stop();
+    }
+    for (const ac of abortControllers) ac.abort();
+
+    if (env.stats().activeSubs > 0 && (ret?.stop || abortControllers.length > 0)) {
+      assert.equal(env.stats().activeSubs, 0, "Subscriptions must clean up on stop()/abort");
+      pass("subscription cleanup verified");
+    }
+
+    if (plan?.status !== "pure-js") {
+      assert.notEqual(ret, undefined, "Invoking discovered API should return a value or subscription handle");
+      pass("returns non-undefined result on mock invocation");
     }
 
     return {

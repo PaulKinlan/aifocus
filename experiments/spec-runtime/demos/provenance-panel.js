@@ -17,38 +17,53 @@ export function mountProvenancePanel(containerSelector = "#provenance-panel") {
   const host = document.querySelector(containerSelector);
   if (!host) return;
 
-  const entries = Array.isArray(navigator.__specProvenance) ? navigator.__specProvenance : [];
-  if (!entries.length) {
-    host.replaceChildren(
-      el("div", { className: "card" },
-        el("strong", {}, "Synthesized Runtime Inactive"),
-        el("p", { className: "muted" }, "This page was opened without the Interceptium CDP proxy, so inert <script type='text/spec'> / <link rel='capability-spec'> blocks were left uncompiled."),
-      ),
-    );
-    return;
+  function render() {
+    const entries = Array.isArray(navigator.__specProvenance) ? navigator.__specProvenance : [];
+    if (!entries.length) {
+      host.replaceChildren(
+        el("div", { className: "card" },
+          el("strong", {}, "Synthesized Runtime Inactive"),
+          el("p", { className: "muted" }, "This page either opened outside the Interceptium CDP proxy, or uses lazy/dynamic Proxy shells that synthesize only on first invocation."),
+        ),
+      );
+      return;
+    }
+
+    const cards = entries.map((p) => {
+      const pending = p.materialized === false;
+      const statusBadge = pending
+        ? el("span", { className: "badge warn" }, "Lazy Proxy (pending first call)")
+        : el("span", { className: p.verification?.ok ? "badge ok" : "badge err" }, p.verification?.ok ? "Verified in node:vm" : "Verification Failed");
+
+      const assertionList = (p.verification?.assertions || []).length
+        ? el("ul", {},
+            ...(p.verification?.assertions || []).map((a) =>
+              el("li", {}, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}`),
+            ),
+          )
+        : null;
+
+      return el("div", { className: "card" },
+        el("div", { className: "row" },
+          statusBadge,
+          el("span", { className: "badge" }, p.cached ? "Cache Hit" : pending ? "Zero-fetch Shell" : "Fresh Synthesis"),
+          el("span", { className: "badge" }, `${p.provider} / ${p.model}`),
+        ),
+        el("p", {}, el("strong", {}, "Mount: "), el("code", {}, p.mount), " via ", el("code", {}, p.transport || "auto")),
+        el("p", { className: "muted" },
+          `Format: ${p.format} | Source: ${p.sourceKind} | Synthesis: ${p.synthesisMs || 0}ms | Total resolve: ${p.resolveMs || 0}ms`,
+        ),
+        p.href ? el("p", { className: "muted" }, `Spec URL: ${p.href}`) : null,
+        el("p", { className: "muted" }, `Spec hash: ${p.specHash?.slice(0, 16)}... | Artifact key: ${p.artifactKey?.slice(0, 16)}...`),
+        p.integrity ? el("p", { className: "muted" }, `SRI: ${p.integrity}`) : null,
+        assertionList,
+      );
+    });
+
+    host.replaceChildren(el("h2", {}, "Runtime Synthesis Provenance"), ...cards);
   }
 
-  const cards = entries.map((p) => {
-    const assertionList = el("ul", {},
-      ...(p.verification?.assertions || []).map((a) =>
-        el("li", {}, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}`),
-      ),
-    );
-    return el("div", { className: "card" },
-      el("div", { className: "row" },
-        el("span", { className: p.verification?.ok ? "badge ok" : "badge warn" }, p.verification?.ok ? "Verified in node:vm" : "Verification Failed"),
-        el("span", { className: "badge" }, p.cached ? "Cache Hit" : "Fresh Synthesis"),
-        el("span", { className: "badge" }, `${p.provider} / ${p.model}`),
-      ),
-      el("p", {}, el("strong", {}, "Mount: "), el("code", {}, p.mount), " via ", el("code", {}, p.transport)),
-      el("p", { className: "muted" },
-        `Format: ${p.format} | Source: ${p.sourceKind} | Synthesis: ${p.synthesisMs}ms | Total resolve: ${p.resolveMs}ms`,
-      ),
-      el("p", { className: "muted" }, `Spec hash: ${p.specHash?.slice(0, 16)}... | Artifact key: ${p.artifactKey?.slice(0, 16)}...`),
-      p.integrity ? el("p", { className: "muted" }, `SRI: ${p.integrity}`) : null,
-      assertionList,
-    );
-  });
-
-  host.replaceChildren(el("h2", {}, "Runtime Synthesis Provenance"), ...cards);
+  render();
+  window.addEventListener("spec-materialized", render);
+  window.addEventListener("api-discovered", render);
 }

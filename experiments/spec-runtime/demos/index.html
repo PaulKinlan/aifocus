@@ -14,6 +14,8 @@
     <a href="/haptics.html">Haptics (Taptic)</a>
     <a href="/thermal.html">Thermal & Battery</a>
     <a href="/ambient-light.html">Ambient Light (SRI)</a>
+    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
+    <a href="/window-api.html">window.api.*</a>
     <a href="/compare-formats.html">Compare Formats</a>
   </header>
   <main>
@@ -43,6 +45,18 @@
         <h2>4. Quantized Ambient Light</h2>
         <p class="muted">Loads an external <code>&lt;link rel="capability-spec" integrity="sha384-..."&gt;</code> pinned by SRI digest and exposes host-quantized lux buckets.</p>
         <p><a href="/ambient-light.html">Open Ambient Light Demo</a></p>
+      </section>
+
+      <section class="card">
+        <h2>5. W3C Compute Pressure (Lazy Proxy)</h2>
+        <p class="muted">Uses <code>&lt;link rel="spec"&gt;</code> + a lightweight <code>new Proxy()</code> at <code>window.PressureObserver</code>; fetches and synthesizes the spec only on first invocation.</p>
+        <p><a href="/compute-pressure.html">Open Compute Pressure Demo</a></p>
+      </section>
+
+      <section class="card">
+        <h2>6. Zero-Spec Discovery (<code>window.api.*</code>)</h2>
+        <p class="muted">Recursive <code>new Proxy()</code> intercepts arbitrary calls on <code>window.api.*</code>, plans host transport bindings on the fly, and refuses unsupported hardware.</p>
+        <p><a href="/window-api.html">Open window.api.* Playground</a></p>
       </section>
     </div>
 
