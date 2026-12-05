@@ -20,6 +20,30 @@
 .mod-search[hidden] { display: none; }
 .mod-search input { flex: 1; min-width: 0; }
 .og-hook { width: 100%; box-sizing: border-box; font: inherit; margin: .25rem 0; }
+.bsky-panel[hidden] { display: none; }
+.bsky-section { margin: 1.5rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+.bsky-section h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.bsky-section h3 { margin: 1rem 0 .4rem; font-size: .95rem; }
+.bsky-row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.bsky-col { display: flex; flex-direction: column; gap: .5rem; }
+.bsky-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: .5rem 0; }
+.bsky-stat { padding: .5rem .75rem; border: 1px solid var(--line); border-radius: 4px; font-size: .9rem; }
+.bsky-stat strong { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.bsky-textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .45rem; }
+.bsky-input { width: 100%; box-sizing: border-box; font: inherit; padding: .35rem .45rem; }
+.bsky-count { font-size: .85rem; color: var(--muted); }
+.bsky-over { color: #b3261e; font-weight: 600; }
+.bsky-card-preview { max-width: 16rem; border: 1px solid var(--line); border-radius: 4px; display: block; height: auto; }
+.bsky-banner-preview { max-width: 100%; max-height: 10rem; border: 1px solid var(--line); border-radius: 4px; display: block; }
+.bsky-avatar-preview { width: 4rem; height: 4rem; object-fit: cover; border-radius: 50%; border: 1px solid var(--line); display: block; }
+.bsky-image-item { display: flex; gap: .75rem; align-items: flex-start; padding: .5rem; border: 1px solid var(--line); border-radius: 4px; margin: .5rem 0; }
+.bsky-image-item img { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+.bsky-image-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
+.bsky-pre { background: var(--surface, #f6f6f6); border: 1px solid var(--line); border-radius: 4px; padding: .6rem; font-size: .8rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+.bsky-note { font-size: .85rem; color: var(--muted); margin: .25rem 0; }
+.bsky-error { color: #b3261e; font-size: .85rem; }
+.bsky-details { margin: 1.5rem 0; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 4px; }
+.bsky-details summary { cursor: pointer; font-weight: 600; }
 </style>
 <section class="mod">
   <h1>{{ .Title }}</h1>
@@ -32,6 +56,7 @@
     <button type="button" data-status="trusted" aria-pressed="false">Trusted people</button>
     <button type="button" data-status="accounts" aria-pressed="false">All accounts</button>
     <button type="button" data-status="og" aria-pressed="false">Share cards</button>
+    <button type="button" data-status="bluesky" aria-pressed="false">Bluesky <span data-count="bluesky"></span></button>
   </div>
   <form class="mod-search" id="mod-search" role="search" hidden>
     <label for="mod-search-q" class="visually-hidden">Find an account</label>
@@ -39,6 +64,7 @@
     <button type="submit">Find</button>
   </form>
   <ol class="mod-list" id="mod-list"></ol>
+  <div class="bsky-panel" id="mod-bluesky" hidden></div>
 </section>
 {{- with resources.Get "js/admin-page.js" }}
   {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/admin-page.js" }}

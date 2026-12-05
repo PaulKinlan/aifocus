@@ -1,0 +1,27 @@
+# aifocus-pds: self-hosted did:web ATProto micro-PDS Durable Object for aifoc.us.
+#
+# Pages Functions cannot export Durable Object classes directly, so this Worker
+# owns the AtprotoPds SQLite Durable Object and the root wrangler.toml binds to
+# it via script_name = "aifocus-pds" (same deployment pattern as workers/mailer).
+# It has no public URL (workers_dev and preview_urls are off); the Pages site
+# exposes /.well-known/did.json, /.well-known/atproto-did, and /xrpc/* and
+# forwards RPC/fetch calls into this Durable Object.
+#
+# Deploy once (and after changes) from this directory before deploying Pages:
+#   cd workers/pds && npx wrangler deploy
+name = "aifocus-pds"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+SITE_ORIGIN = "https://aifoc.us"
+
+[[durable_objects.bindings]]
+name = "ATPROTO_PDS"
+class_name = "AtprotoPds"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AtprotoPds"]

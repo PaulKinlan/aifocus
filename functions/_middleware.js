@@ -44,6 +44,7 @@ const RESERVED_ROOTS = new Set([
   "images",
   "js",
   "labs",
+  "oauth",
   "og",
   "posts",
   "search",
@@ -53,6 +54,7 @@ const RESERVED_ROOTS = new Set([
   "training",
   "tutorials",
   "where-prompts-run-demo",
+  "xrpc",
 ]);
 
 // Rough heuristic matching Cloudflare's own "Markdown for Agents" behaviour:
@@ -246,6 +248,9 @@ function isValidLatestPostPath(path) {
 
 export async function onRequest(context) {
   const { request, next, env } = context;
+  if ((request.headers.get("upgrade") || "").toLowerCase() === "websocket") {
+    return next();
+  }
   const url = new URL(request.url);
 
   if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD") && env?.ASSETS) {
@@ -327,6 +332,7 @@ export async function onRequest(context) {
   }
 
   const response = await next();
+  if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
   return new Response(response.body, {

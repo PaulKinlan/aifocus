@@ -1,12 +1,17 @@
 // /admin/: moderation queue for reader notes and comments.
 
 import { safeHref, safePostPath } from "./safe-href.js";
+import { mountBlueskyAdmin } from "./admin-bluesky.js";
 
 const statusEl = document.querySelector("#mod-status");
 const list = document.querySelector("#mod-list");
+const blueskyPanel = document.querySelector("#mod-bluesky");
+const blueskyCountEl = document.querySelector('[data-count="bluesky"]');
 const tabs = [...document.querySelectorAll(".mod-tabs button")];
 const searchForm = document.querySelector("#mod-search");
-let current = "pending";
+let current = location.hash === "#bluesky" || location.hash === "#atproto" ? "bluesky" : "pending";
+for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.status === current));
+const bluesky = mountBlueskyAdmin({ container: blueskyPanel, statusEl, countEl: blueskyCountEl });
 
 const ACTIONS = {
   pending: [["approved", "Approve"], ["rejected", "Reject"], ["spam", "Spam"]],
@@ -285,7 +290,13 @@ const saveCard = async (body) => {
 const load = async () => {
   statusEl.textContent = "Loading…";
   searchForm.hidden = current !== "accounts";
+  list.hidden = current === "bluesky";
+  if (blueskyPanel) blueskyPanel.hidden = current !== "bluesky";
   try {
+    if (current === "bluesky") {
+      await bluesky.load();
+      return;
+    }
     if (current === "trusted") {
       await loadTrusted();
       return;
@@ -352,6 +363,11 @@ for (const tab of tabs) {
   tab.addEventListener("click", () => {
     current = tab.dataset.status;
     for (const t of tabs) t.setAttribute("aria-pressed", String(t === tab));
+    if (current === "bluesky" && location.hash !== "#atproto") {
+      history.replaceState(null, "", "#bluesky");
+    } else if (current !== "bluesky" && (location.hash === "#bluesky" || location.hash === "#atproto")) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
     load();
   });
 }

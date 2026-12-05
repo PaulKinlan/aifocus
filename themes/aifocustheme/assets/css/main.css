@@ -731,7 +731,6 @@ footer {
   text-align: center; /* As per image */
   color: #000000;
   margin: 0; /* Remove default h1 margin */
-  view-transition-name: site-wordmark;
 }
 
 .site-navigation {

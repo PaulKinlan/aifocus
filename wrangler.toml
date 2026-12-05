@@ -30,6 +30,9 @@ database_id = "75475f47-2f40-4a73-b7bf-34d08ac65158"
 migrations_dir = "migrations"
 
 [vars]
+# Public origin used by ATProto OAuth client metadata and the self-hosted micro-PDS.
+SITE_ORIGIN = "https://aifoc.us"
+
 # Public endpoint of the aifocus-search instance. Used server-side only, as a
 # fallback when neither AI Search binding answers (functions/_lib/ai-search.js).
 AI_SEARCH_PUBLIC_URL = "https://df045af1-424e-4281-ab4d-e516437dc465.search.ai.cloudflare.com"
@@ -57,3 +60,15 @@ SITE_AUTHOR_IDENTITIES = "github:45510"
 [[services]]
 binding = "MAILER"
 service = "aifocus-mailer"
+
+# Self-hosted did:web ATProto micro-PDS (workers/pds). Pages Functions cannot
+# export Durable Object classes directly, so aifocus-pds owns AtprotoPds and
+# Pages binds to it here. Deploy workers/pds first.
+[[durable_objects.bindings]]
+name = "ATPROTO_PDS"
+class_name = "AtprotoPds"
+script_name = "aifocus-pds"
+
+# Optional ATProto vars (never store private keys here):
+#   BLUESKY_PUBLISHER_MODE = "external" (skip self-hosted micro-PDS, require connected ATProto OAuth session)
+#   ATPROTO_DID (overrides /.well-known/atproto-did)

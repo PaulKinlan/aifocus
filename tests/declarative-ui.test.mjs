@@ -45,13 +45,12 @@ test("reduced motion turns the navigation transition off, not just its animation
   assert.match(blockAfter(reduced, "@view-transition"), /navigation:\s*none/);
 });
 
-test("exactly one element is named for the wordmark morph", () => {
-  assert.equal(
-    css.match(/view-transition-name\s*:/g)?.length,
-    1,
-    "duplicate view-transition-name values skip the whole transition",
-  );
-  assert.match(css, /view-transition-name:\s*site-wordmark/);
+// Naming the non-sticky .site-branding-title caused ::view-transition-group
+// to morph the wordmark in from above the viewport whenever navigating from a
+// scrolled page (or between home and post pages with .site-branding-line).
+test("the header wordmark does not opt into a view-transition-name morph", () => {
+  assert.doesNotMatch(blockAfter(css, ".site-branding-title"), /view-transition-name\s*:/);
+  assert.doesNotMatch(css, /view-transition-name\s*:\s*site-wordmark/);
 });
 
 test("the render block points at an id the header actually renders", () => {
