@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BLE GATT Heart Rate Monitor (Prose Intent Spec)</title>
+  <link rel="stylesheet" href="/shared.css">
+  <script type="text/spec"
+          data-mount="navigator.heartRate"
+          data-transport="ble-gatt"
+          data-format="prose">
+Measure my heart rate from a Bluetooth LE Heart Rate Monitor (Service 0x180D,
+Characteristic 0x2A37) and expose a live EventTarget interface at navigator.heartRate
+with start({ mode, signal }), stop(), listDevices({ mode }), parseMeasurement(bytes),
+and readable bpm, sensorContact, rrIntervals, and deviceName properties.
+Decode flags bit 0 (uint8 vs uint16 BPM), sensor contact bits 1-2, and RR-intervals
+(bit 4, 1/1024s resolution). Emit "reading" CustomEvents carrying parsed values
+plus rawBytes, and unsubscribe cleanly when AbortSignal aborts.
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate (WebIDL)</a>
+    <a href="/heart-rate-prose.html">Heart Rate (Prose)</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>BLE GATT Heart Rate Monitor (Prose Intent Variant)</h1>
+    <p class="muted">Identical goal to <a href="/heart-rate.html">heart-rate.html</a>, but declared as pure prose (<code>data-format="prose"</code>) without formal WebIDL blocks. Open <a href="/compare-formats.html">Compare Formats</a> to inspect attempts, latency, and verification parity across both styles.</p>
+
+    <div class="row">
+      <button type="button" class="primary" id="btn-start">Start Stream</button>
+      <button type="button" id="btn-stop" disabled>Stop</button>
+    </div>
+
+    <div class="card">
+      <div class="muted">Live BPM</div>
+      <div class="metric" id="bpm-val">-- BPM</div>
+      <div class="muted" id="meta-val">Idle</div>
+    </div>
+
+    <section id="provenance-panel"></section>
+  </main>
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const btnStart = document.getElementById("btn-start");
+    const btnStop = document.getElementById("btn-stop");
+    const bpmVal = document.getElementById("bpm-val");
+    const metaVal = document.getElementById("meta-val");
+    let ac = null;
+
+    if (navigator.heartRate) {
+      navigator.heartRate.addEventListener("reading", (e) => {
+        bpmVal.textContent = `${e.detail.bpm} BPM`;
+        metaVal.textContent = `Contact=${e.detail.sensorContact} | RR=${(e.detail.rrIntervals || []).map((x) => Math.round(x)).join(",")}ms`;
+      });
+    } else {
+      btnStart.disabled = true;
+      metaVal.textContent = "navigator.heartRate not synthesized";
+    }
+
+    btnStart.addEventListener("click", async () => {
+      ac = new AbortController();
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      await navigator.heartRate.start({ mode: "simulator", signal: ac.signal });
+    });
+
+    btnStop.addEventListener("click", () => {
+      ac?.abort();
+      navigator.heartRate?.stop();
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+    });
+  </script>
+</body>
+</html>

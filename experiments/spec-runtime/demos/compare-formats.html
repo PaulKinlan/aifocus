@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare Capability Declaration Formats</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate (WebIDL)</a>
+    <a href="/heart-rate-prose.html">Heart Rate (Prose)</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light (SRI)</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>Capability Declaration Format & Provenance Comparison</h1>
+    <p class="muted">Visit each demo page once via the Interceptium CDP proxy, then refresh this page to inspect stored artifacts, synthesis durations, assertion counts, and exact spec digests from <code>/api/provenance</code>.</p>
+
+    <div class="row">
+      <button type="button" class="primary" id="btn-refresh">Refresh Provenance Table</button>
+      <a href="/heart-rate.html">Trigger WebIDL BLE</a>
+      <a href="/heart-rate-prose.html">Trigger Prose BLE</a>
+      <a href="/haptics.html">Trigger Haptics</a>
+      <a href="/thermal.html">Trigger Thermal</a>
+      <a href="/ambient-light.html">Trigger SRI Ambient Light</a>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Mount / Transport</th>
+          <th>Source & Format</th>
+          <th>Provider / Model</th>
+          <th>Assertions</th>
+          <th>Synthesis Time</th>
+          <th>Spec / SRI Hash</th>
+        </tr>
+      </thead>
+      <tbody id="prov-rows"></tbody>
+    </table>
+
+    <h2>Synthesized Code Inspector</h2>
+    <pre id="code-view">Select an artifact row above to inspect its verified browser JavaScript.</pre>
+  </main>
+  <script type="module">
+    const tbody = document.getElementById("prov-rows");
+    const codeView = document.getElementById("code-view");
+
+    function td(text) {
+      const cell = document.createElement("td");
+      cell.textContent = String(text ?? "");
+      return cell;
+    }
+
+    async function load() {
+      const res = await fetch("/api/provenance");
+      const data = await res.json();
+      const artifacts = Array.isArray(data.artifacts) ? data.artifacts : [];
+      if (!artifacts.length) {
+        const tr = document.createElement("tr");
+        const cell = td("No synthesized artifacts cached yet. Open one of the demo links above.");
+        cell.colSpan = 6;
+        tr.append(cell);
+        tbody.replaceChildren(tr);
+        return;
+      }
+
+      tbody.replaceChildren(
+        ...artifacts.map((a) => {
+          const tr = document.createElement("tr");
+          const inspectBtn = document.createElement("button");
+          inspectBtn.type = "button";
+          inspectBtn.textContent = `${a.mount} (${a.transport})`;
+          inspectBtn.addEventListener("click", () => {
+            codeView.textContent = a.code || "";
+          });
+          const mountCell = document.createElement("td");
+          mountCell.append(inspectBtn);
+
+          tr.append(
+            mountCell,
+            td(`${a.sourceKind} / ${a.format}${a.integrity ? " (SRI)" : ""}`),
+            td(`${a.provider}/${a.model} (tries: ${a.attempts})`),
+            td(`${a.verification?.passed ?? 0} pass / ${a.verification?.failed ?? 0} fail`),
+            td(`${a.synthesisMs} ms`),
+            td(a.specHash?.slice(0, 16) + "..."),
+          );
+          return tr;
+        }),
+      );
+    }
+
+    document.getElementById("btn-refresh").addEventListener("click", load);
+    load();
+  </script>
+</body>
+</html>

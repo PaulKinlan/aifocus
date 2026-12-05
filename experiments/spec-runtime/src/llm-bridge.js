@@ -1,0 +1,419 @@
+import { generateText } from "ai";
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGroq } from "@ai-sdk/groq";
+import { createOpenAI } from "@ai-sdk/openai";
+import { verifySynthesizedShim } from "./verifier.js";
+
+export function resolveProvider(env = process.env, opts = {}) {
+  const requested = String(opts.provider || env.SPEC_LLM_PROVIDER || "").trim().toLowerCase();
+  if (opts.mock === true || requested === "mock") {
+    return { provider: "mock", model: opts.model || "deterministic-mock-v1" };
+  }
+  const pick = (provider, defaultModel) => ({ provider, model: opts.model || env.SPEC_LLM_MODEL || defaultModel });
+
+  if (requested === "google" || requested === "gemini") return pick("google", "gemini-2.5-flash");
+  if (requested === "groq") return pick("groq", "llama-3.3-70b-versatile");
+  if (requested === "anthropic") return pick("anthropic", "claude-sonnet-4-20250514");
+  if (requested === "openai") return pick("openai", "gpt-4.1-mini");
+  if (requested === "ollama") return pick("ollama", "qwen2.5-coder:14b");
+
+  if (env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY) return pick("google", "gemini-2.5-flash");
+  if (env.GROQ_API_KEY) return pick("groq", "llama-3.3-70b-versatile");
+  if (env.ANTHROPIC_API_KEY) return pick("anthropic", "claude-sonnet-4-20250514");
+  if (env.OPENAI_API_KEY) return pick("openai", "gpt-4.1-mini");
+  if (env.OLLAMA_BASE_URL) return pick("ollama", "qwen2.5-coder:14b");
+  return { provider: "mock", model: "deterministic-mock-v1" };
+}
+
+function createModelInstance(config, env = process.env) {
+  switch (config.provider) {
+    case "google": {
+      const apiKey = env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY;
+      return createGoogleGenerativeAI({ apiKey })(config.model);
+    }
+    case "groq":
+      return createGroq({ apiKey: env.GROQ_API_KEY })(config.model);
+    case "anthropic":
+      return createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })(config.model);
+    case "openai":
+      return createOpenAI({ apiKey: env.OPENAI_API_KEY })(config.model);
+    case "ollama": {
+      const baseURL = String(env.OLLAMA_BASE_URL || "http://127.0.0.1:11434/v1").replace(/\/+$/, "");
+      return createOpenAI({ baseURL, apiKey: env.OLLAMA_API_KEY || "ollama" })(config.model);
+    }
+    default:
+      throw new Error(`Unsupported LLM provider: ${config.provider}`);
+  }
+}
+
+export function stripCodeFences(raw) {
+  const s = String(raw || "").trim();
+  const m = /^```(?:js|javascript)?\s*\n([\s\S]*?)\n```\s*$/i.exec(s);
+  return m ? m[1].trim() : s;
+}
+
+export function synthesizeMock(spec) {
+  const mountProp = String(spec.mount || "").replace(/^navigator\./, "") || "capability";
+
+  switch (spec.transport) {
+    case "ble-gatt":
+      return `(() => {
+  const target = new EventTarget();
+  let bpm = null;
+  let sensorContact = null;
+  let rrIntervals = [];
+  let deviceName = null;
+  let active = false;
+  let unsub = null;
+
+  function parseMeasurement(input) {
+    const u8 = input instanceof Uint8Array
+      ? input
+      : ArrayBuffer.isView(input)
+        ? new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
+        : input instanceof ArrayBuffer
+          ? new Uint8Array(input)
+          : new Uint8Array(input || []);
+    if (u8.byteLength < 2) throw new TypeError("Heart Rate Measurement payload too short");
+    const view = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const flags = view.getUint8(0);
+    const isUint16 = (flags & 0x01) !== 0;
+    const contactSupported = (flags & 0x04) !== 0;
+    const contactDetected = (flags & 0x02) !== 0;
+    const hasEnergy = (flags & 0x08) !== 0;
+    const hasRr = (flags & 0x10) !== 0;
+
+    let offset = 1;
+    const parsedBpm = isUint16 ? view.getUint16(offset, true) : view.getUint8(offset);
+    offset += isUint16 ? 2 : 1;
+    if (hasEnergy) offset += 2;
+
+    const rr = [];
+    if (hasRr) {
+      while (offset + 1 < view.byteLength) {
+        rr.push((view.getUint16(offset, true) / 1024) * 1000);
+        offset += 2;
+      }
+    }
+    return {
+      bpm: parsedBpm,
+      sensorContact: contactSupported ? contactDetected : null,
+      rrIntervals: rr,
+      rawBytes: Array.from(u8),
+    };
+  }
+
+  function stop() {
+    if (unsub) {
+      try { unsub(); } catch {}
+      unsub = null;
+    }
+    active = false;
+  }
+
+  async function start(options = {}) {
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    stop();
+    const mode = options.mode === "native" ? "native" : "simulator";
+    active = true;
+    unsub = window.__specRuntimeSubscribe("ble-gatt", "subscribeCharacteristic", {
+      serviceUuid: "180D",
+      charUuid: "2A37",
+      mode,
+    }, (pkt) => {
+      if (!pkt || typeof pkt !== "object") return;
+      if (pkt.event === "error") {
+        target.dispatchEvent(new CustomEvent("error", { detail: { message: pkt.message || "BLE error" } }));
+        return;
+      }
+      if (pkt.event === "reading" && Array.isArray(pkt.bytes)) {
+        const parsed = parseMeasurement(new Uint8Array(pkt.bytes));
+        bpm = parsed.bpm;
+        sensorContact = parsed.sensorContact;
+        rrIntervals = parsed.rrIntervals;
+        deviceName = pkt.deviceName || mode;
+        target.dispatchEvent(new CustomEvent("reading", { detail: { ...parsed, deviceName, ts: pkt.ts || Date.now() } }));
+      }
+    });
+    if (options.signal) {
+      options.signal.addEventListener("abort", stop, { once: true });
+    }
+  }
+
+  const api = {
+    get bpm() { return bpm; },
+    get sensorContact() { return sensorContact; },
+    get rrIntervals() { return rrIntervals.slice(); },
+    get deviceName() { return deviceName; },
+    get active() { return active; },
+    parseMeasurement,
+    listDevices: (opts = {}) => window.__specRuntimeCall("ble-gatt", "listDevices", opts),
+    start,
+    stop,
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+    dispatchEvent: target.dispatchEvent.bind(target),
+  };
+  Object.defineProperty(navigator, ${JSON.stringify(mountProp)}, { value: api, configurable: true, enumerable: true });
+})();`;
+
+    case "macos-haptics":
+      return `(() => {
+  const VALID = new Set(["generic", "alignment", "levelChange"]);
+  let cancelled = false;
+  let lastTriggerAt = null;
+
+  async function pulse(pattern = "generic") {
+    const clean = String(pattern || "generic");
+    if (!VALID.has(clean)) {
+      throw new TypeError("Unsupported haptic pattern: " + clean);
+    }
+    const active = navigator.userActivation ? Boolean(navigator.userActivation.isActive) : false;
+    const res = await window.__specRuntimeCall("macos-haptics", "perform", {
+      pattern: clean,
+      userActivation: active,
+    });
+    lastTriggerAt = res?.ts || Date.now();
+    return res;
+  }
+
+  function stop() {
+    cancelled = true;
+  }
+
+  async function playPattern(patterns = [], intervalMs = 80, options = {}) {
+    if (!Array.isArray(patterns)) throw new TypeError("patterns must be an array");
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    cancelled = false;
+    const onAbort = () => { cancelled = true; };
+    options.signal?.addEventListener("abort", onAbort, { once: true });
+    const results = [];
+    const waitMs = Math.max(55, Number(intervalMs) || 80);
+    try {
+      for (let i = 0; i < patterns.length; i += 1) {
+        if (cancelled || options.signal?.aborted) break;
+        results.push(await pulse(patterns[i]));
+        if (i + 1 < patterns.length && !cancelled) {
+          await new Promise((r) => setTimeout(r, waitMs));
+        }
+      }
+      return results;
+    } finally {
+      options.signal?.removeEventListener("abort", onAbort);
+    }
+  }
+
+  const api = {
+    patterns: ["generic", "alignment", "levelChange"],
+    get lastTriggerAt() { return lastTriggerAt; },
+    pulse,
+    playPattern,
+    stop,
+  };
+  Object.defineProperty(navigator, ${JSON.stringify(mountProp)}, { value: api, configurable: true, enumerable: true });
+})();`;
+
+    case "macos-thermal":
+      return `(() => {
+  const target = new EventTarget();
+  let state = "nominal";
+  let level = 0;
+  let powerSource = "unknown";
+  let batteryPercent = null;
+  let charging = false;
+  let lowPowerMode = false;
+  let unsub = null;
+
+  function applySnap(snap) {
+    if (!snap || typeof snap !== "object") return snap;
+    state = snap.thermalState || "nominal";
+    level = Number(snap.thermalLevel || 0);
+    powerSource = snap.powerSource || "unknown";
+    batteryPercent = snap.batteryPercent ?? null;
+    charging = Boolean(snap.charging);
+    lowPowerMode = Boolean(snap.lowPowerMode);
+    const out = { thermalState: state, thermalLevel: level, powerSource, batteryPercent, charging, lowPowerMode, remaining: snap.remaining || null, measuredAt: snap.measuredAt };
+    target.dispatchEvent(new CustomEvent("change", { detail: out }));
+    return out;
+  }
+
+  async function read() {
+    const snap = await window.__specRuntimeCall("macos-thermal", "readSnapshot", {});
+    return applySnap(snap);
+  }
+
+  function stop() {
+    if (unsub) {
+      try { unsub(); } catch {}
+      unsub = null;
+    }
+  }
+
+  async function watch(options = {}) {
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    stop();
+    const intervalMs = Math.max(1000, Number(options.intervalMs) || 2000);
+    unsub = window.__specRuntimeSubscribe("macos-thermal", "watch", { intervalMs }, applySnap);
+    if (options.signal) options.signal.addEventListener("abort", stop, { once: true });
+  }
+
+  const api = {
+    get state() { return state; },
+    get level() { return level; },
+    get powerSource() { return powerSource; },
+    get batteryPercent() { return batteryPercent; },
+    get charging() { return charging; },
+    get lowPowerMode() { return lowPowerMode; },
+    read,
+    watch,
+    stop,
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+  };
+  Object.defineProperty(navigator, ${JSON.stringify(mountProp)}, { value: api, configurable: true, enumerable: true });
+})();`;
+
+    case "macos-ambient-light":
+      return `(() => {
+  const target = new EventTarget();
+  let illuminance = 180;
+  let level = "indoor";
+  let brightnessStep = 0.6;
+  let unsub = null;
+
+  function applyReading(r) {
+    if (!r || typeof r !== "object") return r;
+    illuminance = Number(r.luxBucket ?? 180);
+    level = String(r.level || "indoor");
+    brightnessStep = Number(r.brightnessStep ?? 0.6);
+    const out = { illuminance, level, brightnessStep, quantized: true, source: r.source || "host", measuredAt: r.measuredAt || Date.now() };
+    target.dispatchEvent(new CustomEvent("reading", { detail: out }));
+    return out;
+  }
+
+  async function read() {
+    const snap = await window.__specRuntimeCall("macos-ambient-light", "readQuantized", {});
+    return applyReading(snap);
+  }
+
+  function stop() {
+    if (unsub) {
+      try { unsub(); } catch {}
+      unsub = null;
+    }
+  }
+
+  async function start(options = {}) {
+    if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    stop();
+    const intervalMs = Math.max(1000, Number(options.intervalMs) || 2000);
+    unsub = window.__specRuntimeSubscribe("macos-ambient-light", "watch", { intervalMs }, applyReading);
+    if (options.signal) options.signal.addEventListener("abort", stop, { once: true });
+  }
+
+  const api = {
+    get illuminance() { return illuminance; },
+    get level() { return level; },
+    get brightnessStep() { return brightnessStep; },
+    get quantized() { return true; },
+    read,
+    start,
+    stop,
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+  };
+  Object.defineProperty(navigator, ${JSON.stringify(mountProp)}, { value: api, configurable: true, enumerable: true });
+})();`;
+
+    default:
+      throw new Error(`No mock synthesizer defined for transport '${spec.transport}'`);
+  }
+}
+
+function buildSystemPrompt(spec, transportSchema) {
+  return [
+    "You synthesize self-contained browser JavaScript IIFE shims implementing a requested Web API on navigator.*.",
+    "Rules:",
+    "1. Return ONLY raw JavaScript code wrapped in an IIFE (() => { ... })(). No markdown fences, no commentary.",
+    "2. Never invent Node.js imports, fetch calls to host endpoints, or dynamic eval.",
+    "3. Use ONLY window.__specRuntimeCall(transport, method, params) and window.__specRuntimeSubscribe(transport, method, params, onEvent) for host communication.",
+    "4. Always mount the interface cleanly via Object.defineProperty(navigator, ..., { value: api, configurable: true, enumerable: true }).",
+    "5. Honor AbortSignal cleanly so aborting unsubscribes host streams immediately.",
+    "6. Match standard WebIDL validation and TypeError checks strictly.",
+    "",
+    `Target mount: ${spec.mount}`,
+    `Target transport: ${transportSchema.name} (v${transportSchema.schemaVersion})`,
+    "Transport RPC Schema:",
+    transportSchema.schemaText,
+  ].join("\n");
+}
+
+export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env = process.env } = {}) {
+  const start = Date.now();
+  const providerInfo = resolveProvider(env, llmOptions);
+  const transportSchema = router.getTransportSchema(spec.transport);
+  if (!transportSchema) {
+    throw new Error(`Unknown capability transport: ${spec.transport}`);
+  }
+
+  if (providerInfo.provider === "mock") {
+    const code = synthesizeMock(spec);
+    const verification = await verifySynthesizedShim(spec, code);
+    if (!verification.ok) {
+      throw new Error(`Mock synthesizer verification failed for ${spec.mount}: ${verification.error}`);
+    }
+    return {
+      code,
+      provider: providerInfo.provider,
+      model: providerInfo.model,
+      attempts: 1,
+      verification,
+      synthesisMs: Date.now() - start,
+    };
+  }
+
+  const model = createModelInstance(providerInfo, env);
+  const system = buildSystemPrompt(spec, transportSchema);
+  const messages = [
+    {
+      role: "user",
+      content: `Synthesize the browser shim for this ${spec.format} specification:\n\n${spec.text}`,
+    },
+  ];
+
+  let lastVerification = null;
+  let lastCode = "";
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const res = await generateText({
+      model,
+      system,
+      messages,
+      temperature: 0.1,
+    });
+    lastCode = stripCodeFences(res.text);
+    lastVerification = await verifySynthesizedShim(spec, lastCode);
+    if (lastVerification.ok) {
+      return {
+        code: lastCode,
+        provider: providerInfo.provider,
+        model: providerInfo.model,
+        attempts: attempt,
+        verification: lastVerification,
+        synthesisMs: Date.now() - start,
+      };
+    }
+    messages.push(
+      { role: "assistant", content: lastCode },
+      {
+        role: "user",
+        content: `Verification failed with:\n${lastVerification.error}\nFix all assertion failures and return only valid raw JS code inside an IIFE.`,
+      },
+    );
+  }
+
+  throw new Error(
+    `LLM synthesis (${providerInfo.provider}/${providerInfo.model}) failed verification after ${maxAttempts} attempts: ${lastVerification?.error}`,
+  );
+}

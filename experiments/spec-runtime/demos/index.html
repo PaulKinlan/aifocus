@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runtime Capability Synthesis Workbench</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate (BLE)</a>
+    <a href="/haptics.html">Haptics (Taptic)</a>
+    <a href="/thermal.html">Thermal & Battery</a>
+    <a href="/ambient-light.html">Ambient Light (SRI)</a>
+    <a href="/compare-formats.html">Compare Formats</a>
+  </header>
+  <main>
+    <h1>Runtime Capability Synthesis Workbench</h1>
+    <p class="muted">Live Interceptium / CDP harness testing runtime WebIDL and protocol synthesis from inert HTML specs over narrow, audited host hardware transports.</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. BLE GATT Heart Rate</h2>
+        <p class="muted">Synthesizes <code>navigator.heartRate</code> and Bluetooth SIG <code>0x2A37</code> binary parsing on the fly over a consented CoreBluetooth / simulator byte pipe.</p>
+        <p><a href="/heart-rate.html">Open WebIDL Demo</a> | <a href="/heart-rate-prose.html">Open Prose Demo</a></p>
+      </section>
+
+      <section class="card">
+        <h2>2. macOS Taptic Haptics</h2>
+        <p class="muted">Synthesizes <code>navigator.haptics</code> backed by <code>NSHapticFeedbackManager</code>, enforcing transient user activation and a 20 Hz per-origin cooldown.</p>
+        <p><a href="/haptics.html">Open Haptics Demo</a></p>
+      </section>
+
+      <section class="card">
+        <h2>3. Thermal & Battery State</h2>
+        <p class="muted">Synthesizes <code>navigator.thermal</code> from live macOS <code>ProcessInfo.thermalState</code> and <code>pmset -g batt</code> telemetry to throttle a Canvas workload.</p>
+        <p><a href="/thermal.html">Open Thermal Demo</a></p>
+      </section>
+
+      <section class="card">
+        <h2>4. Quantized Ambient Light</h2>
+        <p class="muted">Loads an external <code>&lt;link rel="capability-spec" integrity="sha384-..."&gt;</code> pinned by SRI digest and exposes host-quantized lux buckets.</p>
+        <p><a href="/ambient-light.html">Open Ambient Light Demo</a></p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Format & Provenance Comparison</h2>
+      <p class="muted">Compare inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code>, natural-language <code>data-format="prose"</code>, and SRI-pinned external <code>&lt;link rel="capability-spec"&gt;</code> manifests side by side.</p>
+      <p><a href="/compare-formats.html">Inspect Format Metrics & Provenance</a></p>
+    </section>
+  </main>
+</body>
+</html>

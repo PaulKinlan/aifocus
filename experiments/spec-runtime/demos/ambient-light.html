@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantized Ambient Light Sensor (External SRI Spec Link)</title>
+  <link rel="stylesheet" href="/shared.css">
+  <link rel="capability-spec"
+        href="/specs/ambient-light.spec"
+        integrity="sha384-JuJ+Fj6min0bIz6Sl5C7yVicE2nkN2sjy9XiGnZcIzmg/U66tN+Mxmz60MHS4T/4"
+        data-mount="navigator.ambientLight"
+        data-transport="macos-ambient-light"
+        data-format="webidl">
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>Quantized Ambient Light (<code>navigator.ambientLight</code>)</h1>
+    <p class="muted">Declared via an external <code>&lt;link rel="capability-spec" href="/specs/ambient-light.spec" integrity="sha384-..."&gt;</code> instead of an inline block. The runtime verifies the SHA-384 digest before synthesis or cache reuse, while the host transport quantizes macOS <code>ioreg</code> lux into 5 coarse buckets so uncoarsened sensor bits never reach JavaScript.</p>
+
+    <div class="row">
+      <button type="button" class="primary" id="btn-read">Read Quantized Bucket</button>
+      <button type="button" id="btn-watch">Watch Changes</button>
+      <button type="button" id="btn-stop" disabled>Stop</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="muted">Quantized Illuminance</div>
+        <div class="metric" id="lux-val">-- lux</div>
+        <div class="muted" id="lux-level">Bucket: --</div>
+      </div>
+      <div class="card">
+        <div class="muted">Display Brightness Step</div>
+        <div class="metric" id="bright-val">--</div>
+        <div class="muted" id="lux-src">Source: --</div>
+      </div>
+    </div>
+
+    <article class="card" id="reader-preview">
+      <h2>Reading Contrast Preview</h2>
+      <p>Adjusting display brightness or room lighting shifts only the coarse bucket (<code>dark</code> 5, <code>dim</code> 30, <code>indoor</code> 180, <code>bright</code> 650, <code>sunlight</code> 2500 lux), demonstrating host-side anti-fingerprinting caps paired with page-side typography adaptation.</p>
+    </article>
+
+    <section id="provenance-panel"></section>
+  </main>
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const luxVal = document.getElementById("lux-val");
+    const luxLevel = document.getElementById("lux-level");
+    const brightVal = document.getElementById("bright-val");
+    const luxSrc = document.getElementById("lux-src");
+    const preview = document.getElementById("reader-preview");
+    const btnWatch = document.getElementById("btn-watch");
+    const btnStop = document.getElementById("btn-stop");
+
+    function renderReading(r) {
+      if (!r) return;
+      luxVal.textContent = `${r.illuminance} lux`;
+      luxLevel.textContent = `Bucket: ${r.level} (quantized=${r.quantized})`;
+      brightVal.textContent = `${Math.round((r.brightnessStep || 0) * 100)}%`;
+      luxSrc.textContent = `Source: ${r.source}`;
+      if (r.level === "bright" || r.level === "sunlight") {
+        preview.style.background = "#ffffff";
+        preview.style.color = "#000000";
+      } else if (r.level === "dark" || r.level === "dim") {
+        preview.style.background = "#121212";
+        preview.style.color = "#f5e9d0";
+      } else {
+        preview.style.background = "";
+        preview.style.color = "";
+      }
+    }
+
+    let ac = null;
+    if (navigator.ambientLight) {
+      navigator.ambientLight.addEventListener("reading", (e) => renderReading(e.detail));
+      navigator.ambientLight.read().then(renderReading).catch(() => {});
+    }
+
+    document.getElementById("btn-read").addEventListener("click", async () => {
+      if (navigator.ambientLight) renderReading(await navigator.ambientLight.read());
+    });
+    btnWatch.addEventListener("click", async () => {
+      if (!navigator.ambientLight) return;
+      ac = new AbortController();
+      btnWatch.disabled = true;
+      btnStop.disabled = false;
+      await navigator.ambientLight.start({ intervalMs: 2000, signal: ac.signal });
+    });
+    btnStop.addEventListener("click", () => {
+      ac?.abort();
+      navigator.ambientLight?.stop();
+      btnWatch.disabled = false;
+      btnStop.disabled = true;
+    });
+  </script>
+</body>
+</html>

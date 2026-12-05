@@ -7,3 +7,6 @@ resources/
 
 # Python bytecode from tools/stats
 __pycache__/
+
+# Runtime capability synthesis local artifacts & compiled Swift helpers
+experiments/spec-runtime/.cache/

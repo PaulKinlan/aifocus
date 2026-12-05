@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Thermal Pressure & Battery Telemetry (navigator.thermal)</title>
+  <link rel="stylesheet" href="/shared.css">
+  <script type="text/spec"
+          data-mount="navigator.thermal"
+          data-transport="macos-thermal"
+          data-format="webidl">
+enum ThermalState { "nominal", "fair", "serious", "critical" };
+
+interface SystemThermal : EventTarget {
+  readonly attribute ThermalState state;
+  readonly attribute unsigned short level;
+  readonly attribute DOMString powerSource;
+  readonly attribute unsigned short? batteryPercent;
+  readonly attribute boolean charging;
+  readonly attribute boolean lowPowerMode;
+  Promise<object> read();
+  Promise<undefined> watch(optional ThermalWatchOptions options = {});
+  undefined stop();
+}
+
+Hardware Spec:
+Queries macos-thermal transport readSnapshot() / watch({ intervalMs >= 1000 })
+backed by Foundation ProcessInfo.thermalState and `pmset -g batt`. Dispatches
+"change" CustomEvents containing snapshots and stops polling when AbortSignal aborts.
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>Thermal Pressure & Battery Adaptation (<code>navigator.thermal</code>)</h1>
+    <p class="muted">Synthesizes thermal and battery telemetry from real macOS <code>ProcessInfo.thermalState</code> + <code>pmset -g batt</code>, scaling the Canvas particle budget down automatically as thermal pressure or battery saving kicks in.</p>
+
+    <div class="row">
+      <button type="button" class="primary" id="btn-read">Read Snapshot</button>
+      <button type="button" id="btn-watch">Start Watch</button>
+      <button type="button" id="btn-stop" disabled>Stop Watch</button>
+      <label>Override Simulated Load
+        <select id="sim-pressure">
+          <option value="live">Use Live Host Reading</option>
+          <option value="nominal">Simulate: nominal (120 particles)</option>
+          <option value="fair">Simulate: fair (60 particles)</option>
+          <option value="serious">Simulate: serious (24 particles)</option>
+          <option value="critical">Simulate: critical (8 particles)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="muted">Thermal State</div>
+        <div class="metric" id="therm-state">--</div>
+        <div class="muted" id="therm-lowpower">Low power mode: --</div>
+      </div>
+      <div class="card">
+        <div class="muted">Power & Battery</div>
+        <div class="metric" id="batt-pct">--%</div>
+        <div class="muted" id="batt-src">Source: --</div>
+      </div>
+    </div>
+
+    <canvas class="chart" id="workload" width="840" height="200" aria-label="Adaptive thermal particle workload"></canvas>
+    <p class="muted" id="workload-note">Active particles: --</p>
+
+    <section id="provenance-panel"></section>
+  </main>
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const stateEl = document.getElementById("therm-state");
+    const lpEl = document.getElementById("therm-lowpower");
+    const battEl = document.getElementById("batt-pct");
+    const srcEl = document.getElementById("batt-src");
+    const noteEl = document.getElementById("workload-note");
+    const overrideSel = document.getElementById("sim-pressure");
+    const btnWatch = document.getElementById("btn-watch");
+    const btnStop = document.getElementById("btn-stop");
+    const canvas = document.getElementById("workload");
+    const ctx = canvas.getContext("2d");
+
+    let effectiveState = "nominal";
+    let particles = Array.from({ length: 120 }, (_, i) => ({
+      x: (i * 37) % canvas.width,
+      y: (i * 23) % canvas.height,
+      vx: ((i % 5) - 2) * 1.4 || 1,
+      vy: ((i % 3) - 1) * 1.2 || 0.8,
+    }));
+
+    function budgetForState(st) {
+      if (st === "critical") return 8;
+      if (st === "serious") return 24;
+      if (st === "fair") return 60;
+      return 120;
+    }
+
+    function applySnap(snap) {
+      if (!snap) return;
+      stateEl.textContent = snap.thermalState;
+      lpEl.textContent = `Low power mode: ${snap.lowPowerMode ? "ON" : "off"}`;
+      battEl.textContent = snap.batteryPercent !== null ? `${snap.batteryPercent}%` : "AC";
+      srcEl.textContent = `Source: ${snap.powerSource}${snap.remaining ? ` (${snap.remaining} left)` : ""}`;
+      if (overrideSel.value === "live") effectiveState = snap.thermalState;
+    }
+
+    function frame() {
+      const target = overrideSel.value === "live" ? effectiveState : overrideSel.value;
+      const count = budgetForState(target);
+      noteEl.textContent = `Adaptive workload tier: ${target} (${count} active particles)`;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = target === "critical" ? "#b45309" : target === "serious" ? "#d97706" : "#0b6bcb";
+      for (let i = 0; i < count; i += 1) {
+        const p = particles[i];
+        p.x = (p.x + p.vx + canvas.width) % canvas.width;
+        p.y = (p.y + p.vy + canvas.height) % canvas.height;
+        ctx.fillRect(p.x, p.y, 4, 4);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    let ac = null;
+    if (navigator.thermal) {
+      navigator.thermal.addEventListener("change", (ev) => applySnap(ev.detail));
+      navigator.thermal.read().then(applySnap).catch(() => {});
+    }
+    document.getElementById("btn-read").addEventListener("click", async () => {
+      if (navigator.thermal) applySnap(await navigator.thermal.read());
+    });
+    btnWatch.addEventListener("click", async () => {
+      if (!navigator.thermal) return;
+      ac = new AbortController();
+      btnWatch.disabled = true;
+      btnStop.disabled = false;
+      await navigator.thermal.watch({ intervalMs: 2000, signal: ac.signal });
+    });
+    btnStop.addEventListener("click", () => {
+      ac?.abort();
+      navigator.thermal?.stop();
+      btnWatch.disabled = false;
+      btnStop.disabled = true;
+    });
+  </script>
+</body>
+</html>

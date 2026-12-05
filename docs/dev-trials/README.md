@@ -13,6 +13,7 @@ These plans capture and extend ideas from Paul and Amit's discussion alongside t
 | [03-native-escape-hatch.md](./03-native-escape-hatch.md) | Voicebox's typed `EnvironmentDescriptor` model (`browser` / `fence` / `server`), `sandbox-probe/1`, `voicebox-transport/1`, loopback auth, and proposed Web Environment API (`navigator.environments`) | How should an Environment API delegate across in-browser sandboxes, fenced client tools, and paired servers without exposing ambient OS or loopback privileges? |
 | [04-test-matrix-and-labs-plan.md](./04-test-matrix-and-labs-plan.md) | Empirical audits (`T_code` vs `T_process`), 60-app adversarial pilot, live `browser-environment-broker` + 5 planned `/labs/`, and `/agents.md` trial bundles | How do we measure real Dev Trial friction next week and separate genuine signal from synthetic AI demo noise? |
 | [05-llm-spec-prototyping-targets.md](./05-llm-spec-prototyping-targets.md) | Engine hackability matrix (Ladybird `LibWeb`, Chromium + CDP/BiDi, Firefox Nightly Experiments/Artifact Builds, Servo) and two-tier spec compiler routing | Which browser engine or runtime harness gives the lowest iteration latency and highest spec-synthesis accuracy per proposal type? |
+| [06-runtime-capability-synthesis.md](./06-runtime-capability-synthesis.md) | Runtime capability synthesis over Interceptium/CDP, `<script type="text/spec">` vs. SRI-pinned `<link rel="capability-spec">`, two-half security boundary, and 4 hardware demos | How can a browser synthesize hardware-backed WebIDL APIs on the fly from page specs safely without trusting page prose on the host? |
 
 ## Quick Routing by Feature Archetype
 
@@ -30,6 +31,7 @@ These plans capture and extend ideas from Paul and Amit's discussion alongside t
 ## Repository Context
 
 - Live Environment API broker lab: [../../content/labs/delegated-authority/browser-environment-broker.md](../../content/labs/delegated-authority/browser-environment-broker.md) (`/labs/delegated-authority/browser-environment-broker/`)
+- Runnable Interceptium/CDP runtime capability synthesis prototype: [../../experiments/spec-runtime/README.md](../../experiments/spec-runtime/README.md)
 - Near-term `Spec -> WPT` vs. runtime-generated browser thesis: [../../content/posts/browserless.md](../../content/posts/browserless.md) (`/how-might-a-browser-be-developed/`)
 - Companion draft capturing the Dev Trials inversion thesis: [../../content/posts/accelerating-dev-trials.md](../../content/posts/accelerating-dev-trials.md) (`draft: true`)
 - Standalone Environment API draft essay: [../../content/posts/environments-web-escape-hatch.md](../../content/posts/environments-web-escape-hatch.md) (`draft: true`)

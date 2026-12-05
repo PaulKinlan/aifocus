@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>macOS Force Touch Taptic Engine (navigator.haptics)</title>
+  <link rel="stylesheet" href="/shared.css">
+  <script type="text/spec"
+          data-mount="navigator.haptics"
+          data-transport="macos-haptics"
+          data-format="webidl">
+enum HapticPattern { "generic", "alignment", "levelChange" };
+
+interface MacOSHaptics {
+  readonly attribute sequence<DOMString> patterns;
+  readonly attribute unsigned long long? lastTriggerAt;
+  Promise<object> pulse(optional HapticPattern pattern = "generic");
+  Promise<sequence<object>> playPattern(sequence<HapticPattern> patterns, optional unsigned long intervalMs = 80, optional AbortOptions options = {});
+  undefined stop();
+}
+
+Hardware & Security Rules:
+Calls macos-haptics host transport perform({ pattern, userActivation }).
+Rejects unknown pattern names with TypeError. Honors transient userActivation
+and host-side 50ms (20 Hz) rate limiting.
+
+Assertions:
+- navigator.haptics.pulse("alignment") succeeds when userActivation is active
+- unknown pattern name rejects synchronously or returns rejected Promise with TypeError
+- playPattern respects AbortSignal cancellation
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>macOS Taptic Engine (<code>navigator.haptics</code>)</h1>
+    <p class="muted">Demonstrates physical hardware feedback on a MacBook Force Touch trackpad where stock Chrome's <code>navigator.vibrate()</code> is silent. Enforces user activation and a 20 Hz cooldown inside the host transport.</p>
+
+    <div class="row">
+      <button type="button" class="primary" data-pattern="generic">Pulse: generic</button>
+      <button type="button" data-pattern="alignment">Pulse: alignment</button>
+      <button type="button" data-pattern="levelChange">Pulse: levelChange</button>
+      <button type="button" id="btn-seq">Play 3-Step Cadence</button>
+      <button type="button" id="btn-spam">Test 20 Hz Rate Guard (Rapid Fire)</button>
+    </div>
+
+    <div class="card">
+      <label>Detent Snap Slider (ticks on every 10-step threshold): <strong id="slider-val">50</strong>
+        <input type="range" id="detent-slider" min="0" max="100" value="50" style="width:100%">
+      </label>
+      <p class="muted" id="haptic-status">Click any pattern or drag the slider across steps of 10.</p>
+    </div>
+
+    <section id="provenance-panel"></section>
+  </main>
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const status = document.getElementById("haptic-status");
+    const slider = document.getElementById("detent-slider");
+    const sliderVal = document.getElementById("slider-val");
+
+    async function fire(pattern) {
+      if (!navigator.haptics) {
+        status.textContent = "navigator.haptics missing (open through spec-runtime)";
+        return;
+      }
+      try {
+        const res = await navigator.haptics.pulse(pattern);
+        status.textContent = `Fired ${res.pattern} (${res.simulated ? "simulated" : "real NSHapticFeedbackManager"}) at ${new Date(res.ts || Date.now()).toLocaleTimeString()}`;
+      } catch (err) {
+        status.textContent = `Blocked cleanly: ${err.message}`;
+      }
+    }
+
+    for (const btn of document.querySelectorAll("button[data-pattern]")) {
+      btn.addEventListener("click", () => fire(btn.dataset.pattern));
+    }
+
+    document.getElementById("btn-seq").addEventListener("click", async () => {
+      if (!navigator.haptics) return;
+      status.textContent = "Playing 3-step haptic cadence...";
+      try {
+        await navigator.haptics.playPattern(["alignment", "levelChange", "generic"], 95);
+        status.textContent = "Finished 3-step cadence.";
+      } catch (err) {
+        status.textContent = `Sequence error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-spam").addEventListener("click", async () => {
+      if (!navigator.haptics) return;
+      const results = await Promise.allSettled([
+        navigator.haptics.pulse("generic"),
+        navigator.haptics.pulse("generic"),
+        navigator.haptics.pulse("generic"),
+      ]);
+      const okCount = results.filter((r) => r.status === "fulfilled").length;
+      const blocked = results.filter((r) => r.status === "rejected").map((r) => r.reason?.message);
+      status.textContent = `3 rapid triggers -> allowed: ${okCount}, blocked: ${blocked.length} (${blocked[0] || "none"})`;
+    });
+
+    let lastBucket = Math.floor(Number(slider.value) / 10);
+    slider.addEventListener("input", () => {
+      sliderVal.textContent = slider.value;
+      const bucket = Math.floor(Number(slider.value) / 10);
+      if (bucket !== lastBucket) {
+        lastBucket = bucket;
+        fire(bucket === 0 || bucket === 10 ? "alignment" : "levelChange");
+      }
+    });
+  </script>
+</body>
+</html>

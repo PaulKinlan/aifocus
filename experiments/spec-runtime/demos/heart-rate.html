@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BLE GATT Heart Rate Monitor (WebIDL Spec)</title>
+  <link rel="stylesheet" href="/shared.css">
+  <script type="text/spec"
+          data-mount="navigator.heartRate"
+          data-transport="ble-gatt"
+          data-format="webidl">
+interface HeartRateMonitor : EventTarget {
+  readonly attribute unsigned short? bpm;
+  readonly attribute boolean? sensorContact;
+  readonly attribute sequence<double> rrIntervals;
+  readonly attribute DOMString? deviceName;
+  object parseMeasurement(BufferSource rawBytes);
+  Promise<object> listDevices(optional HeartRateModeOptions options = {});
+  Promise<undefined> start(optional HeartRateStartOptions options = {});
+  undefined stop();
+}
+
+Hardware Protocol (Bluetooth SIG Heart Rate Service 0x180D / Characteristic 0x2A37):
+- Byte 0: flags bitmask
+  - bit 0 (0x01): 0 = uint8 BPM at offset 1, 1 = uint16 LE BPM at offset 1..2
+  - bit 1..2 (0x06): sensor contact detected when bit 2 supported and bit 1 set
+  - bit 3 (0x08): Energy Expended uint16 LE present
+  - bit 4 (0x10): zero or more RR-Interval uint16 LE values in 1/1024s units
+- start({ mode, signal }) subscribes to characteristic 2A37 via ble-gatt transport and emits "reading" CustomEvents.
+
+Assertions:
+- parseMeasurement([0x06, 72]) yields { bpm: 72, sensorContact: true }
+- parseMeasurement([0x01, 0x2c, 0x01]) yields { bpm: 300 }
+- parseMeasurement([0x16, 68, 0x00, 0x04]) yields rrIntervals[0] === 1000
+- AbortSignal passed to start({ signal }) stops notifications immediately
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate (WebIDL)</a>
+    <a href="/heart-rate-prose.html">Heart Rate (Prose)</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>BLE GATT Heart Rate Monitor (<code>navigator.heartRate</code>)</h1>
+    <p class="muted">Synthesized from an inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code>. Chrome has no built-in WebBluetooth dependency here; the runtime builds the WebIDL object and Bluetooth <code>0x2A37</code> binary parser on top of a narrow byte subscription.</p>
+
+    <div class="row">
+      <label>Mode
+        <select id="ble-mode">
+          <option value="simulator">Raw 0x2A37 Packet Simulator</option>
+          <option value="native">Live macOS CoreBluetooth Helper</option>
+        </select>
+      </label>
+      <button type="button" class="primary" id="btn-start">Start Stream</button>
+      <button type="button" id="btn-stop" disabled>Stop Stream</button>
+      <button type="button" id="btn-scan">Scan Devices</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="muted">Heart Rate</div>
+        <div class="metric" id="bpm-val">-- BPM</div>
+        <div class="muted" id="device-meta">Idle</div>
+      </div>
+      <div class="card">
+        <div class="muted">Sensor Contact</div>
+        <div class="metric" id="contact-val">--</div>
+        <div class="muted" id="rr-val">RR-interval: --</div>
+      </div>
+    </div>
+
+    <canvas class="chart" id="hr-canvas" width="840" height="200" aria-label="Heart rate waveform chart"></canvas>
+
+    <h2>Raw GATT <code>0x2A37</code> Packets</h2>
+    <pre id="raw-log">Waiting for packets...</pre>
+
+    <section id="provenance-panel"></section>
+  </main>
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const modeSelect = document.getElementById("ble-mode");
+    const btnStart = document.getElementById("btn-start");
+    const btnStop = document.getElementById("btn-stop");
+    const btnScan = document.getElementById("btn-scan");
+    const bpmEl = document.getElementById("bpm-val");
+    const contactEl = document.getElementById("contact-val");
+    const rrEl = document.getElementById("rr-val");
+    const metaEl = document.getElementById("device-meta");
+    const rawLog = document.getElementById("raw-log");
+    const canvas = document.getElementById("hr-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const samples = [];
+    const packets = [];
+    let ac = null;
+
+    function drawWaveform() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (samples.length < 2) return;
+      ctx.strokeStyle = "#0b6bcb";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      samples.forEach((v, i) => {
+        const x = (i / Math.max(1, samples.length - 1)) * (w - 20) + 10;
+        const norm = Math.max(0, Math.min(1, (v - 45) / 135));
+        const y = h - 18 - norm * (h - 36);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    if (navigator.heartRate) {
+      navigator.heartRate.addEventListener("reading", (ev) => {
+        const d = ev.detail;
+        bpmEl.textContent = `${d.bpm} BPM`;
+        contactEl.textContent = d.sensorContact === null ? "N/A" : d.sensorContact ? "Detected" : "Lost";
+        rrEl.textContent = d.rrIntervals?.length ? `RR-interval: ${d.rrIntervals.map((n) => n.toFixed(1) + " ms").join(", ")}` : "RR-interval: none";
+        metaEl.textContent = `Source: ${d.deviceName || "BLE"}`;
+
+        samples.push(d.bpm);
+        if (samples.length > 40) samples.shift();
+        drawWaveform();
+
+        const hex = (d.rawBytes || []).map((b) => "0x" + b.toString(16).padStart(2, "0")).join(" ");
+        packets.unshift(`${new Date(d.ts).toISOString().slice(11, 19)}  [${hex}]  ->  bpm=${d.bpm}`);
+        if (packets.length > 8) packets.pop();
+        rawLog.textContent = packets.join("\n");
+      });
+
+      navigator.heartRate.addEventListener("error", (ev) => {
+        metaEl.textContent = `Error: ${ev.detail?.message || "unknown"}`;
+      });
+    } else {
+      metaEl.textContent = "navigator.heartRate missing (run inside spec-runtime CDP proxy)";
+      btnStart.disabled = true;
+      btnScan.disabled = true;
+    }
+
+    btnStart.addEventListener("click", async () => {
+      ac = new AbortController();
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      metaEl.textContent = "Starting subscription...";
+      try {
+        await navigator.heartRate.start({ mode: modeSelect.value, signal: ac.signal });
+      } catch (err) {
+        metaEl.textContent = `Failed: ${err.message}`;
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+      }
+    });
+
+    btnStop.addEventListener("click", () => {
+      ac?.abort();
+      navigator.heartRate?.stop();
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      metaEl.textContent = "Stopped";
+    });
+
+    btnScan.addEventListener("click", async () => {
+      metaEl.textContent = "Scanning...";
+      try {
+        const res = await navigator.heartRate.listDevices({ mode: modeSelect.value });
+        metaEl.textContent = `State=${res.state}, devices=${(res.devices || []).map((d) => d.name).join(", ") || "none"}`;
+      } catch (err) {
+        metaEl.textContent = `Scan failed: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
