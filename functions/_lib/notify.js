@@ -1,4 +1,7 @@
-// Email the moderator when a note or comment lands in the pending queue.
+// Email the moderator when a reader posts a note, comment, or reply that
+// either needs moderation (status = 'pending') or was auto-approved from a
+// trusted account (status = 'approved', so the author knows when to reply).
+// Highlights and the site author's own comments/replies do not send email.
 //
 // Pages Functions cannot hold a send_email binding, so the email is sent by a
 // separate Worker, workers/mailer (aifocus-mailer), which holds the Cloudflare
@@ -12,31 +15,49 @@
 
 const EXCERPT = 1200;
 
-export function buildPendingEmail({ row, origin, postTitle }) {
+export function buildAnnotationEmail({ row, origin, postTitle }) {
   // Replies (PR #43) are comment rows with a parent_id.
   const kind = row.type === "note" ? "note" : row.parent_id ? "reply" : "comment";
   const who = row.author_name || "a signed-in reader";
   const where = postTitle || row.post;
   const excerpt = (row.body || "").length > EXCERPT ? `${row.body.slice(0, EXCERPT)}…` : row.body || "";
+  const trustedApproved = row.status === "approved";
+
   const lines = [
-    `New ${kind} waiting for review on ${where}`,
+    trustedApproved
+      ? `New ${kind} published on ${where} (trusted account)`
+      : `New ${kind} waiting for review on ${where}`,
     "",
     `From: ${who}`,
     `Post: ${origin}${row.post}`,
     `Safety screen: ${row.screen ?? "not run"}`,
   ];
   if (row.quote_exact) lines.push("", "Passage:", `> ${row.quote_exact}`);
-  lines.push("", `${kind[0].toUpperCase()}${kind.slice(1)}:`, excerpt, "", `Review it: ${origin}/admin/`);
+  lines.push("", `${kind[0].toUpperCase()}${kind.slice(1)}:`, excerpt, "");
+  if (trustedApproved) {
+    lines.push(`Read and reply: ${origin}${row.post}#reader`, `Moderation: ${origin}/admin/`);
+  } else {
+    lines.push(`Review it: ${origin}/admin/`);
+  }
+
   return {
-    subject: `[aifoc.us] New ${kind} from ${who} needs review`,
+    subject: trustedApproved
+      ? `[aifoc.us] New ${kind} from ${who} (trusted)`
+      : `[aifoc.us] New ${kind} from ${who} needs review`,
     text: lines.join("\n"),
   };
 }
 
-export async function notifyPendingAnnotation(env, { row, origin, postTitle } = {}) {
+export const buildPendingEmail = buildAnnotationEmail;
+
+export async function notifyAnnotation(env, { row, origin, postTitle, isAuthor = false } = {}) {
   const mailer = env?.MAILER;
-  if (!mailer || typeof mailer.fetch !== "function" || row?.status !== "pending") return false;
-  const { subject, text } = buildPendingEmail({ row, origin, postTitle });
+  if (!mailer || typeof mailer.fetch !== "function") return false;
+  if (isAuthor === true) return false;
+  if (row?.type !== "comment" && row?.type !== "note") return false;
+  if (row?.status !== "pending" && row?.status !== "approved") return false;
+
+  const { subject, text } = buildAnnotationEmail({ row, origin, postTitle });
   try {
     // The hostname is ignored by a service binding; it only has to be a URL.
     const res = await mailer.fetch("https://aifocus-mailer/send", {
@@ -53,4 +74,9 @@ export async function notifyPendingAnnotation(env, { row, origin, postTitle } = 
     console.error("moderation email failed", err?.message ?? err);
     return false;
   }
+}
+
+export async function notifyPendingAnnotation(env, { row, origin, postTitle } = {}) {
+  if (row?.status !== "pending") return false;
+  return notifyAnnotation(env, { row, origin, postTitle });
 }

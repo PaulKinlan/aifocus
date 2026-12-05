@@ -42,7 +42,7 @@ import {
 } from "../../_lib/reader.js";
 import { getSessionUser } from "../../_lib/auth.js";
 import { isSiteAuthor } from "../../_lib/site-author.js";
-import { notifyPendingAnnotation } from "../../_lib/notify.js";
+import { notifyAnnotation } from "../../_lib/notify.js";
 
 const ID_RE = /^[0-9a-f]{32}$/;
 
@@ -218,10 +218,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
     return json({ error: "Not signed in" }, 401);
   }
 
-  // Tell the moderator a note or comment is waiting (functions/_lib/notify.js).
-  // Runs after the response so a slow or failing send never delays the reader.
-  if (row.status === "pending") {
-    const sending = notifyPendingAnnotation(env, { row, origin: url.origin });
+  // Tell the moderator when a reader posts a note, comment, or reply (both
+  // pending items needing review and auto-approved items from trusted accounts
+  // so the author knows when to reply). Skip highlights and the site author's
+  // own writes. Runs after the response so a slow or failing send never delays
+  // the reader.
+  if (needsBody && !author && (row.status === "pending" || row.status === "approved")) {
+    const sending = notifyAnnotation(env, { row, origin: url.origin, isAuthor: author });
     if (typeof waitUntil === "function") waitUntil(sending);
     else await sending;
   }
