@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Browser Environment API Broker (navigator.environments)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#faf8f3, #131518);
+      --surface: light-dark(#ffffff, #1b1e23);
+      --surface-alt: light-dark(#f2efe8, #242830);
+      --ink: light-dark(#17181c, #eef0f4);
+      --muted: light-dark(#525763, #a3aab8);
+      --border: light-dark(#d8d3c8, #333844);
+      --accent: light-dark(#0e5a8a, #5ab6ec);
+      --accent-soft: light-dark(#e6f1f8, #193142);
+      --ok-bg: light-dark(#e7f6ec, #143322);
+      --ok-fg: light-dark(#0f5c2e, #7ee0a3);
+      --ok-bd: light-dark(#8fd1a6, #286642);
+      --warn-bg: light-dark(#fdf3dc, #392c11);
+      --warn-fg: light-dark(#7a4f00, #f5cb66);
+      --warn-bd: light-dark(#e4c16d, #6e521b);
+      --bad-bg: light-dark(#fde9e9, #3b191c);
+      --bad-fg: light-dark(#8f1d22, #f58d91);
+      --bad-bd: light-dark(#e49c9f, #742c31);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    html[data-embed="1"] .hero {
+      display: none;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .between {
+      justify-content: space-between;
+    }
+
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    select, button {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      line-height: 1.3;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    summary:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      button,
+      .badge {
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 660px;
+      text-align: left;
+    }
+
+    caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      font-size: 12px;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    thead th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: var(--surface-alt);
+      white-space: nowrap;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border-color: var(--ok-bd);
+    }
+
+    .badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border-color: var(--warn-bd);
+    }
+
+    .badge.bad {
+      background: var(--bad-bg);
+      color: var(--bad-fg);
+      border-color: var(--bad-bd);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+
+    .kv-item {
+      display: grid;
+      gap: 2px;
+    }
+
+    .kv-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kv-value {
+      font-family: var(--mono);
+      font-size: 11px;
+      word-break: break-all;
+    }
+
+    .output-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .audit-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .audit-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      background: var(--surface-alt);
+      display: grid;
+      gap: 2px;
+      font-size: 12px;
+    }
+
+    dialog {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-width: 680px;
+      width: calc(100vw - 28px);
+      padding: 14px;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+    }
+
+    .picker-list {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .picker-option {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: var(--surface-alt);
+      display: grid;
+      gap: 6px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    @media (forced-colors: active) {
+      .card,
+      .table-wrap,
+      .kv-grid,
+      .output-box,
+      .audit-item,
+      .picker-option,
+      dialog,
+      details,
+      button,
+      select,
+      .badge {
+        border: 1px solid CanvasText;
+      }
+
+      button[aria-pressed="true"],
+      button.primary {
+        outline: 2px solid Highlight;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="card hero">
+      <h1>Browser Environment API Broker (<span class="mono">navigator.environments</span>)</h1>
+      <p>Model-free reference broker testing Voicebox's typed environment registry (<span class="mono">browser</span>, <span class="mono">fence</span>, <span class="mono">client-native</span>, <span class="mono">remote</span>), observed <span class="mono">sandbox-probe/1</span> admission, <span class="mono">MessageChannel</span> Worker transfers, <span class="mono">PLACEMENT_BOUNDS</span>, and <span class="mono">voicebox-transport/1</span> bundle verification.</p>
+    </header>
+
+    <noscript>
+      <p class="card">JavaScript and Dedicated Workers are required to run the Environment API broker, MessageChannel transfers, and SHA-256 transport bundle verification.</p>
+    </noscript>
+
+    <section class="card" aria-labelledby="registry-heading">
+      <div class="row between">
+        <h2 id="registry-heading">1. Environment Registry &amp; User Broker (<span class="mono">navigator.environments.request</span>)</h2>
+        <button type="button" id="btn-request-env" class="primary">Request Environment (Open Picker)</button>
+      </div>
+
+      <div class="row" role="group" aria-label="Request options">
+        <label class="field">
+          Minimum boundary
+          <select id="select-min-boundary">
+            <option value="L1.5">L1.5 (kernel seccomp + readonly root / DedicatedWorker)</option>
+            <option value="L1" selected>L1 (filesystem + process isolation)</option>
+            <option value="not-earned">not-earned (allow unsandboxed with explicit warning)</option>
+          </select>
+        </label>
+
+        <div class="row" role="group" aria-label="Requested placements">
+          <span class="field">Placements:</span>
+          <button type="button" class="placement-toggle" data-placement="browser" aria-pressed="true">browser</button>
+          <button type="button" class="placement-toggle" data-placement="fence" aria-pressed="true">fence</button>
+          <button type="button" class="placement-toggle" data-placement="client-native" aria-pressed="false">client-native</button>
+          <button type="button" class="placement-toggle" data-placement="remote" aria-pressed="true">remote</button>
+        </div>
+      </div>
+
+      <p class="muted" id="registry-help">Boundaries are observed via <span class="mono">sandbox-probe/1</span>, never self-asserted. Toggle fault probes below to test fail-closed admission.</p>
+
+      <div class="table-wrap">
+        <table aria-describedby="registry-help">
+          <caption>Registered environments, cryptographic handshake keys, observed boundary verdicts, and falsification controls</caption>
+          <thead>
+            <tr>
+              <th scope="col">Environment</th>
+              <th scope="col">Placement</th>
+              <th scope="col">Identity Key</th>
+              <th scope="col">Observed Boundary</th>
+              <th scope="col">Bounds</th>
+              <th scope="col">Falsification Probe</th>
+            </tr>
+          </thead>
+          <tbody id="registry-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="split" aria-label="Active handle execution and cross-environment file transport">
+      <div class="card" aria-labelledby="handle-heading">
+        <div class="row between">
+          <h2 id="handle-heading">2. Active Handle &amp; <span class="mono">PLACEMENT_BOUNDS</span></h2>
+          <span id="handle-status-badge" class="badge warn">○ None Granted</span>
+        </div>
+
+        <div id="handle-meta" class="kv-grid">
+          <div class="kv-item">
+            <span class="kv-label">Environment</span>
+            <span id="meta-label" class="kv-value">Request via picker above</span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label">Placement &amp; Key</span>
+            <span id="meta-key" class="kv-value">-</span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label">Probed Boundary</span>
+            <span id="meta-boundary" class="kv-value">-</span>
+          </div>
+          <div class="kv-item">
+            <span class="kv-label">Placement Bounds</span>
+            <span id="meta-bounds" class="kv-value">-</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <button type="button" id="btn-probe-handle" disabled>Re-Probe Boundary</button>
+          <button type="button" id="btn-exec-valid" class="primary" disabled>Run Bounded Task</button>
+          <button type="button" id="btn-exec-over-time" disabled>Attack: Over-Deadline</button>
+          <button type="button" id="btn-exec-over-bytes" disabled>Attack: 128 KiB Output</button>
+          <button type="button" id="btn-revoke-handle" disabled>Revoke Handle</button>
+          <button type="button" id="btn-replay-revoked" disabled>Replay Revoked Port</button>
+        </div>
+
+        <pre id="exec-output" class="output-box" aria-live="polite">No task executed yet. Request "browser" to transfer a live MessagePort into the Dedicated Worker, or pick "fence" / "remote".</pre>
+      </div>
+
+      <div class="card" aria-labelledby="transport-heading">
+        <div class="row between">
+          <h2 id="transport-heading">3. Audited Transfer (<span class="mono">voicebox-transport/1</span>)</h2>
+          <span id="transport-badge" class="badge warn">○ Idle</span>
+        </div>
+
+        <p class="muted">Cross-environment transfers pass SHA-256 verified bundles (<span class="mono">&lt;= 100</span> files, <span class="mono">&lt;= 4 MiB</span>), never shared live directory handles.</p>
+
+        <div class="row">
+          <button type="button" id="btn-xfer-clean" class="primary">Transfer Clean Workspace Bundle</button>
+          <button type="button" id="btn-xfer-dotfile">Attack: Dotfile (.bashrc)</button>
+          <button type="button" id="btn-xfer-traversal">Attack: Path Traversal (../../etc/passwd)</button>
+          <button type="button" id="btn-xfer-tamper">Attack: Tampered SHA-256</button>
+          <button type="button" id="btn-xfer-budget">Attack: 105 Files (&gt; 100)</button>
+        </div>
+
+        <pre id="transport-output" class="output-box" aria-live="polite">Click "Transfer Clean Workspace Bundle" to export files from the Worker OPFS workspace, digest each entry with crypto.subtle, and verify admission.</pre>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="audit-heading">
+      <div class="row between">
+        <h2 id="audit-heading">4. Live Wire &amp; Refusal Audit Log</h2>
+        <button type="button" id="btn-clear-log">Clear Log</button>
+      </div>
+      <ul id="audit-list" class="audit-list" aria-live="polite"></ul>
+    </section>
+
+    <details>
+      <summary>Proposed Web Environment API (navigator.environments) WebIDL &amp; Design Notes</summary>
+      <pre class="output-box">enum EnvironmentPlacement { "browser", "fence", "client-native", "remote" };
+enum BoundaryLevel { "unmeasured", "not-earned", "L1", "L1.5" };
+
+dictionary EnvironmentRequestOptions {
+  required sequence&lt;EnvironmentPlacement&gt; placements;
+  BoundaryLevel minBoundary = "L1";
+  sequence&lt;DOMString&gt; capabilities = [];
+  unsigned long long maxWallTimeMs = 30000;
+  unsigned long maxOutputBytes = 65536;
+};
+
+interface EnvironmentHandle {
+  readonly attribute DOMString key;          // immutable cryptographic host identity
+  readonly attribute DOMString label;        // mutable human display name
+  readonly attribute EnvironmentPlacement placement;
+  readonly attribute MessagePort port;       // scoped RPC channel
+  readonly attribute EnvironmentBoundaryReport boundary;
+  Promise&lt;EnvironmentBoundaryReport&gt; probeBoundary();
+  Promise&lt;object&gt; exportBundle(optional sequence&lt;DOMString&gt; paths);
+  Promise&lt;undefined&gt; importBundle(object transportBundle);
+  Promise&lt;undefined&gt; revoke();
+};</pre>
+    </details>
+  </main>
+
+  <dialog id="picker-dialog" aria-labelledby="picker-title">
+    <div class="row between">
+      <h2 id="picker-title">Browser Permission Picker: Select Environment</h2>
+      <button type="button" id="btn-close-picker">Cancel</button>
+    </div>
+    <p id="picker-summary" class="muted"></p>
+    <div id="picker-list" class="picker-list"></div>
+  </dialog>
+
+  <script src="/js/browser-environment-broker.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>SLICE × Agent Protocols Explorer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#faf9f6, #131417);
+      --surface: light-dark(#ffffff, #1b1d22);
+      --surface-alt: light-dark(#f2f0ea, #23262e);
+      --ink: light-dark(#18191d, #eceef2);
+      --muted: light-dark(#525763, #a4aab8);
+      --border: light-dark(#dad6cc, #323642);
+      --accent: light-dark(#0e5a8a, #58b4eb);
+      --accent-soft: light-dark(#e5f1f8, #193142);
+      --pass-bg: light-dark(#e7f6ec, #143322);
+      --pass-fg: light-dark(#0f5c2e, #7ee0a3);
+      --pass-bd: light-dark(#8fd1a6, #286642);
+      --partial-bg: light-dark(#fdf3dc, #392c11);
+      --partial-fg: light-dark(#7a4f00, #f5cb66);
+      --partial-bd: light-dark(#e4c16d, #6e521b);
+      --fail-bg: light-dark(#fde9e9, #3b191c);
+      --fail-fg: light-dark(#8f1d22, #f58d91);
+      --fail-bd: light-dark(#e49c9f, #742c31);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 100%;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    button[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      button,
+      .cell-btn {
+        transition: border-color 120ms ease, background-color 120ms ease;
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      text-align: left;
+    }
+
+    caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    th, td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    thead th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-alt);
+      white-space: nowrap;
+    }
+
+    thead th.col-active,
+    tbody td.col-active {
+      background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+    }
+
+    tbody tr.row-selected {
+      background: color-mix(in srgb, var(--accent-soft) 35%, transparent);
+    }
+
+    .proto-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      padding: 3px 6px;
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .proto-btn:hover {
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    .proto-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .proto-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .proto-cat {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .cell-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .cell-btn.status-pass {
+      background: var(--pass-bg);
+      color: var(--pass-fg);
+      border-color: var(--pass-bd);
+    }
+
+    .cell-btn.status-partial {
+      background: var(--partial-bg);
+      color: var(--partial-fg);
+      border-color: var(--partial-bd);
+    }
+
+    .cell-btn.status-fail {
+      background: var(--fail-bg);
+      color: var(--fail-fg);
+      border-color: var(--fail-bd);
+    }
+
+    .cell-btn[aria-pressed="true"] {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .inspector-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .dim-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      background: var(--surface-alt);
+      display: grid;
+      gap: 3px;
+    }
+
+    .dim-card.dim-focused {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .dim-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .dim-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      font-size: 10px;
+    }
+
+    .dim-badge.status-pass {
+      background: var(--pass-bg);
+      color: var(--pass-fg);
+      border-color: var(--pass-bd);
+    }
+
+    .dim-badge.status-partial {
+      background: var(--partial-bg);
+      color: var(--partial-fg);
+      border-color: var(--partial-bd);
+    }
+
+    .dim-badge.status-fail {
+      background: var(--fail-bg);
+      color: var(--fail-fg);
+      border-color: var(--fail-bd);
+    }
+
+    .dim-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .inspector-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 12px;
+      padding-top: 2px;
+    }
+
+    .inspector-links a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .noscript-note,
+    .status-help {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (forced-colors: active) {
+      button,
+      .toolbar,
+      .table-wrap,
+      .inspector,
+      .dim-card,
+      .dim-badge {
+        border: 1px solid CanvasText;
+      }
+
+      button[aria-pressed="true"],
+      .cell-btn[aria-pressed="true"] {
+        outline: 2px solid Highlight;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="toolbar" role="region" aria-label="Filter SLICE protocol matrix">
+      <div class="toolbar-group" role="group" aria-label="Focus SLICE property">
+        <span class="toolbar-label">Property</span>
+        <button type="button" class="dim-filter" data-dim="all" aria-pressed="true">All SLICE</button>
+        <button type="button" class="dim-filter" data-dim="S" aria-pressed="false">S · Secure</button>
+        <button type="button" class="dim-filter" data-dim="L" aria-pressed="false">L · Linkable</button>
+        <button type="button" class="dim-filter" data-dim="I" aria-pressed="false">I · Indexable</button>
+        <button type="button" class="dim-filter" data-dim="C" aria-pressed="false">C · Composable</button>
+        <button type="button" class="dim-filter" data-dim="E" aria-pressed="false">E · Ephemeral</button>
+      </div>
+      <div class="toolbar-group" role="group" aria-label="View controls">
+        <button type="button" id="slice-stack-toggle" aria-pressed="false">SLICE stack only</button>
+        <button type="button" id="reset-filters">Reset</button>
+      </div>
+    </div>
+
+    <noscript>
+      <p class="noscript-note">JavaScript is required for interactive filtering and row inspection. Summary ratings below are pass (preserved), partial (mixed), and fail (broken or platform-locked).</p>
+    </noscript>
+
+    <p id="matrix-help" class="status-help">Select any protocol row or SLICE cell to inspect how the standard handles that property, with links to primary specs and local labs.</p>
+
+    <div class="table-wrap">
+      <table aria-describedby="matrix-help">
+        <caption>SLICE properties across 2026 agent discovery, transport, identity, and payment protocols</caption>
+        <thead>
+          <tr>
+            <th scope="col">Protocol / Standard</th>
+            <th scope="col" data-col="S">S · Secure</th>
+            <th scope="col" data-col="L">L · Linkable</th>
+            <th scope="col" data-col="I">I · Indexable</th>
+            <th scope="col" data-col="C">C · Composable</th>
+            <th scope="col" data-col="E">E · Ephemeral</th>
+          </tr>
+        </thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+
+    <section class="inspector" aria-live="polite" aria-labelledby="inspector-title">
+      <div class="inspector-head">
+        <h2 id="inspector-title" class="inspector-title">Select a protocol or cell</h2>
+        <span id="inspector-meta" class="inspector-meta"></span>
+      </div>
+      <div id="inspector-grid" class="inspector-grid"></div>
+      <div id="inspector-links" class="inspector-links"></div>
+    </section>
+  </main>
+  <script src="/js/slice-for-agents-explorer.js" defer></script>
+</body>
+</html>
