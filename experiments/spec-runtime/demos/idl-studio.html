@@ -12,274 +12,277 @@
     <div class="wb-body">
       <header class="wb-topbar" id="wb-topbar"></header>
       <div class="wb-stage">
-        <main class="wb-main wb-main-wide">
-          <h1>WebIDL API Studio</h1>
-          <p class="lead">Draft custom WebIDL interfaces, optionally co-synthesize a sandboxed <code>host-*</code> transport over audited <code>ctx.*</code> primitives, verify in <code>node:vm</code>, and invoke your API live on <code>navigator.*</code> or <code>window.*</code>.</p>
+        <main class="wb-main wb-main-ide">
+          <!-- Compact IDE Top Command Bar -->
+          <div class="studio-ide-bar" role="toolbar" aria-label="WebIDL Studio IDE toolbar">
+            <div class="studio-ide-cluster">
+              <strong style="font-size:0.9rem;margin-right:2px">WebIDL Studio</strong>
+              <button type="button" class="wb-btn-sm" popovertarget="studio-menu-file">File &amp; Templates v</button>
+              <button type="button" class="wb-btn-sm" popovertarget="studio-menu-ai">AI Draft v</button>
+              <button type="button" class="wb-btn-sm" popovertarget="studio-menu-meta">Metadata &amp; Host v</button>
+              <button type="button" class="wb-help-btn" popovertarget="help-idl-studio" aria-label="About WebIDL Studio">?</button>
+            </div>
 
-          <!-- 3-Step Studio Stepper -->
-          <div class="studio-stepper" aria-label="Studio workflow steps">
+            <div class="studio-ide-cluster">
+              <input type="text" id="spec-mount" class="studio-inline-input" placeholder="navigator.myApi" aria-label="Mount target" spellcheck="false" autocomplete="off">
+              <select id="spec-transport" class="studio-inline-select" aria-label="Host transport">
+                <option value="auto">auto (match from WebIDL)</option>
+                <option value="pure-js">pure-js (browser only)</option>
+              </select>
+              <button type="button" class="primary wb-btn-sm" id="btn-save-synth" title="Save &amp; Synthesize (Cmd/Ctrl+S)">Synthesize</button>
+              <button type="button" class="wb-btn-sm" id="btn-run-test" title="Run JS Scratchpad (Cmd/Ctrl+Enter)">Run JS Test</button>
+            </div>
+
+            <div class="studio-ide-cluster">
+              <button type="button" class="wb-btn-sm" popovertarget="studio-menu-status" title="Inspect verification assertions &amp; pipeline status">
+                <span class="badge" id="synth-status-badge">Idle</span>
+                <span class="badge warn" id="studio-mount-badge">Not mounted</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="consent-banner" id="studio-warning-banner" hidden></div>
+
+          <!-- Popover Menus (File & Templates, AI Draft, Metadata & Host Synthesis, Verification Status, Demo AI, Help) -->
+          <div id="help-idl-studio" popover="auto" class="wb-help-popover">
+            <h4>WebIDL Studio IDE</h4>
+            <p>Author WebIDL on the left, test JS and live mini-apps on the right, and open <strong>File &amp; Templates</strong>, <strong>AI Draft</strong>, or <strong>Metadata &amp; Host</strong> menus anytime from the command bar.</p>
+            <p><a href="/docs.html#webidl-studio" data-wb-nav="true">Read full WebIDL Studio docs -&gt;</a></p>
+          </div>
+
+          <div id="studio-menu-file" popover="auto" class="studio-menu-popover">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">File &amp; Starter Templates</h2>
+              <div class="studio-actions">
+                <button type="button" class="wb-btn-sm" id="btn-new-spec">+ New API</button>
+                <button type="button" class="wb-btn-sm" id="btn-save-draft">Save Draft</button>
+                <button type="button" class="wb-btn-sm" id="btn-delete-spec" disabled>Delete</button>
+              </div>
+            </div>
+            <label class="studio-field">
+              Saved Specs on Disk
+              <select id="saved-specs-select" aria-label="Select saved WebIDL spec">
+                <option value="">-- Unsaved draft --</option>
+              </select>
+            </label>
+            <div class="studio-pill-list" id="saved-specs-pills"></div>
+            <label class="studio-field">
+              Starter Templates (24)
+              <input type="search" id="studio-tpl-filter" placeholder="Filter templates (e.g. haptics, thermal, dns, signals)..." aria-label="Filter starter templates">
+            </label>
+            <div class="studio-template-strip" id="starter-templates">
+              <span class="muted">Starter templates:</span>
+            </div>
+            <div class="studio-section-head" style="border-top:1px solid var(--line);padding-top:0.55rem">
+              <label class="wb-check-row">
+                <input type="checkbox" id="spec-enabled">
+                <span>Inject on all pages</span>
+              </label>
+              <div class="studio-actions">
+                <button type="button" class="wb-btn-sm" id="btn-export-tag">Export Tag</button>
+                <button type="button" class="wb-btn-sm" id="btn-copy-idl">Copy .webidl</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="studio-menu-ai" popover="auto" class="studio-menu-popover">
+            <section id="idl-draft-bar" aria-label="Describe an API to draft WebIDL" style="display:flex;flex-direction:column;gap:0.65rem">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Describe an API -&gt; Draft WebIDL</h2>
+                <span class="badge" id="idl-draft-status">No WebIDL required</span>
+              </div>
+              <input type="text" id="idl-draft-prompt" placeholder="e.g. A focus-aware alert queue that checks OS Focus mode..." aria-label="Describe your proposed Web API">
+              <div class="studio-actions">
+                <button type="button" class="primary wb-btn-sm" id="btn-idl-draft">Draft WebIDL Template</button>
+                <button type="button" class="wb-btn-sm" id="btn-idl-draft-synth">Draft &amp; Synthesize</button>
+              </div>
+              <div class="studio-template-strip" id="idl-draft-ideas">
+                <span class="muted">Examples:</span>
+              </div>
+              <div class="muted" id="idl-draft-note" hidden style="font-size:0.82rem"></div>
+            </section>
+          </div>
+
+          <div id="studio-menu-meta" popover="auto" class="studio-menu-popover">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">Contract Metadata &amp; Host Synthesis</h2>
+              <a href="/transports.html" data-wb-nav="true" style="font-size:0.78rem">All Transports -&gt;</a>
+            </div>
+            <div class="studio-meta-grid">
+              <label class="studio-field">
+                Slug (lowercase kebab-case)
+                <input type="text" id="spec-slug" placeholder="power-guard" spellcheck="false" autocomplete="off">
+              </label>
+              <label class="studio-field">
+                Title
+                <input type="text" id="spec-title" placeholder="Power &amp; Thermal Guard" autocomplete="off">
+              </label>
+            </div>
+            <details class="host-builder-panel" id="studio-host-drawer">
+              <summary>
+                <span>Runtime Host Transport Builder (<code>host-*</code>)</span>
+                <span class="badge" id="shb-status">Idle</span>
+              </summary>
+              <div class="studio-template-strip" id="shb-templates"><span class="muted">Host blueprints:</span></div>
+              <div class="studio-meta-grid">
+                <label class="studio-field">
+                  Host Transport Name
+                  <input type="text" id="shb-name" placeholder="host-dns-lookup" spellcheck="false">
+                </label>
+                <label class="studio-field">
+                  Capability Description
+                  <input type="text" id="shb-desc" placeholder="Bounded DNS lookup over ctx.dns.lookup" spellcheck="false">
+                </label>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="primary wb-btn-sm" id="btn-shb-draft">Draft &amp; Audit</button>
+                <button type="button" class="wb-btn-sm" id="btn-shb-install" disabled>Approve &amp; Mount</button>
+                <button type="button" class="wb-btn-sm" id="btn-shb-export" disabled>Export</button>
+                <button type="button" class="wb-btn-sm" id="btn-shb-uninstall" disabled>Uninstall</button>
+              </div>
+              <ul class="wb-verify-list" id="shb-verify" hidden></ul>
+              <pre id="shb-code" class="studio-code-preview" hidden>// Drafted host transport source will appear here.</pre>
+            </details>
+            <details class="studio-details">
+              <summary>Host Transport RPC Reference</summary>
+              <div class="studio-transport-list" id="transport-reference">
+                <p class="muted">Loading host transport schemas...</p>
+              </div>
+            </details>
+          </div>
+
+          <div id="studio-menu-status" popover="auto" class="studio-menu-popover">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">Synthesis &amp; Verification Status</h2>
+              <span class="badge" id="cdp-mode-badge">Checking CDP...</span>
+            </div>
             <div class="studio-steps-list">
               <span class="studio-step is-active" id="step-1-pill">1. Define WebIDL</span>
               <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="studio-step" id="step-2-pill">2. Synthesize &amp; Mount API</span>
+              <span class="studio-step" id="step-2-pill">2. Synthesize &amp; Mount</span>
               <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="studio-step" id="step-3-pill">3. Interactive Demo &amp; Scratchpad</span>
+              <span class="studio-step" id="step-3-pill">3. Interactive Test</span>
             </div>
-            <span class="badge warn" id="studio-mount-badge">Not yet mounted</span>
+            <div class="muted" id="resolved-transports">Transports: --</div>
+            <div class="studio-cdp-note" id="cdp-mode-note" hidden></div>
+            <ul class="wb-verify-list" id="verify-summary" hidden></ul>
+            <div class="card-links" id="studio-lab-links" style="margin-top:0">
+              <a class="pill-link" id="link-lab-interop" href="/spec-labs.html?tab=interop" data-wb-nav="true">Interop Detector</a>
+              <a class="pill-link" id="link-lab-audit" href="/spec-labs.html?tab=audit" data-wb-nav="true">Security Audit</a>
+              <a class="pill-link" id="link-lab-graduate" href="/spec-labs.html?tab=graduate" data-wb-nav="true">Graduate to Engine</a>
+            </div>
           </div>
 
-          <div class="consent-banner" id="studio-warning-banner" hidden style="margin-bottom:1rem"></div>
-
-          <!-- Describe-to-WebIDL AI Template Bar -->
-          <section class="ide-gen-bar" id="idl-draft-bar" aria-label="Describe an API to draft WebIDL" style="margin-bottom:1rem">
+          <div id="studio-menu-demo" popover="auto" class="studio-menu-popover">
             <div class="studio-section-head">
-              <h2 class="studio-section-title">Describe an API -&gt; Draft WebIDL Template</h2>
-              <span class="badge" id="idl-draft-status">No WebIDL required</span>
+              <h2 class="studio-section-title">Interactive Demo Generator</h2>
             </div>
-            <div class="hero-idea-row">
-              <input type="text" id="idl-draft-prompt" placeholder="Describe what you want, e.g. A focus-aware alert queue that checks OS Focus mode and pauses low-priority toasts..." aria-label="Describe your proposed Web API">
-              <button type="button" class="primary" id="btn-idl-draft">Draft WebIDL Template</button>
-              <button type="button" id="btn-idl-draft-synth">Draft &amp; Synthesize</button>
-            </div>
-            <div class="studio-template-strip" id="idl-draft-ideas">
-              <span class="muted">Example descriptions:</span>
-            </div>
-            <div class="muted" id="idl-draft-note" hidden style="font-size:0.82rem"></div>
-          </section>
-
-          <!-- 2-Half Runtime Host Transport Co-Synthesis Drawer -->
-          <details class="host-builder-panel" id="studio-host-drawer" style="margin-bottom:1rem">
-            <summary>
-              <span>2-Half Runtime Host Transport Co-Synthesis (Optional — for brand-new OS / DNS / Host APIs)</span>
-              <span class="badge" id="shb-status">Idle</span>
-            </summary>
-            <div class="host-explainer-flow" aria-label="Two-half host transport architecture">
-              <span class="host-flow-node is-browser">1. Browser WebIDL Shim (Sandboxed)</span>
-              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="host-flow-node">2. Consent &amp; Validation Gate</span>
-              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="host-flow-node is-host">3. Host Transport (Trusted Node ctx.*)</span>
-              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="host-flow-node">4. OS / DNS / Hardware</span>
-            </div>
-            <p class="muted" style="margin:0"><strong>What this means:</strong> The <em>Host</em> is the local Node.js runtime running outside Chrome's sandbox; a <em>Transport</em> is a small, scoped Node bridge exposing safe OS/DNS/hardware operations to browser shims. Draft a sandboxed <code>host-*</code> transport below over audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>), pass static audit + 3-OS dry-run, hot-mount it, and bind your WebIDL to it immediately.</p>
-            <div class="studio-template-strip" id="shb-templates"><span class="muted">Host blueprints:</span></div>
-            <div class="studio-meta-grid">
-              <label class="studio-field">
-                Host Transport Name (<code>host-&lt;slug&gt;</code>, optional)
-                <input type="text" id="shb-name" placeholder="host-dns-lookup" spellcheck="false">
-              </label>
-              <label class="studio-field">
-                Host Capability Description
-                <input type="text" id="shb-desc" placeholder="Bounded DNS lookup over ctx.dns.lookup returning A/AAAA/TXT/MX records" spellcheck="false">
-              </label>
-            </div>
+            <input type="text" id="idl-ide-prompt" placeholder="Optional: describe a custom interactive demo for this API..." aria-label="Interactive WebIDL demo prompt">
+            <label class="wb-check-row" style="font-size:0.82rem">
+              <input type="checkbox" id="idl-ide-auto-gen" checked>
+              <span>Auto-generate &amp; run interactive demo after Synthesize</span>
+            </label>
             <div class="studio-actions">
-              <button type="button" class="primary wb-btn-sm" id="btn-shb-draft">Draft, Audit &amp; 3-OS Dry-Run</button>
-              <button type="button" class="wb-btn-sm" id="btn-shb-install" disabled>Approve &amp; Hot-Mount Transport</button>
-              <button type="button" class="wb-btn-sm" id="btn-shb-export" disabled>Export Permanent Module</button>
-              <button type="button" class="wb-btn-sm" id="btn-shb-uninstall" disabled>Uninstall</button>
-            </div>
-            <ul class="wb-verify-list" id="shb-verify" hidden></ul>
-            <pre id="shb-code" class="studio-code-preview" hidden>// Drafted host transport source will appear here.</pre>
-          </details>
-
-          <div class="studio-grid">
-            <!-- Left Pane: Author & Save WebIDL Spec -->
-            <div class="studio-pane">
-              <section class="studio-section">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Saved WebIDL Specs</h2>
-                  <div class="studio-actions">
-                    <button type="button" class="wb-btn-sm" id="btn-new-spec">+ New API</button>
-                    <button type="button" class="wb-btn-sm" id="btn-delete-spec" disabled>Delete</button>
-                  </div>
-                </div>
-                <div class="studio-saved-bar">
-                  <select id="saved-specs-select" aria-label="Select saved WebIDL spec">
-                    <option value="">-- Unsaved draft --</option>
-                  </select>
-                </div>
-                <div class="studio-pill-list" id="saved-specs-pills"></div>
-                <div class="studio-template-strip" id="starter-templates">
-                  <span class="muted">Starter templates:</span>
-                </div>
-              </section>
-
-              <section class="studio-section">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Interface Contract</h2>
-                  <label class="wb-check-row">
-                    <input type="checkbox" id="spec-enabled">
-                    <span>Inject on all pages</span>
-                  </label>
-                </div>
-
-                <div class="studio-meta-grid">
-                  <label class="studio-field">
-                    Slug (lowercase kebab-case)
-                    <input type="text" id="spec-slug" placeholder="power-guard" spellcheck="false" autocomplete="off">
-                  </label>
-                  <label class="studio-field">
-                    Title
-                    <input type="text" id="spec-title" placeholder="Power &amp; Thermal Guard" autocomplete="off">
-                  </label>
-                  <label class="studio-field">
-                    Mount Target
-                    <input type="text" id="spec-mount" placeholder="navigator.myApi or window.MyObserver" spellcheck="false" autocomplete="off">
-                  </label>
-                  <label class="studio-field">
-                    Host Transport
-                    <select id="spec-transport">
-                      <option value="auto">auto (match from WebIDL)</option>
-                      <option value="pure-js">pure-js (browser only, no host RPC)</option>
-                    </select>
-                    <span class="muted" style="font-size:0.74rem;font-weight:400">Use <code>pure-js</code> for browser-only APIs; choose a transport (or draft a <code>host-*</code> bridge above) for OS/hardware/DNS access.</span>
-                  </label>
-                </div>
-
-                <label class="studio-field">
-                  WebIDL Specification (Tab inserts 2 spaces · Cmd/Ctrl+S saves &amp; synthesizes)
-                  <textarea id="idl-editor" class="studio-editor" spellcheck="false" placeholder="[Exposed=Window]&#10;interface MyCapability : EventTarget {&#10;  Promise&lt;object&gt; read();&#10;};"></textarea>
-                </label>
-
-                <label class="studio-field">
-                  Behavioral Notes &amp; Contract Hints (optional)
-                  <textarea id="idl-notes" class="studio-notes" placeholder="Describe units, event names, AbortSignal cleanup, rate limits, or error types..."></textarea>
-                </label>
-
-                <details class="studio-details">
-                  <summary>Host Transport RPC Reference (includes hot-mounted <code>host-*</code> transports)</summary>
-                  <div class="studio-transport-list" id="transport-reference">
-                    <p class="muted">Loading host transport schemas...</p>
-                  </div>
-                </details>
-
-                <div class="studio-actions">
-                  <button type="button" class="primary" id="btn-save-synth">Save &amp; Synthesize</button>
-                  <button type="button" id="btn-save-draft">Save Draft</button>
-                  <button type="button" id="btn-export-tag">Export &lt;script type="text/spec"&gt;</button>
-                  <button type="button" id="btn-copy-idl">Copy .webidl</button>
-                </div>
-              </section>
-            </div>
-
-            <!-- Right Pane: Live Synthesized Integration & Test Harness -->
-            <div class="studio-pane">
-              <section class="studio-section">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Synthesis &amp; Verification Status</h2>
-                  <div class="studio-status-badges">
-                    <span class="badge" id="synth-status-badge">Idle</span>
-                    <span class="badge" id="cdp-mode-badge">Checking CDP...</span>
-                  </div>
-                </div>
-                <div class="muted" id="resolved-transports">Transports: --</div>
-                <div class="studio-cdp-note" id="cdp-mode-note" hidden></div>
-                <ul class="wb-verify-list" id="verify-summary" hidden></ul>
-                <div class="card-links" id="studio-lab-links" style="margin-top:0.2rem">
-                  <a class="pill-link" id="link-lab-interop" href="/spec-labs.html?tab=interop" data-wb-nav="true">Interop Detector</a>
-                  <a class="pill-link" id="link-lab-audit" href="/spec-labs.html?tab=audit" data-wb-nav="true">Security Audit</a>
-                  <a class="pill-link" id="link-lab-graduate" href="/spec-labs.html?tab=graduate" data-wb-nav="true">Graduate to Engine</a>
-                </div>
-              </section>
-
-              <section class="studio-section">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Live Mounted API Surface</h2>
-                  <button type="button" class="wb-btn-sm" id="btn-refresh-surface">Refresh</button>
-                </div>
-                <div id="api-surface">
-                  <p class="muted">Synthesize a WebIDL spec (or click Run Test to auto-synthesize &amp; mount) to inspect live attributes and invoke methods.</p>
-                </div>
-              </section>
-
-              <section class="studio-section">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Interactive JS Test Scratchpad</h2>
-                  <div class="studio-actions">
-                    <button type="button" class="primary wb-btn-sm" id="btn-run-test">Run Test</button>
-                    <button type="button" class="wb-btn-sm" id="btn-clear-output">Clear Output</button>
-                  </div>
-                </div>
-                <textarea id="test-scratchpad" class="studio-scratchpad" spellcheck="false" placeholder="return await navigator.powerGuard.getStatus();"></textarea>
-                <div class="muted">Test Output (Cmd/Ctrl+Enter auto-synthesizes if needed &amp; runs)</div>
-                <pre id="test-output" class="studio-output">Ready. Click Run Test — if the API is not yet mounted or was edited, Studio will synthesize and mount it automatically first.</pre>
-                <div class="muted">Live Events Log</div>
-                <pre id="event-log" class="studio-output">No events captured yet.</pre>
-              </section>
-
-              <section class="studio-section">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Synthesized JS / Export Preview</h2>
-                  <div class="studio-actions">
-                    <button type="button" class="tab-btn active" id="btn-preview-js">Synthesized JS</button>
-                    <button type="button" class="tab-btn" id="btn-preview-export">Export Tag</button>
-                    <button type="button" class="wb-btn-sm" id="btn-copy-preview">Copy</button>
-                  </div>
-                </div>
-                <pre id="synth-code-view" class="studio-code-preview">// Save &amp; Synthesize a WebIDL specification to inspect the verified JavaScript implementation here.</pre>
-              </section>
+              <button type="button" class="primary wb-btn-sm" id="btn-idl-ide-generate">Generate Demo for API</button>
+              <button type="button" class="wb-btn-sm" id="btn-idl-ide-reset">Reset to Auto-Demo</button>
+              <button type="button" class="wb-btn-sm" id="btn-idl-ide-save">Save to IDE Demos</button>
+              <button type="button" class="wb-btn-sm" id="btn-idl-ide-export">Export .html</button>
             </div>
           </div>
 
-          <!-- Interactive WebIDL Live Demo IDE -->
-          <section class="ide-shell" id="idl-ide-shell" aria-label="Interactive WebIDL Live Demo IDE" style="margin-top:1.25rem">
-            <div class="ide-gen-bar">
-              <div class="studio-section-head">
-                <div>
-                  <h2 class="studio-section-title">Interactive Live Demo IDE (Runs Against Mounted WebIDL API)</h2>
-                  <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem">Auto-generates or customizes a live HTML/CSS/JS interactive app calling the mounted <code>navigator.*</code> / <code>window.*</code> WebIDL API above.</p>
+          <!-- Primary Full-Viewport 2-Column IDE Workspace -->
+          <div class="studio-ide-workspace">
+            <!-- Left Pane: Full-Height WebIDL Editor & Compiled Artifacts -->
+            <section class="studio-ide-pane" aria-label="WebIDL contract editor and compiled artifacts">
+              <div class="studio-ide-pane-head">
+                <div class="tab-row" style="margin:0" role="tablist">
+                  <button type="button" class="tab-btn active" role="tab" id="tab-left-idl" data-left-tab="idl" aria-selected="true">WebIDL</button>
+                  <button type="button" class="tab-btn" role="tab" id="btn-preview-js" data-left-tab="preview" aria-selected="false">Synthesized JS</button>
+                  <button type="button" class="tab-btn" role="tab" id="btn-preview-export" data-left-tab="preview" aria-selected="false">Export Tag</button>
+                  <button type="button" class="tab-btn" role="tab" id="tab-left-notes" data-left-tab="notes" aria-selected="false">Notes</button>
                 </div>
-                <span class="badge" id="idl-ide-status">Ready</span>
-              </div>
-              <div class="hero-idea-row">
-                <input type="text" id="idl-ide-prompt" placeholder="Optional: describe a custom interactive demo for this WebIDL API, or leave blank to auto-generate..." aria-label="Interactive WebIDL demo prompt">
-                <button type="button" class="primary" id="btn-idl-ide-generate">Generate Demo for API</button>
-              </div>
-              <div class="row" style="margin:0;justify-content:space-between">
-                <label class="wb-check-row" style="font-size:0.82rem">
-                  <input type="checkbox" id="idl-ide-auto-gen" checked>
-                  <span>Auto-generate &amp; run interactive demo after Save &amp; Synthesize</span>
-                </label>
                 <div class="studio-actions">
-                  <button type="button" class="wb-btn-sm" id="btn-idl-ide-save">Save to IDE Demos</button>
-                  <button type="button" class="wb-btn-sm" id="btn-idl-ide-export">Export Standalone .html</button>
+                  <span class="muted" id="studio-active-filename" style="font-family:var(--font-mono);font-size:0.75rem">unsaved.webidl</span>
+                  <button type="button" class="wb-btn-sm" id="btn-copy-preview">Copy</button>
                 </div>
               </div>
-            </div>
+              <div class="studio-ide-pane-body" id="left-panel-idl">
+                <div class="studio-ide-editor-host">
+                  <textarea id="idl-editor" class="studio-editor" spellcheck="false" aria-label="WebIDL Specification" placeholder="[Exposed=Window]&#10;interface MyCapability : EventTarget {&#10;  Promise&lt;object&gt; read();&#10;};"></textarea>
+                </div>
+              </div>
+              <div class="studio-ide-pane-body" id="left-panel-preview" hidden>
+                <pre id="synth-code-view" class="studio-ide-code-full">// Save &amp; Synthesize a WebIDL specification to inspect the verified JavaScript implementation here.</pre>
+              </div>
+              <div class="studio-ide-pane-body" id="left-panel-notes" hidden>
+                <label class="studio-field" style="flex:1 1 auto">
+                  Behavioral Notes &amp; Contract Hints (included in synthesis prompt)
+                  <textarea id="idl-notes" class="studio-notes" style="flex:1 1 auto;min-height:14rem" placeholder="Describe units, event names, AbortSignal cleanup, rate limits, or error types..."></textarea>
+                </label>
+              </div>
+            </section>
 
-            <div class="ide-grid">
-              <section class="ide-pane">
-                <div class="ide-editor-tabs">
+            <!-- Right Pane: Interactive JS Scratchpad & Demo Editors (top) + Rendered Preview & Output (bottom) -->
+            <div class="studio-ide-right">
+              <section class="studio-ide-pane" id="idl-ide-shell" aria-label="Interactive JS test scratchpad and demo code">
+                <div class="studio-ide-pane-head">
                   <div class="tab-row" style="margin:0" role="tablist">
-                    <button type="button" class="tab-btn active" role="tab" data-idl-ide-tab="js" aria-selected="true">JS</button>
-                    <button type="button" class="tab-btn" role="tab" data-idl-ide-tab="html" aria-selected="false">HTML</button>
-                    <button type="button" class="tab-btn" role="tab" data-idl-ide-tab="css" aria-selected="false">CSS</button>
+                    <button type="button" class="tab-btn active" role="tab" data-right-ed="scratchpad" aria-selected="true">JS Test</button>
+                    <button type="button" class="tab-btn" role="tab" data-right-ed="js" data-idl-ide-tab="js" aria-selected="false">Demo JS</button>
+                    <button type="button" class="tab-btn" role="tab" data-right-ed="html" data-idl-ide-tab="html" aria-selected="false">Demo HTML</button>
+                    <button type="button" class="tab-btn" role="tab" data-right-ed="css" data-idl-ide-tab="css" aria-selected="false">Demo CSS</button>
                   </div>
                   <div class="studio-actions">
-                    <button type="button" class="primary wb-btn-sm" id="btn-idl-ide-run">Run Demo (Cmd/Ctrl+Enter)</button>
-                    <button type="button" class="wb-btn-sm" id="btn-idl-ide-reset">Reset to Auto-Demo</button>
+                    <button type="button" class="primary wb-btn-sm" id="btn-idl-ide-run" title="Run Demo Preview">Run Demo</button>
+                    <button type="button" class="wb-btn-sm" popovertarget="studio-menu-demo">Demo AI v</button>
                   </div>
                 </div>
-                <textarea id="idl-ide-js" class="ide-textarea" spellcheck="false" aria-label="WebIDL demo JavaScript">// Click Generate Demo for API or Save & Synthesize to generate an interactive app for this WebIDL contract.</textarea>
-                <textarea id="idl-ide-html" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo HTML">&lt;main style="padding:14px;font-family:system-ui,sans-serif"&gt;
+                <div class="studio-ide-pane-body">
+                  <div class="studio-ide-editor-host">
+                    <textarea id="test-scratchpad" class="studio-scratchpad" spellcheck="false" aria-label="Interactive JS Test Scratchpad" placeholder="return await navigator.powerGuard.getStatus();"></textarea>
+                    <textarea id="idl-ide-js" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo JavaScript">// Click Synthesize or Generate Demo for API to build an interactive app for this WebIDL contract.</textarea>
+                    <textarea id="idl-ide-html" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo HTML">&lt;main style="padding:14px;font-family:system-ui,sans-serif"&gt;
   &lt;h3 style="margin:0 0 8px"&gt;WebIDL Interactive Demo Preview&lt;/h3&gt;
-  &lt;p style="margin:0;opacity:0.75"&gt;Click Save &amp;amp; Synthesize or Generate Demo for API to build and launch a live UI for your WebIDL spec.&lt;/p&gt;
+  &lt;p style="margin:0;opacity:0.75"&gt;Click Synthesize or Run Demo to launch an interactive preview for your WebIDL spec.&lt;/p&gt;
 &lt;/main&gt;</textarea>
-                <textarea id="idl-ide-css" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo CSS">body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }</textarea>
+                    <textarea id="idl-ide-css" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo CSS">body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }</textarea>
+                  </div>
+                </div>
               </section>
 
-              <section class="ide-pane">
-                <div class="studio-section-head">
-                  <h2 class="studio-section-title">Live Interactive Demo Preview &amp; Console</h2>
+              <section class="studio-ide-pane" aria-label="Rendered demo output, test results, and live API surface">
+                <div class="studio-ide-pane-head">
+                  <div class="tab-row" style="margin:0" role="tablist">
+                    <button type="button" class="tab-btn active" role="tab" data-out-tab="preview" aria-selected="true">Rendered Preview</button>
+                    <button type="button" class="tab-btn" role="tab" data-out-tab="output" aria-selected="false">Test Output</button>
+                    <button type="button" class="tab-btn" role="tab" data-out-tab="surface" aria-selected="false">Live API Surface</button>
+                    <button type="button" class="tab-btn" role="tab" data-out-tab="console" aria-selected="false">Demo Console</button>
+                  </div>
+                  <div class="studio-actions">
+                    <span class="badge" id="idl-ide-status">Ready</span>
+                    <button type="button" class="wb-btn-sm" id="btn-refresh-surface">Refresh</button>
+                    <button type="button" class="wb-btn-sm" id="btn-clear-output">Clear</button>
+                  </div>
                 </div>
-                <iframe id="idl-ide-preview" class="ide-preview-frame" title="WebIDL live demo preview"></iframe>
-                <div class="muted">Captured Demo Console &amp; Return Output</div>
-                <pre id="idl-ide-console" class="ide-console">Click Save &amp; Synthesize (with Auto-generate checked) or Generate Demo for API to launch an interactive preview here.</pre>
+                <div class="studio-ide-pane-body" id="out-panel-preview">
+                  <iframe id="idl-ide-preview" class="studio-ide-preview-frame" title="WebIDL live demo preview"></iframe>
+                </div>
+                <div class="studio-ide-pane-body" id="out-panel-output" hidden>
+                  <pre id="test-output" class="studio-output" style="max-height:11rem">Ready. Press Cmd/Ctrl+Enter inside JS Test or click Run JS Test — auto-synthesizes if edited.</pre>
+                  <div class="muted" style="font-size:0.75rem">Live Events Log</div>
+                  <pre id="event-log" class="studio-output" style="max-height:7rem">No events captured yet.</pre>
+                </div>
+                <div class="studio-ide-pane-body" id="out-panel-surface" hidden>
+                  <div id="api-surface">
+                    <p class="muted">Synthesize a WebIDL spec (or click Run JS Test) to inspect live attributes and invoke methods.</p>
+                  </div>
+                </div>
+                <div class="studio-ide-pane-body" id="out-panel-console" hidden>
+                  <pre id="idl-ide-console" class="ide-console" style="max-height:none;flex:1 1 auto">Click Synthesize (with Auto-generate checked) or Run Demo to launch an interactive preview here.</pre>
+                </div>
               </section>
             </div>
-          </section>
+          </div>
 
           <section id="provenance-panel"></section>
         </main>
@@ -290,6 +293,7 @@
 
   <script type="module">
     import { callHostTransport } from "/api-playground.js";
+    import { enhanceCodeEditor } from "/code-editor.js";
     import { buildIdePreviewSrcdoc } from "/ide-runtime.js";
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();
@@ -490,9 +494,101 @@
       };
     }
 
+    const studioActiveFilename = document.getElementById("studio-active-filename");
+    const menuFileEl = document.getElementById("studio-menu-file");
+    const menuAiEl = document.getElementById("studio-menu-ai");
+    const menuMetaEl = document.getElementById("studio-menu-meta");
+    const menuDemoEl = document.getElementById("studio-menu-demo");
+    const tplFilterInput = document.getElementById("studio-tpl-filter");
+
+    const leftTabBtns = [...document.querySelectorAll("[data-left-tab]")];
+    const leftPanelMap = {
+      idl: document.getElementById("left-panel-idl"),
+      preview: document.getElementById("left-panel-preview"),
+      notes: document.getElementById("left-panel-notes"),
+    };
+    const rightEdTabBtns = [...document.querySelectorAll("[data-right-ed]")];
+    const outTabBtns = [...document.querySelectorAll("[data-out-tab]")];
+    const outPanelMap = {
+      preview: document.getElementById("out-panel-preview"),
+      output: document.getElementById("out-panel-output"),
+      surface: document.getElementById("out-panel-surface"),
+      console: document.getElementById("out-panel-console"),
+    };
+
+    function hideMenuPopover(popoverEl) {
+      try {
+        if (popoverEl && popoverEl.matches(":popover-open")) {
+          popoverEl.hidePopover();
+        }
+      } catch {}
+    }
+
+    function setLeftTab(tab) {
+      for (const b of leftTabBtns) {
+        const isExportBtn = b.id === "btn-preview-export";
+        const isJsBtn = b.id === "btn-preview-js";
+        const active = tab === "preview"
+          ? (previewMode === "export" ? isExportBtn : isJsBtn)
+          : b.dataset.leftTab === tab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      }
+      for (const [k, panel] of Object.entries(leftPanelMap)) {
+        if (panel) panel.hidden = k !== tab;
+      }
+    }
+
+    function setRightEditorTab(tab) {
+      for (const b of rightEdTabBtns) {
+        const on = b.dataset.rightEd === tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      const editorMap = {
+        scratchpad: document.getElementById("test-scratchpad"),
+        js: document.getElementById("idl-ide-js"),
+        html: document.getElementById("idl-ide-html"),
+        css: document.getElementById("idl-ide-css"),
+      };
+      for (const [k, area] of Object.entries(editorMap)) {
+        if (area) area.hidden = k !== tab;
+      }
+    }
+
+    function setOutTab(tab) {
+      for (const b of outTabBtns) {
+        const on = b.dataset.outTab === tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      for (const [k, panel] of Object.entries(outPanelMap)) {
+        if (panel) panel.hidden = k !== tab;
+      }
+    }
+
+    for (const b of leftTabBtns) {
+      b.addEventListener("click", () => {
+        if (b.id === "btn-preview-js") previewMode = "js";
+        if (b.id === "btn-preview-export") previewMode = "export";
+        setLeftTab(b.dataset.leftTab);
+        if (b.dataset.leftTab === "preview") updatePreviewBox();
+      });
+    }
+    for (const b of rightEdTabBtns) {
+      b.addEventListener("click", () => setRightEditorTab(b.dataset.rightEd));
+    }
+    for (const b of outTabBtns) {
+      b.addEventListener("click", () => setOutTab(b.dataset.outTab));
+    }
+
     function updatePreviewBox() {
-      btnPreviewJs.classList.toggle("active", previewMode === "js");
-      btnPreviewExport.classList.toggle("active", previewMode === "export");
+      btnPreviewJs.classList.toggle("active", !leftPanelMap.preview?.hidden && previewMode === "js");
+      btnPreviewExport.classList.toggle("active", !leftPanelMap.preview?.hidden && previewMode === "export");
+      if (studioActiveFilename) {
+        const s = (slugInput.value || mountInput.value || "unsaved").trim().replace(/[^a-zA-Z0-9._-]+/g, "-");
+        studioActiveFilename.textContent = `${s}.webidl`;
+      }
       if (previewMode === "export") {
         synthCodeView.textContent = buildExportSnippet(collectFormPayload());
       } else {
@@ -917,26 +1013,41 @@
             s.slug,
             s.enabled ? el("span", { className: "studio-pill-flag" }, "Active globally") : null,
           );
-          btn.addEventListener("click", () => applyRecordToForm(s, { isSaved: true }));
+          btn.addEventListener("click", () => {
+            applyRecordToForm(s, { isSaved: true });
+            hideMenuPopover(menuFileEl);
+          });
           return btn;
         }),
       );
     }
 
     function renderTemplates() {
+      const filterText = String(tplFilterInput?.value || "").trim().toLowerCase();
+      const filtered = filterText
+        ? starterTemplates.filter((tpl) =>
+            `${tpl.slug} ${tpl.title || ""} ${tpl.mount || ""} ${tpl.transport || ""}`.toLowerCase().includes(filterText),
+          )
+        : starterTemplates;
+
       starterStrip.replaceChildren(
-        el("span", { className: "muted" }, "Starter templates:"),
-        ...starterTemplates.map((tpl) => {
+        el("span", { className: "muted" }, filterText ? `Matching (${filtered.length}):` : "Starter templates:"),
+        ...filtered.map((tpl) => {
           const btn = el("button", { type: "button", className: "studio-template-btn" }, tpl.slug);
           btn.title = `${tpl.title} (${tpl.mount} -> ${tpl.transport})`;
           btn.addEventListener("click", () => {
             warningBanner.hidden = true;
             const existing = savedSpecs.find((s) => s.slug === tpl.slug);
             applyRecordToForm(existing || tpl, { isSaved: Boolean(existing) });
+            hideMenuPopover(menuFileEl);
           });
           return btn;
         }),
       );
+    }
+
+    if (tplFilterInput) {
+      tplFilterInput.addEventListener("input", renderTemplates);
     }
 
     function renderTransports() {
@@ -1164,6 +1275,7 @@
     }
 
     async function runScratchpadTest() {
+      setOutTab("output");
       const ready = await ensureMountedBeforeExecute();
       if (!ready) return;
 
@@ -1351,7 +1463,10 @@
       const slug = savedSelect.value;
       if (!slug) return;
       const found = savedSpecs.find((s) => s.slug === slug);
-      if (found) applyRecordToForm(found, { isSaved: true });
+      if (found) {
+        applyRecordToForm(found, { isSaved: true });
+        hideMenuPopover(menuFileEl);
+      }
     });
 
     btnNew.addEventListener("click", () => {
@@ -1380,7 +1495,9 @@
       updatePreviewBox();
       detachEventListeners();
       renderApiSurface();
-      slugInput.focus();
+      setLeftTab("idl");
+      hideMenuPopover(menuFileEl);
+      idlEditor.focus();
     });
 
     btnDelete.addEventListener("click", deleteCurrentSpec);
@@ -1390,7 +1507,8 @@
     btnExportTag.addEventListener("click", () => {
       previewMode = "export";
       updatePreviewBox();
-      synthCodeView.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      setLeftTab("preview");
+      hideMenuPopover(menuFileEl);
     });
 
     btnCopyIdl.addEventListener("click", async () => {
@@ -1403,15 +1521,18 @@
 
     btnPreviewJs.addEventListener("click", () => {
       previewMode = "js";
+      setLeftTab("preview");
       updatePreviewBox();
     });
     btnPreviewExport.addEventListener("click", () => {
       previewMode = "export";
+      setLeftTab("preview");
       updatePreviewBox();
     });
     btnCopyPreview.addEventListener("click", async () => {
+      const targetText = leftPanelMap.preview?.hidden ? (idlEditor.value || "") : (synthCodeView.textContent || "");
       try {
-        await navigator.clipboard.writeText(synthCodeView.textContent || "");
+        await navigator.clipboard.writeText(targetText);
         btnCopyPreview.textContent = "Copied";
         setTimeout(() => { btnCopyPreview.textContent = "Copy"; }, 1200);
       } catch {}
@@ -1425,24 +1546,18 @@
       eventLogEl.textContent = "No events captured yet.";
     });
 
-    idlEditor.addEventListener("keydown", (ev) => {
-      if (ev.key === "Tab") {
-        ev.preventDefault();
-        const start = idlEditor.selectionStart;
-        const end = idlEditor.selectionEnd;
-        idlEditor.value = `${idlEditor.value.slice(0, start)}  ${idlEditor.value.slice(end)}`;
-        idlEditor.selectionStart = idlEditor.selectionEnd = start + 2;
-      } else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "s") {
-        ev.preventDefault();
-        saveAndSynthesize();
-      }
+    enhanceCodeEditor(idlEditor, {
+      language: "webidl",
+      minHeight: "17rem",
+      label: "WebIDL",
+      onSave: saveAndSynthesize,
     });
-
-    scratchpad.addEventListener("keydown", (ev) => {
-      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
-        ev.preventDefault();
-        runScratchpadTest();
-      }
+    enhanceCodeEditor(scratchpad, {
+      language: "js",
+      minHeight: "13rem",
+      label: "JS Scratchpad",
+      onRun: runScratchpadTest,
+      onSave: saveAndSynthesize,
     });
 
     window.addEventListener("spec-materialized", () => {
@@ -1471,7 +1586,25 @@
     const idlIdePreview = document.getElementById("idl-ide-preview");
     const idlIdeConsole = document.getElementById("idl-ide-console");
 
-    const idlIdeTabBtns = [...document.querySelectorAll("[data-idl-ide-tab]")];
+    enhanceCodeEditor(idlIdeJsEditor, {
+      language: "js",
+      minHeight: "15rem",
+      label: "Demo JS",
+      onRun: () => runIdlIdePreview({ ensureMounted: true }),
+    });
+    enhanceCodeEditor(idlIdeHtmlEditor, {
+      language: "html",
+      minHeight: "15rem",
+      label: "Demo HTML",
+      onRun: () => runIdlIdePreview({ ensureMounted: true }),
+    });
+    enhanceCodeEditor(idlIdeCssEditor, {
+      language: "css",
+      minHeight: "15rem",
+      label: "Demo CSS",
+      onRun: () => runIdlIdePreview({ ensureMounted: true }),
+    });
+
     const idlIdeEditorMap = { js: idlIdeJsEditor, html: idlIdeHtmlEditor, css: idlIdeCssEditor };
     let idlIdeRunSeq = 0;
     let idlIdeRunStart = 0;
@@ -1479,17 +1612,7 @@
     let idlIdeSpecHtml = "";
 
     function setIdlIdeTab(tab) {
-      for (const b of idlIdeTabBtns) {
-        const on = b.dataset.idlIdeTab === tab;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-selected", String(on));
-      }
-      for (const [k, area] of Object.entries(idlIdeEditorMap)) {
-        area.hidden = k !== tab;
-      }
-    }
-    for (const b of idlIdeTabBtns) {
-      b.addEventListener("click", () => setIdlIdeTab(b.dataset.idlIdeTab));
+      setRightEditorTab(tab);
     }
 
     window.addEventListener("message", (ev) => {
@@ -1524,6 +1647,7 @@
     });
 
     async function runIdlIdePreview({ ensureMounted = true } = {}) {
+      setOutTab("preview");
       if (ensureMounted) {
         const ready = await ensureMountedBeforeExecute();
         if (!ready) {
@@ -1791,18 +1915,22 @@
           el("span", {}, `${data.rationale || `Drafted ${draft.mount}.`} Review the generated WebIDL below before synthesizing.`),
         ];
         if (data.needsNewHostTransport) {
-          const prefillBtn = el("button", { type: "button", className: "wb-btn-sm", style: "margin-left:0.5rem" }, "Pre-fill Host Transport Drawer");
+          const prefillBtn = el("button", { type: "button", className: "wb-btn-sm", style: "margin-left:0.5rem" }, "Open Host Transport Drawer ->");
           prefillBtn.addEventListener("click", () => {
             const drawer = document.getElementById("studio-host-drawer");
             const descInput = document.getElementById("shb-desc");
+            hideMenuPopover(menuAiEl);
+            try { menuMetaEl?.showPopover?.(); } catch {}
             if (drawer) drawer.open = true;
             if (descInput) descInput.value = data.suggestedHostIdea || prompt;
-            drawer?.scrollIntoView({ behavior: "smooth", block: "start" });
           });
           noteChildren.push(prefillBtn);
+        } else {
+          setTimeout(() => hideMenuPopover(menuAiEl), 120);
         }
         draftNoteEl.replaceChildren(...noteChildren);
         draftNoteEl.hidden = false;
+        setLeftTab("idl");
 
         if (andSynthesize) {
           await saveAndSynthesize();
@@ -1823,6 +1951,7 @@
     btnDraftTemplate.addEventListener("click", () => draftTemplateFromDescription({ andSynthesize: false }));
     btnDraftAndSynth.addEventListener("click", () => draftTemplateFromDescription({ andSynthesize: true }));
     draftPromptInput.addEventListener("keydown", (ev) => {
+      if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.key === "Enter") {
         ev.preventDefault();
         draftTemplateFromDescription({ andSynthesize: false });
@@ -1830,13 +1959,38 @@
     });
 
     const queryParams = new URLSearchParams(location.search);
+    const requestedTransport = queryParams.get("transport") || "";
+    const importMode = queryParams.get("import") || "";
+    let importedSpecRecord = null;
+    if (importMode === "session") {
+      try {
+        const rawImport = sessionStorage.getItem("wb-studio-import");
+        if (rawImport) {
+          sessionStorage.removeItem("wb-studio-import");
+          const parsedImport = JSON.parse(rawImport);
+          if (parsedImport && typeof parsedImport === "object") {
+            importedSpecRecord = parsedImport;
+          }
+        }
+      } catch {}
+    }
+
     loadHostBuilderTemplates();
     loadStudioState({
-      selectSlug: queryParams.get("slug") || null,
-      selectTemplate: queryParams.get("template") || null,
-      idea: queryParams.get("idea") || null,
+      selectSlug: importedSpecRecord ? null : (queryParams.get("slug") || null),
+      selectTemplate: importedSpecRecord ? null : (queryParams.get("template") || null),
+      idea: importedSpecRecord ? null : (queryParams.get("idea") || null),
       mode: queryParams.get("mode") || null,
     }).then(() => {
+      if (importedSpecRecord) {
+        applyRecordToForm(importedSpecRecord, { isSaved: false });
+      }
+      if (requestedTransport) {
+        if (![...transportSel.options].some((o) => o.value === requestedTransport)) {
+          transportSel.append(el("option", { value: requestedTransport }, requestedTransport));
+        }
+        transportSel.value = requestedTransport;
+      }
       syncLabLinks();
       updateStepperState();
     });

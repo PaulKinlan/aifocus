@@ -1,0 +1,381 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { fetchSpecForCdp, patchCspHeadersForInjectedScripts } from "../src/cdp-harness.js";
+import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
+import { FORBIDDEN_DOM_SINK_RE } from "../src/ide-builder.js";
+import { materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
+import { STANDALONE_APPS_DIR, startStandaloneServer } from "../src/standalone-server.js";
+import { TransportRouter } from "../src/transports/index.js";
+
+const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(THIS_DIR, "..");
+
+function makeMockRuntimeConfig(initial = { mock: true, useCache: false }) {
+  let cfg = { ...initial };
+  return {
+    get: () => ({ ...cfg }),
+    update: (patch) => {
+      cfg = { ...cfg, ...patch };
+      return { ...cfg };
+    },
+  };
+}
+
+function collectFilesRecursive(dir, exts) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectFilesRecursive(full, exts));
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test("HTTP endpoints & SSR integration: /api/surface-blueprints, /api/surface-design, /api/ai-assist, /api/build-suite, and upgraded SSR chrome", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "wb-upgrades-"));
+  const cacheDir = path.join(tmpDir, "artifacts");
+  const savedIdlDir = path.join(tmpDir, "saved-idl");
+  const runtimeTransportsDir = path.join(tmpDir, "runtime-transports");
+  const diagLog = path.join(tmpDir, "diag.jsonl");
+  const router = new TransportRouter({ autoConsent: true });
+
+  const { server, origin } = await startDemoServer({
+    cacheDir,
+    savedIdlDir,
+    runtimeTransportsDir,
+    diagnosticsLogPath: diagLog,
+    router,
+    runtimeConfig: makeMockRuntimeConfig(),
+    allowHostSynthesis: true,
+  });
+
+  try {
+    // 1. /api/surface-blueprints
+    const bpRes = await fetch(`${origin}/api/surface-blueprints`);
+    assert.equal(bpRes.status, 200);
+    const bpJson = await bpRes.json();
+    assert.equal(bpJson.ok, true);
+    assert.ok(Array.isArray(bpJson.blueprints) && bpJson.blueprints.length >= 4);
+
+    // 2. /api/surface-design
+    const sdRes = await fetch(`${origin}/api/surface-design`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "Build a masonry grid layout primitive using HTML-in-Canvas and PaintWorklet",
+        track: "auto",
+      }),
+    });
+    assert.equal(sdRes.status, 200);
+    const sdJson = await sdRes.json();
+    assert.equal(sdJson.ok, true);
+    assert.ok(sdJson.primitive?.title || sdJson.primitive?.id);
+
+    // 3. /api/ai-assist (diagnose-fix & spec-idl)
+    const diagAiRes = await fetch(`${origin}/api/ai-assist`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        task: "diagnose-fix",
+        prompt: "Why does div.wb-stage shift on /haptics-proxy.html?",
+        page: "/haptics-proxy.html",
+      }),
+    });
+    assert.equal(diagAiRes.status, 200);
+    const diagAiJson = await diagAiRes.json();
+    assert.equal(diagAiJson.ok, true);
+    assert.equal(diagAiJson.task, "diagnose-fix");
+    assert.ok(diagAiJson.summary && diagAiJson.summary.length > 10);
+
+    const idlAiRes = await fetch(`${origin}/api/ai-assist`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        task: "spec-idl",
+        prompt: "Create a navigator.batterySaver WebIDL interface with thermal hints",
+      }),
+    });
+    assert.equal(idlAiRes.status, 200);
+    const idlAiJson = await idlAiRes.json();
+    assert.equal(idlAiJson.ok, true);
+    assert.equal(idlAiJson.task, "spec-idl");
+
+    // 4. /api/build-suite
+    const suiteRes = await fetch(`${origin}/api/build-suite`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "Expose Mac thermal throttling and battery discharge rate on navigator.powerGuard",
+        preferredTransport: "auto",
+        includeHostTransport: true,
+        saveToStudio: false,
+      }),
+    });
+    assert.equal(suiteRes.status, 200);
+    const suite = await suiteRes.json();
+    assert.equal(suite.ok, true);
+    assert.ok(suite.meta?.mount?.startsWith("navigator."));
+    for (const key of ["webidl", "prose", "sriLink", "lazySpec", "proxy"]) {
+      assert.ok(suite.variants?.[key], `Missing suite variant '${key}'`);
+      assert.ok(suite.variants[key].specText?.length > 10, `Variant '${key}' specText is empty`);
+      assert.ok(suite.variants[key].fullHtml?.includes("<!doctype html"), `Variant '${key}' fullHtml missing doctype`);
+    }
+    assert.match(suite.variants.sriLink.integrity, /^sha384-[A-Za-z0-9+/=]+$/);
+    const expectedSri = `sha384-${crypto.createHash("sha384").update(suite.variants.sriLink.specText, "utf8").digest("base64")}`;
+    assert.equal(suite.variants.sriLink.integrity, expectedSri);
+    assert.equal(suite.shim?.verification?.ok, true);
+    assert.equal(FORBIDDEN_DOM_SINK_RE.test(suite.demo?.js || ""), false);
+    assert.equal(FORBIDDEN_DOM_SINK_RE.test(suite.demo?.html || ""), false);
+
+    // 5. SSR HTML checks for /build.html, /docs.html, /transports.html, /haptics.html, /haptics-proxy.html, /thermal-proxy.html
+    for (const p of ["/build.html", "/docs.html", "/transports.html", "/haptics.html", "/haptics-proxy.html", "/thermal-proxy.html"]) {
+      const pageRes = await fetch(`${origin}${p}`);
+      assert.equal(pageRes.status, 200, `${p} returned HTTP ${pageRes.status}`);
+      const html = await pageRes.text();
+      assert.match(html, /Perms:/, `${p} missing compact Perms trigger`);
+      assert.match(html, />Stream</, `${p} missing compact Stream trigger`);
+      assert.match(html, />Code</, `${p} missing Code trigger`);
+      assert.match(html, />Prov</, `${p} missing compact Prov trigger`);
+      assert.match(html, />Diag</, `${p} missing compact Diag trigger`);
+      assert.match(html, />AI</, `${p} missing AI trigger`);
+
+      if (["/haptics.html", "/haptics-proxy.html", "/thermal-proxy.html"].includes(p)) {
+        assert.match(html, /id="api-playground-mount"\s+class="api-pg-slot"/, `${p} must reserve SSR api-pg-slot`);
+      }
+      if (p === "/build.html") {
+        assert.equal(/id="api-playground-mount"/.test(html), false, "/build.html must skip #api-playground-mount");
+      }
+    }
+  } finally {
+    router.closeAll();
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("/haptics.html declares WebIDL spec, api-playground.js exposes Declared Spec tab & studio import, and idl-studio.html uses IDE-first layout", () => {
+  const hapticsHtml = fs.readFileSync(path.join(DEMOS_DIR, "haptics.html"), "utf8");
+  assert.match(hapticsHtml, /<script type="text\/spec"[^>]*data-format="webidl"/);
+  assert.match(hapticsHtml, /interface MacOSHaptics/);
+
+  const playgroundJs = fs.readFileSync(path.join(DEMOS_DIR, "api-playground.js"), "utf8");
+  assert.match(playgroundJs, /Declared Spec/);
+  assert.match(playgroundJs, /wb-studio-import/);
+  assert.match(playgroundJs, /Edit in Studio/);
+
+  const studioHtml = fs.readFileSync(path.join(DEMOS_DIR, "idl-studio.html"), "utf8");
+  for (const marker of [
+    "wb-main-ide",
+    "studio-ide-bar",
+    "studio-menu-file",
+    "studio-menu-ai",
+    "studio-menu-meta",
+    "studio-menu-status",
+    "studio-ide-workspace",
+  ]) {
+    assert.ok(studioHtml.includes(marker), `idl-studio.html missing IDE marker '${marker}'`);
+  }
+
+  const sharedCss = fs.readFileSync(path.join(DEMOS_DIR, "shared.css"), "utf8");
+  for (const cssMarker of [
+    "scrollbar-gutter: stable",
+    "100dvh",
+    "aspect-ratio:",
+    ":user-invalid",
+    "accent-color:",
+    "position-area: block-end",
+    ".wb-main.wb-main-ide",
+  ]) {
+    assert.ok(sharedCss.includes(cssMarker), `shared.css missing marker '${cssMarker}'`);
+  }
+});
+
+test("Zero forbidden DOM sinks across all demos/ and standalone-apps/ files", () => {
+  const demoFiles = collectFilesRecursive(DEMOS_DIR, [".html", ".js"]);
+  const standaloneFiles = collectFilesRecursive(STANDALONE_APPS_DIR, [".html", ".js"]);
+  assert.ok(demoFiles.length >= 27);
+  assert.ok(standaloneFiles.length >= 6);
+
+  for (const file of [...demoFiles, ...standaloneFiles]) {
+    const content = fs.readFileSync(file, "utf8");
+    assert.equal(FORBIDDEN_DOM_SINK_RE.test(content), false, `Forbidden DOM sink found in ${file}`);
+  }
+});
+
+test("patchCspHeadersForInjectedScripts and fetchSpecForCdp handle strict external CSP and same-origin specs", async () => {
+  const injectedCode = "window.__demoInjected = 1;";
+  const html = `<!doctype html><html><head><script data-spec-mount="window.demo" data-spec-hash="abc">${injectedCode}</script></head><body></body></html>`;
+  const expectedHash = `'sha256-${crypto.createHash("sha256").update(injectedCode, "utf8").digest("base64")}'`;
+
+  const strictScriptSrc = patchCspHeadersForInjectedScripts(
+    [{ name: "Content-Security-Policy", value: "default-src 'none'; script-src 'self'" }],
+    html,
+  );
+  assert.ok(strictScriptSrc[0].value.includes(`script-src 'self' ${expectedHash}`));
+
+  const defaultSrcOnly = patchCspHeadersForInjectedScripts(
+    [{ name: "Content-Security-Policy", value: "default-src 'self'" }],
+    html,
+  );
+  assert.ok(defaultSrcOnly[0].value.includes("default-src 'self'"));
+  assert.ok(defaultSrcOnly[0].value.includes(`script-src 'self' ${expectedHash}`));
+
+  const unsafeInlineKept = patchCspHeadersForInjectedScripts(
+    [{ name: "Content-Security-Policy", value: "script-src 'self' 'unsafe-inline'" }],
+    html,
+  );
+  assert.equal(unsafeInlineKept[0].value, "script-src 'self' 'unsafe-inline'");
+
+  // Reject non-allowlisted plain http remote spec URL
+  await assert.rejects(
+    () =>
+      fetchSpecForCdp("http://untrusted.example/foo.spec", {
+        workbenchOrigin: "http://127.0.0.1:49999",
+        pageOrigin: "https://allowed.example",
+        allowedOrigins: ["https://allowed.example"],
+        allowRemoteSpecs: false,
+      }),
+    /Blocked non-HTTPS remote spec URL/,
+  );
+
+  // Allow same-origin ./specs/* on an allowlisted external origin over HTTP server test
+  const started = await startStandaloneServer({ port: 0 });
+  try {
+    const fetched = await fetchSpecForCdp(`${started.origin}/lumen-folio/specs/ambient-light.spec`, {
+      workbenchOrigin: "http://127.0.0.1:49999",
+      pageOrigin: started.origin,
+      allowedOrigins: [started.origin],
+      allowRemoteSpecs: false,
+    });
+    assert.match(fetched, /QuantizedAmbientLight/);
+  } finally {
+    await started.close();
+  }
+});
+
+test("Standalone Apps static origin serves all 5 decoupled apps, verifies SRI, and synthesizes via processHtmlDocument", async () => {
+  const started = await startStandaloneServer({ port: 0 });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "standalone-synth-"));
+  const router = new TransportRouter({ autoConsent: true });
+
+  try {
+    // Path traversal guard
+    const travRes = await fetch(`${started.origin}/../package.json`);
+    assert.equal(travRes.status, 404);
+
+    // Zero workbench/API leakage across all standalone web app files
+    for (const file of collectFilesRecursive(STANDALONE_APPS_DIR, [".html", ".js", ".spec"])) {
+      const txt = fs.readFileSync(file, "utf8");
+      assert.equal(/workbench\.js|shared\.css|provenance-panel\.js|\/api\//.test(txt), false, `Workbench/API leakage in ${file}`);
+    }
+
+    // Verify SRI hash on lumen-folio/specs/ambient-light.spec (trimmed as extractCapabilitySpecs does) matches standalone lumen-folio/index.html
+    const specText = fs.readFileSync(path.join(STANDALONE_APPS_DIR, "lumen-folio/specs/ambient-light.spec"), "utf8");
+    const realIntegrity = `sha384-${crypto.createHash("sha384").update(specText.trim(), "utf8").digest("base64")}`;
+    const lumenHtml = fs.readFileSync(path.join(STANDALONE_APPS_DIR, "lumen-folio/index.html"), "utf8");
+    assert.ok(lumenHtml.includes(`integrity="${realIntegrity}"`), `lumen-folio/index.html missing exact integrity ${realIntegrity}`);
+
+    // Studio Deck must declare zero spec/link capability tags
+    const studioDeckRes = await fetch(`${started.origin}/studio-deck/`);
+    assert.equal(studioDeckRes.status, 200);
+    const studioDeckHtml = await studioDeckRes.text();
+    assert.equal(/<script[^>]*type=["']text\/spec["']|<link[^>]*rel=["'](?:capability-spec|spec)["']/i.test(studioDeckHtml), false);
+
+    // Portal serves cleanly
+    const portalRes = await fetch(`${started.origin}/`);
+    assert.equal(portalRes.status, 200);
+    assert.match(await portalRes.text(), /pulse-cadence/);
+
+    const fetchSpec = (specUrl) =>
+      fetchSpecForCdp(specUrl, {
+        workbenchOrigin: "http://127.0.0.1:49999",
+        pageOrigin: started.origin,
+        allowedOrigins: [started.origin],
+      });
+
+    // 1. Pulse Cadence (Inline WebIDL: 3 specs)
+    const pulseHtml = await (await fetch(`${started.origin}/pulse-cadence/`)).text();
+    const pulseOut = await processHtmlDocument({
+      html: pulseHtml,
+      url: `${started.origin}/pulse-cadence/`,
+      fetchSpec,
+      router,
+      llmOptions: { mock: true },
+      useCache: false,
+      cacheDir: tmpDir,
+    });
+    assert.equal(pulseOut.artifacts.length, 3);
+    assert.match(pulseOut.html, /data-spec-mount="navigator\.heartRate"/);
+
+    // 2. Quiet Breath (Inline Prose: 2 specs)
+    const breathHtml = await (await fetch(`${started.origin}/quiet-breath/`)).text();
+    const breathOut = await processHtmlDocument({
+      html: breathHtml,
+      url: `${started.origin}/quiet-breath/`,
+      fetchSpec,
+      router,
+      llmOptions: { mock: true },
+      useCache: false,
+      cacheDir: tmpDir,
+    });
+    assert.equal(breathOut.artifacts.length, 2);
+    assert.match(breathOut.html, /data-spec-mount="navigator\.haptics"/);
+
+    // 3. Lumen Folio (External SRI <link>)
+    const lumenFetchedHtml = await (await fetch(`${started.origin}/lumen-folio/`)).text();
+    const lumenOut = await processHtmlDocument({
+      html: lumenFetchedHtml,
+      url: `${started.origin}/lumen-folio/`,
+      fetchSpec,
+      router,
+      llmOptions: { mock: true },
+      useCache: false,
+      cacheDir: tmpDir,
+    });
+    assert.equal(lumenOut.artifacts.length, 1);
+    assert.equal(lumenOut.artifacts[0].mount, "navigator.ambientLight");
+
+    // 4. Frame Governor (Lazy <link rel="spec"> + materializeLazySpec)
+    const frameHtml = await (await fetch(`${started.origin}/frame-governor/`)).text();
+    const frameOut = await processHtmlDocument({
+      html: frameHtml,
+      url: `${started.origin}/frame-governor/`,
+      fetchSpec,
+      router,
+      llmOptions: { mock: true },
+      useCache: false,
+      cacheDir: tmpDir,
+    });
+    assert.match(frameOut.html, /window\.PressureObserver|PressureObserver/);
+    const lazyRes = await materializeLazySpec({
+      specMeta: {
+        href: `${started.origin}/frame-governor/specs/compute-pressure.spec.md`,
+        mount: "window.PressureObserver",
+        transport: "macos-thermal",
+        format: "spec-doc",
+      },
+      trigger: { prop: "observe" },
+      fetchSpec,
+      router,
+      llmOptions: { mock: true },
+      useCache: false,
+      cacheDir: tmpDir,
+    });
+    assert.equal(lazyRes.provenance.mount, "window.PressureObserver");
+    assert.equal(lazyRes.provenance.verification.ok, true);
+  } finally {
+    router.closeAll();
+    await started.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

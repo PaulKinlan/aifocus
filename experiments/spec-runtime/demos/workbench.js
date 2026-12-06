@@ -59,6 +59,8 @@ export const NAV_GROUPS = [
     items: [
       { id: "overview", label: "Overview", href: "/", group: "Start Here" },
       { id: "about", label: "How It Works", href: "/about.html", badge: "Start", group: "Start Here" },
+      { id: "build", label: "Build", href: "/build.html", badge: "All Modes", group: "Start Here" },
+      { id: "docs", label: "Docs & Help", href: "/docs.html", badge: "Docs", group: "Start Here" },
     ],
   },
   {
@@ -82,6 +84,13 @@ export const NAV_GROUPS = [
         label: "OS Capabilities",
         href: "/os-capabilities.html",
         badge: "14 OS",
+        group: "Reference Capabilities",
+      },
+      {
+        id: "transports",
+        label: "All Transports",
+        href: "/transports.html",
+        badge: "18+",
         group: "Reference Capabilities",
       },
       {
@@ -149,6 +158,9 @@ export const NAV_GROUPS = [
 const PAGE_FLOW_META = {
   "/": { declaration: "Workbench Front Door", loadTiming: "Instant static", transports: "18 built-in + runtime" },
   "/about.html": { declaration: "Architecture Guide", loadTiming: "Instant static", transports: "Two-half security model" },
+  "/build.html": { declaration: "All-Modes Capability Builder", loadTiming: "WebIDL + Prose + SRI + Lazy + Proxy", transports: "Pure JS / Built-in / host-*" },
+  "/docs.html": { declaration: "Documentation Reference", loadTiming: "Instant static", transports: "Full system guide" },
+  "/transports.html": { declaration: "Host Transport Directory", loadTiming: "Reads /api/transports + /api/permissions", transports: "18 built-in + host-*" },
   "/idl-studio.html": { declaration: "Interactive WebIDL", loadTiming: "On-demand 2-half synth", transports: "pure-js / 18 built-in / host-*" },
   "/hf-api-studio.html": { declaration: "HF Model -> WebIDL", loadTiming: "Simulated or Transformers.js", transports: "pure-js (WebGPU / WASM)" },
   "/spec-labs.html": { declaration: "Spec Verification Labs", loadTiming: "Server & VM APIs", transports: "Middleware + VM + DevRel" },
@@ -809,7 +821,7 @@ export function mountWorkbench(options = {}) {
 
   // Permissions Pill + Popover
   const permDot = el("span", { className: `wb-dot ${ssrPermAuto ? "ok" : "accent"}` });
-  const permTriggerText = el("span", {}, ssrPermAuto ? "Permissions: Auto-Grant ON" : "Permissions: Prompt");
+  const permTriggerText = el("span", {}, ssrPermAuto ? "Perms: Auto" : "Perms: Prompt");
   const permTriggerBtn = el(
     "button",
     {
@@ -817,6 +829,7 @@ export function mountWorkbench(options = {}) {
       className: "wb-perm-trigger",
       "aria-haspopup": "dialog",
       "aria-expanded": "false",
+      "aria-label": "Manage host transport permissions",
       title: "Manage host transport permissions and auto-grant mode",
     },
     permDot,
@@ -934,24 +947,25 @@ export function mountWorkbench(options = {}) {
 
   // Inspector Toggle Buttons
   const streamToggleDot = el("span", { className: "wb-dot", hidden: true });
-  const streamToggleLabel = el("span", { className: "wb-insp-stream-label" }, "Live Stream");
+  const streamToggleLabel = el("span", { className: "wb-insp-stream-label" }, "Stream");
   const streamToggleTimer = el("span", { className: "wb-insp-stream-timer", hidden: true }, "");
   const btnToggleStream = el(
     "button",
-    { type: "button", className: "wb-insp-btn wb-insp-stream-btn" },
+    { type: "button", className: "wb-insp-btn wb-insp-stream-btn", title: "Live Synthesis Stream", "aria-label": "Live Stream" },
     streamToggleDot,
     streamToggleLabel,
     streamToggleTimer,
   );
-  const btnToggleCode = el("button", { type: "button", className: "wb-insp-btn" }, "Code");
+  const btnToggleCode = el("button", { type: "button", className: "wb-insp-btn", title: "Declared Specs & Source Code" }, "Code");
   const provCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
-  const btnToggleProv = el("button", { type: "button", className: "wb-insp-btn" }, "Provenance", provCountBadge);
+  const btnToggleProv = el("button", { type: "button", className: "wb-insp-btn", title: "Provenance & Verification", "aria-label": "Provenance" }, "Prov", provCountBadge);
   const diagCountBadge = el(
     "span",
     { className: "wb-insp-count", hidden: !(ssrDiagTotal > 0) },
     ssrDiagTotal > 0 ? String(ssrDiagTotal) : "0",
   );
-  const btnToggleDiag = el("button", { type: "button", className: "wb-insp-btn" }, "Diagnostics", diagCountBadge);
+  const btnToggleDiag = el("button", { type: "button", className: "wb-insp-btn", title: "Browser & Transport Diagnostics", "aria-label": "Diagnostics" }, "Diag", diagCountBadge);
+  const btnToggleAi = el("button", { type: "button", className: "wb-insp-btn", title: "AI Assist Copilot (Cmd/Ctrl+K)", "aria-label": "AI Assist" }, "AI");
 
   const inspectorToggleGroup = el(
     "div",
@@ -960,6 +974,7 @@ export function mountWorkbench(options = {}) {
     btnToggleCode,
     btnToggleProv,
     btnToggleDiag,
+    btnToggleAi,
   );
 
   const topbarRight = el("div", { className: "wb-topbar-right" }, permWrap, modelWrap, inspectorToggleGroup);
@@ -1119,7 +1134,7 @@ export function mountWorkbench(options = {}) {
     permSnapshot = snap;
     const autoOn = Boolean(snap.autoConsent);
     permAutoChk.checked = autoOn;
-    permTriggerText.textContent = autoOn ? "Permissions: Auto-Grant ON" : "Permissions: Prompt";
+    permTriggerText.textContent = autoOn ? "Perms: Auto" : "Perms: Prompt";
     permDot.className = `wb-dot ${autoOn ? "ok" : (snap.pending?.length ? "warn" : "accent")}`;
     permStatusBadge.textContent = `${autoOn ? "Auto-Grant ON" : "Prompt"} (${(snap.transports || []).length})`;
     permStatusBadge.className = autoOn ? "badge ok" : "badge warn";
@@ -1215,10 +1230,11 @@ export function mountWorkbench(options = {}) {
   // 3. Unified Collapsible Inspector (#wb-inspector)
   // =========================================================================
 
-  const tabBtnStream = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "true" }, "Live Stream");
+  const tabBtnStream = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "true" }, "Stream");
   const tabBtnCode = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Code");
-  const tabBtnProv = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Provenance");
-  const tabBtnDiag = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Diagnostics");
+  const tabBtnProv = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Prov");
+  const tabBtnDiag = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Diag");
+  const tabBtnAi = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "AI Assist");
   const closeInspBtn = el(
     "button",
     { type: "button", className: "wb-icon-btn", "aria-label": "Close inspector", title: "Close inspector" },
@@ -1228,7 +1244,7 @@ export function mountWorkbench(options = {}) {
   const inspectorHead = el(
     "div",
     { className: "wb-inspector-head" },
-    el("div", { className: "wb-inspector-tabs", role: "tablist" }, tabBtnStream, tabBtnCode, tabBtnProv, tabBtnDiag),
+    el("div", { className: "wb-inspector-tabs", role: "tablist" }, tabBtnStream, tabBtnCode, tabBtnProv, tabBtnDiag, tabBtnAi),
     closeInspBtn,
   );
 
@@ -1237,6 +1253,7 @@ export function mountWorkbench(options = {}) {
 
   const codeTabRow = el("div", { className: "tab-row" });
   const codeCopyBtn = el("button", { type: "button", className: "wb-btn-sm" }, "Copy");
+  const codeStudioBtn = el("button", { type: "button", className: "wb-btn-sm", hidden: true }, "Edit in Studio ->");
   const codePre = el("pre", { className: "code-block" }, "Open Code tab to load experiment source...");
   const codePanel = el(
     "div",
@@ -1253,7 +1270,63 @@ export function mountWorkbench(options = {}) {
   const provPanel = el("div", { className: "wb-panel", role: "tabpanel", hidden: true });
   const diagPanel = el("div", { className: "wb-panel", role: "tabpanel", hidden: true });
 
-  const inspectorBody = el("div", { className: "wb-inspector-body" }, streamPanel, codePanel, provPanel, diagPanel);
+  // AI Assist Panel (global LLM copilot across specs, transports, primitives, and diagnostics)
+  const aiTaskSel = el(
+    "select",
+    { id: "wb-ai-task", "aria-label": "AI Assist task" },
+    el("option", { value: "auto" }, "Auto-route task"),
+    el("option", { value: "diagnose-fix" }, "Diagnose & fix error"),
+    el("option", { value: "build-suite" }, "Build all modes (/build.html)"),
+    el("option", { value: "spec-idl" }, "Draft WebIDL spec"),
+    el("option", { value: "host-transport" }, "Draft host-* transport"),
+    el("option", { value: "primitive" }, "Design CSS/DOM primitive"),
+    el("option", { value: "demo-app" }, "Generate Live App demo"),
+    el("option", { value: "hf-api" }, "Map HF model -> Web API"),
+  );
+  const aiPromptInput = el("textarea", {
+    id: "wb-ai-prompt",
+    placeholder: "Describe a WebIDL API, CSS layout/DOM primitive, host-* bridge, or error to inspect (Cmd/Ctrl+Enter to submit)...",
+    "aria-label": "AI Assist prompt",
+    style: "min-height:4.8rem;font-family:var(--font-sans);font-size:0.84rem",
+  });
+  const aiSubmitBtn = el("button", { type: "button", className: "primary wb-btn-sm" }, "Ask AI");
+  const aiClearBtn = el("button", { type: "button", className: "wb-btn-sm" }, "Clear");
+  const aiStatusBadge = el("span", { className: "badge" }, "Ready");
+  const aiResultBox = el("div", { className: "ai-assist-card", hidden: true });
+
+  const aiQuickStrip = el(
+    "div",
+    { className: "studio-template-strip" },
+    ...[
+      ["Fix latest error", "diagnose-fix", "Analyze and fix the latest browser or transport diagnostic on this page."],
+      ["Draft WebIDL", "spec-idl", "Draft a clean navigator.* WebIDL capability with AbortSignal support."],
+      ["Build all modes ->", "build-suite", "Create a capability with Inline WebIDL, Prose, SRI Link, Lazy Link, Proxy, and Host Transport."],
+      ["Host transport", "host-transport", "Draft a bounded host-* DNS or CLI inspection transport over ctx.* primitives."],
+      ["CSS / DOM primitive", "primitive", "Design a fluid multi-panel CSS bento layout with resize-aware tokens."],
+    ].map(([label, t, p]) => {
+      const b = el("button", { type: "button", className: "studio-template-btn" }, label);
+      b.addEventListener("click", () => {
+        aiTaskSel.value = t;
+        aiPromptInput.value = p;
+        aiPromptInput.focus();
+      });
+      return b;
+    }),
+  );
+
+  const aiPanel = el(
+    "div",
+    { className: "wb-panel ai-assist-panel", role: "tabpanel", hidden: true },
+    el("div", { className: "row", style: "margin:0;justify-content:space-between" }, el("strong", { style: "font-size:0.84rem" }, "AI Assist Copilot"), aiStatusBadge),
+    el("div", { className: "muted", style: "font-size:0.78rem" }, "Draft WebIDL contracts, CSS/DOM primitives, host-* transports, demos, or troubleshoot live errors using the active model."),
+    aiTaskSel,
+    aiQuickStrip,
+    aiPromptInput,
+    el("div", { className: "studio-actions" }, aiSubmitBtn, aiClearBtn, el("a", { className: "pill-link", href: "/build.html", "data-wb-nav": "true", style: "margin-left:auto" }, "Open Full Builder ->")),
+    aiResultBox,
+  );
+
+  const inspectorBody = el("div", { className: "wb-inspector-body" }, streamPanel, codePanel, provPanel, diagPanel, aiPanel);
   inspectorEl.replaceChildren(inspectorHead, inspectorBody);
 
   let activeCodeSubTab = "spec";
@@ -1261,7 +1334,7 @@ export function mountWorkbench(options = {}) {
   let loadingSource = false;
 
   const CODE_TABS = [
-    { id: "spec", label: "Spec" },
+    { id: "spec", label: "Spec / HTML Tag" },
     { id: "author", label: "Author JS" },
     { id: "synthesized", label: "Synthesized JS" },
     { id: "transport", label: "Transport Schema" },
@@ -1290,6 +1363,9 @@ export function mountWorkbench(options = {}) {
   }
 
   function renderCodeTab() {
+    const hasDeclSpec = Boolean(sourcePayload?.specDeclarations?.length);
+    codeStudioBtn.hidden = !hasDeclSpec;
+
     codeTabRow.replaceChildren(
       ...CODE_TABS.map((t) => {
         const b = el(
@@ -1307,6 +1383,7 @@ export function mountWorkbench(options = {}) {
         return b;
       }),
       el("span", { style: "flex:1 1 auto" }),
+      codeStudioBtn,
       codeCopyBtn,
     );
 
@@ -1341,6 +1418,29 @@ export function mountWorkbench(options = {}) {
     }
     codePre.textContent = text;
   }
+
+  codeStudioBtn.addEventListener("click", () => {
+    const first = sourcePayload?.specDeclarations?.[0];
+    if (!first) return;
+    const slugBase = String(first.mount || "page-spec")
+      .replace(/^(navigator|window)\./, "")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase() || "page-spec";
+    const importPayload = {
+      slug: slugBase,
+      title: `${first.mount || slugBase} (Imported Spec)`,
+      mount: first.mount || "navigator.customApi",
+      transport: first.transport || "auto",
+      idl: String(first.content || "").trim(),
+      notes: `Imported from ${location.pathname} (${first.kind})`,
+      sampleTest: `return ${first.mount || "navigator.customApi"};`,
+    };
+    try {
+      sessionStorage.setItem("wb-studio-import", JSON.stringify(importPayload));
+      location.assign("/idl-studio.html?import=session");
+    } catch {}
+  });
 
   async function ensureSourceLoaded() {
     if (sourcePayload || loadingSource) {
@@ -1676,6 +1776,9 @@ export function mountWorkbench(options = {}) {
         return b;
       });
 
+      const askAiBtn = el("button", { type: "button", className: "primary wb-btn-sm" }, "Ask AI to Fix");
+      askAiBtn.addEventListener("click", () => askAiToFixDiagnostic(d));
+
       return el(
         "div",
         { className: `diag-card ${sevCls}` },
@@ -1696,13 +1799,139 @@ export function mountWorkbench(options = {}) {
         d.suggestedFixes?.length
           ? el("ul", { className: "diag-fix-list" }, ...d.suggestedFixes.map((f) => el("li", {}, f)))
           : null,
-        el("div", { className: "studio-actions" }, ...actionBtns),
+        el("div", { className: "studio-actions" }, askAiBtn, ...actionBtns),
         healOutPre,
       );
     });
 
     diagPanel.replaceChildren(toolbar, summaryGrid, ...cards);
   }
+
+  async function runAiAssistRequest({ task = aiTaskSel.value, prompt = aiPromptInput.value, diagnosticId = "", diagnostic = null } = {}) {
+    const cleanPrompt = String(prompt || "").trim();
+    if (!cleanPrompt && !diagnosticId && !diagnostic) {
+      aiStatusBadge.textContent = "Enter prompt";
+      aiStatusBadge.className = "badge warn";
+      aiPromptInput.focus();
+      return;
+    }
+    aiSubmitBtn.disabled = true;
+    aiSubmitBtn.classList.add("btn-busy");
+    aiStatusBadge.textContent = "Synthesizing...";
+    aiStatusBadge.className = "badge warn";
+    try {
+      const res = await fetch("/api/ai-assist", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          task,
+          prompt: cleanPrompt,
+          page: normalizePath(location.pathname),
+          diagnosticId,
+          diagnostic,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      aiStatusBadge.textContent = `${data.task} (${data.provider || "mock"})`;
+      aiStatusBadge.className = "badge ok";
+
+      const resultChildren = [
+        el("div", { className: "row", style: "margin:0;justify-content:space-between" }, el("strong", {}, `Task: ${data.task}`), el("span", { className: "badge" }, data.model || data.provider || "mock")),
+        el("div", { style: "font-weight:600" }, data.summary || ""),
+        data.rootCause ? el("div", { className: "muted", style: "font-size:0.78rem" }, data.rootCause) : null,
+      ];
+
+      if (Array.isArray(data.steps) && data.steps.length) {
+        resultChildren.push(
+          el("ul", { className: "diag-fix-list" }, ...data.steps.map((st) => el("li", {}, st))),
+        );
+      }
+
+      if (data.code) {
+        const copySnippetBtn = el("button", { type: "button", className: "wb-btn-sm" }, "Copy Snippet");
+        copySnippetBtn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(data.code).then(() => {
+            copySnippetBtn.textContent = "Copied";
+            setTimeout(() => { copySnippetBtn.textContent = "Copy Snippet"; }, 1200);
+          }).catch(() => {});
+        });
+        resultChildren.push(
+          el("pre", { className: "code-block", style: "max-height:13rem;margin:0" }, data.code),
+          el("div", { className: "studio-actions" }, copySnippetBtn),
+        );
+      }
+
+      const actionsRow = [];
+      if (data.studioImport) {
+        const studioOpenBtn = el("button", { type: "button", className: "primary wb-btn-sm" }, "Open in WebIDL Studio ->");
+        studioOpenBtn.addEventListener("click", () => {
+          try {
+            sessionStorage.setItem("wb-studio-import", JSON.stringify(data.studioImport));
+            location.assign("/idl-studio.html?import=session");
+          } catch {}
+        });
+        actionsRow.push(studioOpenBtn);
+      }
+      if (data.openUrl && !data.studioImport) {
+        actionsRow.push(
+          el("a", { className: "pill-link primary-pill", href: data.openUrl, "data-wb-nav": "true" }, "Open Target Tool ->"),
+        );
+      }
+      if (data.followUp?.kind === "open-url") {
+        actionsRow.push(
+          el("a", { className: "pill-link", href: data.followUp.href, "data-wb-nav": "true" }, data.followUp.label || "Open Tool ->"),
+        );
+      } else if (data.followUp?.kind === "heal") {
+        const healBtn = el("button", { type: "button", className: "primary wb-btn-sm" }, data.followUp.label || "Apply Fix");
+        healBtn.addEventListener("click", async () => {
+          healBtn.disabled = true;
+          await runDiagHealAction({ id: diagnosticId, origin: data.followUp.origin, transport: data.followUp.transport }, data.followUp);
+          healBtn.textContent = "Applied";
+        });
+        actionsRow.push(healBtn);
+      }
+      if (actionsRow.length) {
+        resultChildren.push(el("div", { className: "studio-actions" }, ...actionsRow));
+      }
+
+      aiResultBox.replaceChildren(...resultChildren);
+      aiResultBox.hidden = false;
+    } catch (err) {
+      aiStatusBadge.textContent = "Failed";
+      aiStatusBadge.className = "badge err";
+      aiResultBox.replaceChildren(el("div", { className: "muted" }, `AI Assist error: ${err?.message || err}`));
+      aiResultBox.hidden = false;
+    } finally {
+      aiSubmitBtn.disabled = false;
+      aiSubmitBtn.classList.remove("btn-busy");
+    }
+  }
+
+  function askAiToFixDiagnostic(diag) {
+    openInspector("ai");
+    aiTaskSel.value = "diagnose-fix";
+    aiPromptInput.value = `Analyze and fix ${diag.code || diag.category} on ${diag.page || location.pathname}: ${diag.message}`;
+    runAiAssistRequest({ task: "diagnose-fix", prompt: aiPromptInput.value, diagnosticId: diag.id, diagnostic: diag });
+  }
+
+  aiSubmitBtn.addEventListener("click", () => runAiAssistRequest());
+  aiClearBtn.addEventListener("click", () => {
+    aiPromptInput.value = "";
+    aiResultBox.hidden = true;
+    aiResultBox.replaceChildren();
+    aiStatusBadge.textContent = "Ready";
+    aiStatusBadge.className = "badge";
+  });
+  aiPromptInput.addEventListener("keydown", (ev) => {
+    if (ev.isComposing || ev.keyCode === 229) return;
+    if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+      ev.preventDefault();
+      runAiAssistRequest();
+    }
+  });
 
   installTelemetryObserver({
     onEvent() {
@@ -1718,6 +1947,7 @@ export function mountWorkbench(options = {}) {
     codePanel.hidden = activeInspectorTab !== "code";
     provPanel.hidden = activeInspectorTab !== "provenance";
     diagPanel.hidden = activeInspectorTab !== "diagnostics";
+    aiPanel.hidden = activeInspectorTab !== "ai";
 
     tabBtnStream.classList.toggle("is-active", activeInspectorTab === "stream");
     tabBtnStream.setAttribute("aria-selected", String(activeInspectorTab === "stream"));
@@ -1727,11 +1957,14 @@ export function mountWorkbench(options = {}) {
     tabBtnProv.setAttribute("aria-selected", String(activeInspectorTab === "provenance"));
     tabBtnDiag.classList.toggle("is-active", activeInspectorTab === "diagnostics");
     tabBtnDiag.setAttribute("aria-selected", String(activeInspectorTab === "diagnostics"));
+    tabBtnAi.classList.toggle("is-active", activeInspectorTab === "ai");
+    tabBtnAi.setAttribute("aria-selected", String(activeInspectorTab === "ai"));
 
     btnToggleStream.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "stream");
     btnToggleCode.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "code");
     btnToggleProv.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "provenance");
     btnToggleDiag.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "diagnostics");
+    btnToggleAi.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "ai");
 
     stripWatchBtn.textContent = inspectorOpen && activeInspectorTab === "stream" ? "Hide Stream" : "Watch Stream";
 
@@ -1770,10 +2003,12 @@ export function mountWorkbench(options = {}) {
   btnToggleCode.addEventListener("click", () => toggleInspector("code"));
   btnToggleProv.addEventListener("click", () => toggleInspector("provenance"));
   btnToggleDiag.addEventListener("click", () => toggleInspector("diagnostics"));
+  btnToggleAi.addEventListener("click", () => toggleInspector("ai"));
   tabBtnStream.addEventListener("click", () => openInspector("stream"));
   tabBtnCode.addEventListener("click", () => openInspector("code"));
   tabBtnProv.addEventListener("click", () => openInspector("provenance"));
   tabBtnDiag.addEventListener("click", () => openInspector("diagnostics"));
+  tabBtnAi.addEventListener("click", () => openInspector("ai"));
   closeInspBtn.addEventListener("click", closeInspector);
 
   scrimEl.addEventListener("click", () => {
@@ -1791,6 +2026,13 @@ export function mountWorkbench(options = {}) {
   });
 
   document.addEventListener("keydown", (ev) => {
+    if (ev.isComposing || ev.keyCode === 229) return;
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+      ev.preventDefault();
+      openInspector("ai");
+      setTimeout(() => aiPromptInput.focus(), 20);
+      return;
+    }
     if (ev.key === "Escape") {
       if (modelPopoverOpen) setModelPopoverOpen(false);
       if (permPopoverOpen) setPermPopoverOpen(false);
@@ -2166,7 +2408,7 @@ export function mountWorkbench(options = {}) {
     if (hasConsent) {
       streamToggleDot.hidden = false;
       streamToggleDot.className = "wb-dot warn";
-      streamToggleLabel.textContent = "Consent Needed";
+      streamToggleLabel.textContent = "Consent!";
       streamToggleTimer.hidden = true;
       streamToggleTimer.textContent = "";
       btnToggleStream.classList.add("is-live");
@@ -2181,7 +2423,7 @@ export function mountWorkbench(options = {}) {
     } else {
       streamToggleDot.hidden = !streamState.connected;
       streamToggleDot.className = "wb-dot ok";
-      streamToggleLabel.textContent = "Live Stream";
+      streamToggleLabel.textContent = "Stream";
       streamToggleTimer.hidden = true;
       streamToggleTimer.textContent = "";
       btnToggleStream.classList.remove("is-live", "has-timer");

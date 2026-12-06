@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All Host Transports Directory — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/transports.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>All Host Transports
+            <button type="button" class="wb-help-btn" popovertarget="help-transports-dir" aria-label="What are host transports?">?</button>
+          </h1>
+          <div id="help-transports-dir" popover="auto" class="wb-help-popover">
+            <h4>What is a Transport?</h4>
+            <p>Each transport is a small, permission-gated Node.js module exposing a fixed set of RPC verbs outside Chrome's sandbox (with deterministic simulators when native hardware is absent).</p>
+            <p><a href="/docs.html#transports" data-wb-nav="true">Read full Transports documentation -&gt;</a></p>
+          </div>
+          <p class="lead">Every registered host transport available to browser WebIDL specs and <code>window.api.*</code> calls, live permission state, and RPC method schemas. <a href="/os-capabilities.html?tab=builder" data-wb-nav="true">Build a new <code>host-*</code> transport -&gt;</a></p>
+
+          <section class="ide-gen-bar" aria-label="Filter transports">
+            <div class="studio-section-head">
+              <div class="row" style="margin:0">
+                <input type="search" id="tr-search" placeholder="Search transports, capabilities, OS APIs, or RPC methods..." aria-label="Search host transports" style="min-width:16rem;flex:1 1 16rem">
+                <div class="tab-row" role="tablist" aria-label="Transport category filters" style="margin:0">
+                  <button type="button" class="tab-btn active" role="tab" data-tr-cat="all" aria-selected="true">All</button>
+                  <button type="button" class="tab-btn" role="tab" data-tr-cat="core" aria-selected="false">Core Hardware (4)</button>
+                  <button type="button" class="tab-btn" role="tab" data-tr-cat="os" aria-selected="false">Cross-OS (12)</button>
+                  <button type="button" class="tab-btn" role="tab" data-tr-cat="specialist" aria-selected="false">Platform Specialists (2)</button>
+                  <button type="button" class="tab-btn" role="tab" data-tr-cat="runtime" aria-selected="false">Runtime host-*</button>
+                </div>
+              </div>
+              <span class="badge ok" id="tr-count-badge">Loading...</span>
+            </div>
+          </section>
+
+          <div class="transports-grid" id="transports-grid" style="margin-top:1rem">
+            <p class="muted">Loading registered host transports...</p>
+          </div>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountWorkbench } from "/workbench.js";
+    mountWorkbench({ activePage: "/transports.html" });
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    const CORE_TRANSPORTS = new Set(["ble-gatt", "macos-haptics", "macos-thermal", "macos-ambient-light"]);
+    const SPECIALIST_TRANSPORTS = new Set(["win-shell-npu", "linux-portal-pipewire"]);
+    const CORE_PAGE_MAP = {
+      "ble-gatt": "/heart-rate.html",
+      "macos-haptics": "/haptics.html",
+      "macos-thermal": "/thermal.html",
+      "macos-ambient-light": "/ambient-light.html",
+    };
+
+    const searchInput = document.getElementById("tr-search");
+    const catBtns = [...document.querySelectorAll("[data-tr-cat]")];
+    const countBadge = document.getElementById("tr-count-badge");
+    const gridEl = document.getElementById("transports-grid");
+
+    let allTransports = [];
+    let permSnap = { autoConsent: false, grants: [], pending: [] };
+    let activeCat = "all";
+
+    function categorize(t) {
+      if (t.runtimeSynthesized || String(t.name).startsWith("host-")) return "runtime";
+      if (CORE_TRANSPORTS.has(t.name)) return "core";
+      if (SPECIALIST_TRANSPORTS.has(t.name)) return "specialist";
+      return "os";
+    }
+
+    function catLabel(cat) {
+      if (cat === "runtime") return "Runtime host-*";
+      if (cat === "core") return "Core Hardware";
+      if (cat === "specialist") return "Specialist";
+      return "Cross-OS";
+    }
+
+    function grantStateFor(name) {
+      const currentOrigin = location.origin;
+      for (const g of permSnap.grants || []) {
+        if ((g.origin === currentOrigin || g.origin === "*" || !g.origin) && g.transport === name) {
+          return g.status || (g.revoked ? "revoked" : "granted");
+        }
+      }
+      if ((permSnap.pending || []).some((p) => p.transport === name)) return "pending";
+      return permSnap.autoConsent ? "auto" : "prompt";
+    }
+
+    async function togglePermission(name, currentlyGranted) {
+      try {
+        const res = await fetch("/api/permissions", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            action: currentlyGranted ? "revoke" : "grant",
+            origin: location.origin,
+            transport: name,
+          }),
+        });
+        if (res.ok) {
+          permSnap = await res.json();
+          renderGrid();
+        }
+      } catch {}
+    }
+
+    function renderGrid() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = allTransports.filter((t) => {
+        const cat = categorize(t);
+        if (activeCat !== "all" && cat !== activeCat) return false;
+        if (!q) return true;
+        return `${t.name} ${t.description || ""} ${t.schemaText || ""}`.toLowerCase().includes(q);
+      });
+
+      countBadge.textContent = `${filtered.length} / ${allTransports.length} transports`;
+
+      if (!filtered.length) {
+        gridEl.replaceChildren(
+          el(
+            "div",
+            { className: "card" },
+            el("p", { className: "muted" }, "No matching transports found."),
+            el("a", { className: "pill-link", href: "/os-capabilities.html?tab=builder", "data-wb-nav": "true" }, "Synthesize a custom host-* transport ->"),
+          ),
+        );
+        return;
+      }
+
+      gridEl.replaceChildren(
+        ...filtered.map((t) => {
+          const cat = categorize(t);
+          const permState = grantStateFor(t.name);
+          const isGranted = permState === "granted" || permState === "auto";
+          const permBadgeCls = isGranted ? "badge ok" : permState === "revoked" ? "badge err" : "badge warn";
+          const permText = permState === "auto" ? "Auto-Grant" : permState === "granted" ? "Granted" : permState === "revoked" ? "Revoked" : "Prompt";
+
+          const permBtn = el("button", { type: "button", className: "wb-btn-sm" }, isGranted ? "Revoke" : "Grant");
+          permBtn.addEventListener("click", () => togglePermission(t.name, isGranted));
+
+          const tryHref = cat === "core" ? CORE_PAGE_MAP[t.name] : cat === "runtime" ? "/os-capabilities.html?tab=builder" : "/os-capabilities.html";
+          const schemaDetails = el(
+            "details",
+            { className: "studio-details" },
+            el("summary", {}, "Inspect RPC Schema"),
+            el("pre", { style: "margin-top:0.5rem;max-height:14rem" }, t.schemaText || "// No schema text provided."),
+          );
+
+          return el(
+            "article",
+            { className: "transport-dir-card", "data-transport-name": t.name },
+            el(
+              "div",
+              { className: "studio-section-head" },
+              el("code", { style: "font-size:0.9rem;font-weight:700" }, t.name),
+              el(
+                "div",
+                { className: "studio-status-badges" },
+                el("span", { className: cat === "runtime" ? "badge ok" : "badge" }, catLabel(cat)),
+                el("span", { className: permBadgeCls }, permText),
+              ),
+            ),
+            el("p", { className: "muted", style: "margin:0;font-size:0.83rem" }, t.description || "Host transport RPC bridge."),
+            schemaDetails,
+            el(
+              "div",
+              { className: "card-links" },
+              el("a", { className: "pill-link primary-pill", href: `/idl-studio.html?transport=${encodeURIComponent(t.name)}`, "data-wb-nav": "true" }, "Draft WebIDL"),
+              el("a", { className: "pill-link", href: tryHref, "data-wb-nav": "true" }, cat === "runtime" ? "Builder" : "Playground"),
+              permBtn,
+            ),
+          );
+        }),
+      );
+    }
+
+    async function loadDirectory() {
+      try {
+        const [trRes, permRes] = await Promise.all([
+          fetch("/api/transports", { cache: "no-store" }),
+          fetch("/api/permissions", { cache: "no-store" }).catch(() => null),
+        ]);
+        if (trRes.ok) {
+          const data = await trRes.json();
+          allTransports = Array.isArray(data.transports) ? data.transports : [];
+        }
+        if (permRes && permRes.ok) {
+          permSnap = await permRes.json();
+        }
+        renderGrid();
+      } catch (err) {
+        countBadge.textContent = "Offline";
+        gridEl.replaceChildren(el("p", { className: "muted" }, `Could not load /api/transports: ${err.message}`));
+      }
+    }
+
+    for (const btn of catBtns) {
+      btn.addEventListener("click", () => {
+        activeCat = btn.dataset.trCat;
+        for (const b of catBtns) {
+          const on = b === btn;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", String(on));
+        }
+        renderGrid();
+      });
+    }
+    searchInput.addEventListener("input", renderGrid);
+
+    loadDirectory();
+  </script>
+</body>
+</html>

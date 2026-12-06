@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Standalone Capabilities Testbed — External Sites for Spec Runtime</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-2: #ede9df;
+      --ink: #171614;
+      --muted: #5a564e;
+      --line: #d8d2c5;
+      --accent: #0f52ba;
+      --accent-soft: #e6eefc;
+      --ok: #126b3d;
+      --ok-soft: #e4f5eb;
+      --warn: #8a5300;
+      --warn-soft: #fdf2dc;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111317;
+        --surface: #191d24;
+        --surface-2: #222731;
+        --ink: #eceae4;
+        --muted: #a19e96;
+        --line: #2d3340;
+        --accent: #6ea8fe;
+        --accent-soft: #1a2a42;
+        --ok: #6ee7b7;
+        --ok-soft: #132d22;
+        --warn: #fcd34d;
+        --warn-soft: #2e2412;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 1.4rem;
+      margin-bottom: 1.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -0.02em; }
+    .lead { margin: 0; color: var(--muted); max-width: 72ch; font-size: 1rem; }
+    .status-banner {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+    .pill.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+    .pill.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+    .cli-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .cli-box code {
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      overflow-wrap: anywhere;
+    }
+    button.copy-btn {
+      font-family: var(--sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      cursor: pointer;
+    }
+    @media (prefers-color-scheme: dark) {
+      button.copy-btn { color: #0b1220; }
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .card h2 { margin: 0; font-size: 1.15rem; }
+    .method-tag {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .meta-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .card-actions {
+      margin-top: auto;
+      padding-top: 0.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .launch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .launch-link:hover { text-decoration: underline; }
+    footer {
+      margin-top: 2.5rem;
+      padding-top: 1.2rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="eyebrow">External Static Site Corpus · 5 Synthesis Methods</span>
+      <h1>Standalone Web Apps for Dynamic Browser Synthesis</h1>
+      <p class="lead">Each application below is a self-contained static HTML/CSS/JS site with zero dependency on the Spec Runtime workbench server, stylesheets, or HTTP endpoints. Open them in stock Chrome to observe clean baseline degradation, or point the Spec Runtime CDP proxy at this origin to synthesize live hardware and local capability bindings dynamically.</p>
+
+      <div class="status-banner">
+        <div>
+          <strong>Runtime Environment:</strong>
+          <span id="runtime-mode-detail" style="color:var(--muted);font-size:0.9rem;margin-left:0.4rem">Checking page globals...</span>
+        </div>
+        <span class="pill warn" id="runtime-pill">Stock Browser Mode</span>
+      </div>
+    </header>
+
+    <div class="cli-box" aria-label="Launch command for Spec Runtime CDP">
+      <div>
+        <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:0.2rem">Attach Spec Runtime Chrome to this origin:</div>
+        <code id="cli-command">node src/cli.js --mock --auto-grant --allow-host-synthesis --target-url=http://127.0.0.1:4173/ --allow-origin=http://127.0.0.1:4173</code>
+      </div>
+      <button type="button" class="copy-btn" id="btn-copy-cli">Copy CLI Command</button>
+    </div>
+
+    <main class="cards">
+      <article class="card">
+        <div class="card-top">
+          <h2>1. Pulse Cadence</h2>
+          <span class="method-tag">Inline WebIDL</span>
+        </div>
+        <p>Athletic heart-rate zone monitor, trackpad haptic cadence cue controller, and thermal pressure guard.</p>
+        <ul class="meta-list">
+          <li>Tag: &lt;script type="text/spec" data-format="webidl"&gt;</li>
+          <li>APIs: navigator.heartRate, haptics, thermal</li>
+          <li>Trigger: Response-stage HTML interception</li>
+        </ul>
+        <div class="card-actions">
+          <span class="pill" data-probe="heartRate">navigator.heartRate: checking</span>
+          <a class="launch-link" href="./pulse-cadence/">Open App -&gt;</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h2>2. Quiet Breath</h2>
+          <span class="method-tag">Inline Prose</span>
+        </div>
+        <p>Warm guided breathing timer (4-7-8, Box, Coherent 5.5s) using natural-language capability descriptions without formal WebIDL.</p>
+        <ul class="meta-list">
+          <li>Tag: &lt;script type="text/spec" data-format="prose"&gt;</li>
+          <li>APIs: navigator.haptics, navigator.heartRate</li>
+          <li>Trigger: Prose contract extraction</li>
+        </ul>
+        <div class="card-actions">
+          <span class="pill" data-probe="haptics">navigator.haptics: checking</span>
+          <a class="launch-link" href="./quiet-breath/">Open App -&gt;</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h2>3. Lumen Folio</h2>
+          <span class="method-tag">SRI &lt;link&gt;</span>
+        </div>
+        <p>Editorial serif reading room that adapts paper luminance, contrast, and optical tracking from quantized ambient lux buckets.</p>
+        <ul class="meta-list">
+          <li>Tag: &lt;link rel="capability-spec" integrity="sha384-..."&gt;</li>
+          <li>API: navigator.ambientLight</li>
+          <li>Trigger: Same-origin ./specs/ambient-light.spec + SRI</li>
+        </ul>
+        <div class="card-actions">
+          <span class="pill" data-probe="ambientLight">navigator.ambientLight: checking</span>
+          <a class="launch-link" href="./lumen-folio/">Open App -&gt;</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h2>4. Frame Governor</h2>
+          <span class="method-tag">Lazy &lt;link rel="spec"&gt;</span>
+        </div>
+        <p>Canvas particle physics simulation that scales particle density and target frame budget only after observing CPU thermal pressure.</p>
+        <ul class="meta-list">
+          <li>Tag: &lt;link rel="spec" data-mount="window.PressureObserver"&gt;</li>
+          <li>API: window.PressureObserver</li>
+          <li>Trigger: Deferred Proxy trap on first observe()</li>
+        </ul>
+        <div class="card-actions">
+          <span class="pill" data-probe="PressureObserver">PressureObserver: checking</span>
+          <a class="launch-link" href="./frame-governor/">Open App -&gt;</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-top">
+          <h2>5. Studio Deck</h2>
+          <span class="method-tag">Zero-Spec Proxy</span>
+        </div>
+        <p>Workstation and local AI cockpit containing zero capability tags — calls arbitrary paths directly on <code>window.api.*</code>.</p>
+        <ul class="meta-list">
+          <li>Tag: None (zero declarative metadata)</li>
+          <li>APIs: accelerator, thermal, presence, localVision</li>
+          <li>Trigger: Dynamic window.api Proxy on first call</li>
+        </ul>
+        <div class="card-actions">
+          <span class="pill" data-probe="windowApi">window.api: checking</span>
+          <a class="launch-link" href="./studio-deck/">Open App -&gt;</a>
+        </div>
+      </article>
+    </main>
+
+    <footer>
+      Deploy this directory to any static host (GitHub Pages, Cloudflare Pages, Netlify) or serve locally with <code>npm run serve:standalone</code> inside <code>experiments/spec-runtime</code>.
+    </footer>
+  </div>
+
+  <script type="module">
+    const origin = location.origin && location.origin !== "null" ? location.origin : "http://127.0.0.1:4173";
+    const cliCode = document.getElementById("cli-command");
+    cliCode.textContent = `node src/cli.js --mock --auto-grant --allow-host-synthesis --target-url=${origin}/ --allow-origin=${origin}`;
+
+    const hasCdpBridge = typeof window.__specRuntimeCall === "function" || typeof window.api !== "undefined";
+    const pill = document.getElementById("runtime-pill");
+    const detail = document.getElementById("runtime-mode-detail");
+    if (hasCdpBridge) {
+      pill.textContent = "Spec Runtime CDP Active";
+      pill.className = "pill ok";
+      detail.textContent = "CDP runtime bootstrap and Fetch interception are active on this origin.";
+    } else {
+      pill.textContent = "Stock Browser Mode";
+      pill.className = "pill warn";
+      detail.textContent = "Opening directly in stock Chrome: declarative tags remain inert until attached via Spec Runtime CDP.";
+    }
+
+    const checks = {
+      heartRate: () => typeof navigator.heartRate !== "undefined",
+      haptics: () => typeof navigator.haptics !== "undefined",
+      ambientLight: () => typeof navigator.ambientLight !== "undefined",
+      PressureObserver: () => typeof window.PressureObserver !== "undefined",
+      windowApi: () => typeof window.api !== "undefined",
+    };
+
+    for (const el of document.querySelectorAll("[data-probe]")) {
+      const key = el.dataset.probe;
+      const mounted = Boolean(checks[key]?.());
+      el.textContent = `${key}: ${mounted ? "mounted" : "inert"}`;
+      el.className = mounted ? "pill ok" : "pill";
+    }
+
+    document.getElementById("btn-copy-cli").addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      try {
+        await navigator.clipboard.writeText(cliCode.textContent || "");
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy CLI Command"; }, 1200);
+      } catch {}
+    });
+  </script>
+</body>
+</html>

@@ -263,12 +263,21 @@ test("HTTP integration: /hf-api-studio.html, /api/hf-models/*, and /api/diagnost
   const savedIdlDir = path.join(tmpDir, "saved-idl");
   const diagLog = path.join(tmpDir, "diag.jsonl");
   const router = new TransportRouter({ autoConsent: false });
+  let cfg = { mock: true, useCache: false };
+  const runtimeConfig = {
+    get: () => ({ ...cfg }),
+    update: (patch) => {
+      cfg = { ...cfg, ...patch };
+      return cfg;
+    },
+  };
 
   const { server, origin } = await startDemoServer({
     cacheDir,
     savedIdlDir,
     diagnosticsLogPath: diagLog,
     router,
+    runtimeConfig,
   });
 
   try {
@@ -344,6 +353,7 @@ test("HTTP integration: /hf-api-studio.html, /api/hf-models/*, and /api/diagnost
     const delRes = await fetch(`${origin}/api/diagnostics`, { method: "DELETE" });
     assert.equal(delRes.status, 200);
   } finally {
+    router.closeAll();
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(tmpDir, { recursive: true, force: true });

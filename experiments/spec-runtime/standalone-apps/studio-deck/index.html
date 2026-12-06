@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio Deck — Zero-Spec Proxy Workstation &amp; AI Cockpit</title>
+  <style>
+    :root {
+      --bg: #f4f4f2;
+      --card: #ffffff;
+      --ink: #111111;
+      --muted: #555555;
+      --line: #d4d4d0;
+      --signal: #d9264a;
+      --ok: #15803d;
+      --mono: ui-monospace, "SF Mono", Menlo, monospace;
+      --sans: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 1.5rem 1.25rem 3.5rem;
+    }
+    .deck { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.15rem; }
+    .swiss-head {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 1rem;
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 0.9rem;
+    }
+    .swiss-head a { font-family: var(--mono); color: var(--signal); text-decoration: none; font-size: 0.84rem; font-weight: 700; }
+    h1 { margin: 0.2rem 0 0; font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -0.03em; }
+    .subtitle { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.92rem; }
+    .status-chip {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.35rem 0.75rem;
+      border: 2px solid var(--ink);
+      background: var(--card);
+    }
+    .status-chip.live { border-color: var(--ok); color: var(--ok); }
+    .status-chip.inert { border-color: var(--signal); color: var(--signal); }
+    .stock-banner {
+      background: #fff5f7;
+      border: 1.5px solid var(--signal);
+      padding: 0.9rem 1.1rem;
+      font-size: 0.9rem;
+    }
+    .stock-banner code { font-family: var(--mono); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .tile-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .tile h2 { margin: 0; font-size: 1rem; letter-spacing: -0.01em; }
+    .ns-tag { font-family: var(--mono); font-size: 0.72rem; color: var(--signal); background: #fff1f4; padding: 0.15rem 0.45rem; }
+    textarea, input[type="text"] {
+      width: 100%;
+      font-family: var(--sans);
+      font-size: 0.86rem;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--line);
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.45rem 0.85rem;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: #ffffff;
+      cursor: pointer;
+      align-self: flex-start;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    pre.out {
+      margin: 0;
+      background: #171717;
+      color: #e5e5e5;
+      padding: 0.65rem 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      line-height: 1.45;
+      min-height: 4.5rem;
+      max-height: 150px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); font-size: 0.83rem; }
+    th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line); }
+    th { font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; color: var(--muted); background: #fafaf8; }
+    td { font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="swiss-head">
+      <div>
+        <a href="../">&lt;- Standalone Portal</a>
+        <h1>Studio Deck · Zero-Spec <code>window.api.*</code> Cockpit</h1>
+        <p class="subtitle">Method 5: Zero declarative <code>&lt;script type="text/spec"&gt;</code> or <code>&lt;link&gt;</code> tags in HTML — unknown paths synthesize on first invocation.</p>
+      </div>
+      <span class="status-chip" id="proxy-chip">Checking window.api...</span>
+    </header>
+
+    <div class="stock-banner" id="stock-banner" hidden>
+      <strong>Stock Browser Mode:</strong> Because this page declares zero polyfills and no capability tags, <code>window.api</code> is <code>undefined</code> outside Spec Runtime CDP. Attach Spec Runtime with:<br>
+      <code id="cli-example">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/studio-deck/ --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <main class="grid">
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Compute &amp; Accelerators</h2>
+          <span class="ns-tag">window.api.accelerator</span>
+        </div>
+        <button type="button" data-call="accelerator">Probe CPU / GPU / NPU</button>
+        <pre class="out" id="out-accelerator">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Thermal &amp; Battery</h2>
+          <span class="ns-tag">window.api.thermal</span>
+        </div>
+        <button type="button" data-call="thermal">Read System Thermal</button>
+        <pre class="out" id="out-thermal">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>User Presence &amp; Screensaver</h2>
+          <span class="ns-tag">window.api.presence</span>
+        </div>
+        <button type="button" data-call="presence">Inspect Presence State</button>
+        <pre class="out" id="out-presence">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Local Offline Text Triage</h2>
+          <span class="ns-tag">window.api.localVision</span>
+        </div>
+        <textarea id="vision-text" rows="2">Local workstation diagnostics: GPU shaders healthy, zero thermal throttling observed.</textarea>
+        <button type="button" data-call="localVision">Classify Locally</button>
+        <pre class="out" id="out-localVision">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Desktop Shell Info</h2>
+          <span class="ns-tag">window.api.desktopShell</span>
+        </div>
+        <button type="button" data-call="desktopShell">Inspect Shell Appearance</button>
+        <pre class="out" id="out-desktopShell">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Jailed Workspace Files</h2>
+          <span class="ns-tag">window.api.fileWorkspace</span>
+        </div>
+        <button type="button" data-call="fileWorkspace">List Jailed Files</button>
+        <pre class="out" id="out-fileWorkspace">Idle.</pre>
+      </section>
+    </main>
+
+    <section>
+      <h2 style="font-size:1rem;margin:0 0 0.5rem">Materialized <code>window.api.*</code> Registry</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Namespace Path</th>
+            <th>Matched Transports</th>
+            <th>Calls</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="registry-body">
+          <tr><td colspan="4">No dynamic calls made yet.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script type="module">
+    const hasProxy = typeof window.api !== "undefined";
+    const chip = document.getElementById("proxy-chip");
+    const banner = document.getElementById("stock-banner");
+    chip.textContent = hasProxy ? "window.api Proxy Active" : "window.api Absent (Stock)";
+    chip.className = `status-chip ${hasProxy ? "live" : "inert"}`;
+    banner.hidden = hasProxy;
+    if (location.origin && location.origin !== "null") {
+      document.getElementById("cli-example").textContent =
+        `node src/cli.js --mock --auto-grant --target-url=${location.origin}/studio-deck/ --allow-origin=${location.origin}`;
+    }
+
+    const regBody = document.getElementById("registry-body");
+    function refreshRegistry() {
+      if (!window.api || typeof window.api.__inspect !== "function") return;
+      const { materialized = [] } = window.api.__inspect();
+      if (!materialized.length) {
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.textContent = "No dynamic endpoints materialized yet.";
+        const tr = document.createElement("tr");
+        tr.append(td);
+        regBody.replaceChildren(tr);
+        return;
+      }
+      const rows = materialized.map((item) => {
+        const tr = document.createElement("tr");
+        const cells = [
+          `window.api.${item.path}`,
+          item.plan?.matchedTransports?.join(" + ") || "pure-js",
+          String(item.callCount || 0),
+          item.plan?.status || "ok",
+        ];
+        for (const text of cells) {
+          const td = document.createElement("td");
+          td.textContent = text;
+          tr.append(td);
+        }
+        return tr;
+      });
+      regBody.replaceChildren(...rows);
+    }
+
+    window.addEventListener("api-discovered", refreshRegistry);
+    window.addEventListener("api-called", refreshRegistry);
+
+    const actions = {
+      accelerator: () => window.api.accelerator.getHardwareSummary(),
+      thermal: () => window.api.thermal.read(),
+      presence: () => window.api.presence.getSnapshot(),
+      localVision: () => window.api.localVision.analyzeText({ text: document.getElementById("vision-text").value }),
+      desktopShell: () => window.api.desktopShell.getEnvironment(),
+      fileWorkspace: () => window.api.fileWorkspace.listFiles(),
+    };
+
+    for (const btn of document.querySelectorAll("[data-call]")) {
+      btn.addEventListener("click", async () => {
+        const key = btn.dataset.call;
+        const outEl = document.getElementById(`out-${key}`);
+        if (typeof window.api === "undefined") {
+          outEl.textContent = "Error: window.api is undefined in stock Chrome. Launch via Spec Runtime CDP.";
+          return;
+        }
+        outEl.textContent = "Materializing and executing...";
+        try {
+          const res = await actions[key]();
+          outEl.textContent = JSON.stringify(res, null, 2);
+        } catch (err) {
+          outEl.textContent = `${err?.name || "Error"}: ${err?.message || err}`;
+        }
+        refreshRegistry();
+      });
+    }
+  </script>
+</body>
+</html>

@@ -22,6 +22,13 @@
   --stream-bg: #141619;
   --stream-fg: #e5eaf0;
   --stream-border: #262b33;
+  --ce-kw: #7cc4ff;
+  --ce-str: #9ee09e;
+  --ce-num: #f7c580;
+  --ce-cmt: #7d8799;
+  --ce-type: #d2a8ff;
+  --ce-prop: #79d2d8;
+  --ce-punc: #a6b0bf;
   --scrim: rgba(18, 19, 21, 0.42);
   --shadow-sm: 0 1px 2px rgba(23, 22, 20, 0.05);
   --shadow-md: 0 8px 24px rgba(23, 22, 20, 0.12), 0 1px 3px rgba(23, 22, 20, 0.06);
@@ -106,6 +113,10 @@
   display: none !important;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -139,6 +150,7 @@ a:hover {
 .wb-shell {
   display: flex;
   min-height: 100vh;
+  min-block-size: 100dvh;
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
@@ -155,7 +167,10 @@ a:hover {
   position: sticky;
   top: 0;
   height: 100vh;
+  block-size: 100dvh;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
   z-index: 30;
 }
 
@@ -395,6 +410,7 @@ a:hover {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-block-size: 100dvh;
 }
 
 .wb-topbar {
@@ -403,21 +419,21 @@ a:hover {
   z-index: 20;
   min-height: var(--topbar-h);
   max-width: 100%;
-  padding: 8px 20px;
+  padding: 8px 16px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 14px;
+  gap: 8px 12px;
 }
 
 .wb-topbar-left {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -425,10 +441,39 @@ a:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
   position: relative;
+}
+
+@media (min-width: 960px) {
+  .wb-topbar {
+    height: var(--topbar-h);
+    min-height: var(--topbar-h);
+    flex-wrap: nowrap;
+    padding: 0 16px;
+    gap: 10px;
+  }
+
+  .wb-topbar-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .wb-topbar-right {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 1360px) {
+  .wb-crumb-group,
+  .wb-crumb-sep {
+    display: none;
+  }
 }
 
 .wb-menu-btn {
@@ -535,18 +580,20 @@ a:hover {
 .wb-model-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  font-size: 0.8rem;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  font-size: 0.78rem;
   font-weight: 600;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--fg);
   cursor: pointer;
-  max-width: 210px;
+  width: 10.5rem;
+  flex: 0 0 10.5rem;
+  max-width: 10.5rem;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -555,7 +602,9 @@ a:hover {
 }
 
 .wb-model-trigger-text {
-  max-width: 165px;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -649,11 +698,12 @@ a:hover {
 }
 
 .wb-insp-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  font-size: 0.78rem;
+  padding: 4px 8px;
+  font-size: 0.77rem;
   font-weight: 600;
   border: none;
   border-radius: 4px;
@@ -678,8 +728,8 @@ a:hover {
 }
 
 .wb-insp-stream-btn {
-  width: 11.75rem;
-  flex: 0 0 11.75rem;
+  width: 7.4rem;
+  flex: 0 0 7.4rem;
   justify-content: center;
   font-variant-numeric: tabular-nums;
 }
@@ -715,12 +765,22 @@ a:hover {
 }
 
 .wb-insp-count {
-  font-size: 0.7rem;
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  line-height: 14px;
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+  border: 1px solid var(--surface);
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -781,12 +841,14 @@ a:hover {
 
 .wb-inspector-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 3px;
+  min-width: 0;
 }
 
 .wb-inspector-tab {
-  padding: 5px 10px;
-  font-size: 0.8rem;
+  padding: 4px 8px;
+  font-size: 0.76rem;
   font-weight: 600;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
@@ -828,6 +890,8 @@ a:hover {
 .wb-inspector-body {
   flex: 1 1 auto;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -1090,9 +1154,17 @@ input[type="text"] {
   min-width: 14rem;
 }
 
-input[type="range"] {
+input[type="range"],
+input[type="checkbox"],
+input[type="radio"] {
   accent-color: var(--accent);
   cursor: pointer;
+}
+
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--err);
 }
 
 textarea {
@@ -1139,6 +1211,7 @@ tr:last-child td {
 canvas.chart {
   width: 100%;
   height: 210px;
+  aspect-ratio: 4 / 1;
   display: block;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1814,15 +1887,19 @@ pre.code-block {
 .wb-perm-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  font-size: 0.8rem;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 9px;
+  font-size: 0.78rem;
   font-weight: 600;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--fg);
   cursor: pointer;
+  width: 7.9rem;
+  flex: 0 0 7.9rem;
+  overflow: hidden;
   white-space: nowrap;
 }
 
@@ -1905,10 +1982,48 @@ pre.code-block {
   justify-content: space-between;
   gap: 8px 14px;
   min-height: 40px;
-  padding: 6px 20px;
+  padding: 6px 16px;
   background: var(--surface-subtle);
   border-bottom: 1px solid var(--line);
   font-size: 0.8rem;
+}
+
+@media (min-width: 960px) {
+  .wb-status-strip {
+    height: 40px;
+    min-height: 40px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    padding: 0 16px;
+    gap: 10px;
+  }
+
+  .wb-status-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .wb-status-desc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .wb-status-right {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .wb-consent-bar {
+    height: 40px;
+    min-height: 40px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    padding: 0 16px;
+  }
 }
 
 .wb-status-strip.is-running {
@@ -2293,8 +2408,8 @@ pre.code-block {
 
 @media (max-width: 540px) {
   .wb-insp-stream-btn {
-    width: 9.75rem;
-    flex: 0 0 9.75rem;
+    width: 6.4rem;
+    flex: 0 0 6.4rem;
   }
 }
 
@@ -2624,6 +2739,54 @@ pre.code-block {
   min-width: 0;
 }
 
+.api-pg-slot {
+  min-block-size: 26rem;
+}
+
+.api-pg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.api-pg-panel[hidden] {
+  display: none !important;
+}
+
+.api-pg-spec-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.api-pg-spec-box[hidden] {
+  display: none !important;
+}
+
+.api-pg-tag {
+  margin: 0;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 6.5rem;
+}
+
+.api-pg-spec-editor {
+  min-height: 12rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.48;
+  tab-size: 2;
+}
+
 .api-pg-editor {
   min-height: 9.5rem;
   font-family: var(--font-mono);
@@ -2722,10 +2885,17 @@ pre.code-block {
   padding: 0.42rem 0.75rem;
   color: var(--muted);
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
   user-select: none;
+}
+
+.wb-flow-compact > summary > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wb-flow-compact > summary strong {
@@ -3362,4 +3532,561 @@ pre.code-block {
 ::view-transition-new(root) {
   animation-duration: 110ms;
   animation-timing-function: ease-out;
+}
+
+/* ==========================================================================
+   Reusable Zero-DOM-Sink Code Editor (.wb-ce-*)
+   ========================================================================== */
+
+.wb-ce-wrap {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--stream-border);
+  border-radius: var(--radius-sm);
+  background: var(--stream-bg);
+  color: var(--stream-fg);
+  overflow: hidden;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.wb-ce-wrap[hidden] {
+  display: none !important;
+}
+
+.wb-ce-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--stream-border);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.74rem;
+}
+
+.wb-ce-tb-left,
+.wb-ce-tb-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wb-ce-lang {
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(124, 196, 255, 0.14);
+  color: var(--ce-kw);
+}
+
+.wb-ce-cursor {
+  color: var(--ce-cmt);
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+}
+
+.wb-ce-btn {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--stream-fg);
+  border-color: var(--stream-border);
+}
+
+.wb-ce-btn:hover {
+  border-color: #495264;
+}
+
+.wb-ce-body {
+  display: flex;
+  align-items: stretch;
+  min-height: var(--wb-ce-min-h, 14rem);
+  height: var(--wb-ce-min-h, 14rem);
+  max-height: 70vh;
+  position: relative;
+}
+
+.wb-ce-wrap.is-expanded .wb-ce-body {
+  height: 30rem;
+}
+
+.wb-ce-gutter {
+  flex: 0 0 auto;
+  min-width: 3ch;
+  padding: 10px 8px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre;
+  color: var(--ce-cmt);
+  background: rgba(255, 255, 255, 0.02);
+  border-right: 1px solid var(--stream-border);
+  overflow: hidden;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+
+.wb-ce-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wb-ce-stage > pre.wb-ce-highlight,
+.wb-ce-stage > textarea.wb-ce-input {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  letter-spacing: normal;
+  tab-size: 2;
+  padding: 10px 12px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  box-sizing: border-box;
+  box-shadow: none;
+  outline: none;
+}
+
+.wb-ce-stage > pre.wb-ce-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  color: var(--stream-fg);
+  overflow: hidden;
+  pointer-events: none;
+  max-width: none;
+}
+
+.wb-ce-stage > textarea.wb-ce-input {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  max-height: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--stream-fg);
+  resize: none;
+  overflow: auto;
+}
+
+.wb-ce-stage > textarea.wb-ce-input::selection {
+  background: rgba(124, 196, 255, 0.30);
+  color: transparent;
+}
+
+.wb-ce-stage > textarea.wb-ce-input::placeholder {
+  color: var(--ce-cmt);
+}
+
+.wb-ce-kw { color: var(--ce-kw); font-weight: 500; }
+.wb-ce-str { color: var(--ce-str); }
+.wb-ce-num { color: var(--ce-num); }
+.wb-ce-cmt { color: var(--ce-cmt); font-style: italic; }
+.wb-ce-type { color: var(--ce-type); }
+.wb-ce-prop { color: var(--ce-prop); }
+.wb-ce-punc { color: var(--ce-punc); }
+
+/* ==========================================================================
+   Native (?) Help Popovers, Transports Directory, Docs & AI Assist
+   ========================================================================== */
+
+.wb-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  margin-left: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.wb-help-btn:hover,
+.wb-help-btn:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.wb-help-popover[popover] {
+  max-width: min(25rem, calc(100vw - 24px));
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  font-size: 0.83rem;
+  line-height: 1.48;
+  inset: 0;
+  margin: auto;
+}
+
+@supports (position-area: block-end) {
+  .wb-help-popover[popover] {
+    inset: auto;
+    margin: 6px 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+.wb-help-popover[popover]:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+
+.wb-help-popover h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+}
+
+.wb-help-popover p {
+  margin: 0 0 0.45rem;
+  color: var(--muted);
+}
+
+.wb-help-popover p:last-child {
+  margin-bottom: 0;
+}
+
+.wb-help-popover ul {
+  margin: 0.35rem 0 0.45rem;
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+.docs-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.65rem 0.85rem;
+  margin: 0 0 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.docs-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+  scroll-margin-top: calc(var(--topbar-h, 56px) + 16px);
+}
+
+.docs-section h2 {
+  margin-top: 0;
+}
+
+.transports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.9rem;
+}
+
+.transport-dir-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.ai-assist-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ai-assist-card {
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.prim-bp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.prim-bp-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.prim-bp-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ==========================================================================
+   Start Here -> Build Suite Workspace (/build.html)
+   ========================================================================== */
+
+.build-hero {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 1.05rem 1.2rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.build-prompt-input {
+  width: 100%;
+  min-height: 4.8rem;
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  padding: 0.65rem 0.85rem;
+  resize: vertical;
+}
+
+.build-mic-btn.is-listening {
+  border-color: var(--err);
+  background: var(--err-soft);
+  color: var(--err);
+}
+
+.build-variant-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+/* ==========================================================================
+   IDE-First WebIDL API Studio Layout (/idl-studio.html)
+   ========================================================================== */
+
+.wb-main.wb-main-ide {
+  max-width: 100%;
+  padding: 10px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.wb-main.wb-main-ide .wb-flow-compact {
+  margin-bottom: 0;
+}
+
+.studio-ide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.studio-ide-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.studio-inline-input {
+  width: 11.5rem;
+  min-width: 8rem;
+  padding: 0.28rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.79rem;
+}
+
+.studio-inline-select {
+  max-width: 13.5rem;
+  padding: 0.28rem 0.5rem;
+  font-size: 0.79rem;
+}
+
+.studio-menu-popover[popover] {
+  width: min(32rem, calc(100vw - 24px));
+  max-height: 78dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  inset: 0;
+  margin: auto;
+}
+
+.studio-menu-popover[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@supports (position-area: block-end) {
+  .studio-menu-popover[popover] {
+    inset: auto;
+    margin: 6px 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+.studio-ide-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: max(36rem, calc(100dvh - 178px));
+  align-items: stretch;
+}
+
+.studio-ide-pane {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.studio-ide-right {
+  display: grid;
+  grid-template-rows: minmax(16rem, 1fr) minmax(16rem, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.studio-ide-pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+  flex-shrink: 0;
+}
+
+.studio-ide-pane-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  overflow: auto;
+  gap: 0.5rem;
+}
+
+.studio-ide-pane-body[hidden] {
+  display: none !important;
+}
+
+.studio-ide-editor-host {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.studio-ide-editor-host .wb-ce-wrap {
+  flex: 1 1 auto;
+  min-height: 100%;
+}
+
+.studio-ide-editor-host .wb-ce-body {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 13rem;
+  max-height: none;
+}
+
+.studio-ide-preview-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 14rem;
+  height: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  display: block;
+}
+
+.studio-ide-code-full {
+  margin: 0;
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 18rem;
+  background: var(--stream-bg);
+  color: var(--stream-fg);
+  border-color: var(--stream-border);
+}
+
+@media (max-width: 1020px) {
+  .studio-ide-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .studio-ide-right {
+    grid-template-rows: auto auto;
+  }
 }

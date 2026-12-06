@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame Governor — Lazy Compute Pressure Particle Engine</title>
+  <link rel="spec"
+        href="./specs/compute-pressure.spec.md"
+        data-mount="window.PressureObserver"
+        data-transport="macos-thermal"
+        data-format="spec-doc">
+  <style>
+    :root {
+      --bg: #071018;
+      --panel: #0d1b28;
+      --line: #1b364d;
+      --ink: #e2f1ff;
+      --muted: #84a5c2;
+      --cyan: #06b6d4;
+      --mint: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --mono: ui-monospace, "SF Mono", Menlo, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: 1.4rem 1.25rem 3rem;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0.9rem;
+    }
+    header a { color: var(--cyan); font-family: var(--mono); font-size: 0.86rem; text-decoration: none; }
+    h1 { margin: 0.25rem 0 0; font-size: 1.55rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0.2rem 0 0; }
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--cyan);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+    }
+    button {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 0.48rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #13283c;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button.primary { background: var(--cyan); border-color: var(--cyan); color: #04131c; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+    .stat-label { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; color: var(--muted); }
+    .stat-val { font-family: var(--mono); font-size: 1.55rem; font-weight: 700; margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+    canvas#frame-canvas {
+      width: 100%;
+      height: 320px;
+      aspect-ratio: 16 / 5;
+      background: #040b12;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      display: block;
+    }
+    .fallback-box {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+      color: #fde68a;
+    }
+    .fallback-box code { font-family: var(--mono); color: #ffffff; }
+    pre#log-out {
+      margin: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      max-height: 150px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <a href="../">&lt;- Standalone Portal</a>
+        <h1>Frame Governor · Thermal-Scaled Particle Engine</h1>
+        <p class="sub">Method 4: Lazy <code>&lt;link rel="spec" href="./specs/compute-pressure.spec.md"&gt;</code> materialized on first <code>observe("cpu")</code>.</p>
+      </div>
+      <span class="badge" id="proxy-state">Checking window.PressureObserver...</span>
+    </header>
+
+    <div class="fallback-box" id="stock-banner" hidden>
+      <strong>Stock Browser Mode:</strong> Native <code>window.PressureObserver</code> is absent here; test thermal budgets below or attach Spec Runtime to materialize from <code>./specs/compute-pressure.spec.md</code>:<br>
+      <code id="cli-example">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/frame-governor/ --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="primary" id="btn-observe">Observe CPU Pressure</button>
+      <button type="button" id="btn-records" disabled>takeRecords()</button>
+      <button type="button" id="btn-disconnect" disabled>Disconnect Observer</button>
+      <span style="flex:1"></span>
+      <span style="font-size:0.8rem;color:var(--muted)">Simulate Tier:</span>
+      <button type="button" data-tier="nominal">nominal</button>
+      <button type="button" data-tier="fair">fair</button>
+      <button type="button" data-tier="serious">serious</button>
+      <button type="button" data-tier="critical">critical</button>
+    </div>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Thermal Pressure State</div>
+        <div class="stat-val" id="s-pressure">nominal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Particles</div>
+        <div class="stat-val" id="s-particles">220</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Target Frame Budget</div>
+        <div class="stat-val" id="s-fps">60 fps</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Materialization Mode</div>
+        <div class="stat-val" id="s-lazy" style="font-size:1.05rem;padding-top:0.35rem">--</div>
+      </div>
+    </section>
+
+    <canvas id="frame-canvas" width="960" height="320"></canvas>
+    <pre id="log-out">Particle simulation running at nominal budget (220 particles). Click "Observe CPU Pressure" to trigger lazy Proxy materialization.</pre>
+  </div>
+
+  <script type="module">
+    const TIERS = {
+      nominal: { count: 220, fps: 60, color: "#22d3ee" },
+      fair: { count: 140, fps: 45, color: "#34d399" },
+      serious: { count: 65, fps: 30, color: "#f59e0b" },
+      critical: { count: 20, fps: 15, color: "#ef4444" },
+    };
+
+    const hasObs = typeof window.PressureObserver === "function";
+    document.getElementById("stock-banner").hidden = hasObs;
+    if (location.origin && location.origin !== "null") {
+      document.getElementById("cli-example").textContent =
+        `node src/cli.js --mock --auto-grant --target-url=${location.origin}/frame-governor/ --allow-origin=${location.origin}`;
+    }
+
+    const proxyStateEl = document.getElementById("proxy-state");
+    const sPressure = document.getElementById("s-pressure");
+    const sParticles = document.getElementById("s-particles");
+    const sFps = document.getElementById("s-fps");
+    const sLazy = document.getElementById("s-lazy");
+    const logOut = document.getElementById("log-out");
+
+    const btnObserve = document.getElementById("btn-observe");
+    const btnRecords = document.getElementById("btn-records");
+    const btnDisconnect = document.getElementById("btn-disconnect");
+
+    const inspectProxy = () => {
+      try {
+        return typeof window.__specLazyTraps === "object" || String(window.PressureObserver).includes("Proxy");
+      } catch {
+        return false;
+      }
+    };
+
+    proxyStateEl.textContent = hasObs ? "window.PressureObserver present" : "PressureObserver absent (stock)";
+    sLazy.textContent = hasObs ? (inspectProxy() ? "Lazy Proxy armed" : "Ready") : "Simulation only";
+
+    function logMsg(line) {
+      const ts = new Date().toISOString().slice(11, 19);
+      const lines = logOut.textContent ? logOut.textContent.split("\n").slice(-16) : [];
+      lines.push(`[${ts}] ${line}`);
+      logOut.textContent = lines.join("\n");
+    }
+
+    let currentTier = "nominal";
+    let observer = null;
+
+    function applyTier(tierName) {
+      currentTier = TIERS[tierName] ? tierName : "nominal";
+      const cfg = TIERS[currentTier];
+      sPressure.textContent = currentTier;
+      sPressure.style.color = cfg.color;
+      sParticles.textContent = String(cfg.count);
+      sFps.textContent = `${cfg.fps} fps`;
+    }
+
+    for (const btn of document.querySelectorAll("[data-tier]")) {
+      btn.addEventListener("click", () => {
+        applyTier(btn.dataset.tier);
+        logMsg(`Manual budget override -> ${currentTier}`);
+      });
+    }
+
+    btnObserve.addEventListener("click", async () => {
+      if (typeof window.PressureObserver !== "function") {
+        logMsg("window.PressureObserver is not present in stock Chrome.");
+        return;
+      }
+      logMsg("Constructing PressureObserver & calling observe('cpu')...");
+      try {
+        observer = new window.PressureObserver((records) => {
+          const latest = records?.[records.length - 1];
+          if (latest?.state) {
+            applyTier(latest.state);
+            logMsg(`PressureRecord: source=${latest.source} state=${latest.state}`);
+          }
+        });
+        await observer.observe("cpu", { sampleInterval: 1000 });
+        sLazy.textContent = "Materialized via observe()";
+        proxyStateEl.textContent = "Compute Pressure Live";
+        btnRecords.disabled = false;
+        btnDisconnect.disabled = false;
+      } catch (err) {
+        logMsg(`observe() error: ${err?.message || err}`);
+      }
+    });
+
+    btnRecords.addEventListener("click", () => {
+      if (!observer) return;
+      const recs = observer.takeRecords();
+      logMsg(`takeRecords() -> ${JSON.stringify(recs)}`);
+    });
+
+    btnDisconnect.addEventListener("click", () => {
+      try { observer?.disconnect(); } catch {}
+      btnRecords.disabled = true;
+      btnDisconnect.disabled = true;
+      logMsg("Disconnected PressureObserver.");
+    });
+
+    // Particle field governed by currentTier
+    const canvas = document.getElementById("frame-canvas");
+    const c = canvas.getContext("2d");
+    const particles = Array.from({ length: 240 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 2.2,
+      vy: (Math.random() - 0.5) * 2.2,
+      r: 1.8 + Math.random() * 2.2,
+    }));
+
+    let lastDraw = 0;
+    function tick(now) {
+      const cfg = TIERS[currentTier];
+      const minInterval = 1000 / cfg.fps;
+      if (now - lastDraw >= minInterval) {
+        lastDraw = now;
+        c.fillStyle = "rgba(4, 11, 18, 0.35)";
+        c.fillRect(0, 0, canvas.width, canvas.height);
+        c.fillStyle = cfg.color;
+        for (let i = 0; i < cfg.count; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+          c.beginPath();
+          c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

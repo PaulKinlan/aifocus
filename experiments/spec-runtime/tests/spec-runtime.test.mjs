@@ -1267,8 +1267,8 @@ test("UI hygiene & static invariants across DEMOS_DIR", async () => {
     "ambient-light.html must retain exact SHA-384 SRI integrity attribute",
   );
 
-  // (d) All 24 demo HTML pages include <body data-page=... and <div class="wb-shell">
-  assert.equal(htmlFiles.length, 24, `Expected 24 demo HTML pages, found ${htmlFiles.length}`);
+  // (d) All 27 demo HTML pages include <body data-page=... and <div class="wb-shell">
+  assert.equal(htmlFiles.length, 27, `Expected 27 demo HTML pages, found ${htmlFiles.length}`);
   for (const file of htmlFiles) {
     const text = fs.readFileSync(path.join(DEMOS_DIR, file), "utf8");
     assert.match(text, /<body\b[^>]*\bdata-page=/i, `${file} must include <body data-page=...`);

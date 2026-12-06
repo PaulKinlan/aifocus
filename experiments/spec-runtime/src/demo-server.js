@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "parse5";
 import { createActivityBus } from "./activity-bus.js";
+import { runAiCopilot } from "./ai-copilot.js";
 import { DEFAULT_ARTIFACTS_DIR, getCachedArtifact, listCachedArtifacts } from "./cache.js";
 import {
   DEFAULT_DEVREL_PACKETS_DIR,
@@ -69,10 +70,13 @@ import { computeEagerArtifactKey, discoverAndMaterializeApi } from "./pipeline.j
 import { runBoundaryAudit } from "./security-fuzzer.js";
 import { crystallizeDesirePaths, generateEngineScaffolds } from "./spec-graduation.js";
 import { extractCapabilitySpecs, sha256Hex } from "./spec-parser.js";
+import { buildCapabilitySuite } from "./suite-builder.js";
 import {
   CSS_PRIMITIVE_PRESETS,
+  PLATFORM_PRIMITIVE_BLUEPRINTS,
   buildOriginTrialBundle,
   buildWorkerBridgeSnippet,
+  designWebPrimitive,
   synthesizeCssPrimitiveSpec,
   synthesizeElementSpec,
   validateTargetOrigin,
@@ -1410,6 +1414,117 @@ export function createDemoServer({
         sendJson(res, 200, result);
       } catch (err) {
         sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+      }
+      return;
+    }
+
+    if (pathname === "/api/surface-blueprints") {
+      if (req.method !== "GET") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      sendJson(res, 200, { ok: true, blueprints: PLATFORM_PRIMITIVE_BLUEPRINTS });
+      return;
+    }
+
+    if (pathname === "/api/surface-design") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 131072);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err), code: "InvalidJson" });
+        return;
+      }
+      try {
+        const cfg = runtimeConfig.get();
+        const result = await designWebPrimitive({
+          prompt: body?.prompt || "",
+          track: body?.track || "auto",
+          blueprintId: body?.blueprintId || "",
+          llmOptions: cfg,
+          activityBus,
+        });
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (err) {
+        const status = err instanceof TypeError || /Unknown platform primitive/i.test(String(err?.message || "")) ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code: err?.code || "Error" });
+      }
+      return;
+    }
+
+    if (pathname === "/api/ai-assist") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 262144);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err), code: "InvalidJson" });
+        return;
+      }
+      try {
+        const cfg = runtimeConfig.get();
+        const result = await runAiCopilot({
+          task: body?.task || "auto",
+          prompt: body?.prompt || "",
+          page: body?.page || "",
+          diagnosticId: body?.diagnosticId || "",
+          diagnostic: body?.diagnostic || null,
+          context: body?.context && typeof body.context === "object" ? body.context : {},
+          router,
+          diagnosticsStore,
+          llmOptions: cfg,
+          savedIdlDir,
+          runtimeTransportsDir,
+          cacheDir,
+          allowHostSynthesis,
+          activityBus,
+        });
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (err) {
+        const status = err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code: err?.code || "Error" });
+      }
+      return;
+    }
+
+    if (pathname === "/api/build-suite") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 262144);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err), code: "InvalidJson" });
+        return;
+      }
+      try {
+        const cfg = runtimeConfig.get();
+        const result = await buildCapabilitySuite({
+          prompt: body?.prompt || "",
+          preferredTransport: body?.preferredTransport || "auto",
+          includeHostTransport: body?.includeHostTransport ?? "auto",
+          saveToStudio: Boolean(body?.saveToStudio),
+          router,
+          llmOptions: cfg,
+          cacheDir,
+          savedIdlDir,
+          runtimeTransportsDir,
+          allowHostSynthesis,
+          activityBus,
+        });
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (err) {
+        const status = err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code: err?.code || "Error" });
       }
       return;
     }

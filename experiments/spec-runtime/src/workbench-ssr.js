@@ -17,6 +17,8 @@ export const SSR_NAV_GROUPS = [
     items: [
       { id: "overview", label: "Overview", href: "/", group: "Start Here" },
       { id: "about", label: "How It Works", href: "/about.html", badge: "Start", group: "Start Here" },
+      { id: "build", label: "Build", href: "/build.html", badge: "All Modes", group: "Start Here" },
+      { id: "docs", label: "Docs & Help", href: "/docs.html", badge: "Docs", group: "Start Here" },
     ],
   },
   {
@@ -40,6 +42,13 @@ export const SSR_NAV_GROUPS = [
         label: "OS Capabilities",
         href: "/os-capabilities.html",
         badge: "14 OS",
+        group: "Reference Capabilities",
+      },
+      {
+        id: "transports",
+        label: "All Transports",
+        href: "/transports.html",
+        badge: "18+",
         group: "Reference Capabilities",
       },
       {
@@ -107,6 +116,9 @@ export const SSR_NAV_GROUPS = [
 export const SSR_PAGE_FLOW_META = {
   "/": { declaration: "Workbench Front Door", loadTiming: "Instant static", transports: "18 built-in + runtime" },
   "/about.html": { declaration: "Architecture Guide", loadTiming: "Instant static", transports: "Two-half security model" },
+  "/build.html": { declaration: "All-Modes Capability Builder", loadTiming: "WebIDL + Prose + SRI + Lazy + Proxy", transports: "Pure JS / Built-in / host-*" },
+  "/docs.html": { declaration: "Documentation Reference", loadTiming: "Instant static", transports: "Full system guide" },
+  "/transports.html": { declaration: "Host Transport Directory", loadTiming: "Reads /api/transports + /api/permissions", transports: "18 built-in + host-*" },
   "/idl-studio.html": { declaration: "Interactive WebIDL", loadTiming: "On-demand 2-half synth", transports: "pure-js / 18 built-in / host-*" },
   "/hf-api-studio.html": { declaration: "HF Model -> WebIDL", loadTiming: "Simulated or Transformers.js", transports: "pure-js (WebGPU / WASM)" },
   "/spec-labs.html": { declaration: "Spec Verification Labs", loadTiming: "Server & VM APIs", transports: "Middleware + VM + DevRel" },
@@ -130,6 +142,21 @@ export const SSR_PAGE_FLOW_META = {
   "/app-ai-studio.html": { declaration: "Zero-Spec App", loadTiming: "Dynamic on invoke", transports: "accelerator + local-ai-vision + file-workspace + thermal" },
   "/app-desk-control.html": { declaration: "Zero-Spec App", loadTiming: "Dynamic on invoke", transports: "desktop-shell + biometrics + security-devices + mdns + app-intents" },
 };
+
+export const SSR_SKIP_PLAYGROUND_PAGES = new Set([
+  "/",
+  "/index.html",
+  "/about.html",
+  "/build.html",
+  "/docs.html",
+  "/transports.html",
+  "/window-api.html",
+  "/idl-studio.html",
+  "/hf-api-studio.html",
+  "/spec-labs.html",
+  "/loading.html",
+  "/compare-formats.html",
+]);
 
 const MICRO_STEP_LABELS = ["1.Parse", "2.Plan", "3.Stream", "4.Verify", "5.Mount"];
 
@@ -313,10 +340,10 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
     `</div>`;
 
   const permDotClass = autoConsent ? "wb-dot ok" : pendingCount > 0 ? "wb-dot warn" : "wb-dot accent";
-  const permLabel = autoConsent ? "Permissions: Auto-Grant ON" : "Permissions: Prompt";
+  const permLabel = autoConsent ? "Perms: Auto" : "Perms: Prompt";
   const permWrap =
     `<div class="wb-perm-wrap">` +
-    `<button type="button" class="wb-perm-trigger" aria-haspopup="dialog" aria-expanded="false" title="Manage host transport permissions and auto-grant mode">` +
+    `<button type="button" class="wb-perm-trigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Manage host transport permissions" title="Manage host transport permissions and auto-grant mode">` +
     `<span class="${permDotClass}"></span><span>${escapeHtml(permLabel)}</span>${SVG_ICONS.chevron}` +
     `</button>` +
     `</div>`;
@@ -333,12 +360,13 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
   const diagCountText = diagnosticsTotal > 0 ? String(diagnosticsTotal) : "0";
   const toggles =
     `<div class="wb-inspector-toggles" role="group" aria-label="Runtime inspector panels">` +
-    `<button type="button" class="wb-insp-btn wb-insp-stream-btn">` +
-    `<span class="wb-dot" hidden></span><span class="wb-insp-stream-label">Live Stream</span><span class="wb-insp-stream-timer" hidden></span>` +
+    `<button type="button" class="wb-insp-btn wb-insp-stream-btn" title="Live Synthesis Stream" aria-label="Live Stream">` +
+    `<span class="wb-dot" hidden></span><span class="wb-insp-stream-label">Stream</span><span class="wb-insp-stream-timer" hidden></span>` +
     `</button>` +
-    `<button type="button" class="wb-insp-btn">Code</button>` +
-    `<button type="button" class="wb-insp-btn">Provenance<span class="wb-insp-count" hidden>0</span></button>` +
-    `<button type="button" class="wb-insp-btn">Diagnostics<span class="wb-insp-count"${diagHiddenAttr}>${escapeHtml(diagCountText)}</span></button>` +
+    `<button type="button" class="wb-insp-btn" title="Declared Specs &amp; Source Code">Code</button>` +
+    `<button type="button" class="wb-insp-btn" title="Provenance &amp; Verification" aria-label="Provenance">Prov<span class="wb-insp-count" hidden>0</span></button>` +
+    `<button type="button" class="wb-insp-btn" title="Browser &amp; Transport Diagnostics" aria-label="Diagnostics">Diag<span class="wb-insp-count"${diagHiddenAttr}>${escapeHtml(diagCountText)}</span></button>` +
+    `<button type="button" class="wb-insp-btn" title="AI Assist Copilot (Cmd/Ctrl+K)" aria-label="AI Assist">AI</button>` +
     `</div>`;
 
   return `${topbarLeft}<div class="wb-topbar-right">${permWrap}${modelWrap}${toggles}</div>`;
@@ -503,6 +531,14 @@ export function renderWorkbenchSsrHtml(
   if (!html.includes('id="wb-flow-rail"')) {
     const flowHtml = buildFlowRailHtml(effectivePath, rawPage);
     html = html.replace(/(<main\b[^>]*\bclass="[^"]*\bwb-main\b[^"]*"[^>]*>)/i, `$1\n          ${flowHtml}`);
+  }
+
+  // 5B. Pre-reserve API playground slot before #provenance-panel to eliminate CLS on deferred module load
+  if (!SSR_SKIP_PLAYGROUND_PAGES.has(rawPage) && html.includes('id="provenance-panel"') && !html.includes('id="api-playground-mount"')) {
+    html = html.replace(
+      /(<section\b[^>]*\bid="provenance-panel")/i,
+      '<section id="api-playground-mount" class="api-pg-slot"></section>\n          $1',
+    );
   }
 
   // 6. Pre-select ?tab= on multi-tab workbench pages to avoid a 1-2 frame tab swap flash

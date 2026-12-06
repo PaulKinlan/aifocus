@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation &amp; Architecture Reference — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/docs.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Spec Runtime Documentation</h1>
+          <p class="lead">Complete technical reference for authoring proposed WebIDL APIs, DOM/CSS rendering primitives, Hugging Face browser AI APIs, host transports, diagnostics, and CLI options.</p>
+
+          <div class="row" style="margin:0 0 0.75rem">
+            <input type="search" id="docs-filter" placeholder="Filter documentation sections (e.g. transport, webidl, canvas, diagnostics, cli)..." aria-label="Filter documentation sections" style="min-width:16rem;flex:1 1 18rem">
+            <a class="pill-link" href="/transports.html" data-wb-nav="true">All Transports Directory -&gt;</a>
+            <a class="pill-link" href="/about.html" data-wb-nav="true">Quick Overview -&gt;</a>
+          </div>
+
+          <nav class="docs-toc" aria-label="Documentation sections">
+            <a class="pill-link" href="#architecture">1. Two-Half Architecture</a>
+            <a class="pill-link" href="#transports">2. Host &amp; Transports</a>
+            <a class="pill-link" href="#webidl-studio">3. WebIDL Studio &amp; AI Drafts</a>
+            <a class="pill-link" href="#primitives">4. DOM, CSS &amp; Layout Primitives</a>
+            <a class="pill-link" href="#hf-ai">5. Hugging Face -&gt; Web APIs</a>
+            <a class="pill-link" href="#window-api">6. Zero-Spec Proxy IDE</a>
+            <a class="pill-link" href="#labs">7. Spec Engineering Labs</a>
+            <a class="pill-link" href="#diagnostics">8. Observability &amp; AI Assist</a>
+            <a class="pill-link" href="#cli">9. CLI &amp; Environment</a>
+          </nav>
+
+          <section class="docs-section" id="architecture" data-doc-section>
+            <h2>1. Two-Half Architecture</h2>
+            <p>Spec Runtime evaluates proposed web platform features in stock Chrome without modifying Blink/C++ by splitting execution across a strict boundary:</p>
+            <ul>
+              <li><strong>Untrusted Chrome Renderer:</strong> Runs page scripts alongside synthesized JavaScript shims mounted on <code>navigator.*</code> or <code>window.*</code>. Declared specs (<code>&lt;script type="text/spec"&gt;</code>, <code>&lt;link rel="capability-spec"&gt;</code>, lazy <code>&lt;link rel="spec"&gt;</code>, or <code>window.api.*</code> proxies) never touch OS binaries or the local filesystem directly.</li>
+              <li><strong>CDP Bridge &amp; <code>node:vm</code> Verifier:</strong> Intercepts HTML/spec responses via CDP <code>Fetch.requestPaused</code> (or HTTP API routes when browsing directly), verifies every generated shim inside an isolated <code>node:vm</code> context against shape/security invariants, and caches passing artifacts by spec digest, transport schema version, and model ID.</li>
+              <li><strong>Trusted Node Host Process:</strong> Runs locally outside Chrome's sandbox and executes narrow, permission-gated RPC verbs through <code>TransportRouter</code>.</li>
+            </ul>
+          </section>
+
+          <section class="docs-section" id="transports" data-doc-section>
+            <h2>2. Host &amp; Transports</h2>
+            <p>The <strong>Host</strong> is the Node.js server process running beside Chrome. A <strong>Transport</strong> is a small, audited Node module registered in <code>TransportRouter</code> that exposes explicit RPC methods and event subscriptions while enforcing per-origin user consent, user-activation checks, rate limits, path jails, and field redaction.</p>
+            <ul>
+              <li><strong>When you do NOT need a transport:</strong> Set <code>transport="pure-js"</code> for browser-only software APIs, state machines, DOM elements, CSS Paint Worklets, CSS Custom Highlights, HTML-in-Canvas layouts, or WebGPU/WASM browser AI models.</li>
+              <li><strong>Built-in catalog (18 transports):</strong> 4 core hardware/sensor bridges (<code>ble-gatt</code>, <code>macos-haptics</code>, <code>macos-thermal</code>, <code>macos-ambient-light</code>), 12 cross-OS capabilities (#5–#16), and 2 platform specialists (<code>win-shell-npu</code>, <code>linux-portal-pipewire</code>). <a href="/transports.html" data-wb-nav="true">Inspect every schema in All Transports -&gt;</a></li>
+              <li><strong>Runtime <code>host-*</code> synthesis:</strong> Start the CLI with <code>--allow-host-synthesis</code> to draft new <code>host-*</code> transports over audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>) in <a href="/os-capabilities.html?tab=builder" data-wb-nav="true">OS Capabilities -&gt; Builder</a> or <a href="/idl-studio.html" data-wb-nav="true">WebIDL Studio</a>. Drafts require static security audit, 3-OS dry-run, and explicit approval before mounting.</li>
+            </ul>
+          </section>
+
+          <section class="docs-section" id="webidl-studio" data-doc-section>
+            <h2>3. WebIDL API Studio &amp; Plain-English Drafting</h2>
+            <p>Use <a href="/idl-studio.html" data-wb-nav="true">WebIDL Studio</a> to design and test new interfaces without hand-wiring plumbing:</p>
+            <ul>
+              <li><strong>Describe -> Draft WebIDL Template:</strong> Describe the desired capability in plain English (for example, a thermal-aware scheduler or focus-aware alert queue). The active model drafts WebIDL enums, dictionaries, <code>EventTarget</code> methods, behavioral notes, and a runnable test snippet via <code>POST /api/idl-draft</code>.</li>
+              <li><strong>Synthesize, Verify &amp; Persist:</strong> Click <strong>Save &amp; Synthesize</strong> (or <code>Cmd/Ctrl+S</code>) to generate the implementation, verify it in <code>node:vm</code>, and mount it live on <code>navigator.*</code> / <code>window.*</code>. Toggle <em>Inject on all pages</em> to preload the API across CDP sessions.</li>
+              <li><strong>Syntax-Highlighted Scratchpad &amp; Live Demo IDE:</strong> Test single calls in the JS Scratchpad (<code>Cmd/Ctrl+Enter</code>) or generate a full interactive HTML/CSS/JS app below against your mounted API.</li>
+            </ul>
+          </section>
+
+          <section class="docs-section" id="primitives" data-doc-section>
+            <h2>4. Designing New DOM Elements, CSS Layouts &amp; Capabilities</h2>
+            <p><a href="/primitive-lab.html" data-wb-nav="true">Primitives &amp; Canvas Lab</a> lets you prototype browser-native UI and CSS ideas using existing Chrome rendering engines as the substrate:</p>
+            <ul>
+              <li><strong>CSS Layouts:</strong> Prototype proposed layout modes (masonry, radial/orbital placement, constraint split panes, HTML-in-Canvas mesh warps) using <code>ResizeObserver</code>, Custom Elements, typed <code>CSS.registerProperty</code> tokens, and <code>layoutsubtree</code> / <code>drawElementImage</code> when enabled.</li>
+              <li><strong>New DOM Elements:</strong> Prototype form-associated controls (<code>attachInternals()</code>, <code>ElementInternals.states</code> / <code>setFormValue()</code>, Shadow DOM slots, windowed virtual lists) with accessible fallback and safe DOM node APIs (<code>createElement</code> / <code>replaceChildren</code>).</li>
+              <li><strong>CSS Paint &amp; Highlights:</strong> Register procedural <code>CSS.paintWorklet</code> painters from Blob URLs (for example <code>corner-shape: squircle</code> or bevel borders) and semantic text range highlighters via <code>CSS.highlights</code>.</li>
+              <li><strong>Pure Software APIs:</strong> Exercise browser-only API proposals (TC39 Signals, Priority Task Pool, Declarative DOM Parts, Local Differential Privacy, WebMCP) directly in JS.</li>
+            </ul>
+          </section>
+
+          <section class="docs-section" id="hf-ai" data-doc-section>
+            <h2>5. Hugging Face Model -&gt; Proposed Web API Studio</h2>
+            <p><a href="/hf-api-studio.html" data-wb-nav="true">HF Model -&gt; API Studio</a> turns models from Hugging Face Hub or the sibling <code>webai.show</code> catalog into proposed typed WebIDL capability APIs (such as <code>navigator.ai.embedder</code>, <code>navigator.ai.languageModel</code>, or <code>navigator.ai.speechRecognizer</code>) rather than one-off model demos.</p>
+            <p>Choose between <strong>Simulated Instant Prototype</strong> (deterministic mock outputs with zero downloads) and live <strong>@huggingface/transformers</strong> (WebGPU with WASM fallback).</p>
+          </section>
+
+          <section class="docs-section" id="window-api" data-doc-section>
+            <h2>6. Zero-Spec Proxy IDE (<code>window.api.*</code>)</h2>
+            <p>Write imperative JavaScript against imaginary namespaces such as <code>window.api.system.getThermalSummary()</code> or <code>window.network.dns.lookup(...)</code> in <a href="/window-api.html" data-wb-nav="true">Live App IDE</a>. A recursive <code>Proxy</code> inspects argument shapes and caller context, plans transport bindings via <code>POST /api/discover-api</code>, synthesizes a shim on first invocation, and can crystallize discovered calls into formal WebIDL in Spec Labs.</p>
+          </section>
+
+          <section class="docs-section" id="labs" data-doc-section>
+            <h2>7. Spec Engineering Labs</h2>
+            <p><a href="/spec-labs.html" data-wb-nav="true">Spec Labs</a> groups evaluation tools for API owners: Fault Injection &amp; deterministic trace record/replay, differential WPT cross-engine interop detection, A/B API ergonomics bake-offs, security boundary fuzzing, Blink/WPT/Ladybird/TinyBrowser graduation scaffolds, Origin Trial/Worker/Header testers, and chrome-devrel evidence packets.</p>
+          </section>
+
+          <section class="docs-section" id="diagnostics" data-doc-section>
+            <h2>8. Observability, Diagnostics &amp; Global AI Assist</h2>
+            <p>Every workbench page runs <code>telemetry-observer.js</code>, subscribing to <code>ReportingObserver</code>, <code>PerformanceObserver</code> (CLS, long tasks, long animation frames, LCP), global errors, unhandled rejections, and sandboxed IDE iframe errors. Events log to JSONL, trigger rule-based diagnoses in the <strong>Diagnostics</strong> Inspector tab, and connect to <strong>AI Assist</strong> (<code>Cmd/Ctrl+K</code>) to explain errors, suggest fixes, draft specs, or build primitives and transports.</p>
+          </section>
+
+          <section class="docs-section" id="cli" data-doc-section>
+            <h2>9. CLI &amp; Environment Configuration</h2>
+            <p>Run <code>node src/cli.js --help</code> for overview options or <code>node src/cli.js --help &lt;topic&gt;</code> for focused guides (<code>models</code>, <code>demos</code>, <code>transports</code>, <code>host-synthesis</code>, <code>security</code>, <code>origin-trial</code>, <code>environment</code>, <code>examples</code>). Key environment variables include <code>GOOGLE_GENERATIVE_AI_API_KEY</code>, <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>OLLAMA_BASE_URL</code>, and <code>WEBAI_MODELS_JSON</code>.</p>
+          </section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountWorkbench } from "/workbench.js";
+    mountWorkbench({ activePage: "/docs.html" });
+
+    const filterInput = document.getElementById("docs-filter");
+    const sections = [...document.querySelectorAll("[data-doc-section]")];
+    filterInput.addEventListener("input", () => {
+      const q = filterInput.value.trim().toLowerCase();
+      for (const sec of sections) {
+        sec.hidden = Boolean(q && !sec.textContent.toLowerCase().includes(q));
+      }
+    });
+  </script>
+</body>
+</html>

@@ -13,8 +13,15 @@
       <header class="wb-topbar" id="wb-topbar"></header>
       <div class="wb-stage">
         <main class="wb-main wb-main-wide">
-          <h1>Live App IDE &amp; Zero-Spec Discovery (<code>window.api.*</code>)</h1>
-          <p class="lead">Build and run live HTML/CSS/JS mini-apps directly against dynamic <code>window.api.*</code> capabilities and hot-mounted <code>host-*</code> transports, or generate a starter app from a prompt and crystallize discovered calls into formal WebIDL.</p>
+          <h1>Live App IDE &amp; Zero-Spec Discovery (<code>window.api.*</code>)
+            <button type="button" class="wb-help-btn" popovertarget="help-window-api" aria-label="Explain Zero-Spec Proxy discovery">?</button>
+          </h1>
+          <div id="help-window-api" popover="auto" class="wb-help-popover">
+            <h4>How Zero-Spec Discovery Works</h4>
+            <p>A recursive <code>new Proxy()</code> intercepts unknown <code>window.api.*</code> (or unmounted <code>window.*</code> / <code>navigator.*</code>) calls, plans matching host transports, synthesizes and caches a shim, and invokes it cleanly.</p>
+            <p><a href="/docs.html#window-api" data-wb-nav="true">Read Live App IDE docs -&gt;</a> · <a href="/transports.html" data-wb-nav="true">Browse All Transports -&gt;</a></p>
+          </div>
+          <p class="lead">Build live HTML/CSS/JS apps against dynamic <code>window.api.*</code> proxies or hot-mounted <code>host-*</code> transports, or generate starters from a prompt.</p>
 
           <div class="ide-shell">
             <!-- Top AI Demo Generator & Starter Bar -->
@@ -146,6 +153,7 @@ return summary;</textarea>
 
   <script type="module">
     import { callHostTransport } from "/api-playground.js";
+    import { enhanceCodeEditor } from "/code-editor.js";
     import { buildIdePreviewSrcdoc, ensureHttpWindowApiFallback } from "/ide-runtime.js";
     import { mountProvenancePanel } from "/provenance-panel.js";
     ensureHttpWindowApiFallback();
@@ -184,6 +192,10 @@ return summary;</textarea>
     const cssEditor = document.getElementById("ide-css-editor");
     const autoProxyChk = document.getElementById("ide-auto-proxy");
     const previewFrame = document.getElementById("ide-preview-frame");
+
+    enhanceCodeEditor(scratchpad, { language: "js", minHeight: "16rem", label: "App JS", onRun: () => runIdePreview() });
+    enhanceCodeEditor(htmlEditor, { language: "html", minHeight: "16rem", label: "App HTML", onRun: () => runIdePreview() });
+    enhanceCodeEditor(cssEditor, { language: "css", minHeight: "16rem", label: "App CSS", onRun: () => runIdePreview() });
 
     const execStatus = document.getElementById("exec-status");
     const planView = document.getElementById("plan-view");

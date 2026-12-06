@@ -60,7 +60,10 @@ export const HELP_TOPICS = Object.freeze([
 export const DEMO_CATALOG = Object.freeze({
   index: { group: "Start Here", desc: "Overview, 'Prototype a Brand-New API' composer, and quick launchers" },
   about: { group: "Start Here", desc: "How It Works: Two-half architecture, Transports, and Host Synthesis" },
-  "idl-studio": { group: "Build New APIs", desc: "WebIDL API Studio (24 templates) + integrated Runtime Host Builder" },
+  build: { group: "Start Here", desc: "Describe any capability by text or speech to generate all 5 formats, host bridge, and live demo" },
+  docs: { group: "Start Here", desc: "Full technical documentation covering WebIDL, DOM/CSS Primitives, Transports & AI" },
+  transports: { group: "Reference & Comparison Demos", desc: "Searchable directory of all host transports, permissions & RPC schemas" },
+  "idl-studio": { group: "Build New APIs", desc: "WebIDL API Studio (24 templates + AI Draft) + Runtime Host Builder + Code Editor" },
   "hf-api-studio": { group: "Build New APIs", desc: "Hugging Face / webai.show model -> typed WebIDL capability API studio" },
   "window-api": { group: "Build New APIs", desc: "Split-Pane Live App IDE, AI Demo Builder, and window.api.* scratchpad" },
   "os-capabilities": { group: "Build New APIs", desc: "Direct RPC + Proxy playground for OS Layers A–H, Win/Linux & Host Synthesis" },
@@ -462,8 +465,8 @@ function formatOriginTrialTopic() {
     "  file://, javascript:, data:, credentials in URLs, and non-loopback plaintext http:// are rejected.",
     "",
     "WORKFLOW TIP",
-    "  You can start the workbench without restarting using the Spec Labs -> Surfaces & Origin Trial tab",
-    "  (/spec-labs.html) or boot straight against a local app:",
+    "  You can configure an Origin Trial target without restarting via Spec Labs (/spec-labs.html),",
+    "  or serve the decoupled external testbed apps (npm run serve:standalone on port 4173) and launch:",
     "  node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/ --allow-origin=http://127.0.0.1:4173",
   ].join("\n");
 }
@@ -515,6 +518,10 @@ function formatExamplesTopic() {
     "",
     "8. Test a capability against another local dev server or HTTPS origin:",
     "   node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/",
+    "",
+    "9. Serve the 5 decoupled standalone web apps and synthesize capabilities dynamically via CDP:",
+    "   npm run serve:standalone   # Serves standalone-apps/ on http://127.0.0.1:4173",
+    "   node src/cli.js --mock --auto-grant --allow-host-synthesis --target-url=http://127.0.0.1:4173/ --allow-origin=http://127.0.0.1:4173",
   ].join("\n");
 }
 

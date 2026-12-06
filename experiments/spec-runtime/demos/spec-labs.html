@@ -544,6 +544,7 @@
   </div>
 
   <script type="module">
+    import { enhanceCodeEditor } from "/code-editor.js";
     import { mountWorkbench } from "/workbench.js";
     mountWorkbench({ activePage: "/spec-labs.html" });
 
@@ -909,6 +910,8 @@
     const bakeoffBMount = document.getElementById("bakeoff-b-mount");
     const bakeoffBTransport = document.getElementById("bakeoff-b-transport");
     const bakeoffBIdl = document.getElementById("bakeoff-b-idl");
+    enhanceCodeEditor(bakeoffAIdl, { language: "webidl", minHeight: "11rem", label: "Proposal A" });
+    enhanceCodeEditor(bakeoffBIdl, { language: "webidl", minHeight: "11rem", label: "Proposal B" });
     let currentBakeoffPresetId = null;
     let bakeoffPresetList = [];
 
@@ -1154,6 +1157,8 @@
     const otOrigin = document.getElementById("ot-origin");
     const otHeaders = document.getElementById("ot-headers");
     const otScript = document.getElementById("ot-script");
+    enhanceCodeEditor(otHeaders, { language: "json", minHeight: "7rem", label: "Headers JSON" });
+    enhanceCodeEditor(otScript, { language: "js", minHeight: "7rem", label: "Override JS" });
     const otCliHint = document.getElementById("ot-cli-hint");
     const otPreview = document.getElementById("ot-preview");
 

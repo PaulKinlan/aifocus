@@ -369,7 +369,7 @@
               <span class="badge">Per-Origin Consent Gate</span>
             </div>
             <h1>How Spec Runtime Works — Start Here</h1>
-            <p class="lead">A plain-English map of what runs in the browser, what runs on your machine, and how proposed Web APIs, future CSS layout, paint, and UI features, and native OS capabilities are tested safely inside stock Chrome.</p>
+            <p class="lead">A plain-English map of what runs in the browser, what runs on your machine, and how proposed Web APIs, future CSS layout, paint, and UI features, and native OS capabilities are tested safely inside stock Chrome. <a href="/docs.html" data-wb-nav="true">Read Full Documentation -&gt;</a> · <a href="/transports.html" data-wb-nav="true">Browse All Transports -&gt;</a></p>
           </div>
 
           <!-- Section 1: The 30-Second Idea -->
@@ -473,7 +473,10 @@
           <section class="about-section" aria-labelledby="sec-transports">
             <div class="about-section-head">
               <h2 id="sec-transports">3. What Is a Transport? &amp; What Runs Where?</h2>
-              <span class="about-step-tag">Execution Model</span>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/transports.html" data-wb-nav="true">Browse All Transports -&gt;</a>
+                <span class="about-step-tag">Execution Model</span>
+              </div>
             </div>
             <p class="lead">A <strong>transport</strong> is a small, audited Node.js module on the host side that exposes a fixed set of RPC verbs (for example, reading thermal state or triggering a haptic pulse) and translates them into native OS calls or deterministic simulator data. Not every Web API needs a transport:</p>
 

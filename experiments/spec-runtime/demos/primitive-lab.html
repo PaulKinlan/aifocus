@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Primitives &amp; Canvas Lab (CSS, HTML-in-Canvas &amp; Pure-JS) — spec-runtime</title>
+  <title>Platform Primitives &amp; Canvas Lab — spec-runtime</title>
   <link rel="stylesheet" href="/shared.css">
 </head>
 <body data-page="/primitive-lab.html">
@@ -13,104 +13,111 @@
       <header class="wb-topbar" id="wb-topbar"></header>
       <div class="wb-stage">
         <main class="wb-main wb-main-wide">
-          <h1>Primitives &amp; Canvas Lab (CSS, HTML-in-Canvas &amp; Pure Software)</h1>
-          <p class="lead">Use HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklets, CSS Custom Highlights, and <code>ElementInternals</code> as a rendering substrate to prototype future CSS layout, paint, and UI capabilities alongside zero-OS-bridge software browser APIs — without recompiling Chromium. All synthesized components enforce zero HTML-string sinks and degrade cleanly when experimental substrate flags are absent.</p>
+          <h1>Platform Primitives &amp; Canvas Lab
+            <button type="button" class="wb-help-btn" popovertarget="help-primitive-lab" aria-label="How Primitives Lab works">?</button>
+          </h1>
+          <div id="help-primitive-lab" popover="auto" class="wb-help-popover">
+            <h4>First-Principles Browser Prototyping</h4>
+            <p>Trial proposed CSS layouts, custom DOM elements, CSS Paint/Highlight effects, and software Web APIs directly inside Chrome without C++ engine builds. Dragging CSS custom property controls updates the live preview frame in real time.</p>
+            <p><a href="/docs.html#primitives" data-wb-nav="true">Read full Primitives docs -&gt;</a></p>
+          </div>
+          <p class="lead">Prototype new CSS layouts, custom DOM elements, Paint/Highlight capabilities, and browser-only software APIs cleanly with zero OS bridge.</p>
 
-          <!-- Live Browser Rendering Substrate Detection Bar -->
-          <section class="studio-section" style="margin-bottom:1.1rem">
+          <div class="row" id="prim-detect-bar" style="margin:0 0 0.9rem"></div>
+
+          <!-- AI Primitive Designer Bar -->
+          <section class="ide-gen-bar" aria-label="AI DOM and CSS Primitive Designer" style="margin-bottom:1rem">
             <div class="studio-section-head">
-              <h2 class="studio-section-title">Live Browser Rendering Substrate Support</h2>
-              <span class="muted">Detected directly in this browser context</span>
+              <h2 class="studio-section-title">Design a New DOM Element, CSS Layout, or CSS Capability</h2>
+              <span class="badge" id="prim-design-status">Select a blueprint or describe an idea</span>
             </div>
-            <div class="row" id="prim-detect-bar" style="margin:0"></div>
-          </section>
-
-          <!-- Section A: Prototype Future CSS Layout, Paint & UI (via HTML-in-Canvas & CSS Paint) -->
-          <section class="studio-section" style="margin-bottom:1.25rem">
-            <div class="studio-section-head">
-              <h2 class="studio-section-title">A. Prototype Future CSS Layout, Paint &amp; UI (via HTML-in-Canvas &amp; CSS Paint)</h2>
-              <div class="studio-status-badges">
-                <span class="badge" id="prim-mode-badge">Mode: --</span>
-                <span class="badge" id="prim-synth-status">Idle</span>
-              </div>
-            </div>
-            <p class="muted" id="prim-preset-desc">Select a preset from <code>GET /api/surface-css-presets</code> to prototype a future CSS layout, paint, animation, or UI feature on top of safe-DOM Custom Elements, HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklets, or CSS Custom Highlights.</p>
-
-            <div class="labs-split">
-              <div class="studio-pane">
-                <div class="studio-meta-grid">
-                  <label class="studio-field">
-                    Preset
-                    <select id="prim-preset-select"></select>
-                  </label>
-                  <label class="studio-field">
-                    Custom Element Tag (auto-versioned on re-mount)
-                    <input type="text" id="prim-tag-input" value="canvas-slot" placeholder="canvas-slot" spellcheck="false">
-                  </label>
-                </div>
-
-                <label class="studio-field">
-                  CSS Custom Properties (JSON array)
-                  <textarea id="prim-props-json" class="studio-scratchpad" spellcheck="false"></textarea>
-                </label>
-
-                <div class="studio-actions">
-                  <button type="button" class="primary" id="btn-prim-synth">Synthesize &amp; Mount Live Preview</button>
-                  <button type="button" id="btn-prim-copy">Copy Generated JS</button>
-                </div>
-
-                <ul class="wb-verify-list" id="prim-verify-list" hidden></ul>
-                <pre id="prim-code-view" class="studio-code-preview">// Click Synthesize &amp; Mount Live Preview to generate and verify component JS.</pre>
-              </div>
-
-              <div class="studio-pane">
-                <div class="card">
-                  <h3>Live Custom Property Sliders</h3>
-                  <div class="studio-meta-grid">
-                    <label class="studio-field">
-                      --lens-zoom: <strong id="val-lens-zoom">1.35</strong>
-                      <input type="range" id="rng-lens-zoom" min="1" max="2.5" step="0.05" value="1.35">
-                    </label>
-                    <label class="studio-field">
-                      --bevel-radius: <strong id="val-bevel-radius">12px</strong>
-                      <input type="range" id="rng-bevel-radius" min="0" max="32" step="2" value="12">
-                    </label>
-                    <label class="studio-field">
-                      --slot-radius: <strong id="val-slot-radius">12px</strong>
-                      <input type="range" id="rng-slot-radius" min="0" max="28" step="2" value="12">
-                    </label>
-                    <label class="studio-field">
-                      --spring-stiffness: <strong id="val-spring-stiffness">180</strong>
-                      <input type="range" id="rng-spring-stiffness" min="60" max="400" step="10" value="180">
-                    </label>
-                  </div>
-                </div>
-
-                <div class="card" id="prim-stage-card">
-                  <div class="studio-section-head">
-                    <h3>Interactive Live Mount Stage</h3>
-                    <span class="badge" id="prim-mount-badge">Not mounted</span>
-                  </div>
-                  <div class="studio-cdp-note" id="prim-fallback-note">When experimental rendering substrate flags such as HTML-in-Canvas (<code>drawElementImage</code>) or <code>CSS.paintWorklet</code> are disabled in this browser, synthesized prototypes stay interactive through their accessible plain DOM and CSS fallback path.</div>
-                  <div id="prim-live-stage" style="margin-top:0.75rem;padding:0.85rem;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-subtle);">
-                    <p id="prim-stage-prose">Selectable sample text inside the live primitive stage. Click Synthesize &amp; Mount Live Preview to wrap or style live controls.</p>
-                    <div class="row" style="margin:0.5rem 0 0">
-                      <input type="text" id="prim-stage-input" value="Interactive control inside primitive" aria-label="Sample input inside stage" style="min-width:12rem;flex:1 1 10rem">
-                      <button type="button" id="prim-stage-btn">Test Click (0)</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div class="hero-idea-row">
+              <input type="text" id="prim-design-prompt" placeholder="e.g. A masonry bento grid layout, a rotary <input-dial> element, or corner-shape: squircle..." aria-label="Describe a DOM or CSS primitive to design">
+              <select id="prim-design-track" aria-label="Target primitive track">
+                <option value="auto">Auto track</option>
+                <option value="css-layout">CSS Layout</option>
+                <option value="dom-element">New DOM Element</option>
+                <option value="css-capability">CSS Paint / Highlight</option>
+              </select>
+              <button type="button" class="primary" id="btn-prim-design">Design &amp; Run Primitive</button>
             </div>
           </section>
 
-          <!-- Section B: Pure Software Browser Primitives (Zero OS Bridge) -->
-          <section class="studio-section" style="margin-bottom:1.25rem">
-            <div class="studio-section-head">
-              <h2 class="studio-section-title">B. Pure Software Browser Primitives (Zero OS Bridge)</h2>
+          <!-- 4 Track Tabs -->
+          <div class="labs-tabbar" role="tablist" aria-label="Primitive tracks">
+            <button type="button" class="labs-tab is-active" role="tab" data-prim-tab="css-layout" aria-selected="true">1. CSS Layouts</button>
+            <button type="button" class="labs-tab" role="tab" data-prim-tab="dom-element" aria-selected="false">2. New DOM Elements</button>
+            <button type="button" class="labs-tab" role="tab" data-prim-tab="css-capability" aria-selected="false">3. CSS Paint &amp; Highlights</button>
+            <button type="button" class="labs-tab" role="tab" data-prim-tab="software" aria-selected="false">4. Pure-JS Software APIs (5)</button>
+          </div>
+
+          <!-- Interactive Workbench for Tracks 1-3 -->
+          <div id="prim-workbench-section">
+            <div class="prim-bp-grid" id="prim-bp-grid"></div>
+
+            <div class="ide-grid">
+              <!-- Left Pane: Proposed Native Syntax, Live Custom Property Controls & Editors -->
+              <section class="ide-pane">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title" id="prim-active-title">Select a blueprint</h2>
+                  <span class="badge" id="prim-substrate-badge">Substrate</span>
+                </div>
+                <p class="muted" id="prim-active-desc" style="margin:0"></p>
+
+                <div>
+                  <div class="muted" style="font-size:0.75rem;margin-bottom:4px">Proposed Native Syntax</div>
+                  <pre id="prim-proposed-syntax" style="margin:0"></pre>
+                </div>
+
+                <div class="card" style="padding:0.7rem 0.85rem">
+                  <div class="studio-section-head" style="margin-bottom:0.4rem">
+                    <strong style="font-size:0.84rem">Live CSS Custom Property Controls</strong>
+                    <span class="muted" style="font-size:0.74rem">Updates preview at 60fps</span>
+                  </div>
+                  <div class="studio-meta-grid" id="prim-live-controls">
+                    <span class="muted">Select a primitive to inspect live tokens.</span>
+                  </div>
+                </div>
+
+                <div class="ide-editor-tabs">
+                  <div class="tab-row" style="margin:0" role="tablist">
+                    <button type="button" class="tab-btn active" role="tab" data-prim-ed="js" aria-selected="true">JS Prototype</button>
+                    <button type="button" class="tab-btn" role="tab" data-prim-ed="html" aria-selected="false">Demo HTML</button>
+                    <button type="button" class="tab-btn" role="tab" data-prim-ed="css" aria-selected="false">Demo CSS</button>
+                  </div>
+                  <div class="studio-actions">
+                    <button type="button" class="primary wb-btn-sm" id="btn-prim-run">Run &amp; Preview (Cmd/Ctrl+Enter)</button>
+                    <button type="button" class="wb-btn-sm" id="btn-prim-copy">Copy JS</button>
+                  </div>
+                </div>
+                <textarea id="prim-editor-js" class="ide-textarea" spellcheck="false" aria-label="Primitive JavaScript prototype"></textarea>
+                <textarea id="prim-editor-html" class="ide-textarea" spellcheck="false" hidden aria-label="Primitive demo HTML"></textarea>
+                <textarea id="prim-editor-css" class="ide-textarea" spellcheck="false" hidden aria-label="Primitive demo CSS"></textarea>
+              </section>
+
+              <!-- Right Pane: Live Interactive Preview, Console & Native Divergence Notes -->
+              <section class="ide-pane">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Live Interactive Preview</h2>
+                  <span class="badge ok" id="prim-run-badge">Idle</span>
+                </div>
+                <iframe id="prim-preview-frame" class="ide-preview-frame" title="Primitive live preview"></iframe>
+                <div class="muted">Captured Console &amp; Output</div>
+                <pre id="prim-console" class="ide-console">Click Run &amp; Preview or select a blueprint above.</pre>
+                <div class="card" style="padding:0.65rem 0.85rem">
+                  <strong style="font-size:0.82rem">Native Engine Divergence &amp; Limitations</strong>
+                  <p class="muted" id="prim-limitations" style="margin:0.25rem 0 0;font-size:0.8rem">Notes on how this substrate differs from native C++ engine support will appear here.</p>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <!-- Track 4: Pure Software Browser Primitives (Zero OS Bridge) -->
+          <section id="prim-software-section" hidden>
+            <div class="studio-section-head" style="margin-bottom:0.75rem">
+              <p class="muted" style="margin:0">Five browser-only Web API proposals runnable locally with zero host permissions. Open any card in WebIDL Studio to edit its contract.</p>
               <span class="badge ok">Pure JS · Zero Host Transport</span>
             </div>
-            <p class="muted">Five browser-only primitives runnable locally without native host permissions. Each card maps directly to its corresponding starter template in WebIDL API Studio.</p>
 
             <div class="os-grid">
               <!-- 1. tc39-signals -->
@@ -186,43 +193,46 @@
             </div>
           </section>
 
-          <!-- Embedded DX Friction Reporter -->
-          <section class="studio-section">
-            <div class="studio-section-head">
-              <h2 class="studio-section-title">DX Friction Reporter (<code>primitive-lab</code>)</h2>
-              <a class="pill-link" href="/spec-labs.html?tab=devrel&amp;slug=primitive-lab" data-wb-nav="true">Open DevRel Packet in Spec Labs</a>
+          <!-- Compact Collapsible DX Friction Reporter -->
+          <details class="studio-details" style="margin-top:1.1rem">
+            <summary>Log Observed Substrate / DX Friction (<code>primitive-lab</code> packet)</summary>
+            <div style="margin-top:0.75rem">
+              <div class="studio-section-head">
+                <span class="muted">Captures rendering limitations or ergonomic blockers into the DevRel packet</span>
+                <a class="pill-link" href="/spec-labs.html?tab=devrel&amp;slug=primitive-lab" data-wb-nav="true">Open Packet in Spec Labs -&gt;</a>
+              </div>
+              <div class="studio-meta-grid">
+                <label class="studio-field">
+                  Source Class
+                  <select id="pl-fric-source">
+                    <option value="discovered-during-run">discovered-during-run</option>
+                    <option value="external-report">external-report</option>
+                    <option value="hypothesis/question">hypothesis/question</option>
+                  </select>
+                </label>
+                <label class="studio-field">
+                  Step / Area
+                  <input type="text" id="pl-fric-step" value="html-in-canvas-fallback" spellcheck="false">
+                </label>
+                <label class="studio-field">
+                  Test Result
+                  <select id="pl-fric-result">
+                    <option value="fail">fail</option>
+                    <option value="blocked">blocked</option>
+                    <option value="pass">pass</option>
+                  </select>
+                </label>
+                <label class="studio-field">
+                  Observed Friction Summary
+                  <input type="text" id="pl-fric-summary" placeholder="Describe observed CSS/Canvas/primitive friction...">
+                </label>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="primary wb-btn-sm" id="btn-pl-fric-submit">Log Friction to primitive-lab</button>
+                <span class="badge" id="pl-fric-status">Ready</span>
+              </div>
             </div>
-            <div class="studio-meta-grid">
-              <label class="studio-field">
-                Source Class
-                <select id="pl-fric-source">
-                  <option value="discovered-during-run">discovered-during-run</option>
-                  <option value="external-report">external-report</option>
-                  <option value="hypothesis/question">hypothesis/question (outside denominators)</option>
-                </select>
-              </label>
-              <label class="studio-field">
-                Step / Area
-                <input type="text" id="pl-fric-step" value="html-in-canvas-fallback" spellcheck="false">
-              </label>
-              <label class="studio-field">
-                Test Result
-                <select id="pl-fric-result">
-                  <option value="fail">fail</option>
-                  <option value="blocked">blocked</option>
-                  <option value="pass">pass</option>
-                </select>
-              </label>
-              <label class="studio-field">
-                Observed Friction Summary
-                <input type="text" id="pl-fric-summary" placeholder="Describe observed CSS/Canvas/primitive friction...">
-              </label>
-            </div>
-            <div class="studio-actions">
-              <button type="button" class="primary" id="btn-pl-fric-submit">Log Friction to primitive-lab</button>
-              <span class="badge" id="pl-fric-status">Ready</span>
-            </div>
-          </section>
+          </details>
 
           <section id="provenance-panel"></section>
         </main>
@@ -232,6 +242,8 @@
   </div>
 
   <script type="module">
+    import { enhanceCodeEditor } from "/code-editor.js";
+    import { buildIdePreviewSrcdoc } from "/ide-runtime.js";
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();
 
@@ -242,7 +254,7 @@
         if (k === "className") node.className = v;
         else if (k === "hidden") node.hidden = Boolean(v);
         else if (k === "disabled") node.disabled = Boolean(v);
-        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k.startsWith("aria-") || k.startsWith("data-") || k === "role") node.setAttribute(k, String(v));
         else if (k in node) node[k] = v;
         else node.setAttribute(k, String(v));
       }
@@ -253,37 +265,18 @@
       return node;
     }
 
-    // 1. Live Browser Primitive Detection Bar
+    // 1. Live Browser Substrate Capabilities
     const detectItems = [
-      {
-        label: "HTML-in-Canvas (drawElementImage)",
-        native: typeof CanvasRenderingContext2D !== "undefined" && typeof CanvasRenderingContext2D.prototype.drawElementImage === "function",
-      },
-      {
-        label: "CSS.paintWorklet",
-        native: typeof CSS !== "undefined" && Boolean(CSS.paintWorklet),
-      },
-      {
-        label: "CSS.registerProperty",
-        native: typeof CSS !== "undefined" && typeof CSS.registerProperty === "function",
-      },
-      {
-        label: "CSS.highlights",
-        native: typeof CSS !== "undefined" && Boolean(CSS.highlights) && typeof Highlight !== "undefined",
-      },
-      {
-        label: "ElementInternals",
-        native: typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.attachInternals === "function",
-      },
-      {
-        label: "navigator.modelContext",
-        native: typeof navigator !== "undefined" && Boolean(navigator.modelContext),
-      },
+      { label: "HTML-in-Canvas", native: typeof CanvasRenderingContext2D !== "undefined" && typeof CanvasRenderingContext2D.prototype.drawElementImage === "function" },
+      { label: "CSS.paintWorklet", native: typeof CSS !== "undefined" && Boolean(CSS.paintWorklet) },
+      { label: "CSS.registerProperty", native: typeof CSS !== "undefined" && typeof CSS.registerProperty === "function" },
+      { label: "CSS.highlights", native: typeof CSS !== "undefined" && Boolean(CSS.highlights) && typeof Highlight !== "undefined" },
+      { label: "ElementInternals", native: typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.attachInternals === "function" },
+      { label: "WebMCP", native: Boolean(navigator.modelContext && !navigator.modelContext.isPolyfill) },
     ];
-
     document.getElementById("prim-detect-bar").replaceChildren(
       ...detectItems.map((d) =>
-        el("span", { className: d.native ? "badge ok" : "badge warn" }, `${d.label}: ${d.native ? "Native" : "Fallback / Polyfill"}`),
+        el("span", { className: d.native ? "badge ok" : "badge warn" }, `${d.label}: ${d.native ? "Native" : "Fallback"}`),
       ),
     );
 
@@ -292,223 +285,319 @@
     webmcpBadge.textContent = hasNativeWebMcp ? "Native navigator.modelContext" : "Polyfill (isPolyfill: true)";
     webmcpBadge.className = hasNativeWebMcp ? "badge ok" : "badge warn";
 
-    // =========================================================================
-    // Section A: Prototype Future CSS Layout, Paint & UI (via HTML-in-Canvas & CSS Paint)
-    // =========================================================================
+    // 2. First-Principles DOM/CSS Primitive Workbench
+    const designPromptInput = document.getElementById("prim-design-prompt");
+    const designTrackSel = document.getElementById("prim-design-track");
+    const btnDesign = document.getElementById("btn-prim-design");
+    const designStatusBadge = document.getElementById("prim-design-status");
 
-    const presetSel = document.getElementById("prim-preset-select");
-    const tagInput = document.getElementById("prim-tag-input");
-    const propsJsonEl = document.getElementById("prim-props-json");
-    const modeBadge = document.getElementById("prim-mode-badge");
-    const synthStatus = document.getElementById("prim-synth-status");
-    const presetDesc = document.getElementById("prim-preset-desc");
-    const verifyList = document.getElementById("prim-verify-list");
-    const codeView = document.getElementById("prim-code-view");
-    const liveStage = document.getElementById("prim-live-stage");
-    const mountBadge = document.getElementById("prim-mount-badge");
-    const fallbackNote = document.getElementById("prim-fallback-note");
+    const trackTabBtns = [...document.querySelectorAll("[data-prim-tab]")];
+    const workbenchSection = document.getElementById("prim-workbench-section");
+    const softwareSection = document.getElementById("prim-software-section");
+    const bpGridEl = document.getElementById("prim-bp-grid");
 
-    let presets = [];
-    let activeMountedHost = liveStage;
-    let stageClickCount = 0;
-    let uniqueTagSeq = 0;
+    const activeTitleEl = document.getElementById("prim-active-title");
+    const substrateBadgeEl = document.getElementById("prim-substrate-badge");
+    const activeDescEl = document.getElementById("prim-active-desc");
+    const proposedSyntaxEl = document.getElementById("prim-proposed-syntax");
+    const liveControlsEl = document.getElementById("prim-live-controls");
 
-    function wireStageButton(btn) {
-      if (!btn) return;
-      btn.addEventListener("click", () => {
-        stageClickCount += 1;
-        btn.textContent = `Test Click (${stageClickCount})`;
-      });
-    }
-    wireStageButton(document.getElementById("prim-stage-btn"));
+    const edJs = document.getElementById("prim-editor-js");
+    const edHtml = document.getElementById("prim-editor-html");
+    const edCss = document.getElementById("prim-editor-css");
+    const edTabBtns = [...document.querySelectorAll("[data-prim-ed]")];
+    const btnRunPrim = document.getElementById("btn-prim-run");
+    const btnCopyPrim = document.getElementById("btn-prim-copy");
 
-    const sliderDefs = [
-      { id: "rng-lens-zoom", valId: "val-lens-zoom", prop: "--lens-zoom", unit: "" },
-      { id: "rng-bevel-radius", valId: "val-bevel-radius", prop: "--bevel-radius", unit: "px" },
-      { id: "rng-slot-radius", valId: "val-slot-radius", prop: "--slot-radius", unit: "px" },
-      { id: "rng-spring-stiffness", valId: "val-spring-stiffness", prop: "--spring-stiffness", unit: "" },
-    ];
+    const runBadge = document.getElementById("prim-run-badge");
+    const previewFrame = document.getElementById("prim-preview-frame");
+    const consoleEl = document.getElementById("prim-console");
+    const limitationsEl = document.getElementById("prim-limitations");
 
-    function syncSlidersToHost() {
-      for (const s of sliderDefs) {
-        const inp = document.getElementById(s.id);
-        const out = document.getElementById(s.valId);
-        const cssVal = `${inp.value}${s.unit}`;
-        out.textContent = cssVal;
-        liveStage.style.setProperty(s.prop, cssVal);
-        if (activeMountedHost && activeMountedHost !== liveStage) {
-          activeMountedHost.style.setProperty(s.prop, cssVal);
-        }
+    enhanceCodeEditor(edJs, { language: "js", minHeight: "15rem", label: "Prototype JS", onRun: () => runPrimitivePreview() });
+    enhanceCodeEditor(edHtml, { language: "html", minHeight: "15rem", label: "Demo HTML", onRun: () => runPrimitivePreview() });
+    enhanceCodeEditor(edCss, { language: "css", minHeight: "15rem", label: "Demo CSS", onRun: () => runPrimitivePreview() });
+
+    let allBlueprints = [];
+    let activeTrack = "css-layout";
+    let activePrimitive = null;
+    let liveVars = {};
+    let runSeq = 0;
+    let runLogs = [];
+
+    function setEdTab(tab) {
+      for (const b of edTabBtns) {
+        const on = b.dataset.primEd === tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
       }
+      edJs.hidden = tab !== "js";
+      edHtml.hidden = tab !== "html";
+      edCss.hidden = tab !== "css";
+    }
+    for (const b of edTabBtns) {
+      b.addEventListener("click", () => setEdTab(b.dataset.primEd));
     }
 
-    for (const s of sliderDefs) {
-      document.getElementById(s.id).addEventListener("input", syncSlidersToHost);
-    }
-
-    function applyPresetToForm(p) {
-      if (!p) return;
-      modeBadge.textContent = `Mode: ${p.mode}`;
-      presetDesc.textContent = p.description || "";
-      tagInput.value = p.tagName || "";
-      tagInput.disabled = p.mode === "paint-worklet";
-      propsJsonEl.value = JSON.stringify(p.cssProperties || [], null, 2);
-    }
-
-    async function loadPresets() {
+    function pushVarsToFrame() {
       try {
-        const res = await fetch("/api/surface-css-presets", { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        presets = Array.isArray(data.presets) ? data.presets : [];
-        presetSel.replaceChildren(
-          ...presets.map((p) => el("option", { value: p.id }, `${p.title} (${p.mode})`)),
-        );
-        if (presets.length) applyPresetToForm(presets[0]);
-      } catch (err) {
-        synthStatus.textContent = "Presets offline";
-        synthStatus.className = "badge err";
-        presetDesc.textContent = `Could not load /api/surface-css-presets: ${err.message}`;
-      }
+        previewFrame.contentWindow?.postMessage({ channel: "wb-prim-vars", vars: liveVars }, "*");
+      } catch {}
     }
 
-    presetSel.addEventListener("change", () => {
-      const p = presets.find((x) => x.id === presetSel.value);
-      applyPresetToForm(p);
-    });
-
-    function buildInteractiveChildren() {
-      const prose = el("p", {}, "Selectable sample prose inside the mounted primitive. Drag the sliders or type below to verify live DOM interactivity.");
-      const input = el("input", {
-        type: "text",
-        value: "Interactive control inside primitive",
-        "aria-label": "Sample input inside mounted primitive",
-        style: "min-width:12rem;flex:1 1 10rem",
-      });
-      const btn = el("button", { type: "button" }, `Test Click (${stageClickCount})`);
-      wireStageButton(btn);
-      const row = el("div", { className: "row", style: "margin:0.5rem 0 0" }, input, btn);
-      return [prose, row];
-    }
-
-    document.getElementById("btn-prim-synth").addEventListener("click", async () => {
-      const p = presets.find((x) => x.id === presetSel.value) || presets[0];
-      if (!p) return;
-      let cssProperties = [];
-      try {
-        cssProperties = propsJsonEl.value.trim() ? JSON.parse(propsJsonEl.value) : [];
-      } catch (err) {
-        synthStatus.textContent = "Invalid JSON";
-        synthStatus.className = "badge err";
-        codeView.textContent = `CSS properties JSON error: ${err.message}`;
+    function renderLiveControls(propsList) {
+      liveVars = {};
+      const props = Array.isArray(propsList) ? propsList : [];
+      if (!props.length) {
+        liveControlsEl.replaceChildren(el("span", { className: "muted" }, "No CSS custom properties defined on this primitive."));
         return;
       }
 
-      let requestedTag = p.mode === "paint-worklet" ? undefined : (tagInput.value.trim() || p.tagName || "custom-primitive");
-      if (requestedTag && customElements.get(requestedTag)) {
-        uniqueTagSeq += 1;
-        requestedTag = `${requestedTag.replace(/-v\d+$/, "")}-v${uniqueTagSeq}`;
-        tagInput.value = requestedTag;
-      }
+      liveControlsEl.replaceChildren(
+        ...props.map((p) => {
+          const name = p.name;
+          const init = String(p.initialValue ?? "");
+          liveVars[name] = init;
 
-      synthStatus.textContent = "Synthesizing...";
-      synthStatus.className = "badge warn";
+          if (p.unit === "color" || p.syntax === "<color>" || /^#[0-9a-f]{3,8}$/i.test(init)) {
+            const valLabel = el("strong", {}, init);
+            const inp = el("input", { type: "color", value: /^#[0-9a-f]{6}$/i.test(init) ? init : "#0f5cc0" });
+            inp.addEventListener("input", () => {
+              liveVars[name] = inp.value;
+              valLabel.textContent = inp.value;
+              pushVarsToFrame();
+            });
+            return el("label", { className: "studio-field" }, el("span", {}, `${name}: `, valLabel), inp);
+          }
+
+          const num = parseFloat(init);
+          const unit = p.unit !== undefined ? p.unit : (init.endsWith("px") ? "px" : init.endsWith("%") ? "%" : "");
+          if (Number.isFinite(num)) {
+            const min = p.min ?? 0;
+            const max = p.max ?? Math.max(100, num * 2);
+            const step = p.step ?? (num < 10 ? 0.2 : 2);
+            const valLabel = el("strong", {}, `${num}${unit}`);
+            const rng = el("input", { type: "range", min, max, step, value: num });
+            rng.addEventListener("input", () => {
+              const next = `${rng.value}${unit}`;
+              liveVars[name] = next;
+              valLabel.textContent = next;
+              pushVarsToFrame();
+            });
+            return el("label", { className: "studio-field" }, el("span", {}, `${name}: `, valLabel), rng);
+          }
+
+          const inp = el("input", { type: "text", value: init });
+          inp.addEventListener("input", () => {
+            liveVars[name] = inp.value;
+            pushVarsToFrame();
+          });
+          return el("label", { className: "studio-field" }, name, inp);
+        }),
+      );
+    }
+
+    function runPrimitivePreview() {
+      if (!activePrimitive) return;
+      runSeq += 1;
+      runLogs = [];
+      runBadge.textContent = "Running...";
+      runBadge.className = "badge warn";
+      consoleEl.textContent = `Running <${activePrimitive.tagName || activePrimitive.id}> in isolated preview...`;
+
+      const varReceiverPrefix = [
+        "(() => {",
+        `  const initVars = ${JSON.stringify(liveVars)};`,
+        "  for (const [k, v] of Object.entries(initVars)) { document.documentElement.style.setProperty(k, v); }",
+        "  window.addEventListener('message', (ev) => {",
+        "    if (ev.data?.channel === 'wb-prim-vars' && ev.data.vars) {",
+        "      for (const [k, v] of Object.entries(ev.data.vars)) { document.documentElement.style.setProperty(k, String(v)); }",
+        "      window.dispatchEvent(new CustomEvent('wb-cssvar-change', { detail: ev.data.vars }));",
+        "    }",
+        "  });",
+        "})();",
+      ].join("\n");
+
+      previewFrame.srcdoc = buildIdePreviewSrcdoc({
+        html: edHtml.value,
+        css: edCss.value,
+        js: `${varReceiverPrefix}\n${edJs.value}`,
+        autoProxy: false,
+        runId: runSeq,
+        channel: "wb-prim-preview",
+      });
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== previewFrame.contentWindow) return;
+      const msg = ev.data;
+      if (!msg || msg.channel !== "wb-prim-preview" || msg.runId !== runSeq) return;
+      if (msg.type === "console") {
+        runLogs.push(msg.text);
+        consoleEl.textContent = runLogs.join("\n");
+      } else if (msg.type === "done") {
+        runBadge.textContent = "Live";
+        runBadge.className = "badge ok";
+        const lines = ["// Primitive preview active — drag sliders on the left to test live property updates"];
+        if (runLogs.length) lines.push(...runLogs);
+        if (msg.hasReturn) lines.push(msg.returnText);
+        consoleEl.textContent = lines.join("\n");
+      } else if (msg.type === "error") {
+        runBadge.textContent = msg.name || "Error";
+        runBadge.className = "badge err";
+        consoleEl.textContent = `${msg.name || "Error"}: ${msg.message}`;
+      }
+    });
+
+    function loadPrimitiveIntoWorkbench(prim, { run = true } = {}) {
+      if (!prim) return;
+      activePrimitive = prim;
+      activeTitleEl.textContent = prim.title || prim.id;
+      substrateBadgeEl.textContent = prim.substrate || "Custom Element";
+      activeDescEl.textContent = prim.description || "";
+      proposedSyntaxEl.textContent = prim.proposedSyntax || "";
+      limitationsEl.textContent = prim.limitations || "Uses Chrome web platform APIs rather than C++ Blink internals.";
+      renderLiveControls(prim.cssProperties || []);
+      edJs.value = prim.js || "";
+      edHtml.value = prim.sampleHtml || "";
+      edCss.value = prim.sampleCss || "";
+      for (const card of bpGridEl.querySelectorAll(".prim-bp-card")) {
+        card.classList.toggle("is-selected", card.dataset.bpId === prim.id);
+      }
+      if (run) runPrimitivePreview();
+    }
+
+    function renderBlueprintsForTrack() {
+      const list = allBlueprints.filter((b) => b.track === activeTrack);
+      bpGridEl.replaceChildren(
+        ...list.map((bp) => {
+          const btn = el("button", { type: "button", className: "primary wb-btn-sm" }, "Load & Run");
+          btn.addEventListener("click", () => loadPrimitiveIntoWorkbench(bp, { run: true }));
+          return el(
+            "article",
+            {
+              className: `prim-bp-card${activePrimitive?.id === bp.id ? " is-selected" : ""}`,
+              "data-bp-id": bp.id,
+            },
+            el(
+              "div",
+              { className: "studio-section-head" },
+              el("strong", { style: "font-size:0.86rem" }, bp.title),
+              bp.tagName ? el("code", { style: "font-size:0.74rem" }, `<${bp.tagName}>`) : null,
+            ),
+            el("p", { className: "muted", style: "margin:0;font-size:0.78rem" }, bp.description),
+            el("div", { className: "studio-actions" }, btn),
+          );
+        }),
+      );
+      if (list.length && (!activePrimitive || activePrimitive.track !== activeTrack)) {
+        loadPrimitiveIntoWorkbench(list[0], { run: true });
+      }
+    }
+
+    function setTrackTab(nextTrack) {
+      activeTrack = nextTrack;
+      for (const b of trackTabBtns) {
+        const on = b.dataset.primTab === nextTrack;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      const isSw = nextTrack === "software";
+      workbenchSection.hidden = isSw;
+      softwareSection.hidden = !isSw;
+      if (!isSw) {
+        renderBlueprintsForTrack();
+      }
+    }
+
+    for (const b of trackTabBtns) {
+      b.addEventListener("click", () => setTrackTab(b.dataset.primTab));
+    }
+
+    async function designCustomPrimitive() {
+      const prompt = designPromptInput.value.trim();
+      if (!prompt) {
+        designStatusBadge.textContent = "Enter a description first";
+        designStatusBadge.className = "badge warn";
+        designPromptInput.focus();
+        return;
+      }
+      const origText = btnDesign.textContent;
+      btnDesign.disabled = true;
+      btnDesign.classList.add("btn-busy");
+      btnDesign.textContent = "Designing Primitive...";
+      designStatusBadge.textContent = "Synthesizing prototype...";
+      designStatusBadge.className = "badge warn";
+
       try {
-        const res = await fetch("/api/surface-css-primitive", {
+        const res = await fetch("/api/surface-design", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            presetId: p.id,
-            tagName: requestedTag,
-            mode: p.mode,
-            cssProperties,
-            shaderPreset: p.shaderPreset,
-            description: p.description,
-          }),
+          body: JSON.stringify({ prompt, track: designTrackSel.value }),
         });
         const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-
-        codeView.textContent = data.code || "";
-        const assertions = data.verification?.assertions || [];
-        verifyList.hidden = !assertions.length;
-        verifyList.replaceChildren(
-          ...assertions.map((a) =>
-            el("li", { className: a.ok ? "wb-verify-pass" : "wb-verify-fail" }, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}${a.error ? `: ${a.error}` : ""}`),
-          ),
-        );
-
-        synthStatus.textContent = data.verification?.ok ? "Verified (0 HTML sinks)" : "Verify Failed";
-        synthStatus.className = data.verification?.ok ? "badge ok" : "badge err";
-
-        // Execute synthesized module safely via Blob URL + dynamic import
-        const blobUrl = URL.createObjectURL(new Blob([data.code], { type: "text/javascript" }));
-        try {
-          await import(blobUrl);
-        } finally {
-          URL.revokeObjectURL(blobUrl);
+        if (!res.ok || !data.ok || !data.primitive) {
+          throw new Error(data.error || `HTTP ${res.status}`);
         }
-
-        if (data.mode === "paint-worklet") {
-          const box = el("div", {
-            style: "padding:1rem;border-radius:var(--bevel-radius, 12px);border:2px solid var(--bevel-accent, var(--accent));background:var(--surface);background-image:paint(spec-bevel);",
-          }, ...buildInteractiveChildren());
-          liveStage.replaceChildren(box);
-          activeMountedHost = box;
-          const nativePw = typeof CSS !== "undefined" && Boolean(CSS.paintWorklet);
-          mountBadge.textContent = nativePw ? "Paint Worklet Active" : "CSS Border Fallback Active";
-          mountBadge.className = nativePw ? "badge ok" : "badge warn";
-          fallbackNote.textContent = nativePw
-            ? "CSS.paintWorklet registered spec-bevel live. Adjust --bevel-radius to update the painted frame."
-            : "CSS.paintWorklet is unavailable in this browser; plain CSS border-radius fallback is active.";
-        } else {
-          const hostEl = document.createElement(data.tagName);
-          hostEl.replaceChildren(...buildInteractiveChildren());
-          liveStage.replaceChildren(hostEl);
-          activeMountedHost = hostEl;
-          const hasCanvasDraw = typeof CanvasRenderingContext2D !== "undefined" && typeof CanvasRenderingContext2D.prototype.drawElementImage === "function";
-          const hasHighlights = typeof CSS !== "undefined" && Boolean(CSS.highlights);
-          if (data.mode === "html-in-canvas") {
-            mountBadge.textContent = hasCanvasDraw ? `<${data.tagName}> Drawable Canvas` : `<${data.tagName}> Plain Fallback`;
-            mountBadge.className = hasCanvasDraw ? "badge ok" : "badge warn";
-            fallbackNote.textContent = hasCanvasDraw
-              ? `Mounted <${data.tagName}> using the native HTML-in-Canvas drawElementImage rendering substrate.`
-              : `Mounted <${data.tagName}> cleanly: drawElementImage is disabled in this browser, so showPlain() keeps all form controls interactive.`;
-          } else {
-            mountBadge.textContent = hasHighlights ? `<${data.tagName}> CSS.highlights Active` : `<${data.tagName}> Fallback`;
-            mountBadge.className = hasHighlights ? "badge ok" : "badge warn";
-            fallbackNote.textContent = hasHighlights
-              ? `Mounted <${data.tagName}> with live CSS Custom Highlight API registration.`
-              : `Mounted <${data.tagName}> cleanly using plain text styling fallback because CSS.highlights is absent.`;
-          }
+        const prim = data.primitive;
+        if (prim.track && prim.track !== activeTrack) {
+          setTrackTab(prim.track);
         }
-        syncSlidersToHost();
+        loadPrimitiveIntoWorkbench(prim, { run: true });
+        designStatusBadge.textContent = `Designed ${prim.title} (${data.provider || "mock"})`;
+        designStatusBadge.className = "badge ok";
       } catch (err) {
-        synthStatus.textContent = "Error";
-        synthStatus.className = "badge err";
-        codeView.textContent = `Synthesis error: ${err.message}`;
+        designStatusBadge.textContent = `Failed: ${err.message}`;
+        designStatusBadge.className = "badge err";
+      } finally {
+        btnDesign.disabled = false;
+        btnDesign.classList.remove("btn-busy");
+        btnDesign.textContent = origText;
+      }
+    }
+
+    btnDesign.addEventListener("click", designCustomPrimitive);
+    designPromptInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        designCustomPrimitive();
       }
     });
-
-    document.getElementById("btn-prim-copy").addEventListener("click", (ev) => {
-      const btn = ev.currentTarget;
-      navigator.clipboard?.writeText(codeView.textContent || "").then(() => {
-        btn.textContent = "Copied";
-        setTimeout(() => { btn.textContent = "Copy Generated JS"; }, 1200);
-      }).catch(() => {});
+    btnRunPrim.addEventListener("click", runPrimitivePreview);
+    btnCopyPrim.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard?.writeText(edJs.value || "");
+        btnCopyPrim.textContent = "Copied";
+        setTimeout(() => { btnCopyPrim.textContent = "Copy JS"; }, 1200);
+      } catch {}
     });
 
-    // =========================================================================
-    // Section B: 5 Pure Software Browser Primitives (Zero OS Bridge)
-    // =========================================================================
+    async function loadBlueprints() {
+      try {
+        const res = await fetch("/api/surface-blueprints", { cache: "no-store" });
+        const data = await res.json();
+        allBlueprints = Array.isArray(data.blueprints) ? data.blueprints : [];
+        const qp = new URLSearchParams(location.search);
+        const reqTrack = qp.get("track");
+        const reqBp = qp.get("blueprint");
+        if (reqBp) {
+          const found = allBlueprints.find((b) => b.id === reqBp);
+          if (found) {
+            setTrackTab(found.track);
+            loadPrimitiveIntoWorkbench(found, { run: true });
+            return;
+          }
+        }
+        setTrackTab(["css-layout", "dom-element", "css-capability", "software"].includes(reqTrack) ? reqTrack : "css-layout");
+      } catch {}
+    }
 
-    // 1. TC39 Signals
+    // 3. Pure Software Browser Primitives (Zero OS Bridge)
     document.getElementById("btn-run-signals").addEventListener("click", () => {
       const out = document.getElementById("out-signals");
       let activeEffect = null;
       let batchDepth = 0;
       const pendingEffects = new Set();
-
       class State {
         constructor(v) { this._v = v; this._subs = new Set(); }
         get() { if (activeEffect) this._subs.add(activeEffect); return this._v; }
@@ -540,7 +629,6 @@
           }
         }
       }
-
       const count = new State(2);
       const factor = new State(5);
       const product = new Computed(() => count.get() * factor.get());
@@ -548,20 +636,15 @@
       const eff = () => { activeEffect = eff; log.push(product.get()); activeEffect = null; };
       eff();
       batch(() => { count.set(4); factor.set(10); });
-
       let cycleCaught = null;
       const selfCycle = new Computed(() => selfCycle.get() + 1);
       try { selfCycle.get(); } catch (e) { cycleCaught = e.message; }
-
       out.textContent = JSON.stringify({ initialAndBatchedOutputs: log, recomputationsAfterBatch: log.length - 1, cycleGuard: cycleCaught }, null, 2);
       const st = document.getElementById("status-signals");
       st.textContent = "Ran OK (cycle guarded)";
       st.className = "badge ok";
-      out.classList.add("pre-flash");
-      setTimeout(() => out.classList.remove("pre-flash"), 400);
     });
 
-    // 2. Cooperative Task Pool
     document.getElementById("btn-run-pool").addEventListener("click", async () => {
       const out = document.getElementById("out-pool");
       const order = [];
@@ -579,16 +662,11 @@
       const p3 = schedule("input-paint", "user-blocking");
       const p4 = schedule("card-layout", "user-visible");
       ac.abort();
-
       queue.sort((a, b) => rank[a.priority] - rank[b.priority]);
       for (const task of queue) {
-        await new Promise((r) => setTimeout(r, 0)); // cooperative yield()
-        if (task.signal?.aborted) {
-          task.reject(new DOMException(`${task.name} aborted`, "AbortError"));
-        } else {
-          order.push(`${task.priority}:${task.name}`);
-          task.resolve(task.name);
-        }
+        await new Promise((r) => setTimeout(r, 0));
+        if (task.signal?.aborted) task.reject(new DOMException(`${task.name} aborted`, "AbortError"));
+        else { order.push(`${task.priority}:${task.name}`); task.resolve(task.name); }
       }
       const settled = await Promise.allSettled([p1, p2, p3, p4]);
       out.textContent = JSON.stringify({
@@ -598,30 +676,22 @@
       const st = document.getElementById("status-pool");
       st.textContent = `Ran ${order.length} tasks (1 aborted)`;
       st.className = "badge ok";
-      out.classList.add("pre-flash");
-      setTimeout(() => out.classList.remove("pre-flash"), 400);
     });
 
-    // 3. Declarative DOM Parts
     let domPartCounter = 0;
     document.getElementById("btn-run-domparts").addEventListener("click", () => {
       domPartCounter += 1;
       const target = document.getElementById("domparts-target");
-      const childPart = { commit(text) { target.textContent = text; } };
-      const attrPart = { commit(val) { target.setAttribute("data-status", val); target.className = "badge ok"; } };
-      childPart.commit(`Patch count: ${domPartCounter}`);
-      attrPart.commit(`patched-${domPartCounter}`);
-      const dpOut = document.getElementById("out-domparts");
-      dpOut.textContent = JSON.stringify({
+      target.textContent = `Patch count: ${domPartCounter}`;
+      target.setAttribute("data-status", `patched-${domPartCounter}`);
+      target.className = "badge ok";
+      document.getElementById("out-domparts").textContent = JSON.stringify({
         childNodePartText: target.textContent,
         attributePartDataStatus: target.getAttribute("data-status"),
         htmlSinksUsed: 0,
       }, null, 2);
-      dpOut.classList.add("pre-flash");
-      setTimeout(() => dpOut.classList.remove("pre-flash"), 400);
     });
 
-    // 4. Local DP Telemetry
     let dpRemaining = 1.0;
     const dpReports = [];
     function syncDpBadge() {
@@ -633,16 +703,13 @@
       const cost = 0.4;
       const out = document.getElementById("out-dp");
       if (dpRemaining + 1e-9 < cost) {
-        const err = new Error(`BudgetExceededError: requested ${cost} eps with only ${dpRemaining.toFixed(2)} eps remaining`);
-        err.name = "BudgetExceededError";
         syncDpBadge();
-        out.textContent = `${err.name}: ${err.message}\n(Reports emitted before exhaustion: ${dpReports.length})`;
+        out.textContent = `BudgetExceededError: requested ${cost} eps with only ${dpRemaining.toFixed(2)} eps remaining`;
         return;
       }
       dpRemaining = Math.max(0, dpRemaining - cost);
       const pKeep = Math.exp(cost) / (1 + Math.exp(cost));
-      const perturbed = Math.random() < pKeep ? "bucket-fast" : "bucket-slow";
-      dpReports.push({ epsilonSpent: cost, noisyBucket: perturbed });
+      dpReports.push({ epsilonSpent: cost, noisyBucket: Math.random() < pKeep ? "bucket-fast" : "bucket-slow" });
       syncDpBadge();
       out.textContent = JSON.stringify({ remainingEpsilon: Number(dpRemaining.toFixed(2)), reports: dpReports }, null, 2);
     });
@@ -653,70 +720,44 @@
       document.getElementById("out-dp").textContent = "Epsilon budget reset to 1.00.";
     });
 
-    // 5. WebMCP Tool Context
     document.getElementById("btn-run-webmcp").addEventListener("click", async () => {
       const out = document.getElementById("out-webmcp");
       const tools = new Map();
       const ctx = {
         isPolyfill: !hasNativeWebMcp,
-        registerTool({ name, inputSchema, execute }) {
-          if (!name || typeof execute !== "function") throw new TypeError("Invalid tool definition");
-          tools.set(name, { name, inputSchema, execute });
-        },
-        async invoke(name, args, { signal } = {}) {
-          if (signal?.aborted) throw new DOMException("Tool invocation aborted", "AbortError");
+        registerTool({ name, inputSchema, execute }) { tools.set(name, { name, inputSchema, execute }); },
+        async invoke(name, args) {
           const t = tools.get(name);
-          if (!t) throw new TypeError(`Unknown tool: ${name}`);
-          for (const reqKey of t.inputSchema?.required || []) {
-            if (!(reqKey in (args || {}))) throw new TypeError(`Missing required argument: ${reqKey}`);
+          for (const k of t.inputSchema?.required || []) {
+            if (!(k in (args || {}))) throw new TypeError(`Missing required argument: ${k}`);
           }
           return t.execute(args);
         },
       };
-      ctx.registerTool({
-        name: "format-metric",
-        inputSchema: { type: "object", required: ["bpm"] },
-        execute: ({ bpm }) => ({ formatted: `${bpm} BPM`, zone: bpm >= 140 ? "threshold" : "aerobic" }),
-      });
-      const okRes = await ctx.invoke("format-metric", { bpm: 152 });
-      let badSchemaErr = null;
-      try { await ctx.invoke("format-metric", {}); } catch (e) { badSchemaErr = e.message; }
-      out.textContent = JSON.stringify({
-        isPolyfill: ctx.isPolyfill,
-        registeredTools: [...tools.keys()],
-        validResult: okRes,
-        invalidSchemaGuard: badSchemaErr,
-      }, null, 2);
-      out.classList.add("pre-flash");
-      setTimeout(() => out.classList.remove("pre-flash"), 400);
+      ctx.registerTool({ name: "format-metric", inputSchema: { required: ["bpm"] }, execute: ({ bpm }) => ({ formatted: `${bpm} BPM` }) });
+      const validResult = await ctx.invoke("format-metric", { bpm: 152 });
+      let invalidSchemaGuard = null;
+      try { await ctx.invoke("format-metric", {}); } catch (e) { invalidSchemaGuard = e.message; }
+      out.textContent = JSON.stringify({ isPolyfill: ctx.isPolyfill, validResult, invalidSchemaGuard }, null, 2);
     });
-
-    // =========================================================================
-    // Embedded DX Friction Reporter -> POST /api/devrel-packets/primitive-lab/friction
-    // =========================================================================
 
     document.getElementById("btn-pl-fric-submit").addEventListener("click", async () => {
       const statusEl = document.getElementById("pl-fric-status");
       const summary = document.getElementById("pl-fric-summary").value.trim();
-      if (!summary) {
-        statusEl.textContent = "Enter summary first";
-        statusEl.className = "badge warn";
-        return;
-      }
+      if (!summary) { statusEl.textContent = "Enter summary first"; statusEl.className = "badge warn"; return; }
       const sourceClass = document.getElementById("pl-fric-source").value;
-      const payload = {
-        sourceClass,
-        step: document.getElementById("pl-fric-step").value.trim() || "primitive-lab",
-        summary,
-        observed: summary,
-        testResult: sourceClass === "hypothesis/question" ? undefined : document.getElementById("pl-fric-result").value,
-        status: "open",
-      };
       try {
         const res = await fetch("/api/devrel-packets/primitive-lab/friction", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            sourceClass,
+            step: document.getElementById("pl-fric-step").value.trim() || "primitive-lab",
+            summary,
+            observed: summary,
+            testResult: sourceClass === "hypothesis/question" ? undefined : document.getElementById("pl-fric-result").value,
+            status: "open",
+          }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
@@ -729,7 +770,7 @@
       }
     });
 
-    loadPresets();
+    loadBlueprints();
   </script>
 </body>
 </html>

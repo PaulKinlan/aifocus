@@ -88,12 +88,15 @@ All **18 narrow host transports** live under `src/transports/` (16 macOS/cross-O
 | **Windows Specialist (`win32`)** | `win-shell-npu` (`win-shell-npu.js`) | — (cross-host simulator on non-Windows) | Taskbar overlay/Jump List allowlist, WinRT App Actions (`ActionNotAllowed` on `powershell.exec`), quantized Copilot+ NPU/DirectML tier, Recall-excluded clipboard |
 | **Linux Specialist (`linux`)** | `linux-portal-pipewire` (`linux-portal-pipewire.js`) | — (guarded `gdbus`/`pw-dump` + cross-host simulator) | `xdg-desktop-portal` capability discovery, anonymized PipeWire nodes (zero serials/MACs), Wayland protocol flags, D-Bus MPRIS metadata |
 
-## Demos Included (24 Pages)
+## Demos Included (27 Pages)
 
-- **Start Here, Workbench, Spec Engineering & Primitives:**
+- **Start Here, Docs, Workbench, Spec Engineering & Primitives:**
   - `/` (`index.html`): **"Prototype a Brand-New API"** front-door composer (routing browser-only or 2-half host ideas into Studio), direct launchers to Live App IDE & How It Works, and reference capabilities dashboard + Live Activity HUD + model switcher + source inspector
   - `/about.html`: **"How It Works — Start Here"** interactive guide explaining the Two-Half Security Split, runtime browser JS vs. Node host transports, and opt-in modular host synthesis
-  - `/idl-studio.html`: WebIDL API Studio with **24 built-in starter templates** (18 built-in host transports + 6 pure-software browser primitives), integrated 2-half Runtime Host Transport Builder (`/api/host-transports/*`), auto-generated interactive Live Demo IDE, live hot-install, global page injection toggle, and spec export
+  - `/build.html`: **"Start Here -> Build"** capability suite generator (`src/suite-builder.js`, `/api/build-suite`) producing inline WebIDL, inline Prose, SRI `<link>`, lazy `<link>`, zero-spec `window.api.*` Proxy, optional audited `host-*` transport, verified browser shim, and a live playable preview from one text or speech prompt
+  - `/docs.html`: **Full Documentation & Architecture Reference** covering WebIDL drafting, DOM/CSS layout & capability prototyping, Hugging Face -> Web APIs, Transports, Diagnostics & AI Assist, and CLI options
+  - `/transports.html`: **All Host Transports Directory** listing all registered transports (#1–#18 plus runtime `host-*`), live permissions, and expandable RPC schemas with direct Studio/Playground links
+  - `/idl-studio.html`: WebIDL API Studio with plain-English **Describe -> Draft WebIDL Template**, **24 built-in starter templates**, syntax-highlighted code editors (`code-editor.js`), integrated Runtime Host Transport Builder (`/api/host-transports/*`), auto-generated interactive Live Demo IDE, and spec export
   - `/hf-api-studio.html`: **Hugging Face Model -> Proposed Web API Studio** (`src/hf-api-studio.js`, `/api/hf-models/*`) inspecting [webai.show](https://webai.show/) and Hugging Face Hub models to design typed W3C-style WebIDL APIs (`navigator.ai.*`) backed by simulated inference or live `@huggingface/transformers` (WebGPU/WASM) with an embedded Live Interactive Demo preview
   - `/window-api.html`: **Split-Pane Live App IDE & AI Demo Builder** (`src/ide-builder.js`, `/api/ide-demos`, `/api/ide-generate`, `/api/ide-export`) with 5 zero-`innerHTML` starter mini-apps (`dns-inspector`, `haptic-bpm-pad`, `ambient-focus-timer`, `desktop-build-hud`, `local-ai-scratchpad`), live preview + console, recursive `window.api.*` discovery, and Crystallize-to-WebIDL Studio handoff
   - `/spec-labs.html`: 7-tab Spec Engineering Labs (Transport Sim & Faults, Interop Detector, Ergonomics A/B, Security Boundary Audit, Graduate to Engine, Surfaces & Origin Trial, and Chrome DevRel DX Friction & Review Rehearsal)
@@ -112,3 +115,7 @@ All **18 narrow host transports** live under `src/transports/` (16 macOS/cross-O
   - `/ambient-light.html` & `/ambient-light-proxy.html`: Host-quantized Ambient Light (SRI-pinned `<link rel="capability-spec" integrity="sha384-...">` vs. zero-spec `window.api.ambientLight` Proxy)
   - `/compute-pressure.html`: W3C Compute Pressure Level 1 (`window.PressureObserver`) via lazy `<link rel="spec">` + `new Proxy()` trap materialization
   - `/compare-formats.html`: Side-by-side latency, SRI provenance, and assertion verification comparison over `/api/provenance`
+
+## Standalone Deployable Web Apps (`standalone-apps/`)
+
+Five completely independent static web applications (`pulse-cadence`, `quiet-breath`, `lumen-folio`, `frame-governor`, and `studio-deck`, plus the portal `standalone-apps/index.html`) live under [`standalone-apps/`](./standalone-apps/README.md) with zero references to `workbench.js`, `shared.css`, or workbench HTTP endpoints. Serve them on an isolated static origin (`npm run serve:standalone` -> `http://127.0.0.1:4173`) or deploy them online, then launch Chrome with `--target-url=... --allow-origin=...` so Spec Runtime synthesizes their capabilities dynamically over CDP.

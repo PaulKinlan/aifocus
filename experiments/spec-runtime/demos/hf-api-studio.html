@@ -13,25 +13,15 @@
       <header class="wb-topbar" id="wb-topbar"></header>
       <div class="wb-stage">
         <main class="wb-main wb-main-wide">
-          <h1>Hugging Face Model -&gt; Proposed Web API Studio</h1>
-          <p class="lead">Select a model from <a href="https://webai.show/" target="_blank" rel="noopener">webai.show</a> or paste any Hugging Face Hub repo ID to design a typed W3C-style WebIDL capability API (for example <code>navigator.ai.embedder</code> or <code>navigator.ai.languageModel</code>), synthesize its browser shim, and test it live.</p>
-
-          <details class="host-explainer-card">
-            <summary>
-              <span>How this connects Hugging Face / webai.show models to Chrome WebIDL prototypes</span>
-              <span class="badge ok">Pure-JS Browser AI</span>
-            </summary>
-            <div class="host-explainer-flow">
-              <span class="host-flow-node">1. HF Repo / webai.show Model</span>
-              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="host-flow-node is-browser">2. Task-Typed WebIDL Spec</span>
-              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="host-flow-node is-browser">3. Simulated or Transformers.js Shim</span>
-              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="host-flow-node">4. Live Demo + WebIDL Studio + DX Audit</span>
-            </div>
-            <p class="muted" style="margin:0">In-browser models run inside Chrome using WebGPU or WASM (<code>transport="pure-js"</code> — no Host OS Transport RPC needed unless combining with native OS capabilities like local files or thermal telemetry).</p>
-          </details>
+          <h1>Hugging Face Model -&gt; Proposed Web API Studio
+            <button type="button" class="wb-help-btn" popovertarget="help-hf-studio" aria-label="How HF Model to Web API works">?</button>
+          </h1>
+          <div id="help-hf-studio" popover="auto" class="wb-help-popover">
+            <h4>How Models Map to Proposed Web APIs</h4>
+            <p>Each model task maps to a typed W3C-style WebIDL capability (such as <code>navigator.ai.embedder</code>) running purely in Chrome via WebGPU/WASM (<code>transport="pure-js"</code>) or simulated mode.</p>
+            <p><a href="/docs.html#hf-ai" data-wb-nav="true">Read HF AI API docs -&gt;</a></p>
+          </div>
+          <p class="lead">Pick a <a href="https://webai.show/" target="_blank" rel="noopener">webai.show</a> model or paste a Hugging Face repo ID to generate a typed WebIDL API, verify its shim, and test it live.</p>
 
           <section class="ide-gen-bar" aria-label="Hugging Face model selector and search">
             <div class="studio-section-head">

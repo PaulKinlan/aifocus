@@ -97,7 +97,7 @@ test("SSR navigation catalog and eager-page table stay synced with demos/workben
   const workbenchJs = fs.readFileSync(path.join(DEMOS_DIR, "workbench.js"), "utf8");
   const navMatch = /export const NAV_GROUPS = (\[[\s\S]*?\n\]);/.exec(workbenchJs);
   assert.ok(navMatch && navMatch[1], "workbench.js must export NAV_GROUPS");
-  const clientNavGroups = vm.runInNewContext(`(${navMatch[1]})`);
+  const clientNavGroups = JSON.parse(JSON.stringify(vm.runInNewContext(`(${navMatch[1]})`)));
 
   const flattenRoutes = (groups) =>
     groups.flatMap((g) =>
@@ -109,12 +109,12 @@ test("SSR navigation catalog and eager-page table stay synced with demos/workben
 
   const flowMatch = /const PAGE_FLOW_META = (\{[\s\S]*?\n\});/.exec(workbenchJs);
   assert.ok(flowMatch && flowMatch[1], "workbench.js must define PAGE_FLOW_META");
-  const clientFlowMeta = vm.runInNewContext(`(${flowMatch[1]})`);
+  const clientFlowMeta = JSON.parse(JSON.stringify(vm.runInNewContext(`(${flowMatch[1]})`)));
   assert.deepEqual(Object.keys(SSR_PAGE_FLOW_META).sort(), Object.keys(clientFlowMeta).sort());
 
   const eagerMatch = /const EAGER_SYNTH_PAGES = new Set\((\[[\s\S]*?\])\);/.exec(workbenchJs);
   assert.ok(eagerMatch && eagerMatch[1], "workbench.js must define EAGER_SYNTH_PAGES");
-  const clientEager = vm.runInNewContext(`(${eagerMatch[1]})`);
+  const clientEager = JSON.parse(JSON.stringify(vm.runInNewContext(`(${eagerMatch[1]})`)));
   assert.deepEqual([...EAGER_SYNTH_PAGES].sort(), [...clientEager].sort());
 });
 
@@ -133,7 +133,7 @@ test("renderWorkbenchSsrHtml populates chrome, theme script, render expectation,
   assert.match(outIdl, /data-ssr-model="mock\/deterministic-mock"/);
   assert.match(outIdl, /data-ssr-perm-auto="true"/);
   assert.match(outIdl, /data-ssr-diag-total="3"/);
-  assert.match(outIdl, /Permissions: Auto-Grant ON/);
+  assert.match(outIdl, /Perms: Auto/);
   assert.match(outIdl, /href="\/idl-studio\.html"[^>]*aria-current="page"/);
   assert.match(outIdl, /id="wb-status-strip"/);
   assert.match(outIdl, /id="wb-consent-bar"/);
@@ -169,12 +169,21 @@ test("HTTP integration: /api/idl-draft -> /api/idl-specs synthesis, SSR pages, E
   const savedIdlDir = path.join(tmpDir, "saved-idl");
   const diagLog = path.join(tmpDir, "diag.jsonl");
   const router = new TransportRouter({ autoConsent: true });
+  let cfg = { mock: true, useCache: false };
+  const runtimeConfig = {
+    get: () => ({ ...cfg }),
+    update: (patch) => {
+      cfg = { ...cfg, ...patch };
+      return cfg;
+    },
+  };
 
   const { server, origin } = await startDemoServer({
     cacheDir,
     savedIdlDir,
     diagnosticsLogPath: diagLog,
     router,
+    runtimeConfig,
   });
 
   try {

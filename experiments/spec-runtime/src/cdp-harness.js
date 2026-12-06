@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import * as parse5 from "parse5";
 import puppeteer from "puppeteer-core";
 import { DEFAULT_ARTIFACTS_DIR } from "./cache.js";
 import {
@@ -23,10 +25,34 @@ const DEFAULT_ALLOWED_SPEC_HOSTS = new Set([
   "tc39.es",
 ]);
 
-async function fetchSpecForCdp(specUrl, origin, allowRemoteSpecs = false) {
+export async function fetchSpecForCdp(specUrl, originOrOpts = {}, legacyAllowRemote = false) {
+  const opts =
+    typeof originOrOpts === "string"
+      ? { workbenchOrigin: originOrOpts, allowRemoteSpecs: legacyAllowRemote }
+      : originOrOpts || {};
+  const {
+    workbenchOrigin = "",
+    pageOrigin = "",
+    allowedOrigins = [],
+    allowRemoteSpecs = false,
+  } = opts;
   const parsed = new URL(specUrl);
-  const sameOrigin = parsed.origin === origin;
-  if (!sameOrigin) {
+  const allowSet = new Set(
+    [workbenchOrigin, ...allowedOrigins]
+      .filter(Boolean)
+      .map((u) => {
+        try {
+          return new URL(u).origin;
+        } catch {
+          return u;
+        }
+      }),
+  );
+  const isSameAllowlistedPageOrigin = Boolean(
+    pageOrigin && parsed.origin === pageOrigin && (allowSet.has(pageOrigin) || pageOrigin === workbenchOrigin),
+  );
+  const isAllowlistedOrigin = allowSet.has(parsed.origin) || isSameAllowlistedPageOrigin;
+  if (!isAllowlistedOrigin) {
     if (parsed.protocol !== "https:") {
       throw new Error(`Blocked non-HTTPS remote spec URL: ${specUrl}`);
     }
@@ -38,6 +64,127 @@ async function fetchSpecForCdp(specUrl, origin, allowRemoteSpecs = false) {
   if (!r.ok) throw new Error(`HTTP ${r.status} fetching ${specUrl}`);
   const text = await r.text();
   return text.slice(0, 256 * 1024);
+}
+
+function collectInjectedInlineScriptHashes(html) {
+  if (!html || typeof html !== "string") return [];
+  const doc = parse5.parse(html);
+  const hashes = [];
+  const seen = new Set();
+
+  function walk(node) {
+    if (!node) return;
+    if (node.tagName === "script") {
+      const attrs = node.attrs || [];
+      const hasSrc = attrs.some((a) => a.name.toLowerCase() === "src");
+      const isInjected = attrs.some((a) => a.name.toLowerCase().startsWith("data-spec-"));
+      if (!hasSrc && isInjected) {
+        const text = (node.childNodes || [])
+          .filter((c) => c.nodeName === "#text")
+          .map((c) => c.value || "")
+          .join("");
+        if (text.length > 0) {
+          const token = `'sha256-${crypto.createHash("sha256").update(text, "utf8").digest("base64")}'`;
+          if (!seen.has(token)) {
+            seen.add(token);
+            hashes.push(token);
+          }
+        }
+      }
+    }
+    if (Array.isArray(node.childNodes)) {
+      for (const child of node.childNodes) walk(child);
+    }
+  }
+
+  walk(doc);
+  return hashes;
+}
+
+function patchSingleCspPolicy(policyStr, scriptHashes) {
+  const directives = policyStr
+    .split(";")
+    .map((d) => d.trim())
+    .filter(Boolean);
+  if (!directives.length) return policyStr;
+
+  const findIdx = (name) =>
+    directives.findIndex((d) => {
+      const first = d.split(/\s+/)[0]?.toLowerCase();
+      return first === name;
+    });
+
+  const hasActiveUnsafeInline = (tokens) => {
+    const lower = tokens.map((t) => t.toLowerCase());
+    if (!lower.includes("'unsafe-inline'")) return false;
+    const hasHashOrNonce = lower.some(
+      (t) =>
+        t === "'strict-dynamic'" ||
+        t.startsWith("'nonce-") ||
+        t.startsWith("'sha256-") ||
+        t.startsWith("'sha384-") ||
+        t.startsWith("'sha512-"),
+    );
+    return !hasHashOrNonce;
+  };
+
+  const scriptIdx = findIdx("script-src");
+  const scriptElemIdx = findIdx("script-src-elem");
+  const defaultIdx = findIdx("default-src");
+
+  const appendHashesToTokens = (tokens) => {
+    const cleaned = tokens.filter((t) => t.toLowerCase() !== "'none'");
+    const existing = new Set(cleaned);
+    for (const h of scriptHashes) {
+      if (!existing.has(h)) cleaned.push(h);
+    }
+    return cleaned;
+  };
+
+  let changed = false;
+  if (scriptIdx >= 0) {
+    const parts = directives[scriptIdx].split(/\s+/).slice(1);
+    if (!hasActiveUnsafeInline(parts)) {
+      const next = appendHashesToTokens(parts);
+      directives[scriptIdx] = `script-src ${next.join(" ")}`.trim();
+      changed = true;
+    }
+  }
+  if (scriptElemIdx >= 0) {
+    const parts = directives[scriptElemIdx].split(/\s+/).slice(1);
+    if (!hasActiveUnsafeInline(parts)) {
+      const next = appendHashesToTokens(parts);
+      directives[scriptElemIdx] = `script-src-elem ${next.join(" ")}`.trim();
+      changed = true;
+    }
+  }
+  if (scriptIdx < 0 && defaultIdx >= 0) {
+    const defParts = directives[defaultIdx].split(/\s+/).slice(1);
+    if (!hasActiveUnsafeInline(defParts)) {
+      const inherited = appendHashesToTokens(defParts);
+      directives.push(`script-src ${inherited.join(" ")}`.trim());
+      changed = true;
+    }
+  }
+
+  return changed ? directives.join("; ") : policyStr;
+}
+
+export function patchCspHeadersForInjectedScripts(responseHeaders = [], html = "") {
+  if (!Array.isArray(responseHeaders) || !responseHeaders.length) return responseHeaders || [];
+  const hashes = collectInjectedInlineScriptHashes(html);
+  if (!hashes.length) return responseHeaders;
+
+  return responseHeaders.map((h) => {
+    if (!h || typeof h.name !== "string") return h;
+    if (h.name.toLowerCase() !== "content-security-policy") return h;
+    const rawVal = String(h.value || "");
+    const nextPolicies = rawVal
+      .split(",")
+      .map((p) => patchSingleCspPolicy(p, hashes))
+      .join(", ");
+    return { ...h, value: nextPolicies };
+  });
 }
 
 const CHROME_CANDIDATES = [
@@ -217,11 +364,28 @@ export async function launchSpecBrowser({
     } catch {}
   };
 
+  const getInterceptableOrigins = () => {
+    const out = new Set();
+    const candidates = [
+      origin,
+      currentOriginTrial()?.targetOrigin,
+      ...(router?.allowedOrigins || []),
+    ];
+    for (const raw of candidates) {
+      if (!raw) continue;
+      try {
+        const u = new URL(raw);
+        if (u.protocol === "http:" || u.protocol === "https:") {
+          out.add(u.origin);
+        }
+      } catch {}
+    }
+    return [...out];
+  };
+
   if (autoGrantPermissions || router?.autoConsent) {
-    await grantOriginBrowserPermissions(origin);
-    const ot = currentOriginTrial();
-    if (ot?.targetOrigin && ot.targetOrigin !== origin) {
-      await grantOriginBrowserPermissions(ot.targetOrigin);
+    for (const orig of getInterceptableOrigins()) {
+      await grantOriginBrowserPermissions(orig);
     }
   }
 
@@ -240,15 +404,11 @@ export async function launchSpecBrowser({
     await client.send("Page.enable");
     await client.send("Runtime.addBinding", { name: "__specHostRpc" });
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: CLIENT_BOOTSTRAP_SCRIPT });
-    const fetchPatterns = [{ urlPattern: `${origin}/*`, resourceType: "Document", requestStage: "Response" }];
-    const otInit = currentOriginTrial();
-    if (otInit?.targetOrigin && otInit.targetOrigin !== origin) {
-      fetchPatterns.push({
-        urlPattern: `${otInit.targetOrigin}/*`,
-        resourceType: "Document",
-        requestStage: "Response",
-      });
-    }
+    const fetchPatterns = getInterceptableOrigins().map((orig) => ({
+      urlPattern: `${orig}/*`,
+      resourceType: "Document",
+      requestStage: "Response",
+    }));
     await client.send("Fetch.enable", { patterns: fetchPatterns });
 
     client.on("Runtime.executionContextCreated", ({ context }) => {
@@ -342,7 +502,13 @@ export async function launchSpecBrowser({
           const res = await materializeLazySpec({
             specMeta: msg.specMeta,
             trigger: msg.trigger || {},
-            fetchSpec: (specUrl) => fetchSpecForCdp(specUrl, origin, allowRemoteSpecs),
+            fetchSpec: (specUrl) =>
+              fetchSpecForCdp(specUrl, {
+                workbenchOrigin: origin,
+                pageOrigin: cleanOrigin,
+                allowedOrigins: router?.allowedOrigins,
+                allowRemoteSpecs,
+              }),
             router,
             llmOptions: cfg.llmOptions,
             useCache: cfg.useCache,
@@ -494,10 +660,20 @@ export async function launchSpecBrowser({
           : bodyRes.body;
 
         const cfg = currentConfig();
+        let reqUrlObj = null;
+        try {
+          reqUrlObj = new URL(request.url);
+        } catch {}
         const out = await processHtmlDocument({
           html: rawHtml,
           url: request.url,
-          fetchSpec: (specUrl) => fetchSpecForCdp(specUrl, origin, allowRemoteSpecs),
+          fetchSpec: (specUrl) =>
+            fetchSpecForCdp(specUrl, {
+              workbenchOrigin: origin,
+              pageOrigin: reqUrlObj?.origin || "",
+              allowedOrigins: router?.allowedOrigins,
+              allowRemoteSpecs,
+            }),
           router,
           llmOptions: cfg.llmOptions,
           useCache: cfg.useCache,
@@ -515,10 +691,6 @@ export async function launchSpecBrowser({
         }
 
         let finalHtml = out.html;
-        let reqUrlObj = null;
-        try {
-          reqUrlObj = new URL(request.url);
-        } catch {}
         const reqPathname = reqUrlObj?.pathname || "";
         const otActive = currentOriginTrial();
         const isOriginTrialTarget = Boolean(
@@ -563,7 +735,9 @@ export async function launchSpecBrowser({
           }
         }
 
-        const headers = responseHeaders.filter((h) => h.name.toLowerCase() !== "content-length");
+        const headers = patchCspHeadersForInjectedScripts(responseHeaders, finalHtml).filter(
+          (h) => h.name.toLowerCase() !== "content-length",
+        );
         await client.send("Fetch.fulfillRequest", {
           requestId,
           responseCode: responseStatusCode,
@@ -601,7 +775,11 @@ export async function launchSpecBrowser({
     "/",
     "/index.html",
     "/about.html",
+    "/build.html",
+    "/docs.html",
+    "/transports.html",
     "/idl-studio.html",
+    "/hf-api-studio.html",
     "/spec-labs.html",
     "/os-capabilities.html",
     "/primitive-lab.html",

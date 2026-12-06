@@ -9,6 +9,7 @@
     "start:mock": "node src/cli.js --mock",
     "start:auto": "node src/cli.js --auto-grant",
     "start:auto-host": "node src/cli.js --mock --auto-grant --allow-host-synthesis",
+    "serve:standalone": "node src/standalone-server.js",
     "test": "node --test tests/*.test.mjs",
     "build-helpers": "node src/build-helpers.js"
   },
