@@ -30,6 +30,23 @@
 
           <div class="consent-banner" id="studio-warning-banner" hidden style="margin-bottom:1rem"></div>
 
+          <!-- Describe-to-WebIDL AI Template Bar -->
+          <section class="ide-gen-bar" id="idl-draft-bar" aria-label="Describe an API to draft WebIDL" style="margin-bottom:1rem">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">Describe an API -&gt; Draft WebIDL Template</h2>
+              <span class="badge" id="idl-draft-status">No WebIDL required</span>
+            </div>
+            <div class="hero-idea-row">
+              <input type="text" id="idl-draft-prompt" placeholder="Describe what you want, e.g. A focus-aware alert queue that checks OS Focus mode and pauses low-priority toasts..." aria-label="Describe your proposed Web API">
+              <button type="button" class="primary" id="btn-idl-draft">Draft WebIDL Template</button>
+              <button type="button" id="btn-idl-draft-synth">Draft &amp; Synthesize</button>
+            </div>
+            <div class="studio-template-strip" id="idl-draft-ideas">
+              <span class="muted">Example descriptions:</span>
+            </div>
+            <div class="muted" id="idl-draft-note" hidden style="font-size:0.82rem"></div>
+          </section>
+
           <!-- 2-Half Runtime Host Transport Co-Synthesis Drawer -->
           <details class="host-builder-panel" id="studio-host-drawer" style="margin-bottom:1rem">
             <summary>
@@ -365,8 +382,8 @@
     } else {
       cdpModeBadge.textContent = "HTTP Local Bridge Mode";
       cdpModeBadge.className = "badge ok";
-      cdpModeNote.hidden = false;
-      cdpModeNote.textContent = "Opened outside CDP: Studio synthesizes and verifies via /api/idl-specs, mounts verified shims locally in this page, and routes host RPCs through POST /api/transport-call.";
+      cdpModeNote.hidden = true;
+      cdpModeBadge.title = "Opened outside CDP: Studio synthesizes and verifies via /api/idl-specs, mounts verified shims locally in this page, and routes host RPCs through POST /api/transport-call.";
     }
 
     let savedSpecs = [];
@@ -1680,6 +1697,135 @@
         idlIdeStatusBadge.className = "badge ok";
       } catch (err) {
         idlIdeConsole.textContent = `Export error: ${err.message}`;
+      }
+    });
+
+    const DRAFT_IDEA_EXAMPLES = [
+      {
+        label: "Focus alert queue",
+        prompt: "A focus-aware alert queue that checks OS Focus mode / DND state and pauses low-priority toasts",
+      },
+      {
+        label: "Battery task scheduler",
+        prompt: "A thermal and battery aware background task scheduler that throttles heavy work when thermal state rises",
+      },
+      {
+        label: "Haptic click detents",
+        prompt: "A tactile trackpad feedback API for crisp alignment detents on slider ticks",
+      },
+      {
+        label: "Client rate-limited queue",
+        prompt: "A browser-only rate-limited notification queue with priority levels and abortable wait helpers",
+      },
+      {
+        label: "Local DNS inspector",
+        prompt: "A scoped local DNS record lookup API querying A, AAAA, MX, and TXT records safely",
+      },
+    ];
+
+    const draftPromptInput = document.getElementById("idl-draft-prompt");
+    const draftStatusBadge = document.getElementById("idl-draft-status");
+    const btnDraftTemplate = document.getElementById("btn-idl-draft");
+    const btnDraftAndSynth = document.getElementById("btn-idl-draft-synth");
+    const draftIdeasStrip = document.getElementById("idl-draft-ideas");
+    const draftNoteEl = document.getElementById("idl-draft-note");
+
+    if (draftIdeasStrip) {
+      draftIdeasStrip.replaceChildren(
+        el("span", { className: "muted" }, "Example descriptions:"),
+        ...DRAFT_IDEA_EXAMPLES.map((item) => {
+          const b = el("button", { type: "button", className: "studio-template-btn" }, item.label);
+          b.addEventListener("click", () => {
+            draftPromptInput.value = item.prompt;
+            draftPromptInput.focus();
+          });
+          return b;
+        }),
+      );
+    }
+
+    async function draftTemplateFromDescription({ andSynthesize = false } = {}) {
+      const prompt = draftPromptInput.value.trim();
+      if (!prompt) {
+        draftStatusBadge.textContent = "Enter a description first";
+        draftStatusBadge.className = "badge warn";
+        draftPromptInput.focus();
+        return;
+      }
+
+      const activeBtn = andSynthesize ? btnDraftAndSynth : btnDraftTemplate;
+      const origLabel = activeBtn.textContent;
+      btnDraftTemplate.disabled = true;
+      btnDraftAndSynth.disabled = true;
+      activeBtn.classList.add("btn-busy");
+      activeBtn.textContent = andSynthesize ? "Drafting & Synthesizing..." : "Drafting WebIDL...";
+      draftStatusBadge.textContent = "Drafting template...";
+      draftStatusBadge.className = "badge warn";
+      draftNoteEl.hidden = true;
+
+      try {
+        const res = await fetch("/api/idl-draft", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            prompt,
+            transportHint: transportSel.value || "auto",
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.draft) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+
+        const draft = data.draft;
+        applyRecordToForm({ ...draft, enabled: false }, { isSaved: false });
+        idlEditor.classList.remove("pre-flash");
+        void idlEditor.offsetWidth;
+        idlEditor.classList.add("pre-flash");
+        setTimeout(() => idlEditor.classList.remove("pre-flash"), 750);
+
+        draftStatusBadge.textContent = `Drafted ${draft.mount} (${data.provider || "mock"})`;
+        draftStatusBadge.className = "badge ok";
+
+        const noteChildren = [
+          el("span", {}, `${data.rationale || `Drafted ${draft.mount}.`} Review the generated WebIDL below before synthesizing.`),
+        ];
+        if (data.needsNewHostTransport) {
+          const prefillBtn = el("button", { type: "button", className: "wb-btn-sm", style: "margin-left:0.5rem" }, "Pre-fill Host Transport Drawer");
+          prefillBtn.addEventListener("click", () => {
+            const drawer = document.getElementById("studio-host-drawer");
+            const descInput = document.getElementById("shb-desc");
+            if (drawer) drawer.open = true;
+            if (descInput) descInput.value = data.suggestedHostIdea || prompt;
+            drawer?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          noteChildren.push(prefillBtn);
+        }
+        draftNoteEl.replaceChildren(...noteChildren);
+        draftNoteEl.hidden = false;
+
+        if (andSynthesize) {
+          await saveAndSynthesize();
+        }
+      } catch (err) {
+        draftStatusBadge.textContent = "Draft failed";
+        draftStatusBadge.className = "badge err";
+        draftNoteEl.replaceChildren(el("span", {}, `Could not draft WebIDL template: ${err.message}`));
+        draftNoteEl.hidden = false;
+      } finally {
+        btnDraftTemplate.disabled = false;
+        btnDraftAndSynth.disabled = false;
+        activeBtn.classList.remove("btn-busy");
+        activeBtn.textContent = origLabel;
+      }
+    }
+
+    btnDraftTemplate.addEventListener("click", () => draftTemplateFromDescription({ andSynthesize: false }));
+    btnDraftAndSynth.addEventListener("click", () => draftTemplateFromDescription({ andSynthesize: true }));
+    draftPromptInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        draftTemplateFromDescription({ andSynthesize: false });
       }
     });
 

@@ -198,6 +198,16 @@ const STEP_LABELS = [
 
 const MICRO_STEP_LABELS = ["1.Parse", "2.Plan", "3.Stream", "4.Verify", "5.Mount"];
 
+const EAGER_SYNTH_PAGES = new Set([
+  "/heart-rate.html",
+  "/heart-rate-prose.html",
+  "/haptics.html",
+  "/thermal.html",
+  "/ambient-light.html",
+  "/app-workout.html",
+  "/app-reader.html",
+]);
+
 function fmtElapsed(ms) {
   return `${(Math.max(0, Number(ms) || 0) / 1000).toFixed(1)}s`;
 }
@@ -566,6 +576,12 @@ export function mountWorkbench(options = {}) {
     return null;
   }
 
+  const ssrModelLabel = topbarEl.dataset.ssrModel || "";
+  const ssrModelTone = topbarEl.dataset.ssrModelTone || "";
+  const ssrPermAuto = topbarEl.dataset.ssrPermAuto === "true";
+  const ssrDiagTotal = Math.max(0, Number(topbarEl.dataset.ssrDiagTotal || 0));
+  const ssrHydrated = Boolean(ssrModelLabel);
+
   const rawPage = normalizePath(options.activePage || document.body.dataset.page || location.pathname);
   const isLoadingPage = Boolean(options.loadingTarget) || rawPage === "/loading.html";
   const effectivePath = options.loadingTarget ? normalizePath(options.loadingTarget) : rawPage;
@@ -792,8 +808,8 @@ export function mountWorkbench(options = {}) {
   );
 
   // Permissions Pill + Popover
-  const permDot = el("span", { className: "wb-dot" });
-  const permTriggerText = el("span", {}, "Permissions: Prompt");
+  const permDot = el("span", { className: `wb-dot ${ssrPermAuto ? "ok" : "accent"}` });
+  const permTriggerText = el("span", {}, ssrPermAuto ? "Permissions: Auto-Grant ON" : "Permissions: Prompt");
   const permTriggerBtn = el(
     "button",
     {
@@ -844,8 +860,8 @@ export function mountWorkbench(options = {}) {
   });
 
   // Model Switcher Pill + Popover
-  const modelDot = el("span", { className: "wb-dot" });
-  const modelTriggerText = el("span", { className: "wb-model-trigger-text" }, "Model: loading...");
+  const modelDot = el("span", { className: ssrModelTone ? `wb-dot ${ssrModelTone}` : "wb-dot" });
+  const modelTriggerText = el("span", { className: "wb-model-trigger-text" }, ssrModelLabel || "Model: loading...");
   const modelTriggerBtn = el(
     "button",
     {
@@ -930,7 +946,11 @@ export function mountWorkbench(options = {}) {
   const btnToggleCode = el("button", { type: "button", className: "wb-insp-btn" }, "Code");
   const provCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
   const btnToggleProv = el("button", { type: "button", className: "wb-insp-btn" }, "Provenance", provCountBadge);
-  const diagCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
+  const diagCountBadge = el(
+    "span",
+    { className: "wb-insp-count", hidden: !(ssrDiagTotal > 0) },
+    ssrDiagTotal > 0 ? String(ssrDiagTotal) : "0",
+  );
   const btnToggleDiag = el("button", { type: "button", className: "wb-insp-btn" }, "Diagnostics", diagCountBadge);
 
   const inspectorToggleGroup = el(
@@ -949,8 +969,8 @@ export function mountWorkbench(options = {}) {
   // 2B. Always-Visible Runtime Status Strip & In-Browser Consent Action Banner
   // =========================================================================
 
-  const stripPill = el("span", { className: "badge" }, "Idle");
-  const stripDesc = el("span", { className: "wb-status-desc" }, "Runtime ready — trigger a capability or switch demos.");
+  const stripPill = el("span", { className: "badge ok" }, "Idle");
+  const stripDesc = el("span", { className: "wb-status-desc" }, "Runtime ready — trigger a demo, WebIDL synthesis, or window.api.* call.");
   const stripMicroSteps = el(
     "div",
     { className: "wb-micro-steps", "aria-label": "Synthesis pipeline steps" },
@@ -977,8 +997,16 @@ export function mountWorkbench(options = {}) {
     el("div", { className: "wb-consent-bar-actions" }, btnConsentAllow, btnConsentAuto, btnConsentDeny),
   );
 
-  if (bodyWrapEl && stageEl) {
+  const existingStrip = document.getElementById("wb-status-strip");
+  const existingConsent = document.getElementById("wb-consent-bar");
+  if (existingStrip) {
+    existingStrip.replaceWith(statusStripEl);
+  } else if (bodyWrapEl && stageEl) {
     bodyWrapEl.insertBefore(statusStripEl, stageEl);
+  }
+  if (existingConsent) {
+    existingConsent.replaceWith(consentBarEl);
+  } else if (bodyWrapEl && stageEl) {
     bodyWrapEl.insertBefore(consentBarEl, stageEl);
   }
 
@@ -995,7 +1023,12 @@ export function mountWorkbench(options = {}) {
       flowSummaryEl,
       flowBodyEl,
     );
-    mainEl.insertBefore(flowRailEl, mainEl.firstChild);
+    const existingFlowRail = document.getElementById("wb-flow-rail");
+    if (existingFlowRail) {
+      existingFlowRail.replaceWith(flowRailEl);
+    } else {
+      mainEl.insertBefore(flowRailEl, mainEl.firstChild);
+    }
   }
 
   function renderFlowRail() {
@@ -1480,7 +1513,7 @@ export function mountWorkbench(options = {}) {
   // =========================================================================
 
   let diagSnapshot = {
-    summary: { total: 0, errors: 0, warnings: 0, layoutShifts: 0, longTasks: 0 },
+    summary: { total: ssrDiagTotal, errors: 0, warnings: 0, layoutShifts: 0, longTasks: 0 },
     events: [],
     markdownReport: "",
   };
@@ -1830,22 +1863,22 @@ export function mountWorkbench(options = {}) {
       return;
     }
 
-    ev.preventDefault();
     const targetPath = normalizePath(url.pathname);
     const targetFull = `${targetPath}${url.search}${url.hash}`;
 
-    if (sidebarOpen) setSidebarOpen(false);
-    if (modelPopoverOpen) setModelPopoverOpen(false);
-    if (permPopoverOpen) setPermPopoverOpen(false);
+    // Non-eager pages need zero pre-navigation interception — let the browser perform native MPA navigation + View Transitions
+    if (!EAGER_SYNTH_PAGES.has(targetPath)) {
+      return;
+    }
 
-    const targetRoute = markLinkNavigating(targetPath, anchor);
+    ev.preventDefault();
 
     if (activeNavController) {
       activeNavController.abort();
     }
     const ctrl = new AbortController();
     activeNavController = ctrl;
-    const timeoutId = setTimeout(() => ctrl.abort(), 400);
+    const timeoutId = setTimeout(() => ctrl.abort(), 150);
 
     let needsSynthesis = false;
     try {
@@ -1865,6 +1898,10 @@ export function mountWorkbench(options = {}) {
     }
 
     if (needsSynthesis) {
+      if (sidebarOpen) setSidebarOpen(false);
+      if (modelPopoverOpen) setModelPopoverOpen(false);
+      if (permPopoverOpen) setPermPopoverOpen(false);
+      const targetRoute = markLinkNavigating(targetPath, anchor);
       navigatingLabel = `Synthesizing ${targetRoute.title}...`;
       navStatusText.textContent = navigatingLabel;
       renderStatusStrip();
@@ -2100,10 +2137,11 @@ export function mountWorkbench(options = {}) {
       stripPill.className = "badge ok";
       stripDesc.textContent = `${job.mount || job.kind} ${job.cached ? "loaded from cache" : "verified & mounted"} (${fmtElapsed(job.durationMs)})`;
     } else {
+      const idleReady = streamState.connected || ssrHydrated;
       stripPill.textContent = "Idle";
-      stripPill.className = streamState.connected ? "badge ok" : "badge";
-      stripDesc.textContent = streamState.connected
-        ? "SSE stream connected — trigger a demo, WebIDL synthesis, or window.api.* call."
+      stripPill.className = idleReady ? "badge ok" : "badge";
+      stripDesc.textContent = idleReady
+        ? "Runtime ready — trigger a demo, WebIDL synthesis, or window.api.* call."
         : "Connecting to runtime activity stream...";
     }
 
@@ -2244,7 +2282,6 @@ export function mountWorkbench(options = {}) {
         const ordered = [...(snap.recentJobs || [])].reverse();
         for (const j of ordered) streamState.upsertJob(j);
         for (const j of snap.activeJobs || []) streamState.upsertJob(j);
-        if (streamState.pendingConsents.length) maybeAutoOpenStream();
         renderAllStreamViews();
       } catch {}
     });

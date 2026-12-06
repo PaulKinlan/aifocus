@@ -3606,3 +3606,394 @@ export async function synthesizeCustomIdl(
     throw err;
   }
 }
+
+const DRAFT_STOP_WORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "api",
+  "app",
+  "build",
+  "by",
+  "can",
+  "checks",
+  "check",
+  "create",
+  "for",
+  "from",
+  "get",
+  "have",
+  "i",
+  "in",
+  "interface",
+  "into",
+  "is",
+  "it",
+  "let",
+  "me",
+  "my",
+  "need",
+  "new",
+  "of",
+  "on",
+  "or",
+  "proposed",
+  "simple",
+  "spec",
+  "that",
+  "the",
+  "this",
+  "to",
+  "want",
+  "web",
+  "webidl",
+  "when",
+  "which",
+  "with",
+]);
+
+function extractPromptKeywords(prompt) {
+  const words = String(prompt || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .split(/[\s-]+/)
+    .filter((w) => w && !DRAFT_STOP_WORDS.has(w) && w.length >= 2);
+  const deduped = [];
+  for (const w of words) {
+    if (!deduped.includes(w)) deduped.push(w);
+    if (deduped.length >= 3) break;
+  }
+  return deduped.length ? deduped : ["custom", "capability"];
+}
+
+function toCamelCaseId(words) {
+  const clean = (words || []).map((w) => w.replace(/[^a-z0-9]/gi, "")).filter(Boolean);
+  if (!clean.length) return "customCapability";
+  const [first, ...rest] = clean;
+  let out = first.toLowerCase() + rest.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join("");
+  if (/^[0-9]/.test(out)) out = `api${out}`;
+  if (FORBIDDEN_MOUNT_SEGMENTS.has(out)) out = `${out}Api`;
+  return out;
+}
+
+function toPascalCaseId(words) {
+  const camel = toCamelCaseId(words);
+  return camel[0].toUpperCase() + camel.slice(1);
+}
+
+function normalizeDraftSlug(raw, fallbackWords) {
+  let s = String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  if (!s || !SLUG_RE.test(s)) {
+    s = (fallbackWords || ["custom", "capability"]).join("-").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 48) || "custom-capability";
+  }
+  return s;
+}
+
+function normalizeDraftMount(raw, fallbackWords) {
+  const candidate = String(raw || "").trim();
+  if (MOUNT_RE.test(candidate)) {
+    const segs = candidate.split(".").slice(1);
+    if (segs.every((s) => !FORBIDDEN_MOUNT_SEGMENTS.has(s))) {
+      return candidate;
+    }
+  }
+  return `navigator.${toCamelCaseId(fallbackWords)}`;
+}
+
+const PROMPT_TRANSPORT_RULES = [
+  { pattern: /\b(thermal|temperature|cpu\s*heat|battery|power\s*mode|low\s*power|throttle)\b/i, transport: "macos-thermal" },
+  { pattern: /\b(haptic|tactile|detent|trackpad|buzz|vibrate)\b/i, transport: "macos-haptics" },
+  { pattern: /\b(ambient\s*light|lux|illuminance|brightness\s*sensor|room\s*light)\b/i, transport: "macos-ambient-light" },
+  { pattern: /\b(heart\s*rate|bpm|ble|gatt|pulse\s*sensor)\b/i, transport: "ble-gatt" },
+  { pattern: /\b(focus\s*mode|do\s*not\s*disturb|dnd|idle|presence|screen\s*lock)\b/i, transport: "os-presence" },
+  { pattern: /\b(audio|headphone|spatial\s*audio|mute|microphone|head\s*pose)\b/i, transport: "os-audio-state" },
+  { pattern: /\b(display|monitor|hdr|refresh\s*rate|edr|screen\s*geometry)\b/i, transport: "os-display-geometry" },
+  { pattern: /\b(mdns|bonjour|local\s*service|lan\s*discovery|zeroconf)\b/i, transport: "os-mdns" },
+  { pattern: /\b(notification|badge|dock|hotkey|tray|desktop\s*shell|progress\s*bar)\b/i, transport: "os-desktop-shell" },
+  { pattern: /\b(touch\s*id|biometric|fingerprint|face\s*id|enclave)\b/i, transport: "os-biometrics-attest" },
+  { pattern: /\b(finder|workspace\s*file|local\s*folder|sandboxed\s*file|directory)\b/i, transport: "os-file-workspace" },
+  { pattern: /\b(ocr|vision|sentiment|language\s*detect|local\s*ai|summarize)\b/i, transport: "os-local-ai-vision" },
+  { pattern: /\b(accelerator|metal|gpu\s*budget|npu|unified\s*memory)\b/i, transport: "os-accelerator" },
+  { pattern: /\b(shortcut|app\s*intent|siri|workflow\s*action)\b/i, transport: "os-app-intents" },
+  { pattern: /\b(handoff|continuity|universal\s*clipboard|airdrop)\b/i, transport: "os-continuity-network" },
+  { pattern: /\b(security\s*key|fido|smart\s*card|yubikey|secure\s*element)\b/i, transport: "os-security-devices" },
+];
+
+const MISSING_HOST_HINT_RULES = [
+  { pattern: /\b(dns|mx\s*record|txt\s*record|nameserver|whois)\b/i, matchedBy: "host-dns-lookup", idea: "Bounded DNS record lookup over audited ctx.dns.lookup returning A/AAAA/TXT/MX records" },
+  { pattern: /\b(serial|uart|baud|com\s*port|arduino|usb|hid|raw\s*socket|tcp|udp)\b/i, matchedBy: null, idea: "Scoped hardware/network bridge over audited ctx.* primitives (or confirm WebSerial/WebUSB policy)" },
+  { pattern: /\b(shell|cli|subprocess|process\s*list|sysctl|procfs|uptime)\b/i, matchedBy: "host-sys-uptime", idea: "Read-only host telemetry via audited ctx.readProcSys / ctx.runAllowlistedCli" },
+];
+
+function inferDraftPrimaryAction(prompt) {
+  const lower = String(prompt || "").toLowerCase();
+  if (/\b(queue|toast|alert|notify|enqueue|dispatch|message)\b/.test(lower)) {
+    return { verb: "enqueue", argList: "DOMString message, optional {{PREFIX}}Options options = {}", sampleCallArgs: '"Check build status"' };
+  }
+  if (/\b(schedule|scheduler|task|job|worker|run)\b/.test(lower)) {
+    return { verb: "schedule", argList: "DOMString taskName, optional {{PREFIX}}Options options = {}", sampleCallArgs: '"index-cache"' };
+  }
+  if (/\b(lookup|resolve|query|search|find|dns)\b/.test(lower)) {
+    return { verb: "lookup", argList: "DOMString target, optional {{PREFIX}}Options options = {}", sampleCallArgs: '"example.org"' };
+  }
+  if (/\b(trigger|vibrate|detent|tap|play|pulse|beep)\b/.test(lower)) {
+    return { verb: "trigger", argList: 'optional {{PREFIX}}Mode mode = "normal"', sampleCallArgs: '"normal"' };
+  }
+  if (/\b(eval|evaluate|check|classify|analyze|score|inspect)\b/.test(lower)) {
+    return { verb: "evaluate", argList: "optional {{PREFIX}}Options options = {}", sampleCallArgs: "{}" };
+  }
+  return { verb: "read", argList: "optional {{PREFIX}}Options options = {}", sampleCallArgs: "{}" };
+}
+
+function draftMockWebIdlFromDescription(prompt, transportHint = "auto", transportSchemas = []) {
+  const cleanPrompt = String(prompt || "").trim();
+  const keywords = extractPromptKeywords(cleanPrompt);
+  const pascal = toPascalCaseId(keywords);
+  const camel = toCamelCaseId(keywords);
+  const slug = normalizeDraftSlug(keywords.join("-"), keywords);
+  const mount = `navigator.${camel}`;
+  const titleWords = keywords.map((w) => w[0].toUpperCase() + w.slice(1));
+  const title = `${titleWords.join(" ")} API`;
+
+  const registered = new Set((transportSchemas || []).map((t) => String(t?.name || "").trim()).filter(Boolean));
+  let chosenTransport = "pure-js";
+  let rationale = "Generated a browser-only pure-js WebIDL contract because no OS bridge keywords were detected.";
+  let needsNewHostTransport = false;
+  let suggestedHostIdea = "";
+
+  const normalizedHint = String(transportHint || "auto").trim();
+  if (normalizedHint && normalizedHint !== "auto") {
+    chosenTransport = normalizedHint;
+    rationale = `Bound draft WebIDL to selected host transport '${normalizedHint}'.`;
+  } else {
+    const hostMatch = (transportSchemas || []).find(
+      (s) => s?.name?.startsWith("host-") && cleanPrompt.toLowerCase().includes(s.name.replace(/^host-/, "").replace(/-/g, " ")),
+    );
+    if (hostMatch) {
+      chosenTransport = hostMatch.name;
+      rationale = `Matched existing hot-mounted transport '${hostMatch.name}' from prompt description.`;
+    } else {
+      const rule = PROMPT_TRANSPORT_RULES.find((r) => r.pattern.test(cleanPrompt) && registered.has(r.transport));
+      if (rule) {
+        chosenTransport = rule.transport;
+        rationale = `Matched host transport '${rule.transport}' for hardware/OS signals referenced in prompt.`;
+      }
+    }
+  }
+
+  const missingHostRule = MISSING_HOST_HINT_RULES.find((r) => r.pattern.test(cleanPrompt));
+  if (missingHostRule && (!missingHostRule.matchedBy || !registered.has(missingHostRule.matchedBy)) && chosenTransport === "pure-js") {
+    needsNewHostTransport = true;
+    suggestedHostIdea = missingHostRule.idea;
+    rationale = "Prompt describes a host/network capability with no active host-* transport yet; generated a pure-js interface stub plus a host transport suggestion.";
+  }
+
+  const wantsWatch = /\b(watch|monitor|stream|subscribe|realtime|real-time|live|events?|poll|observer|focus|thermal|battery)\b/i.test(cleanPrompt);
+  const action = inferDraftPrimaryAction(cleanPrompt);
+  const argDecl = action.argList.replace(/\{\{PREFIX\}\}/g, pascal);
+  const ifaceInheritance = wantsWatch ? `${pascal} : EventTarget` : pascal;
+
+  const idlLines = [
+    `enum ${pascal}Mode { "low", "normal", "high" };`,
+    "",
+    `dictionary ${pascal}Options {`,
+    `  ${pascal}Mode mode = "normal";`,
+    `  unsigned long intervalMs = 2000;`,
+    "  AbortSignal signal;",
+    "};",
+    "",
+    `dictionary ${pascal}Snapshot {`,
+    "  boolean ok;",
+    `  ${pascal}Mode mode;`,
+    "  DOMString transport;",
+    "  DOMString detail;",
+    "  DOMHighResTimeStamp measuredAt;",
+    "};",
+    "",
+    "[Exposed=Window]",
+    `interface ${ifaceInheritance} {`,
+    "  readonly attribute boolean ready;",
+    wantsWatch ? "  readonly attribute boolean watching;" : "  readonly attribute DOMHighResTimeStamp lastUpdatedAt;",
+    `  Promise<${pascal}Snapshot> ${action.verb}(${argDecl});`,
+    ...(wantsWatch
+      ? [
+          `  Promise<undefined> watch(optional ${pascal}Options options = {});`,
+          "  undefined stop();",
+        ]
+      : []),
+    "};",
+  ];
+
+  const idl = idlLines.join("\n");
+  const notes = [
+    `Drafted from description: "${cleanPrompt.slice(0, 180)}".`,
+    chosenTransport === "pure-js"
+      ? "Runs in-browser without OS RPC unless rebound to a host transport."
+      : `Routes privileged operations through registered transport '${chosenTransport}'.`,
+    wantsWatch ? "Dispatches 'change' CustomEvent updates during watch() and cleans up on options.signal abort." : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const sampleTest = [
+    `const res = await ${mount}.${action.verb}(${action.sampleCallArgs});`,
+    `console.log(${JSON.stringify(`${pascal}.${action.verb}:`)}, res);`,
+    "return res;",
+  ].join("\n");
+
+  return {
+    slug,
+    title,
+    mount,
+    transport: chosenTransport,
+    idl,
+    notes,
+    sampleTest,
+    rationale,
+    needsNewHostTransport,
+    suggestedHostIdea,
+  };
+}
+
+export async function draftWebIdlFromDescription({
+  prompt,
+  transportHint = "auto",
+  router = null,
+  llmOptions = {},
+  env = process.env,
+  activityBus = null,
+} = {}) {
+  const cleanPrompt = typeof prompt === "string" ? prompt.trim() : "";
+  if (!cleanPrompt) {
+    throw new TypeError("Description prompt must be a non-empty string");
+  }
+  if (cleanPrompt.length > 4000) {
+    throw new TypeError("Description prompt exceeds 4000 characters");
+  }
+
+  const availableTransports = router ? router.listTransports() : [];
+  const availableSet = new Set(availableTransports);
+  const transportSchemas = router ? router.listTransportSchemas() : [];
+  const providerInfo = resolveProvider(env, llmOptions);
+  const keywords = extractPromptKeywords(cleanPrompt);
+
+  let rawDraft = null;
+  if (providerInfo.provider !== "mock") {
+    const job = activityBus?.createJob({
+      kind: "idl-draft",
+      mount: "draft",
+      transport: String(transportHint || "auto"),
+      format: "webidl",
+      provider: providerInfo.provider,
+      model: providerInfo.model,
+      googleApi: providerInfo.googleApi,
+      message: `Drafting WebIDL specification from description (${cleanPrompt.slice(0, 64)})`,
+    });
+    try {
+      job?.stage("llm-connect", `Drafting WebIDL template with ${providerInfo.provider}/${providerInfo.model}...`);
+      const catalogSummary = transportSchemas
+        .map((t) => `- ${t.name}: ${t.description || ""} (methods: ${(t.methods || []).map((m) => m.name).join(", ") || "none"})`)
+        .join("\n");
+      const model = createModelInstance(providerInfo, env);
+      const rawText = await streamModelText({
+        model,
+        instructions: [
+          "You design proposed Web Platform APIs as clean, idiomatic W3C WebIDL interfaces.",
+          "Return ONLY a valid JSON object (no markdown fences) with keys:",
+          "  slug (kebab-case <= 48 chars), title, mount (navigator.<camel> or window.<camel>),",
+          "  transport ('pure-js', 'auto', or one registered transport name from the catalog below),",
+          "  idl (complete WebIDL with dictionaries/enums and at least one [Exposed=Window] interface with >= 1 method),",
+          "  notes (concise implementation notes), sampleTest (2-4 JS lines testing the mount),",
+          "  rationale (1 sentence explaining API + transport choice),",
+          "  needsNewHostTransport (boolean), suggestedHostIdea (string, empty if not needed).",
+          "Registered host transports:",
+          catalogSummary || "(none — use pure-js unless suggesting a new host transport)",
+        ].join("\n"),
+        messages: [
+          {
+            role: "user",
+            content: `Description: ${cleanPrompt}\nRequested transport hint: ${transportHint || "auto"}`,
+          },
+        ],
+        onTextDelta: (chunk) => job?.codeDelta(chunk, 1),
+      });
+
+      const parsed = JSON.parse(stripCodeFences(rawText));
+      if (parsed && typeof parsed === "object" && typeof parsed.idl === "string") {
+        const candidateSlug = normalizeDraftSlug(parsed.slug, keywords);
+        const candidateMount = normalizeDraftMount(parsed.mount, keywords);
+        let candidateTransport = String(parsed.transport || "pure-js").trim() || "pure-js";
+        let extraNeedsHost = Boolean(parsed.needsNewHostTransport);
+        let extraHostIdea = String(parsed.suggestedHostIdea || "").trim();
+
+        if (candidateTransport !== "auto" && candidateTransport !== "pure-js" && !availableSet.has(candidateTransport)) {
+          extraNeedsHost = true;
+          if (!extraHostIdea) {
+            extraHostIdea = `Host bridge '${candidateTransport}' for ${cleanPrompt.slice(0, 140)}`;
+          }
+          candidateTransport = "pure-js";
+        }
+
+        const candidateValidated = validateIdlSpecInput(
+          {
+            slug: candidateSlug,
+            title: String(parsed.title || "").trim() || candidateSlug,
+            mount: candidateMount,
+            transport: candidateTransport,
+            idl: parsed.idl,
+            notes: String(parsed.notes || "").trim(),
+            sampleTest: String(parsed.sampleTest || "").trim(),
+            enabled: false,
+          },
+          availableTransports,
+        );
+        const candidateContract = parseWebIdlContract(candidateValidated.idl, { mount: candidateValidated.mount });
+        if ((candidateContract.methods || []).length + (candidateContract.attributes || []).length > 0) {
+          rawDraft = {
+            ...candidateValidated,
+            rationale: String(parsed.rationale || `Generated ${candidateValidated.mount} WebIDL draft via ${providerInfo.model}.`).trim(),
+            needsNewHostTransport: extraNeedsHost,
+            suggestedHostIdea: extraHostIdea,
+          };
+        }
+      }
+      job?.complete({ status: "complete", cached: false });
+    } catch {
+      rawDraft = null;
+      job?.complete({ status: "complete", cached: true });
+    }
+  }
+
+  if (!rawDraft) {
+    rawDraft = draftMockWebIdlFromDescription(cleanPrompt, transportHint, transportSchemas);
+  }
+
+  const validated = validateIdlSpecInput(
+    {
+      slug: rawDraft.slug,
+      title: rawDraft.title,
+      mount: rawDraft.mount,
+      transport: rawDraft.transport,
+      idl: rawDraft.idl,
+      notes: rawDraft.notes,
+      sampleTest: rawDraft.sampleTest,
+      enabled: false,
+    },
+    availableTransports,
+  );
+  const contract = parseWebIdlContract(validated.idl, { mount: validated.mount });
+
+  return {
+    draft: validated,
+    rationale: rawDraft.rationale || "",
+    needsNewHostTransport: Boolean(rawDraft.needsNewHostTransport),
+    suggestedHostIdea: rawDraft.suggestedHostIdea || "",
+    provider: providerInfo.provider,
+    model: providerInfo.model,
+    contract,
+  };
+}

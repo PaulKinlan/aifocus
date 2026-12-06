@@ -54,6 +54,7 @@ import {
   DEFAULT_SAVED_IDL_DIR,
   STARTER_IDL_TEMPLATES,
   deleteSavedIdlSpec,
+  draftWebIdlFromDescription,
   getSavedIdlSpec,
   listSavedIdlSpecs,
   parseWebIdlContract,
@@ -80,6 +81,7 @@ import {
 import { DEFAULT_TRACES_DIR } from "./transport-middleware.js";
 import { TransportRouter } from "./transports/index.js";
 import { verifyCustomIdlShim } from "./verifier.js";
+import { renderWorkbenchSsrHtml } from "./workbench-ssr.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEMOS_DIR = path.join(ROOT, "demos");
@@ -1801,6 +1803,39 @@ export function createDemoServer({
       return;
     }
 
+    if (pathname === "/api/idl-draft") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 32768);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err), code: "InvalidJson" });
+        return;
+      }
+      if (!body || typeof body.prompt !== "string" || !body.prompt.trim()) {
+        sendJson(res, 400, { ok: false, error: "Request body requires a non-empty 'prompt' string", code: "InvalidPrompt" });
+        return;
+      }
+      try {
+        const cfg = runtimeConfig.get();
+        const result = await draftWebIdlFromDescription({
+          prompt: body.prompt,
+          transportHint: body.transportHint || "auto",
+          router,
+          llmOptions: cfg,
+          activityBus,
+        });
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (err) {
+        const status = err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err) });
+      }
+      return;
+    }
+
     if (pathname === "/api/idl-specs") {
       if (req.method === "GET") {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
@@ -2046,6 +2081,47 @@ export function createDemoServer({
     }
 
     const ext = path.extname(resolved).toLowerCase();
+    if (ext === ".html") {
+      const rawHtml = fs.readFileSync(resolved, "utf8");
+      const permSnap = router?.getPermissionsSnapshot?.() || { autoConsent: Boolean(router?.autoConsent), pending: [] };
+      const providerInfo = resolveProvider(process.env, runtimeConfig.get());
+      const diagSummary = diagnosticsStore.getSnapshot().summary;
+      const renderedHtml = renderWorkbenchSsrHtml(rawHtml, {
+        pathname,
+        searchParams: reqUrl.searchParams,
+        providerInfo,
+        autoConsent: Boolean(permSnap.autoConsent),
+        pendingConsents: Array.isArray(permSnap.pending) ? permSnap.pending : [],
+        diagnosticsTotal: diagSummary?.total || 0,
+      });
+      res.writeHead(200, {
+        "content-type": MIME_BY_EXT[ext] || "text/html; charset=utf-8",
+        "cache-control": "no-store",
+      });
+      res.end(renderedHtml);
+      return;
+    }
+
+    if (ext === ".css" || ext === ".js" || ext === ".mjs") {
+      const stat = fs.statSync(resolved);
+      const etag = `"${Math.trunc(stat.mtimeMs)}-${stat.size}"`;
+      if (req.headers["if-none-match"] === etag) {
+        res.writeHead(304, {
+          etag,
+          "cache-control": "no-cache",
+        });
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        "content-type": MIME_BY_EXT[ext] || "application/octet-stream",
+        etag,
+        "cache-control": "no-cache",
+      });
+      fs.createReadStream(resolved).pipe(res);
+      return;
+    }
+
     res.writeHead(200, {
       "content-type": MIME_BY_EXT[ext] || "application/octet-stream",
       "cache-control": "no-store",

@@ -2717,6 +2717,8 @@ pre.code-block {
 
 .wb-flow-compact > summary {
   cursor: pointer;
+  min-height: 31px;
+  box-sizing: border-box;
   padding: 0.42rem 0.75rem;
   color: var(--muted);
   display: flex;
@@ -3317,4 +3319,47 @@ pre.code-block {
   .hero-step-strip {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ==========================================================================
+   Cross-Document MPA View Transitions & Chrome Stability
+   ========================================================================== */
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+@media (min-width: 901px) {
+  #wb-sidebar {
+    view-transition-name: wb-sidebar;
+  }
+}
+
+#wb-topbar {
+  view-transition-name: wb-topbar;
+}
+
+#wb-status-strip {
+  view-transition-name: wb-status-strip;
+}
+
+::view-transition-old(wb-sidebar),
+::view-transition-new(wb-sidebar),
+::view-transition-old(wb-topbar),
+::view-transition-new(wb-topbar),
+::view-transition-old(wb-status-strip),
+::view-transition-new(wb-status-strip) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 110ms;
+  animation-timing-function: ease-out;
 }
