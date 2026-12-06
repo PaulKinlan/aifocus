@@ -100,7 +100,9 @@ return summary;</textarea>
                   <h2 class="studio-section-title">Live App Preview &amp; Console</h2>
                   <span class="badge" id="exec-status">Ready</span>
                 </div>
-                <iframe id="ide-preview-frame" class="ide-preview-frame" title="Live IDE preview"></iframe>
+                <div class="window-api-frame-wrapper">
+                  <iframe id="ide-preview-frame" title="Live IDE preview"></iframe>
+                </div>
 
                 <div class="ide-unavail-cta" id="ide-unavail-cta" hidden>
                   <span id="ide-unavail-msg">Chrome's sandbox blocks direct OS/network access — draft a small Node Host Transport bridge so window.api.* can call it safely.</span>

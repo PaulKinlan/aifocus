@@ -506,4 +506,21 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   const cdpHarnessJs = fs.readFileSync(path.join(ROOT_DIR, "src/cdp-harness.js"), "utf8");
   assert.ok(cdpHarnessJs.includes("isMainDefault"));
   assert.ok(cdpHarnessJs.includes("about:srcdoc"));
+
+  // Collapsible desktop sidebar + .window-api-frame-wrapper containment
+  assert.match(sharedCss, /:root\[data-sidebar="collapsed"\]\s*\.wb-sidebar/);
+  assert.match(sharedCss, /\.window-api-frame-wrapper\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9[^}]*min-height:\s*480px[^}]*contain:\s*layout size/s);
+  assert.match(sharedCss, /\.window-api-frame-wrapper\s*>\s*iframe/);
+
+  const windowApiHtml = fs.readFileSync(path.join(DEMOS_DIR, "window-api.html"), "utf8");
+  assert.match(windowApiHtml, /<div class="window-api-frame-wrapper">\s*<iframe id="ide-preview-frame"/s);
+
+  const ssrJs = fs.readFileSync(path.join(ROOT_DIR, "src/workbench-ssr.js"), "utf8");
+  assert.ok(ssrJs.includes("wb-sidebar-collapsed"));
+  assert.ok(ssrJs.includes('dataset.sidebar="collapsed"'));
+  assert.ok(ssrJs.includes('aria-controls="wb-sidebar"'));
+
+  const workbenchJs = fs.readFileSync(path.join(DEMOS_DIR, "workbench.js"), "utf8");
+  assert.ok(workbenchJs.includes("wb-sidebar-collapsed"));
+  assert.ok(workbenchJs.includes("setSidebarCollapsed"));
 });

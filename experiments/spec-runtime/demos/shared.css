@@ -481,9 +481,10 @@ a:hover {
 }
 
 .wb-menu-btn {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -492,6 +493,35 @@ a:hover {
   background: var(--surface);
   color: var(--fg);
   cursor: pointer;
+}
+
+.wb-menu-btn.is-collapsed {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+@media (min-width: 960px) {
+  .wb-sidebar {
+    transition: width 160ms ease, flex-basis 160ms ease;
+  }
+
+  :root[data-sidebar="collapsed"] .wb-sidebar {
+    width: 0;
+    flex: 0 0 0px;
+    min-width: 0;
+    border-right-width: 0;
+    scrollbar-gutter: auto;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wb-sidebar {
+      transition: none;
+    }
+  }
 }
 
 .wb-crumb {
@@ -3471,6 +3501,24 @@ pre.code-block {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--bg);
+}
+
+.window-api-frame-wrapper {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 480px;
+  contain: layout size;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.window-api-frame-wrapper > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 
 .ide-console {

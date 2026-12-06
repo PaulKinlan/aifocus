@@ -2,6 +2,7 @@ import { installTelemetryObserver } from "/telemetry-observer.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const THEME_STORAGE_KEY = "wb-theme";
+const SIDEBAR_STORAGE_KEY = "wb-sidebar-collapsed";
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -329,6 +330,29 @@ function applyThemeMode(mode) {
 
 applyThemeMode(readStoredTheme());
 
+function readStoredSidebarCollapsed() {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function applySidebarCollapsed(collapsed) {
+  const next = Boolean(collapsed);
+  if (next) {
+    document.documentElement.dataset.sidebar = "collapsed";
+  } else {
+    delete document.documentElement.dataset.sidebar;
+  }
+  try {
+    localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+  } catch {}
+  return next;
+}
+
+applySidebarCollapsed(readStoredSidebarCollapsed());
+
 const mediaDark = typeof window !== "undefined" && window.matchMedia
   ? window.matchMedia("(prefers-color-scheme: dark)")
   : null;
@@ -636,22 +660,39 @@ export function mountWorkbench(options = {}) {
   }
 
   let sidebarOpen = false;
+  let sidebarCollapsed = readStoredSidebarCollapsed();
   let inspectorOpen = false;
   let activeInspectorTab = "stream";
   let modelPopoverOpen = false;
   let permPopoverOpen = false;
   let navigatingLabel = "";
 
+  const isMobileViewport = () => window.innerWidth <= 959;
+
   function syncScrim() {
     const narrowInspector = inspectorOpen && window.innerWidth < 1280;
     scrimEl.hidden = !(sidebarOpen || narrowInspector);
   }
 
+  function syncSidebarAria() {
+    const mobile = isMobileViewport();
+    const expanded = mobile ? sidebarOpen : !sidebarCollapsed;
+    menuBtn.setAttribute("aria-expanded", String(expanded));
+    menuBtn.classList.toggle("is-collapsed", !mobile && sidebarCollapsed);
+    sidebarEl.inert = !mobile && sidebarCollapsed;
+  }
+
   function setSidebarOpen(open) {
     sidebarOpen = Boolean(open);
     sidebarEl.classList.toggle("is-open", sidebarOpen);
-    menuBtn.setAttribute("aria-expanded", String(sidebarOpen));
+    syncSidebarAria();
     syncScrim();
+  }
+
+  function setSidebarCollapsed(collapsed) {
+    sidebarCollapsed = applySidebarCollapsed(collapsed);
+    syncSidebarAria();
+    return sidebarCollapsed;
   }
 
   // =========================================================================
@@ -802,11 +843,20 @@ export function mountWorkbench(options = {}) {
       type: "button",
       className: "wb-menu-btn",
       "aria-label": "Toggle navigation",
+      "aria-controls": "wb-sidebar",
       "aria-expanded": "false",
+      title: "Toggle sidebar menu (Cmd/Ctrl+B)",
     },
     svgIcon(ICONS.menu, { size: 17 }),
   );
-  menuBtn.addEventListener("click", () => setSidebarOpen(!sidebarOpen));
+  syncSidebarAria();
+  menuBtn.addEventListener("click", () => {
+    if (isMobileViewport()) {
+      setSidebarOpen(!sidebarOpen);
+    } else {
+      setSidebarCollapsed(!sidebarCollapsed);
+    }
+  });
 
   const crumbGroup = el("span", { className: "wb-crumb-group" }, isLoadingPage ? "Synthesizing" : activeRoute.group);
   const crumbTitle = el("span", { className: "wb-crumb-title" }, activeRoute.title);
@@ -2069,6 +2119,15 @@ export function mountWorkbench(options = {}) {
 
   document.addEventListener("keydown", (ev) => {
     if (ev.isComposing || ev.keyCode === 229) return;
+    if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "b") {
+      ev.preventDefault();
+      if (isMobileViewport()) {
+        setSidebarOpen(!sidebarOpen);
+      } else {
+        setSidebarCollapsed(!sidebarCollapsed);
+      }
+      return;
+    }
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
       ev.preventDefault();
       openInspector("ai");
@@ -2083,7 +2142,10 @@ export function mountWorkbench(options = {}) {
     }
   });
 
-  window.addEventListener("resize", syncScrim);
+  window.addEventListener("resize", () => {
+    syncScrim();
+    syncSidebarAria();
+  });
 
   // =========================================================================
   // 4. Instant Click Feedback & Non-Stalling Eager Navigation
@@ -2708,6 +2770,7 @@ export function mountWorkbench(options = {}) {
   workbenchInstance = {
     openInspector,
     closeInspector,
+    setSidebarCollapsed,
     renderProvenanceStrip: renderProvenance,
     mountExternalHud,
     refreshPermissions,

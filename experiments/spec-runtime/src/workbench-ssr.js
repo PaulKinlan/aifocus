@@ -333,7 +333,7 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
 
   const topbarLeft =
     `<div class="wb-topbar-left">` +
-    `<button type="button" class="wb-menu-btn" aria-label="Toggle navigation" aria-expanded="false">${SVG_ICONS.menu}</button>` +
+    `<button type="button" class="wb-menu-btn" aria-label="Toggle navigation" aria-controls="wb-sidebar" aria-expanded="false" title="Toggle sidebar menu (Cmd/Ctrl+B)">${SVG_ICONS.menu}</button>` +
     crumbHtml +
     variantHtml +
     navStatusHtml +
@@ -489,9 +489,9 @@ export function renderWorkbenchSsrHtml(
 
   let html = rawHtml;
 
-  // 1. Inject synchronous theme pre-paint initializer + cross-document render blocker before </head>
+  // 1. Inject synchronous theme & sidebar pre-paint initializer + cross-document render blocker before </head>
   const headInjection = [
-    '<script>(function(){try{var t=localStorage.getItem("wb-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;}}catch(e){}})();</script>',
+    '<script>(function(){try{var d=document.documentElement;var t=localStorage.getItem("wb-theme");if(t==="light"||t==="dark"){d.dataset.theme=t;}if(localStorage.getItem("wb-sidebar-collapsed")==="1"){d.dataset.sidebar="collapsed";}}catch(e){}})();</script>',
     '<link rel="expect" href="#wb-topbar" blocking="render">',
   ].join("\n  ");
   html = html.replace("</head>", `  ${headInjection}\n</head>`);
