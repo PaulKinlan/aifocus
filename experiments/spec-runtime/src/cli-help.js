@@ -61,6 +61,7 @@ export const DEMO_CATALOG = Object.freeze({
   index: { group: "Start Here", desc: "Overview, 'Prototype a Brand-New API' composer, and quick launchers" },
   about: { group: "Start Here", desc: "How It Works: Two-half architecture, Transports, and Host Synthesis" },
   "idl-studio": { group: "Build New APIs", desc: "WebIDL API Studio (24 templates) + integrated Runtime Host Builder" },
+  "hf-api-studio": { group: "Build New APIs", desc: "Hugging Face / webai.show model -> typed WebIDL capability API studio" },
   "window-api": { group: "Build New APIs", desc: "Split-Pane Live App IDE, AI Demo Builder, and window.api.* scratchpad" },
   "os-capabilities": { group: "Build New APIs", desc: "Direct RPC + Proxy playground for OS Layers A–H, Win/Linux & Host Synthesis" },
   "primitive-lab": { group: "Build New APIs", desc: "Future CSS Layout/UI substrate (HTML-in-Canvas + Paint) & JS primitives" },

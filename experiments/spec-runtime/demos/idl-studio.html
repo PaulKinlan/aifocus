@@ -36,7 +36,16 @@
               <span>2-Half Runtime Host Transport Co-Synthesis (Optional — for brand-new OS / DNS / Host APIs)</span>
               <span class="badge" id="shb-status">Idle</span>
             </summary>
-            <p class="muted" style="margin:0">Draft a sandboxed <code>host-*</code> transport using audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>), pass static audit + 3-OS dry-run, hot-mount it, and bind your WebIDL to it immediately.</p>
+            <div class="host-explainer-flow" aria-label="Two-half host transport architecture">
+              <span class="host-flow-node is-browser">1. Browser WebIDL Shim (Sandboxed)</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node">2. Consent &amp; Validation Gate</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node is-host">3. Host Transport (Trusted Node ctx.*)</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node">4. OS / DNS / Hardware</span>
+            </div>
+            <p class="muted" style="margin:0"><strong>What this means:</strong> The <em>Host</em> is the local Node.js runtime running outside Chrome's sandbox; a <em>Transport</em> is a small, scoped Node bridge exposing safe OS/DNS/hardware operations to browser shims. Draft a sandboxed <code>host-*</code> transport below over audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>), pass static audit + 3-OS dry-run, hot-mount it, and bind your WebIDL to it immediately.</p>
             <div class="studio-template-strip" id="shb-templates"><span class="muted">Host blueprints:</span></div>
             <div class="studio-meta-grid">
               <label class="studio-field">
@@ -108,6 +117,7 @@
                       <option value="auto">auto (match from WebIDL)</option>
                       <option value="pure-js">pure-js (browser only, no host RPC)</option>
                     </select>
+                    <span class="muted" style="font-size:0.74rem;font-weight:400">Use <code>pure-js</code> for browser-only APIs; choose a transport (or draft a <code>host-*</code> bridge above) for OS/hardware/DNS access.</span>
                   </label>
                 </div>
 

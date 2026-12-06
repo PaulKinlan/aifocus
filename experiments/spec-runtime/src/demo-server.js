@@ -15,7 +15,17 @@ import {
   runDxFrictionCheck,
   saveFeaturePacket,
 } from "./devrel-packet.js";
+import {
+  DEFAULT_DIAGNOSTICS_LOG,
+  createDiagnosticsStore,
+  executeSelfHeal,
+} from "./diagnostics-advisor.js";
 import { BAKEOFF_PRESETS, runErgonomicsBakeOff } from "./ergonomics-lab.js";
+import {
+  designWebApiForHfModel,
+  inspectHfModel,
+  searchHfCatalog,
+} from "./hf-api-studio.js";
 import { DEFAULT_RUNTIME_TRANSPORTS_DIR } from "./host-primitives.js";
 import {
   HOST_TRANSPORT_TEMPLATES,
@@ -46,6 +56,7 @@ import {
   deleteSavedIdlSpec,
   getSavedIdlSpec,
   listSavedIdlSpecs,
+  parseWebIdlContract,
   resolveCustomIdlTransports,
   saveIdlSpec,
   synthesizeCustomIdl,
@@ -56,7 +67,7 @@ import { detectAvailableProviders, MODEL_CATALOG, resolveProvider } from "./llm-
 import { computeEagerArtifactKey, discoverAndMaterializeApi } from "./pipeline.js";
 import { runBoundaryAudit } from "./security-fuzzer.js";
 import { crystallizeDesirePaths, generateEngineScaffolds } from "./spec-graduation.js";
-import { extractCapabilitySpecs } from "./spec-parser.js";
+import { extractCapabilitySpecs, sha256Hex } from "./spec-parser.js";
 import {
   CSS_PRIMITIVE_PRESETS,
   buildOriginTrialBundle,
@@ -68,6 +79,7 @@ import {
 } from "./surface-synthesizer.js";
 import { DEFAULT_TRACES_DIR } from "./transport-middleware.js";
 import { TransportRouter } from "./transports/index.js";
+import { verifyCustomIdlShim } from "./verifier.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const DEMOS_DIR = path.join(ROOT, "demos");
@@ -321,6 +333,7 @@ export function createDemoServer({
   savedIdlDir = DEFAULT_SAVED_IDL_DIR,
   tracesDir = DEFAULT_TRACES_DIR,
   devrelPacketsDir = DEFAULT_DEVREL_PACKETS_DIR,
+  diagnosticsLogPath = DEFAULT_DIAGNOSTICS_LOG,
   allowHostSynthesis = false,
   runtimeTransportsDir = DEFAULT_RUNTIME_TRANSPORTS_DIR,
   ideDemosDir = DEFAULT_IDE_DEMOS_DIR,
@@ -331,6 +344,11 @@ export function createDemoServer({
   activityBus = createActivityBus(),
 } = {}) {
   const sseClients = new Set();
+  const diagnosticsStore = createDiagnosticsStore({
+    logPath: diagnosticsLogPath,
+    router,
+    activityBus,
+  });
 
   const resolveCodeAndTransports = async (spec, body) => {
     const cfg = runtimeConfig.get();
@@ -746,6 +764,218 @@ export function createDemoServer({
         const code = err?.code || err?.name || "Error";
         const status = code === "InvalidDiscoveryRequest" || err instanceof TypeError ? 400 : 500;
         sendJson(res, status, { ok: false, error: String(err?.message || err), code });
+      }
+      return;
+    }
+
+    if (pathname === "/api/hf-models") {
+      if (req.method !== "GET") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      const q = reqUrl.searchParams.get("q") || "";
+      const task = reqUrl.searchParams.get("task") || "";
+      const limit = Number(reqUrl.searchParams.get("limit") || 24);
+      const data = searchHfCatalog({ query: q, task, limit });
+      sendJson(res, 200, { ok: true, ...data });
+      return;
+    }
+
+    if (pathname === "/api/hf-models/inspect") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 65536);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+        return;
+      }
+      try {
+        const model = await inspectHfModel(body?.modelId || "", {
+          offline: Boolean(body?.offline),
+        });
+        sendJson(res, 200, { ok: true, model });
+      } catch (err) {
+        const status = err?.code === "InvalidHfModelId" || err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code: err?.code || "Error" });
+      }
+      return;
+    }
+
+    if (pathname === "/api/hf-models/design-api") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 262144);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+        return;
+      }
+      try {
+        const cfg = runtimeConfig.get();
+        const model = body?.model && body.model.hfId
+          ? body.model
+          : await inspectHfModel(body?.modelId || "", { offline: Boolean(body?.offline) });
+        const designed = await designWebApiForHfModel({
+          modelMeta: model,
+          runtimeMode: body?.runtimeMode || "simulated",
+          customGoal: body?.customGoal || "",
+          mountOverride: body?.mountOverride || "",
+          llmOptions: cfg,
+        });
+        const design = designed.design;
+        let saved = null;
+        let verification = null;
+
+        if (body?.saveAndSynthesize !== false) {
+          const validated = validateIdlSpecInput(
+            {
+              slug: design.slug,
+              title: design.title,
+              mount: design.mount,
+              transport: design.transport,
+              idl: design.idl,
+              notes: design.notes,
+              sampleTest: design.sampleTest,
+              enabled: Boolean(body?.enabled),
+            },
+            router.listTransports(),
+          );
+          const idlContract = parseWebIdlContract(validated.idl, validated.mount);
+          verification = await verifyCustomIdlShim(validated, design.shimCode, {
+            allowedTransports: [],
+            idlContract,
+            router,
+          });
+          const specHash = sha256Hex(JSON.stringify({ mount: validated.mount, idl: validated.idl, transport: validated.transport }));
+          const provenance = {
+            artifactKey: `custom-idl-${validated.slug}`,
+            specHash,
+            mount: validated.mount,
+            transport: "pure-js",
+            format: "webidl",
+            sourceKind: "hf-api-studio",
+            slug: validated.slug,
+            hfId: design.hfId,
+            runtimeMode: design.runtimeMode,
+            materialized: true,
+            provider: "hf-api-studio",
+            model: design.hfId,
+            verification,
+            cached: false,
+            synthesisMs: 1,
+          };
+          saved = saveIdlSpec(
+            {
+              ...validated,
+              lastSynthesis: {
+                code: design.shimCode,
+                provider: "hf-api-studio",
+                model: design.hfId,
+                verification,
+                resolvedTransports: [],
+                provenance,
+              },
+            },
+            savedIdlDir,
+          );
+        }
+
+        sendJson(res, 200, {
+          ok: true,
+          model: designed.model,
+          design,
+          spec: saved,
+          code: design.shimCode,
+          verification,
+        });
+      } catch (err) {
+        const status = err?.code === "InvalidHfModelId" || err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code: err?.code || "Error" });
+      }
+      return;
+    }
+
+    if (pathname === "/api/diagnostics") {
+      if (req.method === "GET") {
+        const snap = diagnosticsStore.getSnapshot();
+        const reportId = reqUrl.searchParams.get("id") || null;
+        sendJson(res, 200, {
+          ok: true,
+          ...snap,
+          markdownReport: diagnosticsStore.formatMarkdownReport(reportId),
+        });
+        return;
+      }
+      if (req.method === "POST") {
+        let body;
+        try {
+          body = await readJsonBody(req, 512 * 1024);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+          return;
+        }
+        const recorded = Array.isArray(body?.events)
+          ? diagnosticsStore.recordBatch(body.events)
+          : body?.event
+            ? [diagnosticsStore.record(body.event)]
+            : [diagnosticsStore.record(body)];
+        sendJson(res, 200, {
+          ok: true,
+          recorded,
+          summary: diagnosticsStore.getSnapshot().summary,
+        });
+        return;
+      }
+      if (req.method === "DELETE") {
+        diagnosticsStore.clear();
+        sendJson(res, 200, { ok: true, summary: diagnosticsStore.getSnapshot().summary });
+        return;
+      }
+      sendJson(res, 405, { ok: false, error: "Method not allowed" });
+      return;
+    }
+
+    if (pathname === "/api/diagnostics/heal") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 131072);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err) });
+        return;
+      }
+      try {
+        const diag = body?.diagnosticId ? diagnosticsStore.getById(body.diagnosticId) : body?.diagnostic || null;
+        const cfg = runtimeConfig.get();
+        const result = await executeSelfHeal({
+          diagnostic: diag,
+          actionKind: body?.actionKind || "advise-fix",
+          origin: body?.origin || diag?.origin || "",
+          transport: body?.transport || diag?.transport || "",
+          slug: body?.slug || "",
+          mount: body?.mount || diag?.mount || "",
+          router,
+          savedIdlDir,
+          runtimeTransportsDir,
+          allowHostSynthesis,
+          cacheDir,
+          llmOptions: cfg,
+          activityBus,
+        });
+        sendJson(res, 200, result);
+      } catch (err) {
+        const status = err?.code === "HostSynthesisDisabled" ? 403 : err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code: err?.code || "Error" });
       }
       return;
     }
@@ -1477,7 +1707,10 @@ export function createDemoServer({
         if (res.writableEnded || res.destroyed) return;
         res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
       };
-      sendEvent("snapshot", activityBus.getSnapshot());
+      sendEvent("snapshot", {
+        ...activityBus.getSnapshot(),
+        diagnosticsSummary: diagnosticsStore.getSnapshot().summary,
+      });
       const unsub = activityBus.subscribe((evt) => sendEvent("activity", evt));
       const pingTimer = setInterval(() => {
         if (!res.writableEnded && !res.destroyed) res.write(": ping\n\n");

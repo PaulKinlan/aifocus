@@ -1,3 +1,5 @@
+import { installTelemetryObserver } from "/telemetry-observer.js";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 const THEME_STORAGE_KEY = "wb-theme";
 
@@ -64,6 +66,7 @@ export const NAV_GROUPS = [
     collapsible: true,
     items: [
       { id: "idl-studio", label: "WebIDL Studio", href: "/idl-studio.html", badge: "Studio", group: "Build New APIs" },
+      { id: "hf-api-studio", label: "HF Model -> API", href: "/hf-api-studio.html", badge: "HF AI", group: "Build New APIs" },
       { id: "window-api", label: "Live App IDE", href: "/window-api.html", badge: "IDE", group: "Build New APIs" },
       { id: "spec-labs", label: "Spec Labs", href: "/spec-labs.html", badge: "Labs", group: "Build New APIs" },
       { id: "primitive-lab", label: "Primitives & Canvas Lab", href: "/primitive-lab.html", badge: "CSS + JS", group: "Build New APIs" },
@@ -147,6 +150,7 @@ const PAGE_FLOW_META = {
   "/": { declaration: "Workbench Front Door", loadTiming: "Instant static", transports: "18 built-in + runtime" },
   "/about.html": { declaration: "Architecture Guide", loadTiming: "Instant static", transports: "Two-half security model" },
   "/idl-studio.html": { declaration: "Interactive WebIDL", loadTiming: "On-demand 2-half synth", transports: "pure-js / 18 built-in / host-*" },
+  "/hf-api-studio.html": { declaration: "HF Model -> WebIDL", loadTiming: "Simulated or Transformers.js", transports: "pure-js (WebGPU / WASM)" },
   "/spec-labs.html": { declaration: "Spec Verification Labs", loadTiming: "Server & VM APIs", transports: "Middleware + VM + DevRel" },
   "/primitive-lab.html": { declaration: "CSS / Canvas / Pure-JS", loadTiming: "Instant static + Blob import", transports: "None (pure browser)" },
   "/compare-formats.html": { declaration: "Artifact Provenance", loadTiming: "Reads /api/provenance", transports: "All cached artifacts" },
@@ -926,6 +930,8 @@ export function mountWorkbench(options = {}) {
   const btnToggleCode = el("button", { type: "button", className: "wb-insp-btn" }, "Code");
   const provCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
   const btnToggleProv = el("button", { type: "button", className: "wb-insp-btn" }, "Provenance", provCountBadge);
+  const diagCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
+  const btnToggleDiag = el("button", { type: "button", className: "wb-insp-btn" }, "Diagnostics", diagCountBadge);
 
   const inspectorToggleGroup = el(
     "div",
@@ -933,6 +939,7 @@ export function mountWorkbench(options = {}) {
     btnToggleStream,
     btnToggleCode,
     btnToggleProv,
+    btnToggleDiag,
   );
 
   const topbarRight = el("div", { className: "wb-topbar-right" }, permWrap, modelWrap, inspectorToggleGroup);
@@ -1178,6 +1185,7 @@ export function mountWorkbench(options = {}) {
   const tabBtnStream = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "true" }, "Live Stream");
   const tabBtnCode = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Code");
   const tabBtnProv = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Provenance");
+  const tabBtnDiag = el("button", { type: "button", className: "wb-inspector-tab", role: "tab", "aria-selected": "false" }, "Diagnostics");
   const closeInspBtn = el(
     "button",
     { type: "button", className: "wb-icon-btn", "aria-label": "Close inspector", title: "Close inspector" },
@@ -1187,7 +1195,7 @@ export function mountWorkbench(options = {}) {
   const inspectorHead = el(
     "div",
     { className: "wb-inspector-head" },
-    el("div", { className: "wb-inspector-tabs", role: "tablist" }, tabBtnStream, tabBtnCode, tabBtnProv),
+    el("div", { className: "wb-inspector-tabs", role: "tablist" }, tabBtnStream, tabBtnCode, tabBtnProv, tabBtnDiag),
     closeInspBtn,
   );
 
@@ -1210,8 +1218,9 @@ export function mountWorkbench(options = {}) {
   );
 
   const provPanel = el("div", { className: "wb-panel", role: "tabpanel", hidden: true });
+  const diagPanel = el("div", { className: "wb-panel", role: "tabpanel", hidden: true });
 
-  const inspectorBody = el("div", { className: "wb-inspector-body" }, streamPanel, codePanel, provPanel);
+  const inspectorBody = el("div", { className: "wb-inspector-body" }, streamPanel, codePanel, provPanel, diagPanel);
   inspectorEl.replaceChildren(inspectorHead, inspectorBody);
 
   let activeCodeSubTab = "spec";
@@ -1466,11 +1475,216 @@ export function mountWorkbench(options = {}) {
     );
   }
 
+  // =========================================================================
+  // 3B. Browser Observability & Self-Healing Diagnostics Panel
+  // =========================================================================
+
+  let diagSnapshot = {
+    summary: { total: 0, errors: 0, warnings: 0, layoutShifts: 0, longTasks: 0 },
+    events: [],
+    markdownReport: "",
+  };
+
+  function updateDiagBadge(summary) {
+    const s = summary || diagSnapshot.summary || {};
+    const total = Number(s.total || 0);
+    if (total > 0) {
+      diagCountBadge.textContent = String(total);
+      diagCountBadge.hidden = false;
+      diagCountBadge.className = "wb-insp-count";
+    } else {
+      diagCountBadge.hidden = true;
+    }
+  }
+
+  async function refreshDiagnostics() {
+    try {
+      const res = await fetch("/api/diagnostics", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.ok) {
+        diagSnapshot = {
+          summary: data.summary || diagSnapshot.summary,
+          events: Array.isArray(data.events) ? data.events : [],
+          markdownReport: data.markdownReport || "",
+        };
+        updateDiagBadge(diagSnapshot.summary);
+        renderDiagnosticsPanel();
+      }
+    } catch {}
+  }
+
+  async function runDiagHealAction(diagEvent, action) {
+    if (action.kind === "open-host-builder") {
+      const url = `/os-capabilities.html?tab=builder${action.idea ? `&idea=${encodeURIComponent(action.idea)}` : ""}`;
+      window.location.assign(url);
+      return null;
+    }
+    if (action.kind === "copy-agent-report") {
+      const reportRes = await fetch(`/api/diagnostics?id=${encodeURIComponent(diagEvent.id)}`, { cache: "no-store" }).catch(() => null);
+      const reportData = reportRes?.ok ? await reportRes.json() : null;
+      const md = reportData?.markdownReport || `${diagEvent.code}: ${diagEvent.message}\nDiagnosis: ${diagEvent.diagnosis}`;
+      await navigator.clipboard?.writeText(md).catch(() => {});
+      return { ok: true, message: "Copied Markdown bug report to clipboard." };
+    }
+    const res = await fetch("/api/diagnostics/heal", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        diagnosticId: diagEvent.id,
+        actionKind: action.kind,
+        origin: action.origin || diagEvent.origin || location.origin,
+        transport: action.transport || diagEvent.transport || "",
+        mount: action.mount || diagEvent.mount || "",
+      }),
+    });
+    const out = await res.json();
+    if (!res.ok || !out.ok) {
+      throw new Error(out.error || `HTTP ${res.status}`);
+    }
+    if (out.action === "repair-idl-shim" && out.code) {
+      const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+      await new AsyncFunction(out.code)();
+      window.dispatchEvent(new CustomEvent("spec-materialized", { detail: { mount: out.spec?.mount, source: "self-heal" } }));
+    }
+    if (out.action === "grant-consent") {
+      await refreshPermissions();
+    }
+    await refreshDiagnostics();
+    return out;
+  }
+
+  function renderDiagnosticsPanel() {
+    const s = diagSnapshot.summary || {};
+    const events = diagSnapshot.events || [];
+    updateDiagBadge(s);
+
+    const summaryGrid = el(
+      "div",
+      { className: "diag-summary-grid" },
+      el("div", { className: "diag-stat" }, el("div", { className: "diag-stat-val" }, String(s.errors || 0)), el("div", { className: "diag-stat-lbl" }, "Errors")),
+      el("div", { className: "diag-stat" }, el("div", { className: "diag-stat-val" }, String(s.warnings || 0)), el("div", { className: "diag-stat-lbl" }, "Warnings")),
+      el("div", { className: "diag-stat" }, el("div", { className: "diag-stat-val" }, String(s.layoutShifts || 0)), el("div", { className: "diag-stat-lbl" }, "CLS")),
+      el("div", { className: "diag-stat" }, el("div", { className: "diag-stat-val" }, String(s.longTasks || 0)), el("div", { className: "diag-stat-lbl" }, "Long Tasks")),
+    );
+
+    const btnFlush = el("button", { type: "button", className: "wb-btn-sm" }, "Refresh / Flush");
+    btnFlush.addEventListener("click", async () => {
+      await window.__specTelemetry?.flush?.();
+      await refreshDiagnostics();
+    });
+    const btnCopyAll = el("button", { type: "button", className: "wb-btn-sm" }, "Copy All Report");
+    btnCopyAll.addEventListener("click", async () => {
+      await refreshDiagnostics();
+      await navigator.clipboard?.writeText(diagSnapshot.markdownReport || "No diagnostics recorded.").catch(() => {});
+      btnCopyAll.textContent = "Copied";
+      setTimeout(() => { btnCopyAll.textContent = "Copy All Report"; }, 1200);
+    });
+    const btnClear = el("button", { type: "button", className: "wb-btn-sm" }, "Clear");
+    btnClear.addEventListener("click", async () => {
+      await fetch("/api/diagnostics", { method: "DELETE" }).catch(() => {});
+      await refreshDiagnostics();
+    });
+
+    const toolbar = el(
+      "div",
+      { className: "row", style: "margin:0 0 8px;justify-content:space-between" },
+      el("strong", { style: "font-size:0.82rem" }, "Observers & Self-Heal Advisor"),
+      el("div", { className: "studio-actions" }, btnFlush, btnCopyAll, btnClear),
+    );
+
+    if (!events.length) {
+      diagPanel.replaceChildren(
+        toolbar,
+        summaryGrid,
+        el(
+          "div",
+          { className: "wb-prov-card" },
+          el("strong", {}, "No browser or transport issues recorded"),
+          el(
+            "p",
+            { className: "muted", style: "margin:0.3rem 0 0" },
+            "ReportingObserver, PerformanceObserver (CLS, longtask, LoAF, slow /api/*), uncaught errors, IDE iframe exceptions, and TransportRouter failures stream here automatically.",
+          ),
+        ),
+      );
+      return;
+    }
+
+    const cards = events.slice(0, 40).map((d) => {
+      const sevCls = d.severity === "error" ? "is-error" : "is-warn";
+      const sevBadgeCls = d.severity === "error" ? "badge err" : "badge warn";
+      const healOutPre = el("pre", { hidden: true, style: "margin:4px 0 0;font-size:0.74rem;max-height:10rem" });
+
+      const actionBtns = (d.healActions || []).map((act) => {
+        const b = el(
+          "button",
+          { type: "button", className: act.kind.startsWith("repair-") || act.kind === "grant-consent" ? "primary wb-btn-sm" : "wb-btn-sm" },
+          act.label || act.kind,
+        );
+        b.addEventListener("click", async () => {
+          const orig = b.textContent;
+          b.disabled = true;
+          b.textContent = "Working...";
+          try {
+            const out = await runDiagHealAction(d, act);
+            if (out) {
+              healOutPre.hidden = false;
+              healOutPre.textContent = out.message || JSON.stringify(out, null, 2);
+            }
+          } catch (err) {
+            healOutPre.hidden = false;
+            healOutPre.textContent = `Heal failed: ${err?.message || err}`;
+          } finally {
+            b.disabled = false;
+            b.textContent = orig;
+          }
+        });
+        return b;
+      });
+
+      return el(
+        "div",
+        { className: `diag-card ${sevCls}` },
+        el(
+          "div",
+          { className: "diag-card-head" },
+          el(
+            "div",
+            { className: "row", style: "margin:0;gap:5px" },
+            el("span", { className: sevBadgeCls }, d.code || d.category),
+            el("span", { className: "badge" }, d.source),
+            d.count > 1 ? el("span", { className: "badge" }, `x${d.count}`) : null,
+          ),
+          el("span", { className: "muted", style: "font-size:0.72rem" }, fmtTime(d.lastSeenAt || d.ts)),
+        ),
+        el("div", { style: "font-weight:600;word-break:break-word" }, d.message),
+        el("div", { className: "muted", style: "font-size:0.77rem" }, d.diagnosis),
+        d.suggestedFixes?.length
+          ? el("ul", { className: "diag-fix-list" }, ...d.suggestedFixes.map((f) => el("li", {}, f)))
+          : null,
+        el("div", { className: "studio-actions" }, ...actionBtns),
+        healOutPre,
+      );
+    });
+
+    diagPanel.replaceChildren(toolbar, summaryGrid, ...cards);
+  }
+
+  installTelemetryObserver({
+    onEvent() {
+      if (inspectorOpen && activeInspectorTab === "diagnostics") {
+        setTimeout(() => refreshDiagnostics(), 150);
+      }
+    },
+  });
+
   function syncInspectorUi() {
     inspectorEl.hidden = !inspectorOpen;
     streamPanel.hidden = activeInspectorTab !== "stream";
     codePanel.hidden = activeInspectorTab !== "code";
     provPanel.hidden = activeInspectorTab !== "provenance";
+    diagPanel.hidden = activeInspectorTab !== "diagnostics";
 
     tabBtnStream.classList.toggle("is-active", activeInspectorTab === "stream");
     tabBtnStream.setAttribute("aria-selected", String(activeInspectorTab === "stream"));
@@ -1478,10 +1692,13 @@ export function mountWorkbench(options = {}) {
     tabBtnCode.setAttribute("aria-selected", String(activeInspectorTab === "code"));
     tabBtnProv.classList.toggle("is-active", activeInspectorTab === "provenance");
     tabBtnProv.setAttribute("aria-selected", String(activeInspectorTab === "provenance"));
+    tabBtnDiag.classList.toggle("is-active", activeInspectorTab === "diagnostics");
+    tabBtnDiag.setAttribute("aria-selected", String(activeInspectorTab === "diagnostics"));
 
     btnToggleStream.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "stream");
     btnToggleCode.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "code");
     btnToggleProv.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "provenance");
+    btnToggleDiag.classList.toggle("is-active", inspectorOpen && activeInspectorTab === "diagnostics");
 
     stripWatchBtn.textContent = inspectorOpen && activeInspectorTab === "stream" ? "Hide Stream" : "Watch Stream";
 
@@ -1490,6 +1707,9 @@ export function mountWorkbench(options = {}) {
     }
     if (inspectorOpen && activeInspectorTab === "provenance") {
       renderProvenance();
+    }
+    if (inspectorOpen && activeInspectorTab === "diagnostics") {
+      refreshDiagnostics();
     }
     syncScrim();
   }
@@ -1516,9 +1736,11 @@ export function mountWorkbench(options = {}) {
   btnToggleStream.addEventListener("click", () => toggleInspector("stream"));
   btnToggleCode.addEventListener("click", () => toggleInspector("code"));
   btnToggleProv.addEventListener("click", () => toggleInspector("provenance"));
+  btnToggleDiag.addEventListener("click", () => toggleInspector("diagnostics"));
   tabBtnStream.addEventListener("click", () => openInspector("stream"));
   tabBtnCode.addEventListener("click", () => openInspector("code"));
   tabBtnProv.addEventListener("click", () => openInspector("provenance"));
+  tabBtnDiag.addEventListener("click", () => openInspector("diagnostics"));
   closeInspBtn.addEventListener("click", closeInspector);
 
   scrimEl.addEventListener("click", () => {
@@ -2012,6 +2234,10 @@ export function mountWorkbench(options = {}) {
         const snap = JSON.parse(ev.data);
         streamState.connected = true;
         streamState.pendingConsents = Array.isArray(snap.pendingConsents) ? snap.pendingConsents : [];
+        if (snap.diagnosticsSummary) {
+          diagSnapshot.summary = snap.diagnosticsSummary;
+          updateDiagBadge(snap.diagnosticsSummary);
+        }
         if (Array.isArray(snap.recentTransportEvents)) {
           streamState.rpcEvents = [...snap.recentTransportEvents].reverse().slice(0, 40);
         }
@@ -2090,6 +2316,14 @@ export function mountWorkbench(options = {}) {
           }
           if (kind === "consent-cancelled" || kind.includes("consent") || kind.includes("auto-consent")) {
             refreshPermissions();
+          }
+        } else if (evt.type === "diagnostic:event") {
+          if (evt.summary) {
+            diagSnapshot.summary = evt.summary;
+            updateDiagBadge(evt.summary);
+          }
+          if (inspectorOpen && activeInspectorTab === "diagnostics") {
+            refreshDiagnostics();
           }
         }
         renderAllStreamViews();

@@ -9,6 +9,7 @@ const SKIP_PLAYGROUND_PAGES = new Set([
   "/about.html",
   "/window-api.html",
   "/idl-studio.html",
+  "/hf-api-studio.html",
   "/spec-labs.html",
   "/loading.html",
   "/compare-formats.html",

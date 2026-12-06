@@ -16,6 +16,23 @@
           <h1>Cross-Platform OS &amp; Platform-Specialist Capabilities (14 Transports)</h1>
           <p class="lead">Interactive playground exercising twelve cross-OS transports (#5–#16) plus Windows and Linux platform-specialist transports (#17–#18). Switch between instant Direct Host RPC and live <code>window.api.*</code> Proxy synthesis, or jump into the inline JS Code Playground below.</p>
 
+          <details class="host-explainer-card">
+            <summary>
+              <span>What is a Host &amp; Transport? Why is this needed?</span>
+              <span class="badge">2-Half Architecture</span>
+            </summary>
+            <div class="host-explainer-flow">
+              <span class="host-flow-node is-browser">Browser Page (Untrusted JS)</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node">CDP / Consent Gate</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node is-host">Host Transport (Trusted Node)</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node">OS / Hardware / Local AI</span>
+            </div>
+            <p class="muted" style="margin:0">Chrome's renderer sandbox intentionally blocks direct hardware, filesystem, Bluetooth, mDNS, DNS, and native OS framework calls. In Spec Runtime, the <strong>Host</strong> is the trusted Node.js process running alongside Chrome, and each <strong>Transport</strong> is a small audited bridge module with explicit consent and safety bounds so browser prototypes can test proposed APIs safely. <a href="/about.html" data-wb-nav="true">Read How It Works -&gt;</a></p>
+          </details>
+
           <!-- Execution Mode Bar -->
           <div class="os-mode-bar" role="region" aria-label="Execution mode">
             <div class="os-mode-toggle" role="group" aria-label="Transport execution mode">
@@ -31,6 +48,7 @@
             <button type="button" class="labs-tab" role="tab" data-os-tab="security" aria-selected="false">3. Security &amp; Shell (3)</button>
             <button type="button" class="labs-tab" role="tab" data-os-tab="ai-files" aria-selected="false">4. Local AI, Files &amp; Continuity (3)</button>
             <button type="button" class="labs-tab" role="tab" data-os-tab="specialists" aria-selected="false">5. Windows &amp; Linux Specialists (2)</button>
+            <button type="button" class="labs-tab" role="tab" data-os-tab="builder" aria-selected="false">6. Build Host Transport</button>
           </div>
 
           <!-- TAB 1: Compute & Sensing -->
@@ -300,6 +318,7 @@
                     <span class="badge" id="vision-status-badge">Idle</span>
                     <button type="button" class="wb-btn-sm" data-write-js="os-local-ai-vision">Write JS -&gt;</button>
                     <a class="pill-link" href="/idl-studio.html?template=local-ai-vision" data-wb-nav="true">Studio</a>
+                    <a class="pill-link primary-pill" href="/hf-api-studio.html" data-wb-nav="true">HF Model -&gt; API</a>
                   </div>
                 </div>
                 <p class="muted">Runs on-device NLP, OCR sample parsing, and translation preview with a strict 8192-byte input cap (<code>InputTooLarge</code>).</p>
@@ -439,6 +458,36 @@
                 </div>
               </div>
               <p class="muted">Synthesize a modular <code>host-*</code> transport over audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>), inspect the static security audit and 3-OS dry-run, and explicitly approve before hot-mounting into <code>TransportRouter</code>.</p>
+
+              <details open class="host-explainer-card">
+                <summary>
+                  <span>What is a Host &amp; Transport, and when do I need to build one?</span>
+                  <span class="badge ok">Explainer</span>
+                </summary>
+                <div class="host-explainer-flow">
+                  <span class="host-flow-node is-browser">1. Browser JS (Sandboxed)</span>
+                  <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+                  <span class="host-flow-node">2. Per-Origin Consent Gate</span>
+                  <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+                  <span class="host-flow-node is-host">3. Host Transport (Trusted Node)</span>
+                  <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+                  <span class="host-flow-node">4. OS / Network / Hardware</span>
+                </div>
+                <div class="host-explainer-grid">
+                  <div class="host-explainer-item">
+                    <strong>What is the Host?</strong>
+                    The trusted Node.js runtime process launched alongside Chrome (outside browser sandboxing) that can run OS queries, DNS lookups, or native helpers when approved.
+                  </div>
+                  <div class="host-explainer-item">
+                    <strong>What is a Transport?</strong>
+                    A small, single-purpose Node module that receives scoped RPC calls from browser API shims, validates inputs, enforces rate/path/privacy guardrails, and returns sanitized JSON.
+                  </div>
+                  <div class="host-explainer-item">
+                    <strong>When do you need one?</strong>
+                    Use <code>pure-js</code> in WebIDL Studio for browser-only APIs or in-browser AI. Build a <code>host-*</code> transport here when your proposed API needs real OS state, local files, DNS, hardware, or native binaries.
+                  </div>
+                </div>
+              </details>
 
               <div class="studio-template-strip" id="hb-templates">
                 <span class="muted">Starter blueprints:</span>

@@ -92,7 +92,7 @@ return summary;</textarea>
                 <iframe id="ide-preview-frame" class="ide-preview-frame" title="Live IDE preview"></iframe>
 
                 <div class="ide-unavail-cta" id="ide-unavail-cta" hidden>
-                  <span id="ide-unavail-msg">This capability is not mounted in the host yet.</span>
+                  <span id="ide-unavail-msg">Chrome's sandbox blocks direct OS/network access — draft a small Node Host Transport bridge so window.api.* can call it safely.</span>
                   <div class="studio-actions">
                     <a class="pill-link primary-pill" id="ide-draft-studio-link" href="/idl-studio.html?mode=host" data-wb-nav="true">Draft &amp; Hot-Mount Host Transport -&gt;</a>
                     <a class="pill-link" id="ide-draft-builder-link" href="/os-capabilities.html?tab=builder" data-wb-nav="true">Open Transport Builder</a>
@@ -241,7 +241,7 @@ return summary;</textarea>
 
     function showUnavailableCta(ideaText) {
       const encoded = encodeURIComponent(ideaText);
-      unavailMsg.textContent = `Host capability unavailable for "${ideaText}". Draft and hot-mount a runtime host transport to enable it:`;
+      unavailMsg.textContent = `Chrome's sandbox blocks direct OS/network access for "${ideaText}" — no Node Host Transport bridge is mounted for it yet. Draft a small audited host-* transport so window.api.* can call it safely:`;
       draftStudioLink.href = `/idl-studio.html?idea=${encoded}&mode=host`;
       draftBuilderLink.href = `/os-capabilities.html?tab=builder&idea=${encoded}`;
       unavailCta.hidden = false;

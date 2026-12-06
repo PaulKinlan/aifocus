@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hugging Face Model -> Web API Studio — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/hf-api-studio.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Hugging Face Model -&gt; Proposed Web API Studio</h1>
+          <p class="lead">Select a model from <a href="https://webai.show/" target="_blank" rel="noopener">webai.show</a> or paste any Hugging Face Hub repo ID to design a typed W3C-style WebIDL capability API (for example <code>navigator.ai.embedder</code> or <code>navigator.ai.languageModel</code>), synthesize its browser shim, and test it live.</p>
+
+          <details class="host-explainer-card">
+            <summary>
+              <span>How this connects Hugging Face / webai.show models to Chrome WebIDL prototypes</span>
+              <span class="badge ok">Pure-JS Browser AI</span>
+            </summary>
+            <div class="host-explainer-flow">
+              <span class="host-flow-node">1. HF Repo / webai.show Model</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node is-browser">2. Task-Typed WebIDL Spec</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node is-browser">3. Simulated or Transformers.js Shim</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="host-flow-node">4. Live Demo + WebIDL Studio + DX Audit</span>
+            </div>
+            <p class="muted" style="margin:0">In-browser models run inside Chrome using WebGPU or WASM (<code>transport="pure-js"</code> — no Host OS Transport RPC needed unless combining with native OS capabilities like local files or thermal telemetry).</p>
+          </details>
+
+          <section class="ide-gen-bar" aria-label="Hugging Face model selector and search">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">1. Pick or Inspect a Hugging Face Model</h2>
+              <span class="badge" id="hf-catalog-badge">Loading catalog...</span>
+            </div>
+
+            <div class="hero-idea-row">
+              <input type="text" id="hf-model-input" placeholder="owner/model or https://huggingface.co/owner/model (e.g. Xenova/all-MiniLM-L6-v2)" value="Xenova/all-MiniLM-L6-v2" aria-label="Hugging Face model ID or URL">
+              <button type="button" class="primary" id="btn-hf-inspect">Inspect Model</button>
+            </div>
+
+            <div class="row" style="margin:0">
+              <input type="search" id="hf-search-input" placeholder="Search models by name, task, or HF repo (e.g. whisper, clip, kokoro, depth)..." aria-label="Search Hugging Face catalog" style="flex:1 1 16rem;min-width:0">
+              <select id="hf-task-filter" aria-label="Filter by pipeline task">
+                <option value="">All tasks</option>
+                <option value="text-generation">text-generation</option>
+                <option value="automatic-speech-recognition">automatic-speech-recognition</option>
+                <option value="text-to-speech">text-to-speech</option>
+                <option value="feature-extraction">feature-extraction (embeddings)</option>
+                <option value="text-classification">text-classification</option>
+                <option value="translation">translation</option>
+                <option value="object-detection">object-detection</option>
+                <option value="image-text-to-text">image-text-to-text (VLM)</option>
+                <option value="zero-shot-image-classification">zero-shot-image-classification</option>
+                <option value="depth-estimation">depth-estimation</option>
+              </select>
+            </div>
+
+            <div class="studio-template-strip" id="hf-curated-chips">
+              <span class="muted">Quick blueprints:</span>
+            </div>
+            <div class="hf-model-grid" id="hf-results-grid"></div>
+          </section>
+
+          <div id="hf-workspace-anchor" class="hf-workspace-anchor">
+            <div id="hf-build-progress" class="hf-build-progress" role="status" aria-live="polite" hidden>
+              <div class="hf-progress-head">
+                <strong id="hf-progress-msg">Ready</strong>
+                <span id="hf-progress-timer" class="muted hf-progress-timer"></span>
+              </div>
+              <div class="hf-progress-steps" aria-label="API synthesis stages">
+                <span id="hf-step-1" class="hf-step-pill">1. WebIDL &amp; Shim</span>
+                <span id="hf-step-2" class="hf-step-pill">2. Mount &amp; Verify</span>
+                <span id="hf-step-3" class="hf-step-pill">3. Live Demo</span>
+              </div>
+              <div class="hf-progress-track" aria-hidden="true">
+                <div class="hf-progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="ide-grid" id="hf-workspace-grid">
+              <!-- Left Pane: Inspected Model Metadata & Design Controls -->
+              <section class="ide-pane" id="hf-pane-design">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">2. Inspected Model &amp; API Design Controls</h2>
+                  <span class="badge" id="hf-design-status">Select or inspect a model</span>
+                </div>
+
+                <div class="os-kv-grid" id="hf-meta-grid">
+                  <div class="os-kv"><div class="os-kv-label">HF Repo</div><div class="os-kv-val" id="hf-meta-id">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Task</div><div class="os-kv-val" id="hf-meta-task">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Preferred Backend</div><div class="os-kv-val" id="hf-meta-backend">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">DType / Size / ONNX</div><div class="os-kv-val" id="hf-meta-size">--</div></div>
+                </div>
+                <p class="muted" id="hf-meta-blurb" style="margin:0"></p>
+
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Execution Runtime
+                    <select id="hf-runtime-mode">
+                      <option value="simulated">Simulated Instant Prototype (no model download)</option>
+                      <option value="transformers-js">Live @huggingface/transformers (WebGPU/WASM + fallback)</option>
+                    </select>
+                  </label>
+                  <label class="studio-field">
+                    Mount Target (WebIDL global path)
+                    <input type="text" id="hf-mount-input" placeholder="navigator.ai.embedder" spellcheck="false">
+                  </label>
+                </div>
+
+                <label class="studio-field">
+                  Optional Custom Goal / API Ergonomics Note
+                  <input type="text" id="hf-goal-input" placeholder="e.g. Add batching helper or strict AbortSignal timeout cleanup" spellcheck="false">
+                </label>
+
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-hf-design">Design, Save &amp; Synthesize Web API</button>
+                  <a class="pill-link" id="hf-open-studio-link" href="/idl-studio.html" data-wb-nav="true">Open in WebIDL Studio -&gt;</a>
+                  <a class="pill-link" id="hf-open-dx-link" href="/spec-labs.html?tab=devrel" data-wb-nav="true">DX Friction Audit -&gt;</a>
+                </div>
+
+                <div class="studio-section-head" style="margin-top:0.25rem">
+                  <span class="muted">Generated Proposed WebIDL</span>
+                  <button type="button" class="wb-btn-sm" id="btn-hf-copy-idl">Copy WebIDL</button>
+                </div>
+                <pre id="hf-idl-preview" class="studio-code-preview">// Click Design, Save &amp; Synthesize Web API to generate typed WebIDL for this Hugging Face model.</pre>
+              </section>
+
+              <!-- Right Pane: Live Interactive Demo Preview against Mounted HF Web API -->
+              <section class="ide-pane" id="hf-pane-demo">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">3. Live Interactive Demo Against Designed HF Web API</h2>
+                  <button type="button" class="wb-btn-sm" id="btn-hf-rerun" disabled>Re-run Demo</button>
+                </div>
+                <div class="hf-preview-wrap">
+                  <iframe id="hf-demo-preview" class="ide-preview-frame" title="Hugging Face Web API live demo preview"></iframe>
+                  <div id="hf-preview-overlay" class="hf-preview-overlay" hidden>
+                    <strong id="hf-preview-overlay-title">Designing API...</strong>
+                    <span id="hf-preview-overlay-sub" class="muted"></span>
+                  </div>
+                </div>
+                <div class="muted">Captured Output &amp; Calls</div>
+                <pre id="hf-demo-console" class="ide-console">Click Design, Save &amp; Synthesize Web API to mount the Hugging Face capability on navigator.ai.* and test an interactive demo immediately.</pre>
+              </section>
+            </div>
+          </div>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { buildIdePreviewSrcdoc } from "/ide-runtime.js";
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    const catalogBadge = document.getElementById("hf-catalog-badge");
+    const modelInput = document.getElementById("hf-model-input");
+    const btnInspect = document.getElementById("btn-hf-inspect");
+    const searchInput = document.getElementById("hf-search-input");
+    const taskFilter = document.getElementById("hf-task-filter");
+    const curatedChipsEl = document.getElementById("hf-curated-chips");
+    const resultsGridEl = document.getElementById("hf-results-grid");
+
+    const workspaceAnchorEl = document.getElementById("hf-workspace-anchor");
+    const progressEl = document.getElementById("hf-build-progress");
+    const progressMsgEl = document.getElementById("hf-progress-msg");
+    const progressTimerEl = document.getElementById("hf-progress-timer");
+    const stepPills = [
+      document.getElementById("hf-step-1"),
+      document.getElementById("hf-step-2"),
+      document.getElementById("hf-step-3"),
+    ];
+    const paneDesignEl = document.getElementById("hf-pane-design");
+    const paneDemoEl = document.getElementById("hf-pane-demo");
+    const previewOverlayEl = document.getElementById("hf-preview-overlay");
+    const previewOverlayTitleEl = document.getElementById("hf-preview-overlay-title");
+    const previewOverlaySubEl = document.getElementById("hf-preview-overlay-sub");
+
+    const designStatus = document.getElementById("hf-design-status");
+    const metaIdEl = document.getElementById("hf-meta-id");
+    const metaTaskEl = document.getElementById("hf-meta-task");
+    const metaBackendEl = document.getElementById("hf-meta-backend");
+    const metaSizeEl = document.getElementById("hf-meta-size");
+    const metaBlurbEl = document.getElementById("hf-meta-blurb");
+    const runtimeModeSel = document.getElementById("hf-runtime-mode");
+    const mountInput = document.getElementById("hf-mount-input");
+    const goalInput = document.getElementById("hf-goal-input");
+    const btnDesign = document.getElementById("btn-hf-design");
+    const openStudioLink = document.getElementById("hf-open-studio-link");
+    const openDxLink = document.getElementById("hf-open-dx-link");
+    const btnCopyIdl = document.getElementById("btn-hf-copy-idl");
+    const idlPreviewEl = document.getElementById("hf-idl-preview");
+
+    const btnRerun = document.getElementById("btn-hf-rerun");
+    const demoPreviewFrame = document.getElementById("hf-demo-preview");
+    const demoConsoleEl = document.getElementById("hf-demo-console");
+
+    let currentModel = null;
+    let currentDemoSpec = null;
+    let demoRunSeq = 0;
+    let demoLogs = [];
+    let searchTimer = null;
+    let buildInFlight = false;
+    let buildTimerHandle = null;
+    let buildStartedMs = 0;
+
+    function flashPane(paneEl) {
+      if (!paneEl) return;
+      paneEl.classList.remove("pre-flash");
+      void paneEl.offsetWidth;
+      paneEl.classList.add("pre-flash");
+      setTimeout(() => paneEl.classList.remove("pre-flash"), 750);
+    }
+
+    function scrollToWorkspace() {
+      if (!workspaceAnchorEl) return;
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      workspaceAnchorEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      flashPane(paneDesignEl);
+    }
+
+    function setProgressState({ state = "", message = "", activeStep = 0, doneSteps = [], errStep = 0, timerText } = {}) {
+      if (!progressEl) return;
+      progressEl.hidden = false;
+      progressEl.className = state ? `hf-build-progress is-${state}` : "hf-build-progress";
+      progressMsgEl.textContent = message;
+      if (timerText !== undefined) {
+        progressTimerEl.textContent = timerText;
+      }
+      const doneSet = new Set(doneSteps);
+      stepPills.forEach((pill, idx) => {
+        if (!pill) return;
+        const n = idx + 1;
+        pill.classList.toggle("is-active", n === activeStep);
+        pill.classList.toggle("is-done", doneSet.has(n));
+        pill.classList.toggle("is-err", n === errStep);
+      });
+    }
+
+    function setPreviewOverlay(visible, title = "", sub = "") {
+      if (!previewOverlayEl) return;
+      previewOverlayEl.hidden = !visible;
+      previewOverlayTitleEl.textContent = title;
+      previewOverlaySubEl.textContent = sub;
+    }
+
+    function setInspectedModel(meta, { scroll = false } = {}) {
+      if (!meta) return;
+      currentModel = meta;
+      modelInput.value = meta.hfId;
+      metaIdEl.textContent = meta.hfId;
+      metaTaskEl.textContent = meta.task || "--";
+      metaBackendEl.textContent = meta.backend || "--";
+      const sizeStr = meta.sizeMB ? `${meta.sizeMB} MB` : "unknown size";
+      metaSizeEl.textContent = `${meta.dtype || "q8"} · ${sizeStr} · ${meta.onnxReady ? "ONNX" : "Generic"}`;
+      metaBlurbEl.textContent = meta.blurb || "";
+      mountInput.value = meta.suggestedMount || "navigator.ai.model";
+      designStatus.textContent = `Selected ${meta.hfId} (${meta.sourceCatalog || "catalog"})`;
+      designStatus.className = "badge ok";
+      for (const card of resultsGridEl.querySelectorAll(".hf-model-card")) {
+        card.classList.toggle("is-selected", card.dataset.hfId === meta.hfId);
+      }
+      if (scroll) {
+        scrollToWorkspace();
+        if (!buildInFlight) {
+          setProgressState({
+            state: "",
+            message: `Selected ${meta.hfId} — ready to build ${meta.suggestedMount || "navigator.ai.model"}. Click "Design, Save & Synthesize Web API" below.`,
+            activeStep: 0,
+            doneSteps: [],
+            errStep: 0,
+            timerText: "",
+          });
+        }
+      }
+    }
+
+    async function inspectModelById(rawId) {
+      const target = String(rawId || modelInput.value || "").trim();
+      if (!target) return;
+      btnInspect.disabled = true;
+      btnInspect.classList.add("btn-busy");
+      btnInspect.textContent = "Inspecting...";
+      designStatus.textContent = "Inspecting Hugging Face metadata...";
+      designStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/hf-models/inspect", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ modelId: target }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        setInspectedModel(data.model, { scroll: true });
+      } catch (err) {
+        designStatus.textContent = `Inspect failed: ${err.message}`;
+        designStatus.className = "badge err";
+      } finally {
+        btnInspect.disabled = false;
+        btnInspect.classList.remove("btn-busy");
+        btnInspect.textContent = "Inspect Model";
+      }
+    }
+
+    async function fetchCatalog() {
+      const q = searchInput.value.trim();
+      const t = taskFilter.value;
+      try {
+        const res = await fetch(`/api/hf-models?q=${encodeURIComponent(q)}&task=${encodeURIComponent(t)}&limit=12`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        catalogBadge.textContent = data.catalogAvailable
+          ? `webai.show catalog: ${data.catalogTotal} models`
+          : `${(data.curated || []).length} curated Web-AI blueprints`;
+        catalogBadge.className = data.catalogAvailable ? "badge ok" : "badge";
+
+        const curated = Array.isArray(data.curated) ? data.curated : [];
+        curatedChipsEl.replaceChildren(
+          el("span", { className: "muted" }, "Quick blueprints:"),
+          ...curated.map((m) => {
+            const b = el("button", { type: "button", className: "studio-template-btn" }, `${m.task} (${m.slug})`);
+            b.addEventListener("click", () => {
+              setInspectedModel({ ...m, onnxReady: true, sourceCatalog: "curated" }, { scroll: true });
+            });
+            return b;
+          }),
+        );
+
+        const rows = Array.isArray(data.results) ? data.results : [];
+        if (!rows.length) {
+          resultsGridEl.replaceChildren(el("p", { className: "muted" }, "No catalog matches found — paste any owner/model HF ID above and click Inspect Model."));
+          return;
+        }
+
+        resultsGridEl.replaceChildren(
+          ...rows.map((item) => {
+            const card = el(
+              "div",
+              {
+                className: `hf-model-card${currentModel?.hfId === item.hfId ? " is-selected" : ""}`,
+                "data-hf-id": item.hfId,
+              },
+              el("strong", { style: "font-size:0.86rem" }, item.name || item.hfId),
+              el("code", { style: "font-size:0.74rem;word-break:break-all" }, item.hfId),
+              el(
+                "div",
+                { className: "row", style: "margin:0;gap:4px" },
+                el("span", { className: "badge" }, item.task || "unknown"),
+                el("span", { className: "badge" }, item.backend || "wasm"),
+                item.sizeMB ? el("span", { className: "badge" }, `${item.sizeMB} MB`) : null,
+              ),
+              el("p", { className: "muted", style: "margin:0;font-size:0.78rem" }, item.blurb || ""),
+              el(
+                "div",
+                { className: "studio-actions" },
+                (() => {
+                  const selBtn = el("button", { type: "button", className: "wb-btn-sm" }, "Select");
+                  selBtn.addEventListener("click", () => setInspectedModel({ ...item, onnxReady: true, sourceCatalog: item.curated ? "curated" : "webai.show" }, { scroll: true }));
+                  return selBtn;
+                })(),
+                (() => {
+                  const goBtn = el("button", { type: "button", className: "primary wb-btn-sm hf-build-btn" }, "Select & Build API");
+                  goBtn.addEventListener("click", () => {
+                    setInspectedModel({ ...item, onnxReady: true, sourceCatalog: item.curated ? "curated" : "webai.show" }, { scroll: false });
+                    designAndRunApi({ triggerBtn: goBtn, triggerCard: card });
+                  });
+                  return goBtn;
+                })(),
+              ),
+            );
+            return card;
+          }),
+        );
+
+        if (!currentModel && curated.length) {
+          setInspectedModel({ ...curated[3] || curated[0], onnxReady: true, sourceCatalog: "curated" }, { scroll: false });
+        }
+      } catch {}
+    }
+
+    async function mountCodeInPage(code, mountPath) {
+      if (!code || !code.trim()) return;
+      const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+      await new AsyncFunction(code)();
+      window.dispatchEvent(new CustomEvent("spec-materialized", { detail: { mount: mountPath, source: "hf-api-studio" } }));
+    }
+
+    function buildFallbackHfDemo(design) {
+      const mountLabel = JSON.stringify(design.mount || "navigator.ai.model");
+      const modelLabel = JSON.stringify(design.hfId || "");
+      const titleLabel = JSON.stringify(design.title || "HF Web API Preview");
+      const sampleBody = design.sampleTest || `return await ${design.mount}.availability();`;
+      return {
+        html: '<div class="hf-fallback-box"><h3 id="fb-title"></h3><p id="fb-sub"></p><button type="button" id="fb-run">Run Sample API Call</button><pre id="fb-out"></pre></div>',
+        css: "body{font-family:system-ui,sans-serif;padding:16px;margin:0;color:#171614;background:#faf8f4}.hf-fallback-box{background:#fff;border:1px solid #ddd6ca;border-radius:8px;padding:14px}button{background:#0f5cc0;color:#fff;border:0;border-radius:6px;padding:8px 12px;font-weight:600;cursor:pointer}pre{background:#141619;color:#e5eaf0;padding:10px;border-radius:6px;overflow:auto;font-size:12px}",
+        js: [
+          `document.getElementById("fb-title").textContent = ${titleLabel};`,
+          `document.getElementById("fb-sub").textContent = ${mountLabel} + " backed by " + ${modelLabel};`,
+          'const outEl = document.getElementById("fb-out");',
+          "async function execSample() {",
+          '  outEl.textContent = "Running sample call...";',
+          `  const val = await (async () => {\n${sampleBody}\n  })();`,
+          '  outEl.textContent = typeof val === "string" ? val : JSON.stringify(val, null, 2);',
+          "  return val;",
+          "}",
+          'document.getElementById("fb-run").addEventListener("click", () => { execSample().catch((e) => { outEl.textContent = String(e?.message || e); }); });',
+          "return await execSample();",
+        ].join("\n"),
+      };
+    }
+
+    function runPreviewDemo(demoObj, mountPath) {
+      if (!demoObj) return;
+      currentDemoSpec = { demo: demoObj, mountPath };
+      btnRerun.disabled = false;
+      demoRunSeq += 1;
+      demoLogs = [];
+      demoConsoleEl.textContent = `Running interactive demo against ${mountPath}...`;
+      demoPreviewFrame.srcdoc = buildIdePreviewSrcdoc({
+        html: demoObj.html || "",
+        css: demoObj.css || "",
+        js: demoObj.js || "",
+        autoProxy: false,
+        runId: demoRunSeq,
+        mountPath,
+        channel: "wb-hf-demo",
+      });
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== demoPreviewFrame.contentWindow) return;
+      const msg = ev.data;
+      if (!msg || msg.channel !== "wb-hf-demo" || msg.runId !== demoRunSeq) return;
+      if (msg.type === "console") {
+        demoLogs.push(msg.text);
+        demoConsoleEl.textContent = demoLogs.join("\n");
+      } else if (msg.type === "done") {
+        const lines = ["// Interactive HF Web API preview running cleanly"];
+        if (demoLogs.length) lines.push(...demoLogs);
+        if (msg.hasReturn) lines.push(msg.returnText);
+        demoConsoleEl.textContent = lines.join("\n");
+      } else if (msg.type === "error") {
+        demoConsoleEl.textContent = `${msg.name || "Error"}: ${msg.message}`;
+      }
+    });
+
+    async function designAndRunApi({ triggerBtn = null, triggerCard = null } = {}) {
+      if (buildInFlight) return;
+      const modelId = modelInput.value.trim();
+      if (!modelId) return;
+
+      buildInFlight = true;
+      buildStartedMs = performance.now();
+      let currentActiveStep = 1;
+      scrollToWorkspace();
+
+      for (const c of resultsGridEl.querySelectorAll(".hf-model-card.is-building")) {
+        c.classList.remove("is-building");
+      }
+      if (triggerCard) triggerCard.classList.add("is-building");
+
+      const cardBuildBtns = Array.from(resultsGridEl.querySelectorAll(".hf-build-btn"));
+      for (const b of cardBuildBtns) {
+        b.disabled = true;
+      }
+      if (triggerBtn) {
+        triggerBtn.textContent = "Building...";
+        triggerBtn.classList.add("btn-busy");
+        triggerBtn.setAttribute("aria-busy", "true");
+      }
+
+      btnDesign.disabled = true;
+      btnDesign.classList.add("btn-busy");
+      btnDesign.setAttribute("aria-busy", "true");
+      btnDesign.textContent = "Building API...";
+      btnRerun.disabled = true;
+
+      if (buildTimerHandle) clearInterval(buildTimerHandle);
+      buildTimerHandle = setInterval(() => {
+        const secs = ((performance.now() - buildStartedMs) / 1000).toFixed(1);
+        progressTimerEl.textContent = `${secs}s`;
+      }, 100);
+
+      idlPreviewEl.textContent = `// Stage 1/3: Designing proposed WebIDL and browser shim for ${modelId}...`;
+      demoConsoleEl.textContent = `Stage 1/3: Designing WebIDL & synthesizing shim for ${modelId}...`;
+      designStatus.textContent = "1/3 Designing WebIDL & shim...";
+      designStatus.className = "badge warn";
+      setProgressState({
+        state: "running",
+        message: `Designing WebIDL & synthesizing shim for ${modelId}...`,
+        activeStep: 1,
+        doneSteps: [],
+        errStep: 0,
+        timerText: "0.0s",
+      });
+      setPreviewOverlay(true, "1/3 Designing WebIDL & shim...", modelId);
+
+      try {
+        const modelPayload = currentModel && currentModel.hfId === modelId ? currentModel : undefined;
+        const res = await fetch("/api/hf-models/design-api", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            modelId,
+            model: modelPayload,
+            runtimeMode: runtimeModeSel.value,
+            mountOverride: mountInput.value.trim(),
+            customGoal: goalInput.value.trim(),
+            saveAndSynthesize: true,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        setInspectedModel(data.model, { scroll: false });
+        const design = data.design;
+        idlPreviewEl.textContent = design.idl || "";
+        flashPane(paneDesignEl);
+        const slug = data.spec?.slug || design.slug;
+        openStudioLink.href = `/idl-studio.html?slug=${encodeURIComponent(slug)}`;
+        openDxLink.href = `/spec-labs.html?slug=${encodeURIComponent(slug)}&tab=devrel`;
+
+        currentActiveStep = 2;
+        designStatus.textContent = `2/3 Mounting & verifying ${design.mount}...`;
+        designStatus.className = "badge warn";
+        setProgressState({
+          state: "running",
+          message: `Mounting ${design.mount} in page & running contract checks...`,
+          activeStep: 2,
+          doneSteps: [1],
+          errStep: 0,
+        });
+        setPreviewOverlay(true, `2/3 Mounting ${design.mount}...`, "Installing shim and running WebIDL contract checks");
+
+        if (data.code) {
+          await mountCodeInPage(data.code, design.mount);
+        }
+
+        const verified = Boolean(data.verification?.ok);
+        const passedCount = data.verification?.passed ?? 0;
+        designStatus.textContent = verified
+          ? `Mounted ${design.mount} (${passedCount} checks PASS)`
+          : `Mounted draft (${data.verification?.error || "check verification"})`;
+        designStatus.className = verified ? "badge ok" : "badge warn";
+
+        currentActiveStep = 3;
+        demoConsoleEl.textContent = `Stage 3/3: Mounted ${design.mount} — generating live interactive demo...`;
+        setProgressState({
+          state: "running",
+          message: `Mounted ${design.mount} (${passedCount} checks PASS) — generating interactive demo...`,
+          activeStep: 3,
+          doneSteps: [1, 2],
+          errStep: 0,
+        });
+        setPreviewOverlay(true, "3/3 Generating live interactive demo...", `Testing ${design.mount} (${design.hfId})`);
+
+        let demoToRun = null;
+        let usedFallback = false;
+        try {
+          const ideRes = await fetch("/api/ide-generate", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              prompt: goalInput.value.trim() || `Build an interactive tester for ${design.mount} backed by ${design.hfId}`,
+              apiStyle: "spec",
+              specContext: {
+                slug,
+                title: design.title,
+                mount: design.mount,
+                transport: "pure-js",
+                idl: design.idl,
+                notes: design.notes,
+                sampleTest: design.sampleTest,
+              },
+            }),
+          });
+          const ideData = await ideRes.json();
+          if (ideRes.ok && ideData.ok && ideData.demo) {
+            demoToRun = ideData.demo;
+          }
+        } catch {}
+
+        if (!demoToRun) {
+          demoToRun = buildFallbackHfDemo(design);
+          usedFallback = true;
+        }
+
+        setPreviewOverlay(false);
+        runPreviewDemo(demoToRun, design.mount);
+        flashPane(paneDemoEl);
+
+        const elapsed = ((performance.now() - buildStartedMs) / 1000).toFixed(1);
+        setProgressState({
+          state: "ok",
+          message: usedFallback
+            ? `Built & mounted ${design.mount} in ${elapsed}s (${passedCount} checks PASS) — running fallback sample demo.`
+            : `Built & mounted ${design.mount} in ${elapsed}s (${passedCount} checks PASS) — live demo running below.`,
+          activeStep: 0,
+          doneSteps: [1, 2, 3],
+          errStep: 0,
+          timerText: `${elapsed}s`,
+        });
+      } catch (err) {
+        setPreviewOverlay(false);
+        const elapsed = ((performance.now() - buildStartedMs) / 1000).toFixed(1);
+        designStatus.textContent = `Design failed: ${err.message}`;
+        designStatus.className = "badge err";
+        demoConsoleEl.textContent = `Design/synthesis error: ${err.message}`;
+        setProgressState({
+          state: "err",
+          message: `Build failed at stage ${currentActiveStep}/3: ${err.message}`,
+          activeStep: 0,
+          doneSteps: currentActiveStep > 1 ? [1] : [],
+          errStep: currentActiveStep || 1,
+          timerText: `${elapsed}s`,
+        });
+      } finally {
+        if (buildTimerHandle) {
+          clearInterval(buildTimerHandle);
+          buildTimerHandle = null;
+        }
+        if (triggerCard) triggerCard.classList.remove("is-building");
+        for (const b of resultsGridEl.querySelectorAll(".hf-build-btn")) {
+          b.disabled = false;
+          b.classList.remove("btn-busy");
+          b.removeAttribute("aria-busy");
+          b.textContent = "Select & Build API";
+        }
+        btnDesign.disabled = false;
+        btnDesign.classList.remove("btn-busy");
+        btnDesign.removeAttribute("aria-busy");
+        btnDesign.textContent = "Design, Save & Synthesize Web API";
+        buildInFlight = false;
+      }
+    }
+
+    btnInspect.addEventListener("click", () => inspectModelById(modelInput.value));
+    btnDesign.addEventListener("click", () => designAndRunApi({ triggerBtn: btnDesign }));
+    btnRerun.addEventListener("click", () => {
+      if (currentDemoSpec) runPreviewDemo(currentDemoSpec.demo, currentDemoSpec.mountPath);
+    });
+    btnCopyIdl.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(idlPreviewEl.textContent || "");
+        btnCopyIdl.textContent = "Copied";
+        setTimeout(() => { btnCopyIdl.textContent = "Copy WebIDL"; }, 1200);
+      } catch {}
+    });
+
+    searchInput.addEventListener("input", () => {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(fetchCatalog, 160);
+    });
+    taskFilter.addEventListener("change", fetchCatalog);
+
+    fetchCatalog();
+  </script>
+</body>
+</html>
