@@ -30,39 +30,37 @@ Assertions:
 - playPattern respects AbortSignal cancellation
   </script>
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate</a>
-    <a href="/haptics.html">Haptics</a>
-    <a href="/thermal.html">Thermal</a>
-    <a href="/ambient-light.html">Ambient Light</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>macOS Taptic Engine (<code>navigator.haptics</code>)</h1>
-    <p class="muted">Demonstrates physical hardware feedback on a MacBook Force Touch trackpad where stock Chrome's <code>navigator.vibrate()</code> is silent. Enforces user activation and a 20 Hz cooldown inside the host transport. Compare with <a href="/haptics-proxy.html">Zero-Spec Proxy version (<code>window.api.haptics</code>)</a>.</p>
+<body data-page="/haptics.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>macOS Taptic Engine (<code>navigator.haptics</code>)</h1>
+          <p class="lead">Demonstrates physical hardware feedback on a MacBook Force Touch trackpad where stock Chrome's <code>navigator.vibrate()</code> is silent. Enforces transient user activation and a 20 Hz cooldown inside the host transport. Compare with <a href="/haptics-proxy.html" data-wb-nav="true">Zero-Spec Proxy version (<code>window.api.haptics</code>)</a>.</p>
 
-    <div class="row">
-      <button type="button" class="primary" data-pattern="generic">Pulse: generic</button>
-      <button type="button" data-pattern="alignment">Pulse: alignment</button>
-      <button type="button" data-pattern="levelChange">Pulse: levelChange</button>
-      <button type="button" id="btn-seq">Play 3-Step Cadence</button>
-      <button type="button" id="btn-spam">Test 20 Hz Rate Guard (Rapid Fire)</button>
+          <div class="toolbar">
+            <button type="button" class="primary" data-pattern="generic">Pulse: generic</button>
+            <button type="button" data-pattern="alignment">Pulse: alignment</button>
+            <button type="button" data-pattern="levelChange">Pulse: levelChange</button>
+            <button type="button" id="btn-seq">Play 3-Step Cadence</button>
+            <button type="button" id="btn-spam">Test 20 Hz Rate Guard (Rapid Fire)</button>
+          </div>
+
+          <div class="card">
+            <label>Detent Snap Slider (ticks on every 10-step threshold): <strong id="slider-val">50</strong>
+              <input type="range" id="detent-slider" min="0" max="100" value="50" style="width:100%;margin-top:0.6rem">
+            </label>
+            <p class="muted" id="haptic-status">Click any pattern or drag the slider across steps of 10.</p>
+          </div>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
     </div>
-
-    <div class="card">
-      <label>Detent Snap Slider (ticks on every 10-step threshold): <strong id="slider-val">50</strong>
-        <input type="range" id="detent-slider" min="0" max="100" value="50" style="width:100%">
-      </label>
-      <p class="muted" id="haptic-status">Click any pattern or drag the slider across steps of 10.</p>
-    </div>
-
-    <section id="provenance-panel"></section>
-  </main>
+  </div>
   <script type="module">
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();

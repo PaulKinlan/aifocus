@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local AI &amp; Compute Studio — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+  <style>
+    .ledger-card {
+      border-color: var(--accent);
+      margin-bottom: 1.1rem;
+    }
+    .ledger-meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .ledger-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 150ms ease, background-color 150ms ease;
+    }
+    .ledger-meter-fill.is-over {
+      background: var(--err);
+    }
+    .studio-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 10rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    .studio-log-row {
+      padding: 4px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface-subtle);
+    }
+    .dx-reporter {
+      margin-top: 1.25rem;
+      border-color: var(--line-strong);
+    }
+    .dx-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin: 0.65rem 0;
+    }
+    @media (max-width: 720px) {
+      .dx-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body data-page="/app-ai-studio.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Local AI &amp; Compute Studio</h1>
+          <p class="lead">Zero-eager-spec compute workbench combining quantized accelerator memory budgets (<code>os-accelerator</code>), live thermal telemetry (<code>macos-thermal</code>), on-device NLP/OCR/translation with an 8,192-byte input cap (<code>os-local-ai-vision</code>), jailed draft storage (<code>os-file-workspace</code>), and standard Web Platform hardware signals (<code>navigator.deviceMemory</code>, <code>navigator.hardwareConcurrency</code>, <code>navigator.connection.saveData</code>).</p>
+
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-refresh-budget">Refresh Compute &amp; Thermal Signals</button>
+            <button type="button" id="btn-ai-caps">Read Local AI Capabilities</button>
+            <button type="button" id="btn-ws-refresh">List Jailed Drafts</button>
+            <span class="badge" id="studio-web-signals">Web Signals: reading...</span>
+          </div>
+
+          <!-- End-User Cost & Control Ledger -->
+          <section class="card ledger-card" id="cost-control-ledger">
+            <div class="os-card-head">
+              <h2>End-User Cost &amp; Control Ledger</h2>
+              <div class="row" style="margin:0">
+                <span class="badge" id="ledger-downgrade-badge">Profile: Pending telemetry</span>
+                <label class="wb-check-row" style="font-size:0.8rem">
+                  <input type="checkbox" id="chk-save-data">
+                  Save-Data / Low-Footprint Opt-Down
+                </label>
+              </div>
+            </div>
+            <div class="labs-kpi-row" style="margin-top:0.75rem">
+              <div class="os-kv">
+                <div class="os-kv-label">Estimated Model Footprint</div>
+                <div class="os-kv-val" id="ledger-footprint">--</div>
+              </div>
+              <div class="os-kv">
+                <div class="os-kv-label">Thermal / Accel Downgrade</div>
+                <div class="os-kv-val" id="ledger-downgrade">None</div>
+              </div>
+              <div class="os-kv">
+                <div class="os-kv-label">Save-Data Opt-Down</div>
+                <div class="os-kv-val" id="ledger-savedata">Off</div>
+              </div>
+              <div class="os-kv">
+                <div class="os-kv-label">8 KB Input-Cap Telemetry</div>
+                <div class="os-kv-val" id="ledger-byte-cap">0 / 8192 B</div>
+                <div class="ledger-meter-track">
+                  <div class="ledger-meter-fill" id="ledger-meter-fill"></div>
+                </div>
+              </div>
+            </div>
+            <p class="muted" id="ledger-summary" style="margin-top:0.65rem;margin-bottom:0">Query compute and thermal telemetry to compute a local model sizing policy and downgrade indicator.</p>
+          </section>
+
+          <div class="os-grid">
+            <!-- 1. Accelerator, Thermal & Web Signals -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>1. Accelerator, Thermal &amp; Web Signals</h2>
+                <span class="badge" id="accel-badge">Idle</span>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Accelerator Tier</div>
+                  <div class="os-kv-val" id="sig-tier">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Backend / Unified</div>
+                  <div class="os-kv-val" id="sig-backend">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Thermal / Power</div>
+                  <div class="os-kv-val" id="sig-thermal">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Web Signals (CPU / Mem)</div>
+                  <div class="os-kv-val" id="sig-web">--</div>
+                </div>
+              </div>
+              <pre id="sig-raw">Click Refresh Compute &amp; Thermal Signals to read os-accelerator, macos-thermal, and navigator hardware hints.</pre>
+            </section>
+
+            <!-- 2. Local AI Text Analysis, OCR & Translation -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>2. On-Device NLP, OCR &amp; Translation</h2>
+                <span class="badge" id="vision-badge">Idle</span>
+              </div>
+              <label class="studio-field">Workspace Input Text (UTF-8 cap: 8,192 bytes)
+                <textarea id="ai-input-text">Local inference keeps user drafts on device while host transports enforce an 8,192-byte input cap and quantized hardware telemetry. Web platform teams in Zurich and Seattle evaluate WebIDL ergonomics before shipping.</textarea>
+              </label>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-analyze-text">Run analyzeText</button>
+                <select id="ocr-sample-id" aria-label="OCR sample fixture">
+                  <option value="receipt">OCR fixture: receipt</option>
+                  <option value="spec-card">OCR fixture: spec-card</option>
+                  <option value="terminal-log">OCR fixture: terminal-log</option>
+                </select>
+                <button type="button" id="btn-ocr-sample">Run ocrSample</button>
+              </div>
+              <div class="row" style="margin:0">
+                <select id="translate-locale" aria-label="Target locale">
+                  <option value="es">Translate -&gt; es (Spanish)</option>
+                  <option value="fr">Translate -&gt; fr (French)</option>
+                  <option value="de">Translate -&gt; de (German)</option>
+                  <option value="ja">Translate -&gt; ja (Japanese)</option>
+                </select>
+                <button type="button" id="btn-translate">Run translatePreview</button>
+                <button type="button" id="btn-test-oversize">Test &gt;8192B InputTooLarge Guard</button>
+              </div>
+              <pre id="vision-output">Run analyzeText, ocrSample, translatePreview, or trigger the &gt;8192B InputTooLarge boundary check.</pre>
+            </section>
+
+            <!-- 3. Jailed Local Draft Workspace (os-file-workspace) -->
+            <section class="os-card" style="grid-column: 1 / -1">
+              <div class="os-card-head">
+                <h2>3. Jailed Draft Workspace (<code>os-file-workspace</code>)</h2>
+                <span class="badge" id="ws-badge">Idle</span>
+              </div>
+              <p class="muted">Persists studio drafts strictly inside the jailed workspace directory with allowlisted Finder tags, QuickLook inspection, reversible trash/restore, and symlink/traversal rejection (<code>PathEscapeError</code>).</p>
+              <div class="row" style="margin:0">
+                <input type="text" id="ws-filename" value="studio-draft.md" aria-label="Draft file path" style="min-width:11rem">
+                <select id="ws-tag" aria-label="Finder tag">
+                  <option value="Blue">Tag: Blue</option>
+                  <option value="Green">Tag: Green</option>
+                  <option value="Yellow">Tag: Yellow</option>
+                  <option value="Orange">Tag: Orange</option>
+                  <option value="Purple">Tag: Purple</option>
+                </select>
+                <button type="button" class="primary" id="btn-ws-save">Save Draft</button>
+                <button type="button" id="btn-ws-ql">QuickLook Preview</button>
+                <button type="button" id="btn-ws-trash">Move to Trash</button>
+                <button type="button" id="btn-ws-restore" disabled>Restore Last Trashed</button>
+                <button type="button" id="btn-ws-escape">Test ../escape PathEscapeError</button>
+              </div>
+              <div class="labs-split" style="margin-top:0.25rem">
+                <div>
+                  <strong style="font-size:0.84rem">Workspace Files &amp; Trash</strong>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Path</th>
+                        <th>Size</th>
+                        <th>Tags</th>
+                        <th>State</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ws-table-body">
+                      <tr><td colspan="4" class="muted">Click List Jailed Drafts or Save Draft to inspect workspace state.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div>
+                  <strong style="font-size:0.84rem">Workspace Operation Output</strong>
+                  <pre id="ws-output">Ready. All paths resolve inside the jailed workspace root.</pre>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Embedded DX Friction Reporter -->
+          <section class="card dx-reporter" id="dx-friction-panel">
+            <div class="os-card-head">
+              <h2>DX Friction Reporter (Packet: <code>app-ai-studio</code>)</h2>
+              <div class="row" style="margin:0">
+                <span class="badge" id="dx-status-badge">Ready</span>
+                <a class="pill-link primary-pill" href="/spec-labs.html?tab=devrel&slug=app-ai-studio" data-wb-nav="true">Open in Spec Labs DevRel DX Tab</a>
+              </div>
+            </div>
+            <p class="muted">Record ergonomics, input-cap, model-sizing, or jailed-workspace friction directly to <code>POST /api/devrel-packets/app-ai-studio/friction</code>.</p>
+            <div class="dx-form-grid">
+              <label class="studio-field">API Friction Description
+                <input type="text" id="dx-desc" placeholder="e.g., InputTooLarge error on >8192B payload lacks chunking guidance">
+              </label>
+              <label class="studio-field">Category
+                <select id="dx-category">
+                  <option value="performance-cost">performance-cost</option>
+                  <option value="ergonomics">ergonomics</option>
+                  <option value="privacy-security">privacy-security</option>
+                  <option value="cross-api">cross-api</option>
+                  <option value="permissions">permissions</option>
+                  <option value="fallback-interop">fallback-interop</option>
+                  <option value="lifecycle-teardown">lifecycle-teardown</option>
+                </select>
+              </label>
+              <label class="studio-field">Status
+                <select id="dx-status">
+                  <option value="reproduced">reproduced</option>
+                  <option value="not-reproduced">not-reproduced</option>
+                  <option value="blocked">blocked</option>
+                  <option value="hypothesis">hypothesis</option>
+                </select>
+              </label>
+              <label class="studio-field">Notes / Observed Evidence
+                <input type="text" id="dx-notes" placeholder="Observed accelerator tier, thermal state, or error code">
+              </label>
+            </div>
+            <div class="row" style="margin:0">
+              <button type="button" class="primary" id="dx-submit">Submit Friction Item</button>
+              <span class="muted" id="dx-feedback">No friction item submitted in this session yet.</span>
+            </div>
+            <div class="studio-log" id="dx-recent-list" style="margin-top:0.65rem"></div>
+          </section>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const SLUG = "app-ai-studio";
+    const MAX_INPUT_BYTES = 8192;
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function fmtJson(v) {
+      try {
+        return JSON.stringify(v, (_k, val) => (typeof val === "function" ? "[Function]" : val), 2);
+      } catch {
+        return String(v);
+      }
+    }
+
+    function fmtErr(err) {
+      const code = err?.code ? `[${err.code}] ` : "";
+      return `${code}${err?.name || "Error"}: ${err?.message || err}`;
+    }
+
+    async function invokeTransport(transport, method, params, proxyFn) {
+      if (typeof proxyFn === "function") {
+        try {
+          return await proxyFn();
+        } catch (err) {
+          if (typeof window.__specRuntimeCall !== "function") throw err;
+        }
+      }
+      if (typeof window.__specRuntimeCall === "function") {
+        return window.__specRuntimeCall(transport, method, params);
+      }
+      throw new Error(`Transport '${transport}.${method}' requires spec-runtime CDP proxy.`);
+    }
+
+    const webSignals = {
+      deviceMemoryGb: typeof navigator.deviceMemory === "number" ? navigator.deviceMemory : null,
+      hardwareConcurrency: typeof navigator.hardwareConcurrency === "number" ? navigator.hardwareConcurrency : null,
+      saveData: Boolean(navigator.connection?.saveData),
+      effectiveType: navigator.connection?.effectiveType || "unknown",
+      hasPressureObserver: typeof window.PressureObserver === "function",
+    };
+
+    const webSignalsBadge = document.getElementById("studio-web-signals");
+    const sigWebEl = document.getElementById("sig-web");
+    const chkSaveData = document.getElementById("chk-save-data");
+    chkSaveData.checked = webSignals.saveData;
+
+    const memText = webSignals.deviceMemoryGb !== null ? `${webSignals.deviceMemoryGb} GB` : "n/a";
+    const cpuText = webSignals.hardwareConcurrency !== null ? `${webSignals.hardwareConcurrency} cores` : "n/a";
+    webSignalsBadge.textContent = `Web Signals: ${cpuText} · mem ${memText} · Save-Data=${webSignals.saveData ? "on" : "off"}`;
+    sigWebEl.textContent = `${cpuText} / ${memText}`;
+
+    const ledgerFootprint = document.getElementById("ledger-footprint");
+    const ledgerDowngrade = document.getElementById("ledger-downgrade");
+    const ledgerDowngradeBadge = document.getElementById("ledger-downgrade-badge");
+    const ledgerSaveData = document.getElementById("ledger-savedata");
+    const ledgerByteCap = document.getElementById("ledger-byte-cap");
+    const ledgerMeterFill = document.getElementById("ledger-meter-fill");
+    const ledgerSummary = document.getElementById("ledger-summary");
+    const aiInputText = document.getElementById("ai-input-text");
+
+    let lastAccel = null;
+    let lastThermal = null;
+
+    function updateInputCapTelemetry() {
+      const bytes = new TextEncoder().encode(aiInputText.value).byteLength;
+      const pct = Math.min(100, Math.round((bytes / MAX_INPUT_BYTES) * 100));
+      ledgerByteCap.textContent = `${bytes} / ${MAX_INPUT_BYTES} B${bytes > MAX_INPUT_BYTES ? " (OVER)" : ""}`;
+      ledgerMeterFill.style.width = `${pct}%`;
+      ledgerMeterFill.classList.toggle("is-over", bytes > MAX_INPUT_BYTES);
+    }
+
+    function updateCostLedger() {
+      const saveDataOptDown = chkSaveData.checked;
+      ledgerSaveData.textContent = saveDataOptDown ? "ON (capped)" : "Off";
+
+      const baseGb = Number(lastAccel?.recommendedModelGb || 0);
+      const thermalState = lastThermal?.thermalState || "nominal";
+      const lowPower = Boolean(lastThermal?.lowPowerMode);
+
+      const reasons = [];
+      let effectiveGb = baseGb || 4;
+      if (saveDataOptDown) {
+        effectiveGb = Math.min(effectiveGb, 1);
+        reasons.push("Save-Data opt-down");
+      }
+      if (thermalState === "critical" || thermalState === "serious") {
+        effectiveGb = Math.min(effectiveGb, 1);
+        reasons.push(`thermal=${thermalState}`);
+      } else if (thermalState === "fair" || lowPower) {
+        effectiveGb = Math.min(effectiveGb, 4);
+        reasons.push(lowPower ? "Low Power Mode" : "thermal=fair");
+      }
+      if (lastAccel?.tier === "low") {
+        effectiveGb = Math.min(effectiveGb, 1);
+        reasons.push("accelerator=low");
+      }
+
+      const quantProfile =
+        effectiveGb >= 16
+          ? "16 GB (Q8 / FP16 local)"
+          : effectiveGb >= 8
+            ? "8 GB (Q4 balanced)"
+            : effectiveGb >= 4
+              ? "4 GB (INT4 compact)"
+              : "1 GB (INT4 nano)";
+
+      ledgerFootprint.textContent = lastAccel || saveDataOptDown ? quantProfile : "-- (click Refresh)";
+      if (reasons.length) {
+        ledgerDowngrade.textContent = reasons.join(", ");
+        ledgerDowngradeBadge.textContent = "Downgraded to protect battery/thermal";
+        ledgerDowngradeBadge.className = "badge warn";
+      } else if (lastAccel || lastThermal) {
+        ledgerDowngrade.textContent = "None (full local budget)";
+        ledgerDowngradeBadge.textContent = "Nominal Local Budget";
+        ledgerDowngradeBadge.className = "badge ok";
+      } else {
+        ledgerDowngrade.textContent = "Pending";
+        ledgerDowngradeBadge.textContent = "Profile: Pending telemetry";
+        ledgerDowngradeBadge.className = "badge";
+      }
+
+      ledgerSummary.textContent =
+        `Active sizing: ${quantProfile} · Hardware tier=${lastAccel?.tier || "unqueried"} · Thermal=${thermalState} · Save-Data=${saveDataOptDown ? "active" : "off"} · Network=${webSignals.effectiveType}.`;
+    }
+
+    aiInputText.addEventListener("input", updateInputCapTelemetry);
+    chkSaveData.addEventListener("change", updateCostLedger);
+    updateInputCapTelemetry();
+    updateCostLedger();
+
+    const accelBadge = document.getElementById("accel-badge");
+    const sigTier = document.getElementById("sig-tier");
+    const sigBackend = document.getElementById("sig-backend");
+    const sigThermal = document.getElementById("sig-thermal");
+    const sigRaw = document.getElementById("sig-raw");
+
+    async function refreshComputeSignals() {
+      accelBadge.textContent = "Reading...";
+      accelBadge.className = "badge warn";
+      const [accelRes, thermRes] = await Promise.allSettled([
+        invokeTransport(
+          "os-accelerator",
+          "readBudget",
+          {},
+          window.api?.accelerator?.readBudget ? () => window.api.accelerator.readBudget() : null,
+        ),
+        invokeTransport(
+          "macos-thermal",
+          "readSnapshot",
+          {},
+          window.api?.thermal?.read ? () => window.api.thermal.read() : null,
+        ),
+      ]);
+
+      const report = { webSignals };
+      if (accelRes.status === "fulfilled") {
+        lastAccel = accelRes.value;
+        sigTier.textContent = `${lastAccel.tier} (${lastAccel.recommendedModelGb} GB)`;
+        sigBackend.textContent = `${lastAccel.backend} (${lastAccel.unifiedMemory ? "unified" : "discrete"})`;
+        report.accelerator = lastAccel;
+      } else {
+        sigTier.textContent = "Unavailable";
+        report.acceleratorError = fmtErr(accelRes.reason);
+      }
+
+      if (thermRes.status === "fulfilled") {
+        lastThermal = thermRes.value;
+        const batt = lastThermal.batteryPercent != null ? `${lastThermal.batteryPercent}%` : lastThermal.powerSource || "AC";
+        sigThermal.textContent = `${lastThermal.thermalState} · ${batt}${lastThermal.lowPowerMode ? " (LPM)" : ""}`;
+        report.thermal = lastThermal;
+      } else {
+        sigThermal.textContent = "Unavailable";
+        report.thermalError = fmtErr(thermRes.reason);
+      }
+
+      const okBoth = accelRes.status === "fulfilled" && thermRes.status === "fulfilled";
+      accelBadge.textContent = okBoth ? `Tier: ${lastAccel.tier}` : "Partial / Offline";
+      accelBadge.className = okBoth ? "badge ok" : "badge warn";
+      sigRaw.textContent = fmtJson(report);
+      updateCostLedger();
+    }
+
+    document.getElementById("btn-refresh-budget").addEventListener("click", refreshComputeSignals);
+
+    const visionBadge = document.getElementById("vision-badge");
+    const visionOut = document.getElementById("vision-output");
+    const ocrSampleSel = document.getElementById("ocr-sample-id");
+    const translateLocaleSel = document.getElementById("translate-locale");
+
+    document.getElementById("btn-ai-caps").addEventListener("click", async () => {
+      visionBadge.textContent = "Querying...";
+      visionBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-local-ai-vision",
+          "getCapabilities",
+          {},
+          window.api?.localAiVision?.getCapabilities ? () => window.api.localAiVision.getCapabilities() : null,
+        );
+        visionBadge.textContent = `Cap: ${res?.maxInputBytes ?? 8192} B`;
+        visionBadge.className = "badge ok";
+        visionOut.textContent = fmtJson(res);
+      } catch (err) {
+        visionBadge.textContent = "Error";
+        visionBadge.className = "badge err";
+        visionOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-analyze-text").addEventListener("click", async () => {
+      const text = aiInputText.value;
+      visionBadge.textContent = "Analyzing...";
+      visionBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-local-ai-vision",
+          "analyzeText",
+          { text, task: "analyze" },
+          window.api?.localAiVision?.analyzeText ? () => window.api.localAiVision.analyzeText({ text, task: "analyze" }) : null,
+        );
+        visionBadge.textContent = `${res?.language || "en"} · ${res?.tokenCount ?? 0} tokens`;
+        visionBadge.className = "badge ok";
+        visionOut.textContent = fmtJson(res);
+      } catch (err) {
+        visionBadge.textContent = err?.code || "Error";
+        visionBadge.className = "badge err";
+        visionOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-ocr-sample").addEventListener("click", async () => {
+      const sampleId = ocrSampleSel.value;
+      visionBadge.textContent = "Running OCR...";
+      visionBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-local-ai-vision",
+          "ocrSample",
+          { sampleId },
+          window.api?.localAiVision?.ocrSample ? () => window.api.localAiVision.ocrSample({ sampleId }) : null,
+        );
+        visionBadge.textContent = `OCR: ${res?.lineCount ?? 0} lines`;
+        visionBadge.className = "badge ok";
+        visionOut.textContent = fmtJson(res);
+      } catch (err) {
+        visionBadge.textContent = "Error";
+        visionBadge.className = "badge err";
+        visionOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-translate").addEventListener("click", async () => {
+      const text = aiInputText.value;
+      const targetLocale = translateLocaleSel.value;
+      visionBadge.textContent = "Translating...";
+      visionBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-local-ai-vision",
+          "translatePreview",
+          { text, sourceLocale: "en", targetLocale },
+          window.api?.localAiVision?.translatePreview
+            ? () => window.api.localAiVision.translatePreview({ text, sourceLocale: "en", targetLocale })
+            : null,
+        );
+        visionBadge.textContent = `Offline -> ${targetLocale}`;
+        visionBadge.className = "badge ok";
+        visionOut.textContent = fmtJson(res);
+      } catch (err) {
+        visionBadge.textContent = "Error";
+        visionBadge.className = "badge err";
+        visionOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-test-oversize").addEventListener("click", async () => {
+      const oversizePayload = "A".repeat(8500);
+      visionBadge.textContent = "Testing 8500B...";
+      visionBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-local-ai-vision",
+          "analyzeText",
+          { text: oversizePayload, task: "analyze" },
+          window.api?.localAiVision?.analyzeText
+            ? () => window.api.localAiVision.analyzeText({ text: oversizePayload, task: "analyze" })
+            : null,
+        );
+        visionBadge.textContent = "Unexpected Allow";
+        visionBadge.className = "badge err";
+        visionOut.textContent = fmtJson(res);
+      } catch (err) {
+        const isCap = err?.code === "InputTooLarge" || /InputTooLarge|8192/i.test(String(err?.message || err));
+        visionBadge.textContent = isCap ? "InputTooLarge Enforced" : "Error";
+        visionBadge.className = isCap ? "badge ok" : "badge err";
+        visionOut.textContent = `Oversize (8500 B > 8192 B) host cap response:\n${fmtErr(err)}`;
+        document.getElementById("dx-desc").value = "os-local-ai-vision rejects 8500-byte payload with InputTooLarge (8192B cap)";
+        document.getElementById("dx-category").value = "performance-cost";
+        document.getElementById("dx-status").value = "reproduced";
+        document.getElementById("dx-notes").value = fmtErr(err);
+      }
+    });
+
+    const wsBadge = document.getElementById("ws-badge");
+    const wsFilename = document.getElementById("ws-filename");
+    const wsTag = document.getElementById("ws-tag");
+    const wsTableBody = document.getElementById("ws-table-body");
+    const wsOutput = document.getElementById("ws-output");
+    const btnWsRestore = document.getElementById("btn-ws-restore");
+    let lastTrashId = null;
+
+    function renderWorkspaceTable(res) {
+      const files = Array.isArray(res?.files) ? res.files : [];
+      const trash = Array.isArray(res?.trash) ? res.trash : [];
+      const rows = [];
+      for (const f of files) {
+        rows.push(
+          el(
+            "tr",
+            {},
+            el("td", {}, el("code", {}, f.path || f.name || "--")),
+            el("td", {}, `${f.sizeBytes ?? 0} B`),
+            el("td", {}, (f.tags || []).join(", ") || "--"),
+            el("td", {}, el("span", { className: "badge ok" }, "active")),
+          ),
+        );
+      }
+      for (const t of trash) {
+        rows.push(
+          el(
+            "tr",
+            {},
+            el("td", {}, el("code", {}, t.originalPath || t.trashId || "--")),
+            el("td", {}, `${t.sizeBytes ?? 0} B`),
+            el("td", {}, (t.tags || []).join(", ") || "--"),
+            el("td", {}, el("span", { className: "badge warn" }, "trashed")),
+          ),
+        );
+      }
+      if (!rows.length) {
+        wsTableBody.replaceChildren(
+          el("tr", {}, el("td", { colSpan: 4, className: "muted" }, "Workspace is empty. Click Save Draft to create a jailed file.")),
+        );
+      } else {
+        wsTableBody.replaceChildren(...rows);
+      }
+      if (trash.length) {
+        lastTrashId = trash[trash.length - 1].trashId || null;
+      }
+      btnWsRestore.disabled = !lastTrashId;
+    }
+
+    async function refreshWorkspace() {
+      wsBadge.textContent = "Listing...";
+      wsBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-file-workspace",
+          "listWorkspace",
+          {},
+          window.api?.fileWorkspace?.listWorkspace ? () => window.api.fileWorkspace.listWorkspace() : null,
+        );
+        wsBadge.textContent = `${res?.count ?? 0} file(s), ${res?.trashCount ?? 0} trash`;
+        wsBadge.className = "badge ok";
+        renderWorkspaceTable(res);
+        wsOutput.textContent = fmtJson(res);
+      } catch (err) {
+        wsBadge.textContent = "Error";
+        wsBadge.className = "badge err";
+        wsOutput.textContent = fmtErr(err);
+      }
+    }
+
+    document.getElementById("btn-ws-refresh").addEventListener("click", refreshWorkspace);
+
+    document.getElementById("btn-ws-save").addEventListener("click", async () => {
+      const targetPath = wsFilename.value.trim() || "studio-draft.md";
+      const tag = wsTag.value || "Blue";
+      const content = `# Local AI Studio Draft\nSaved: ${new Date().toISOString()}\n\n${aiInputText.value}\n`;
+      wsBadge.textContent = "Saving...";
+      wsBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-file-workspace",
+          "writeSampleFile",
+          { path: targetPath, content, tags: [tag] },
+          window.api?.fileWorkspace?.writeSampleFile
+            ? () => window.api.fileWorkspace.writeSampleFile({ path: targetPath, content, tags: [tag] })
+            : null,
+        );
+        wsBadge.textContent = `Saved (${res?.sizeBytes ?? 0} B)`;
+        wsBadge.className = "badge ok";
+        wsOutput.textContent = fmtJson(res);
+        await refreshWorkspace();
+      } catch (err) {
+        wsBadge.textContent = "Error";
+        wsBadge.className = "badge err";
+        wsOutput.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-ws-ql").addEventListener("click", async () => {
+      const targetPath = wsFilename.value.trim() || "studio-draft.md";
+      try {
+        const res = await invokeTransport(
+          "os-file-workspace",
+          "describeQuickLook",
+          { path: targetPath },
+          window.api?.fileWorkspace?.describeQuickLook
+            ? () => window.api.fileWorkspace.describeQuickLook({ path: targetPath })
+            : null,
+        );
+        wsBadge.textContent = `QuickLook: ${res?.kind || "ok"}`;
+        wsBadge.className = "badge ok";
+        wsOutput.textContent = fmtJson(res);
+      } catch (err) {
+        wsBadge.textContent = "Error";
+        wsBadge.className = "badge err";
+        wsOutput.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-ws-trash").addEventListener("click", async () => {
+      const targetPath = wsFilename.value.trim() || "studio-draft.md";
+      try {
+        const res = await invokeTransport(
+          "os-file-workspace",
+          "moveToTrash",
+          { path: targetPath },
+          window.api?.fileWorkspace?.moveToTrash
+            ? () => window.api.fileWorkspace.moveToTrash({ path: targetPath })
+            : null,
+        );
+        lastTrashId = res?.trashId || null;
+        btnWsRestore.disabled = !lastTrashId;
+        wsBadge.textContent = "Moved to Trash";
+        wsBadge.className = "badge warn";
+        wsOutput.textContent = fmtJson(res);
+        await refreshWorkspace();
+      } catch (err) {
+        wsBadge.textContent = "Error";
+        wsBadge.className = "badge err";
+        wsOutput.textContent = fmtErr(err);
+      }
+    });
+
+    btnWsRestore.addEventListener("click", async () => {
+      if (!lastTrashId) return;
+      try {
+        const res = await invokeTransport(
+          "os-file-workspace",
+          "restoreFromTrash",
+          { trashId: lastTrashId },
+          window.api?.fileWorkspace?.restoreFromTrash
+            ? () => window.api.fileWorkspace.restoreFromTrash({ trashId: lastTrashId })
+            : null,
+        );
+        lastTrashId = null;
+        btnWsRestore.disabled = true;
+        wsBadge.textContent = "Restored";
+        wsBadge.className = "badge ok";
+        wsOutput.textContent = fmtJson(res);
+        await refreshWorkspace();
+      } catch (err) {
+        wsBadge.textContent = "Error";
+        wsBadge.className = "badge err";
+        wsOutput.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-ws-escape").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-file-workspace",
+          "writeSampleFile",
+          { path: "../escape.txt", content: "blocked" },
+          window.api?.fileWorkspace?.writeSampleFile
+            ? () => window.api.fileWorkspace.writeSampleFile({ path: "../escape.txt", content: "blocked" })
+            : null,
+        );
+        wsBadge.textContent = "Unexpected Allow";
+        wsBadge.className = "badge err";
+        wsOutput.textContent = fmtJson(res);
+      } catch (err) {
+        const isEscape = err?.code === "PathEscapeError" || /PathEscapeError|escapes/i.test(String(err?.message || err));
+        wsBadge.textContent = isEscape ? "PathEscapeError Enforced" : "Error";
+        wsBadge.className = isEscape ? "badge ok" : "badge err";
+        wsOutput.textContent = `Jailed workspace boundary refused ../escape.txt:\n${fmtErr(err)}`;
+      }
+    });
+
+    const dxDesc = document.getElementById("dx-desc");
+    const dxCategory = document.getElementById("dx-category");
+    const dxStatus = document.getElementById("dx-status");
+    const dxNotes = document.getElementById("dx-notes");
+    const dxSubmit = document.getElementById("dx-submit");
+    const dxFeedback = document.getElementById("dx-feedback");
+    const dxStatusBadge = document.getElementById("dx-status-badge");
+    const dxRecentList = document.getElementById("dx-recent-list");
+
+    function renderFrictionList(items) {
+      if (!Array.isArray(items) || !items.length) {
+        dxRecentList.replaceChildren(el("div", { className: "muted" }, "No friction items recorded for this packet yet."));
+        return;
+      }
+      dxRecentList.replaceChildren(
+        ...items.slice(-8).reverse().map((item) =>
+          el(
+            "div",
+            { className: "studio-log-row" },
+            `${item.id || "FRIC"} [${item.sourceClass === "hypothesis/question" ? "hypothesis" : item.reproductionOutcome || item.testResult || "observed"}] (${item.category || "unknown"}) — ${item.summary || item.actual || ""}`,
+          ),
+        ),
+      );
+    }
+
+    async function loadExistingFriction() {
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}`);
+        if (!res.ok) {
+          renderFrictionList([]);
+          return;
+        }
+        const data = await res.json();
+        renderFrictionList((data.packet || data)?.friction || []);
+      } catch {
+        renderFrictionList([]);
+      }
+    }
+
+    dxSubmit.addEventListener("click", async () => {
+      const cleanDesc = String(dxDesc.value || "").trim();
+      if (!cleanDesc) {
+        dxFeedback.textContent = "Enter an API friction description before submitting.";
+        return;
+      }
+      const status = dxStatus.value;
+      const isHyp = status === "hypothesis";
+      const payload = isHyp
+        ? {
+            sourceClass: "hypothesis/question",
+            summary: cleanDesc,
+            question: cleanDesc,
+            category: dxCategory.value,
+            actual: String(dxNotes.value || "").trim() || cleanDesc,
+            step: "app-ai-studio-testbed",
+            environment: "browser-demo",
+            featureName: "Local AI & Compute Studio",
+            mount: "window.api.localAiVision",
+          }
+        : {
+            sourceClass: "external-report",
+            reproductionOutcome: status,
+            summary: cleanDesc,
+            category: dxCategory.value,
+            actual: String(dxNotes.value || "").trim() || cleanDesc,
+            step: "app-ai-studio-testbed",
+            environment: "browser-demo",
+            featureName: "Local AI & Compute Studio",
+            mount: "window.api.localAiVision",
+          };
+
+      dxStatusBadge.textContent = "Submitting...";
+      dxStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}/friction`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+        const item = data.item || data.recordedItem || {};
+        dxStatusBadge.textContent = `Logged ${item.id || "OK"}`;
+        dxStatusBadge.className = "badge ok";
+        dxFeedback.textContent = `Recorded ${item.id || "friction item"} to packet '${SLUG}'.`;
+        dxDesc.value = "";
+        dxNotes.value = "";
+        if (data.packet?.friction) renderFrictionList(data.packet.friction);
+        else await loadExistingFriction();
+      } catch (err) {
+        dxStatusBadge.textContent = "Submit Failed";
+        dxStatusBadge.className = "badge err";
+        dxFeedback.textContent = fmtErr(err);
+      }
+    });
+
+    loadExistingFriction();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heart-Rate &amp; Haptic Workout Coach — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+  <script type="text/spec"
+          data-mount="navigator.heartRate"
+          data-transport="ble-gatt"
+          data-format="webidl">
+interface HeartRateMonitor : EventTarget {
+  readonly attribute unsigned short? bpm;
+  readonly attribute boolean? sensorContact;
+  readonly attribute sequence<double> rrIntervals;
+  readonly attribute DOMString? deviceName;
+  object parseMeasurement(BufferSource rawBytes);
+  Promise<object> listDevices(optional HeartRateModeOptions options = {});
+  Promise<undefined> start(optional HeartRateStartOptions options = {});
+  undefined stop();
+}
+
+Hardware Protocol (Bluetooth SIG Heart Rate Service 0x180D / Characteristic 0x2A37):
+- Byte 0: flags bitmask
+  - bit 0 (0x01): 0 = uint8 BPM at offset 1, 1 = uint16 LE BPM at offset 1..2
+  - bit 1..2 (0x06): sensor contact detected when bit 2 supported and bit 1 set
+  - bit 3 (0x08): Energy Expended uint16 LE present
+  - bit 4 (0x10): zero or more RR-Interval uint16 LE values in 1/1024s units
+- start({ mode, signal }) subscribes to characteristic 2A37 via ble-gatt transport and emits "reading" CustomEvents.
+
+Assertions:
+- parseMeasurement([0x06, 72]) yields { bpm: 72, sensorContact: true }
+- parseMeasurement([0x01, 0x2c, 0x01]) yields { bpm: 300 }
+- parseMeasurement([0x16, 68, 0x00, 0x04]) yields rrIntervals[0] === 1000
+- AbortSignal passed to start({ signal }) stops notifications immediately
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.haptics"
+          data-transport="macos-haptics"
+          data-format="webidl">
+enum HapticPattern { "generic", "alignment", "levelChange" };
+
+interface MacOSHaptics {
+  readonly attribute sequence<DOMString> patterns;
+  readonly attribute unsigned long long? lastTriggerAt;
+  Promise<object> pulse(optional HapticPattern pattern = "generic");
+  Promise<sequence<object>> playPattern(sequence<HapticPattern> patterns, optional unsigned long intervalMs = 80, optional AbortOptions options = {});
+  undefined stop();
+}
+
+Hardware & Security Rules:
+Calls macos-haptics host transport perform({ pattern, userActivation }).
+Rejects unknown pattern names with TypeError. Honors transient userActivation
+and host-side 50ms (20 Hz) rate limiting.
+
+Assertions:
+- navigator.haptics.pulse("alignment") succeeds when userActivation is active
+- unknown pattern name rejects synchronously or returns rejected Promise with TypeError
+- playPattern respects AbortSignal cancellation
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.thermal"
+          data-transport="macos-thermal"
+          data-format="webidl">
+enum ThermalState { "nominal", "fair", "serious", "critical" };
+
+interface SystemThermal : EventTarget {
+  readonly attribute ThermalState state;
+  readonly attribute unsigned short level;
+  readonly attribute DOMString powerSource;
+  readonly attribute unsigned short? batteryPercent;
+  readonly attribute boolean charging;
+  readonly attribute boolean lowPowerMode;
+  Promise<object> read();
+  Promise<undefined> watch(optional ThermalWatchOptions options = {});
+  undefined stop();
+}
+
+Hardware Spec:
+Queries macos-thermal transport readSnapshot() / watch({ intervalMs >= 1000 })
+backed by Foundation ProcessInfo.thermalState and `pmset -g batt`. Dispatches
+"change" CustomEvents containing snapshots and stops polling when AbortSignal aborts.
+  </script>
+  <style>
+    .workout-zone-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 0.4rem;
+    }
+    .workout-zone-seg {
+      padding: 4px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--muted);
+    }
+    .workout-zone-seg.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .workout-cue-box {
+      padding: 0.65rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
+      font-size: 0.86rem;
+    }
+    .workout-cue-box.is-downgraded {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+    .workout-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 11rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    .workout-log-row {
+      padding: 4px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface-subtle);
+    }
+    .dx-reporter {
+      margin-top: 1.25rem;
+      border-color: var(--line-strong);
+    }
+    .dx-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin: 0.65rem 0;
+    }
+    @media (max-width: 720px) {
+      .dx-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body data-page="/app-workout.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Heart-Rate &amp; Haptic Workout Coach</h1>
+          <p class="lead">Multi-API workout testbed combining declarative WebIDL specs for <code>navigator.heartRate</code> (<code>ble-gatt</code>), <code>navigator.haptics</code> (<code>macos-haptics</code>), and <code>navigator.thermal</code> (<code>macos-thermal</code>) with <code>window.api</code> fallback, Screen Wake Lock, <code>document.visibilityState</code> lifecycle tracking, <code>prefers-reduced-motion</code> cue downgrading, and an async <code>UserActivationRequired</code> boundary probe.</p>
+
+          <div class="toolbar">
+            <label>BLE Source
+              <select id="ble-mode">
+                <option value="simulator">Raw 0x2A37 Simulator</option>
+                <option value="native">Native CoreBluetooth Helper</option>
+              </select>
+            </label>
+            <label>Max HR
+              <input type="text" id="max-hr" value="190" style="min-width:4.5rem;width:4.5rem">
+            </label>
+            <button type="button" class="primary" id="btn-workout-start">Start Workout</button>
+            <button type="button" id="btn-workout-stop" disabled>Stop Workout</button>
+            <button type="button" id="btn-ble-scan">Scan BLE Devices</button>
+            <span class="badge" id="runtime-mode-badge">Detecting runtime...</span>
+          </div>
+
+          <div class="os-grid">
+            <!-- 1. BLE Heart Rate & Zone Coach -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>1. BLE Heart Rate &amp; Zone Telemetry</h2>
+                <span class="badge" id="hr-zone-badge">Zone: Idle</span>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Heart Rate</div>
+                  <div class="os-kv-val" id="hr-bpm">-- BPM</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Sensor Contact</div>
+                  <div class="os-kv-val" id="hr-contact">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Latest RR-Interval</div>
+                  <div class="os-kv-val" id="hr-rr">-- ms</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Device</div>
+                  <div class="os-kv-val" id="hr-device">--</div>
+                </div>
+              </div>
+              <div class="workout-zone-bar" id="zone-bar" aria-label="Heart rate zones">
+                <div class="workout-zone-seg" data-zone="Z1">Z1 Recovery</div>
+                <div class="workout-zone-seg" data-zone="Z2">Z2 Endurance</div>
+                <div class="workout-zone-seg" data-zone="Z3">Z3 Tempo</div>
+                <div class="workout-zone-seg" data-zone="Z4">Z4 Threshold</div>
+                <div class="workout-zone-seg" data-zone="Z5">Z5 Anaerobic</div>
+              </div>
+              <canvas class="chart" id="hr-chart" width="640" height="160" aria-label="Live heart rate trend chart"></canvas>
+              <div class="muted" id="hr-scan-out">Press Start Workout or Scan BLE Devices to exercise ble-gatt.</div>
+            </section>
+
+            <!-- 2. Haptic Pacing & Reduced-Motion Adaptation -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>2. Haptic Pacing &amp; Reduced-Motion Policy</h2>
+                <span class="badge" id="motion-badge">Reduced motion: checking</span>
+              </div>
+              <p class="muted">Observes <code>window.matchMedia("(prefers-reduced-motion: reduce)")</code>. When active, continuous pacing animations and repeated haptic cadences downgrade to single non-animated text cues.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" data-pulse="generic">Pulse: generic</button>
+                <button type="button" data-pulse="alignment">Pulse: alignment</button>
+                <button type="button" data-pulse="levelChange">Pulse: levelChange</button>
+                <button type="button" id="btn-cadence">3-Step Interval Cue</button>
+              </div>
+              <label class="wb-check-row">
+                <input type="checkbox" id="chk-force-reduced-motion">
+                Simulate <code>prefers-reduced-motion: reduce</code> override
+              </label>
+              <div class="workout-cue-box" id="haptic-cue-box">Cue status: ready for user-activated haptic or visual pacing.</div>
+
+              <hr style="border:none;border-top:1px solid var(--line);margin:0.25rem 0">
+              <div class="os-card-head">
+                <h3 style="margin:0">Async Boundary Test (No User Activation)</h3>
+                <span class="badge" id="async-test-badge">Idle</span>
+              </div>
+              <p class="muted">Schedules a <code>setTimeout(..., 750)</code> invocation with <code>userActivation: false</code> so you can observe a real <code>UserActivationRequired</code> host boundary error and log it into the DevRel friction packet.</p>
+              <div class="row" style="margin:0">
+                <select id="async-target" aria-label="Async boundary target">
+                  <option value="haptics">macos-haptics.perform (alignment)</option>
+                  <option value="mic-mute">os-audio-state.syncMicMute (muted: true)</option>
+                </select>
+                <button type="button" class="primary" id="btn-async-boundary">Test Async Haptic / Mic-Mute (No User Activation)</button>
+                <button type="button" id="btn-autolog-boundary" disabled>Auto-Log to Friction Reporter</button>
+              </div>
+              <pre id="async-boundary-out">Click the async boundary test button to trigger a 750ms delayed call without transient user activation.</pre>
+            </section>
+
+            <!-- 3. Thermal & Battery Adaptation -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>3. Thermal &amp; Battery Budget</h2>
+                <span class="badge" id="therm-badge">Thermal: idle (click Read Thermal)</span>
+              </div>
+              <p class="muted">Reads <code>navigator.thermal</code> (with <code>window.api</code> fallback) to scale chart redraw frequency when macOS reports elevated thermal pressure or Low Power Mode.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-therm-read">Read Thermal</button>
+                <button type="button" id="btn-therm-watch">Watch Thermal</button>
+                <button type="button" id="btn-therm-stop" disabled>Stop Watch</button>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Thermal State</div>
+                  <div class="os-kv-val" id="therm-state">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Chart Budget</div>
+                  <div class="os-kv-val" id="therm-fps">30 fps</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Power / Battery</div>
+                  <div class="os-kv-val" id="therm-batt">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Low Power Mode</div>
+                  <div class="os-kv-val" id="therm-lpm">--</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 4. Screen Wake Lock & Visibility Lifecycle -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>4. Wake Lock &amp; Visibility Lifecycle</h2>
+                <span class="badge" id="wakelock-badge">WakeLock: idle</span>
+              </div>
+              <p class="muted">Integrates standard <code>navigator.wakeLock</code> with <code>document.visibilityState</code> pause/resume telemetry. Switching tabs records pause duration and re-acquires the wake lock when returning to visible.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-wakelock-acquire">Acquire Screen Wake Lock</button>
+                <button type="button" id="btn-wakelock-release" disabled>Release Wake Lock</button>
+                <span class="badge" id="vis-badge">Visibility: visible</span>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Pause Cycles</div>
+                  <div class="os-kv-val" id="vis-pauses">0</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Hidden Duration</div>
+                  <div class="os-kv-val" id="vis-hidden-ms">0 ms</div>
+                </div>
+              </div>
+              <div class="workout-log" id="lifecycle-log">
+                <div class="workout-log-row">Lifecycle telemetry initialized.</div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Embedded DX Friction Reporter -->
+          <section class="card dx-reporter" id="dx-friction-panel">
+            <div class="os-card-head">
+              <h2>DX Friction Reporter (Packet: <code>app-workout</code>)</h2>
+              <div class="row" style="margin:0">
+                <span class="badge" id="dx-status-badge">Ready</span>
+                <a class="pill-link primary-pill" href="/spec-labs.html?tab=devrel&slug=app-workout" data-wb-nav="true">Open in Spec Labs DevRel DX Tab</a>
+              </div>
+            </div>
+            <p class="muted">Submit observed API friction or open questions directly to <code>POST /api/devrel-packets/app-workout/friction</code>. Hypotheses stay outside observed/resolution denominators.</p>
+            <div class="dx-form-grid">
+              <label class="studio-field">API Friction Description
+                <input type="text" id="dx-desc" placeholder="e.g., Delayed haptic cue fails with UserActivationRequired after 750ms timer">
+              </label>
+              <label class="studio-field">Category
+                <select id="dx-category">
+                  <option value="user-activation">user-activation</option>
+                  <option value="ergonomics">ergonomics</option>
+                  <option value="permissions">permissions</option>
+                  <option value="lifecycle-teardown">lifecycle-teardown</option>
+                  <option value="cross-api">cross-api</option>
+                  <option value="privacy-security">privacy-security</option>
+                  <option value="performance-cost">performance-cost</option>
+                  <option value="fallback-interop">fallback-interop</option>
+                </select>
+              </label>
+              <label class="studio-field">Status
+                <select id="dx-status">
+                  <option value="reproduced">reproduced</option>
+                  <option value="not-reproduced">not-reproduced</option>
+                  <option value="blocked">blocked</option>
+                  <option value="hypothesis">hypothesis</option>
+                </select>
+              </label>
+              <label class="studio-field">Notes / Observed Evidence
+                <input type="text" id="dx-notes" placeholder="Error code, browser activation state, or reproduction notes">
+              </label>
+            </div>
+            <div class="row" style="margin:0">
+              <button type="button" class="primary" id="dx-submit">Submit Friction Item</button>
+              <span class="muted" id="dx-feedback">No friction item submitted in this session yet.</span>
+            </div>
+            <div class="workout-log" id="dx-recent-list" style="margin-top:0.65rem"></div>
+          </section>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const SLUG = "app-workout";
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function fmtTime() {
+      return new Date().toISOString().slice(11, 19);
+    }
+
+    function fmtErr(err) {
+      const code = err?.code ? `[${err.code}] ` : "";
+      const name = err?.name || "Error";
+      const msg = err?.message || String(err);
+      return `${code}${name}: ${msg}`;
+    }
+
+    // Runtime capability detection badge
+    const runtimeBadge = document.getElementById("runtime-mode-badge");
+    const hasEagerHr = Boolean(navigator.heartRate);
+    const hasEagerHaptics = Boolean(navigator.haptics);
+    const hasEagerThermal = Boolean(navigator.thermal);
+    const hasProxy = Boolean(window.api || typeof window.__specRuntimeCall === "function");
+    if (hasEagerHr || hasEagerHaptics || hasEagerThermal) {
+      runtimeBadge.textContent = "Mode: Eager WebIDL Shims";
+      runtimeBadge.className = "badge ok";
+    } else if (hasProxy) {
+      runtimeBadge.textContent = "Mode: window.api Fallback";
+      runtimeBadge.className = "badge warn";
+    } else {
+      runtimeBadge.textContent = "Mode: Direct (No CDP Proxy)";
+      runtimeBadge.className = "badge warn";
+    }
+
+    // Lifecycle log helper
+    const lifecycleLog = document.getElementById("lifecycle-log");
+    const logEntries = [];
+    function appendLifecycle(msg) {
+      logEntries.unshift(`[${fmtTime()}] ${msg}`);
+      if (logEntries.length > 25) logEntries.pop();
+      lifecycleLog.replaceChildren(
+        ...logEntries.map((line) => el("div", { className: "workout-log-row" }, line)),
+      );
+    }
+
+    // Reduced-motion tracking
+    const reducedMotionMq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    const motionBadge = document.getElementById("motion-badge");
+    const forceReducedChk = document.getElementById("chk-force-reduced-motion");
+    const hapticCueBox = document.getElementById("haptic-cue-box");
+
+    function isReducedMotion() {
+      return Boolean(forceReducedChk.checked || reducedMotionMq?.matches);
+    }
+
+    function syncMotionUi() {
+      const reduced = isReducedMotion();
+      motionBadge.textContent = reduced ? "Reduced motion: ACTIVE" : "Reduced motion: off";
+      motionBadge.className = reduced ? "badge warn" : "badge ok";
+      hapticCueBox.classList.toggle("is-downgraded", reduced);
+      if (reduced) {
+        hapticCueBox.textContent = "Reduced-motion active: multi-step haptic cadence and chart animation downgraded to static text cues.";
+      }
+    }
+    if (reducedMotionMq && typeof reducedMotionMq.addEventListener === "function") {
+      reducedMotionMq.addEventListener("change", () => {
+        syncMotionUi();
+        appendLifecycle(`prefers-reduced-motion changed -> ${reducedMotionMq.matches}`);
+      });
+    }
+    forceReducedChk.addEventListener("change", () => {
+      syncMotionUi();
+      appendLifecycle(`Simulated reduced-motion override -> ${forceReducedChk.checked}`);
+    });
+    syncMotionUi();
+
+    // Heart rate stream + chart
+    const bleModeSel = document.getElementById("ble-mode");
+    const maxHrInput = document.getElementById("max-hr");
+    const btnWorkoutStart = document.getElementById("btn-workout-start");
+    const btnWorkoutStop = document.getElementById("btn-workout-stop");
+    const btnBleScan = document.getElementById("btn-ble-scan");
+    const hrBpmEl = document.getElementById("hr-bpm");
+    const hrContactEl = document.getElementById("hr-contact");
+    const hrRrEl = document.getElementById("hr-rr");
+    const hrDeviceEl = document.getElementById("hr-device");
+    const hrZoneBadge = document.getElementById("hr-zone-badge");
+    const hrScanOut = document.getElementById("hr-scan-out");
+    const zoneSegs = [...document.querySelectorAll("#zone-bar .workout-zone-seg")];
+    const hrCanvas = document.getElementById("hr-chart");
+    const hrCtx = hrCanvas.getContext("2d");
+
+    const bpmSamples = [];
+    let workoutAc = null;
+    let hrProxyHandle = null;
+    let currentThermalState = "nominal";
+    let lastDrawTs = 0;
+
+    function classifyZone(bpm) {
+      const maxHr = Math.max(120, Math.min(230, Number(maxHrInput.value) || 190));
+      const pct = bpm / maxHr;
+      if (pct < 0.6) return { id: "Z1", label: "Z1 Recovery", cls: "badge ok" };
+      if (pct < 0.7) return { id: "Z2", label: "Z2 Endurance", cls: "badge ok" };
+      if (pct < 0.8) return { id: "Z3", label: "Z3 Tempo", cls: "badge warn" };
+      if (pct < 0.9) return { id: "Z4", label: "Z4 Threshold", cls: "badge warn" };
+      return { id: "Z5", label: "Z5 Anaerobic", cls: "badge err" };
+    }
+
+    function drawHrChart(force = false) {
+      const minIntervalMs = isReducedMotion()
+        ? 1000
+        : currentThermalState === "critical"
+          ? 1500
+          : currentThermalState === "serious"
+            ? 500
+            : currentThermalState === "fair"
+              ? 120
+              : 33;
+      const now = performance.now();
+      if (!force && now - lastDrawTs < minIntervalMs) return;
+      lastDrawTs = now;
+
+      const s = getComputedStyle(document.documentElement);
+      const accent = s.getPropertyValue("--accent").trim() || "#0f5cc0";
+      const line = s.getPropertyValue("--line").trim() || "#ddd6ca";
+      const muted = s.getPropertyValue("--muted").trim() || "#5d574d";
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = hrCanvas.clientWidth || 640;
+      const cssH = hrCanvas.clientHeight || 160;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (hrCanvas.width !== targetW || hrCanvas.height !== targetH) {
+        hrCanvas.width = targetW;
+        hrCanvas.height = targetH;
+      }
+
+      hrCtx.save();
+      hrCtx.scale(dpr, dpr);
+      hrCtx.clearRect(0, 0, cssW, cssH);
+
+      hrCtx.strokeStyle = line;
+      hrCtx.lineWidth = 1;
+      for (const frac of [0.25, 0.5, 0.75]) {
+        const y = Math.round(cssH * frac) + 0.5;
+        hrCtx.beginPath();
+        hrCtx.moveTo(0, y);
+        hrCtx.lineTo(cssW, y);
+        hrCtx.stroke();
+      }
+
+      if (bpmSamples.length >= 2) {
+        hrCtx.strokeStyle = accent;
+        hrCtx.lineWidth = 2;
+        hrCtx.beginPath();
+        const stepX = cssW / Math.max(1, bpmSamples.length - 1);
+        for (let i = 0; i < bpmSamples.length; i += 1) {
+          const clamped = Math.max(50, Math.min(200, bpmSamples[i]));
+          const y = cssH - ((clamped - 50) / 150) * (cssH - 20) - 10;
+          const x = i * stepX;
+          if (i === 0) hrCtx.moveTo(x, y);
+          else hrCtx.lineTo(x, y);
+        }
+        hrCtx.stroke();
+      } else {
+        hrCtx.fillStyle = muted;
+        hrCtx.font = "12px sans-serif";
+        hrCtx.fillText("Waiting for BLE 0x2A37 heart-rate samples...", 14, cssH / 2);
+      }
+      hrCtx.restore();
+    }
+    drawHrChart(true);
+    window.addEventListener("wb-theme-change", () => drawHrChart(true));
+
+    function renderHeartRate(reading) {
+      if (!reading || typeof reading.bpm !== "number") return;
+      hrBpmEl.textContent = `${reading.bpm} BPM`;
+      hrContactEl.textContent = reading.sensorContact === true ? "Detected" : reading.sensorContact === false ? "No contact" : "n/a";
+      const rrs = Array.isArray(reading.rrIntervals) ? reading.rrIntervals : [];
+      hrRrEl.textContent = rrs.length ? `${Math.round(rrs[rrs.length - 1])} ms` : "-- ms";
+      hrDeviceEl.textContent = reading.deviceName || "BLE HR Sensor";
+
+      const zone = classifyZone(reading.bpm);
+      hrZoneBadge.textContent = zone.label;
+      hrZoneBadge.className = zone.cls;
+      for (const seg of zoneSegs) {
+        seg.classList.toggle("is-active", seg.dataset.zone === zone.id);
+      }
+
+      bpmSamples.push(reading.bpm);
+      if (bpmSamples.length > 60) bpmSamples.shift();
+      drawHrChart(false);
+    }
+
+    if (navigator.heartRate) {
+      navigator.heartRate.addEventListener("reading", (ev) => renderHeartRate(ev.detail || ev));
+    }
+
+    async function invokeHeartRateStart(mode, signal) {
+      if (navigator.heartRate) {
+        await navigator.heartRate.start({ mode, signal });
+        return "navigator.heartRate";
+      }
+      if (window.api?.heartRate?.start) {
+        hrProxyHandle = await window.api.heartRate.start({ mode, signal }, renderHeartRate);
+        return "window.api.heartRate";
+      }
+      if (typeof window.__specRuntimeSubscribe === "function") {
+        const unsub = window.__specRuntimeSubscribe(
+          "ble-gatt",
+          "subscribeCharacteristic",
+          { serviceUuid: "180D", charUuid: "2A37", mode },
+          (pkt) => {
+            if (pkt?.event === "reading" && Array.isArray(pkt.bytes) && pkt.bytes.length >= 2) {
+              const flags = pkt.bytes[0];
+              const is16 = Boolean(flags & 0x01);
+              const bpm = is16 && pkt.bytes.length >= 3 ? pkt.bytes[1] | (pkt.bytes[2] << 8) : pkt.bytes[1];
+              const sensorContact = (flags & 0x06) === 0x06;
+              renderHeartRate({ bpm, sensorContact, rrIntervals: [], deviceName: pkt.deviceName || "ble-gatt" });
+            }
+          },
+        );
+        hrProxyHandle = { stop: unsub };
+        signal?.addEventListener("abort", () => unsub(), { once: true });
+        return "__specRuntimeSubscribe(ble-gatt)";
+      }
+      throw new Error("No BLE runtime available (open inside spec-runtime CDP proxy).");
+    }
+
+    btnWorkoutStart.addEventListener("click", async () => {
+      workoutAc = new AbortController();
+      btnWorkoutStart.disabled = true;
+      btnWorkoutStop.disabled = false;
+      try {
+        const via = await invokeHeartRateStart(bleModeSel.value, workoutAc.signal);
+        hrScanOut.textContent = `Streaming heart rate via ${via} (mode=${bleModeSel.value}).`;
+        appendLifecycle(`Workout started via ${via} (mode=${bleModeSel.value}).`);
+      } catch (err) {
+        hrScanOut.textContent = fmtErr(err);
+        btnWorkoutStart.disabled = false;
+        btnWorkoutStop.disabled = true;
+      }
+    });
+
+    btnWorkoutStop.addEventListener("click", () => {
+      workoutAc?.abort();
+      navigator.heartRate?.stop?.();
+      hrProxyHandle?.stop?.();
+      hrProxyHandle = null;
+      btnWorkoutStart.disabled = false;
+      btnWorkoutStop.disabled = true;
+      hrScanOut.textContent = "Workout stream stopped and AbortSignal aborted.";
+      appendLifecycle("Workout stopped and BLE subscription closed.");
+    });
+
+    btnBleScan.addEventListener("click", async () => {
+      hrScanOut.textContent = `Scanning BLE devices (${bleModeSel.value})...`;
+      try {
+        let res;
+        if (navigator.heartRate?.listDevices) {
+          res = await navigator.heartRate.listDevices({ mode: bleModeSel.value });
+        } else if (window.api?.heartRate?.listDevices) {
+          res = await window.api.heartRate.listDevices({ mode: bleModeSel.value });
+        } else if (typeof window.__specRuntimeCall === "function") {
+          res = await window.__specRuntimeCall("ble-gatt", "listDevices", { mode: bleModeSel.value });
+        } else {
+          throw new Error("No BLE transport available outside spec-runtime CDP proxy.");
+        }
+        const names = (res?.devices || []).map((d) => `${d.name || d.id} (${d.rssi ?? "--"} dBm)`).join(", ");
+        hrScanOut.textContent = `Found ${(res?.devices || []).length} device(s) [${res?.mode || bleModeSel.value}]: ${names || "none"}`;
+      } catch (err) {
+        hrScanOut.textContent = fmtErr(err);
+      }
+    });
+
+    // Haptics controls
+    async function triggerHaptic(pattern) {
+      if (isReducedMotion()) {
+        hapticCueBox.textContent = `[Reduced-Motion Text Cue] Pattern '${pattern}' downgraded to non-tactile visual status.`;
+        appendLifecycle(`Haptic '${pattern}' downgraded due to prefers-reduced-motion.`);
+        return;
+      }
+      try {
+        let res;
+        if (navigator.haptics?.pulse) {
+          res = await navigator.haptics.pulse(pattern);
+        } else if (window.api?.haptics?.pulse) {
+          res = await window.api.haptics.pulse(pattern);
+        } else if (typeof window.__specRuntimeCall === "function") {
+          res = await window.__specRuntimeCall("macos-haptics", "perform", {
+            pattern,
+            userActivation: Boolean(navigator.userActivation?.isActive ?? true),
+          });
+        } else {
+          throw new Error("No haptics transport available outside spec-runtime CDP proxy.");
+        }
+        hapticCueBox.textContent = `Haptic pulse '${pattern}' delivered (cooldown=${res?.cooldownMs ?? 50}ms, simulated=${Boolean(res?.simulated)}).`;
+      } catch (err) {
+        hapticCueBox.textContent = `Haptic error: ${fmtErr(err)}`;
+      }
+    }
+
+    for (const btn of document.querySelectorAll("button[data-pulse]")) {
+      btn.addEventListener("click", () => triggerHaptic(btn.dataset.pulse));
+    }
+
+    document.getElementById("btn-cadence").addEventListener("click", async () => {
+      if (isReducedMotion()) {
+        hapticCueBox.textContent = "[Reduced-Motion Text Cue] 3-step cadence downgraded to static interval notice: Ready -> Pace -> Hold.";
+        appendLifecycle("3-step haptic cadence downgraded due to prefers-reduced-motion.");
+        return;
+      }
+      try {
+        const steps = ["alignment", "generic", "levelChange"];
+        if (navigator.haptics?.playPattern) {
+          await navigator.haptics.playPattern(steps, 90);
+        } else if (window.api?.haptics?.playPattern) {
+          await window.api.haptics.playPattern(steps, 90);
+        } else if (typeof window.__specRuntimeCall === "function") {
+          for (const pat of steps) {
+            await window.__specRuntimeCall("macos-haptics", "perform", { pattern: pat, userActivation: true });
+            await new Promise((r) => setTimeout(r, 90));
+          }
+        } else {
+          throw new Error("No haptics transport available outside spec-runtime CDP proxy.");
+        }
+        hapticCueBox.textContent = "3-step interval cadence completed (alignment -> generic -> levelChange).";
+      } catch (err) {
+        hapticCueBox.textContent = `Cadence error: ${fmtErr(err)}`;
+      }
+    });
+
+    // Thermal telemetry
+    const thermBadge = document.getElementById("therm-badge");
+    const thermStateEl = document.getElementById("therm-state");
+    const thermFpsEl = document.getElementById("therm-fps");
+    const thermBattEl = document.getElementById("therm-batt");
+    const thermLpmEl = document.getElementById("therm-lpm");
+    const btnThermWatch = document.getElementById("btn-therm-watch");
+    const btnThermStop = document.getElementById("btn-therm-stop");
+    let thermAc = null;
+    let thermProxyHandle = null;
+
+    function renderThermal(snap) {
+      if (!snap) return;
+      currentThermalState = snap.thermalState || "nominal";
+      thermStateEl.textContent = currentThermalState;
+      thermBadge.textContent = `Thermal: ${currentThermalState}`;
+      thermBadge.className = currentThermalState === "critical" ? "badge err" : currentThermalState === "serious" ? "badge warn" : "badge ok";
+      const fpsLabel = isReducedMotion()
+        ? "1 Hz (reduced-motion)"
+        : currentThermalState === "critical"
+          ? "0.7 Hz (throttled)"
+          : currentThermalState === "serious"
+            ? "2 Hz (throttled)"
+            : currentThermalState === "fair"
+              ? "8 Hz (moderate)"
+              : "30 Hz (nominal)";
+      thermFpsEl.textContent = fpsLabel;
+      thermBattEl.textContent = snap.batteryPercent != null ? `${snap.batteryPercent}% (${snap.powerSource || "unknown"})` : (snap.powerSource || "AC");
+      thermLpmEl.textContent = snap.lowPowerMode ? "ON" : "off";
+    }
+
+    if (navigator.thermal) {
+      navigator.thermal.addEventListener("change", (ev) => renderThermal(ev.detail || ev));
+    }
+
+    document.getElementById("btn-therm-read").addEventListener("click", async () => {
+      try {
+        let snap;
+        if (navigator.thermal?.read) {
+          snap = await navigator.thermal.read();
+        } else if (window.api?.thermal?.read) {
+          snap = await window.api.thermal.read();
+        } else if (typeof window.__specRuntimeCall === "function") {
+          snap = await window.__specRuntimeCall("macos-thermal", "readSnapshot", {});
+        } else {
+          throw new Error("No thermal transport available outside spec-runtime CDP proxy.");
+        }
+        renderThermal(snap);
+      } catch (err) {
+        thermStateEl.textContent = fmtErr(err);
+      }
+    });
+
+    btnThermWatch.addEventListener("click", async () => {
+      thermAc = new AbortController();
+      btnThermWatch.disabled = true;
+      btnThermStop.disabled = false;
+      try {
+        if (navigator.thermal?.watch) {
+          await navigator.thermal.watch({ intervalMs: 2000, signal: thermAc.signal });
+        } else if (window.api?.thermal?.watch) {
+          thermProxyHandle = await window.api.thermal.watch({ intervalMs: 2000, signal: thermAc.signal }, renderThermal);
+        } else if (typeof window.__specRuntimeSubscribe === "function") {
+          const unsub = window.__specRuntimeSubscribe("macos-thermal", "watch", { intervalMs: 2000 }, renderThermal);
+          thermProxyHandle = { stop: unsub };
+          thermAc.signal.addEventListener("abort", () => unsub(), { once: true });
+        } else {
+          throw new Error("No thermal watch transport available.");
+        }
+      } catch (err) {
+        thermStateEl.textContent = fmtErr(err);
+        btnThermWatch.disabled = false;
+        btnThermStop.disabled = true;
+      }
+    });
+
+    btnThermStop.addEventListener("click", () => {
+      thermAc?.abort();
+      navigator.thermal?.stop?.();
+      thermProxyHandle?.stop?.();
+      thermProxyHandle = null;
+      btnThermWatch.disabled = false;
+      btnThermStop.disabled = true;
+    });
+
+    // Screen Wake Lock & VisibilityState lifecycle
+    const wakelockBadge = document.getElementById("wakelock-badge");
+    const btnWlAcquire = document.getElementById("btn-wakelock-acquire");
+    const btnWlRelease = document.getElementById("btn-wakelock-release");
+    const visBadge = document.getElementById("vis-badge");
+    const visPausesEl = document.getElementById("vis-pauses");
+    const visHiddenMsEl = document.getElementById("vis-hidden-ms");
+
+    let wakeSentinel = null;
+    let wantWakeLock = false;
+    let pauseCount = 0;
+    let hiddenStartTs = null;
+    let totalHiddenMs = 0;
+
+    async function acquireWakeLock() {
+      if (!navigator.wakeLock?.request) {
+        wakelockBadge.textContent = "WakeLock: unsupported";
+        wakelockBadge.className = "badge warn";
+        appendLifecycle("navigator.wakeLock is unavailable in this browser context.");
+        return;
+      }
+      try {
+        wakeSentinel = await navigator.wakeLock.request("screen");
+        wantWakeLock = true;
+        wakelockBadge.textContent = "WakeLock: ACTIVE";
+        wakelockBadge.className = "badge ok";
+        btnWlAcquire.disabled = true;
+        btnWlRelease.disabled = false;
+        appendLifecycle("Screen Wake Lock acquired.");
+        wakeSentinel.addEventListener("release", () => {
+          wakelockBadge.textContent = "WakeLock: released";
+          wakelockBadge.className = "badge";
+          btnWlAcquire.disabled = false;
+          btnWlRelease.disabled = true;
+          appendLifecycle("Screen Wake Lock released by UA or user.");
+        });
+      } catch (err) {
+        wakelockBadge.textContent = "WakeLock: blocked";
+        wakelockBadge.className = "badge warn";
+        appendLifecycle(`Wake Lock error: ${fmtErr(err)}`);
+      }
+    }
+
+    btnWlAcquire.addEventListener("click", acquireWakeLock);
+    btnWlRelease.addEventListener("click", async () => {
+      wantWakeLock = false;
+      try {
+        await wakeSentinel?.release();
+      } catch {}
+      wakeSentinel = null;
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      const state = document.visibilityState;
+      visBadge.textContent = `Visibility: ${state}`;
+      visBadge.className = state === "visible" ? "badge ok" : "badge warn";
+      if (state === "hidden") {
+        pauseCount += 1;
+        hiddenStartTs = Date.now();
+        visPausesEl.textContent = String(pauseCount);
+        appendLifecycle("Document hidden: workout UI paused; Wake Lock released by browser.");
+      } else {
+        if (hiddenStartTs !== null) {
+          totalHiddenMs += Date.now() - hiddenStartTs;
+          hiddenStartTs = null;
+          visHiddenMsEl.textContent = `${totalHiddenMs} ms`;
+        }
+        appendLifecycle("Document visible: workout UI resumed.");
+        if (wantWakeLock && (!wakeSentinel || wakeSentinel.released)) {
+          acquireWakeLock();
+        }
+      }
+    });
+
+    // Async UserActivationRequired Boundary Probe (~750ms setTimeout)
+    const asyncTargetSel = document.getElementById("async-target");
+    const asyncBadge = document.getElementById("async-test-badge");
+    const asyncOut = document.getElementById("async-boundary-out");
+    const btnAsyncBoundary = document.getElementById("btn-async-boundary");
+    const btnAutolog = document.getElementById("btn-autolog-boundary");
+    let lastBoundaryFinding = null;
+
+    btnAsyncBoundary.addEventListener("click", () => {
+      const target = asyncTargetSel.value;
+      const activeAtClick = Boolean(navigator.userActivation?.isActive);
+      btnAsyncBoundary.disabled = true;
+      btnAutolog.disabled = true;
+      asyncBadge.textContent = "Waiting 750ms...";
+      asyncBadge.className = "badge warn";
+      asyncOut.textContent = `Scheduled ${target} call via setTimeout(750ms)...\nnavigator.userActivation.isActive at click: ${activeAtClick}`;
+
+      setTimeout(async () => {
+        const activeAtFire = Boolean(navigator.userActivation?.isActive);
+        try {
+          let result;
+          if (target === "mic-mute") {
+            if (typeof window.__specRuntimeCall === "function") {
+              result = await window.__specRuntimeCall("os-audio-state", "syncMicMute", {
+                muted: true,
+                userActivation: false,
+              });
+            } else if (window.api?.audioState?.syncMicMute) {
+              result = await window.api.audioState.syncMicMute({ muted: true, userActivation: false });
+            } else {
+              const simErr = new Error("UserActivationRequired: os-audio-state.syncMicMute requires transient user activation (simulated offline check; run in CDP proxy for host-enforced rejection).");
+              simErr.code = "UserActivationRequired";
+              throw simErr;
+            }
+          } else {
+            if (typeof window.__specRuntimeCall === "function") {
+              result = await window.__specRuntimeCall("macos-haptics", "perform", {
+                pattern: "alignment",
+                userActivation: false,
+              });
+            } else if (window.api?.haptics?.pulse) {
+              result = await window.api.haptics.pulse("alignment", { userActivation: false });
+            } else {
+              const simErr = new Error("UserActivationRequired: macos-haptics.perform requires transient user activation (simulated offline check; run in CDP proxy for host-enforced rejection).");
+              simErr.code = "UserActivationRequired";
+              throw simErr;
+            }
+          }
+          asyncBadge.textContent = "Unexpected Allow";
+          asyncBadge.className = "badge err";
+          asyncOut.textContent = `Unexpectedly succeeded after 750ms delay:\n${JSON.stringify(result, null, 2)}`;
+        } catch (err) {
+          const errStr = fmtErr(err);
+          const isBoundary = /UserActivationRequired/i.test(errStr) || err?.code === "UserActivationRequired";
+          asyncBadge.textContent = isBoundary ? "UserActivationRequired Observed" : "Error Observed";
+          asyncBadge.className = isBoundary ? "badge ok" : "badge warn";
+          asyncOut.textContent =
+            `Observed boundary error after 750ms setTimeout:\n` +
+            `  target: ${target}\n` +
+            `  browser navigator.userActivation.isActive at click: ${activeAtClick}\n` +
+            `  browser navigator.userActivation.isActive at fire:  ${activeAtFire}\n` +
+            `  error: ${errStr}`;
+
+          lastBoundaryFinding = {
+            description: `Async ${target} invocation after 750ms setTimeout rejected with UserActivationRequired`,
+            category: "user-activation",
+            status: "reproduced",
+            notes: `Target=${target}; browser isActive@fire=${activeAtFire}; observed=${errStr}`,
+          };
+          // Pre-fill DX Friction Reporter
+          document.getElementById("dx-desc").value = lastBoundaryFinding.description;
+          document.getElementById("dx-category").value = lastBoundaryFinding.category;
+          document.getElementById("dx-status").value = lastBoundaryFinding.status;
+          document.getElementById("dx-notes").value = lastBoundaryFinding.notes;
+          btnAutolog.disabled = false;
+          appendLifecycle(`Async boundary probe (${target}) reproduced UserActivationRequired.`);
+        } finally {
+          btnAsyncBoundary.disabled = false;
+        }
+      }, 750);
+    });
+
+    // Embedded DX Friction Reporter
+    const dxDesc = document.getElementById("dx-desc");
+    const dxCategory = document.getElementById("dx-category");
+    const dxStatus = document.getElementById("dx-status");
+    const dxNotes = document.getElementById("dx-notes");
+    const dxSubmit = document.getElementById("dx-submit");
+    const dxFeedback = document.getElementById("dx-feedback");
+    const dxStatusBadge = document.getElementById("dx-status-badge");
+    const dxRecentList = document.getElementById("dx-recent-list");
+
+    function renderFrictionList(items) {
+      if (!Array.isArray(items) || !items.length) {
+        dxRecentList.replaceChildren(el("div", { className: "muted" }, "No friction items recorded for this packet yet."));
+        return;
+      }
+      dxRecentList.replaceChildren(
+        ...items.slice(-8).reverse().map((item) =>
+          el(
+            "div",
+            { className: "workout-log-row" },
+            `${item.id || "FRIC"} [${item.sourceClass === "hypothesis/question" ? "hypothesis" : item.reproductionOutcome || item.testResult || "observed"}] (${item.category || "unknown"}) — ${item.summary || item.actual || ""}`,
+          ),
+        ),
+      );
+    }
+
+    async function loadExistingFriction() {
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}`);
+        if (!res.ok) {
+          renderFrictionList([]);
+          return;
+        }
+        const data = await res.json();
+        const packet = data.packet || data;
+        renderFrictionList(packet?.friction || []);
+      } catch {
+        renderFrictionList([]);
+      }
+    }
+
+    async function submitFrictionPayload(desc, category, status, notes) {
+      const cleanDesc = String(desc || "").trim();
+      if (!cleanDesc) {
+        dxFeedback.textContent = "Enter an API friction description before submitting.";
+        return;
+      }
+      const isHyp = status === "hypothesis";
+      const payload = isHyp
+        ? {
+            sourceClass: "hypothesis/question",
+            summary: cleanDesc,
+            question: cleanDesc,
+            category,
+            actual: String(notes || "").trim() || cleanDesc,
+            step: "app-workout-testbed",
+            environment: "browser-demo",
+            featureName: "Heart-Rate & Haptic Workout Coach",
+            mount: "navigator.heartRate",
+          }
+        : {
+            sourceClass: "external-report",
+            reproductionOutcome: status,
+            summary: cleanDesc,
+            category,
+            actual: String(notes || "").trim() || cleanDesc,
+            step: "app-workout-testbed",
+            environment: "browser-demo",
+            featureName: "Heart-Rate & Haptic Workout Coach",
+            mount: "navigator.heartRate",
+          };
+
+      dxStatusBadge.textContent = "Submitting...";
+      dxStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}/friction`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        const item = data.item || data.recordedItem || {};
+        dxStatusBadge.textContent = `Logged ${item.id || "OK"}`;
+        dxStatusBadge.className = "badge ok";
+        dxFeedback.textContent = `Recorded ${item.id || "friction item"} to packet '${SLUG}'.`;
+        dxDesc.value = "";
+        dxNotes.value = "";
+        const packet = data.packet || null;
+        if (packet?.friction) renderFrictionList(packet.friction);
+        else await loadExistingFriction();
+      } catch (err) {
+        dxStatusBadge.textContent = "Submit Failed";
+        dxStatusBadge.className = "badge err";
+        dxFeedback.textContent = fmtErr(err);
+      }
+    }
+
+    dxSubmit.addEventListener("click", () => {
+      submitFrictionPayload(dxDesc.value, dxCategory.value, dxStatus.value, dxNotes.value);
+    });
+
+    btnAutolog.addEventListener("click", () => {
+      if (!lastBoundaryFinding) return;
+      submitFrictionPayload(
+        lastBoundaryFinding.description,
+        lastBoundaryFinding.category,
+        lastBoundaryFinding.status,
+        lastBoundaryFinding.notes,
+      );
+    });
+
+    loadExistingFriction();
+  </script>
+</body>
+</html>

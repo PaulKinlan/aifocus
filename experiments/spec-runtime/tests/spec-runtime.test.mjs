@@ -44,7 +44,7 @@ async function readDemoSpecFromDisk(resolvedUrl) {
 test("Swift native helpers compile cleanly on darwin", () => {
   const results = buildAllHelpers();
   assert.equal(Array.isArray(results), true);
-  assert.equal(results.length, 3);
+  assert.equal(results.length, 6);
   if (process.platform === "darwin") {
     for (const r of results) {
       assert.equal(r.ok, true, `Helper ${r.name} failed: ${r.reason}`);
@@ -1130,5 +1130,249 @@ test("Equivalent zero-spec Proxy demos deduplicate discovery, scrape <script> ca
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(srvCache, { recursive: true, force: true });
+  }
+});
+
+test("GET /api/nav-status reports eager cache status, useCache overrides, lazy/proxy pages, and blocks traversal", async () => {
+  const cacheDir = makeTempCacheDir();
+  const router = new TransportRouter({ autoConsent: true });
+  const state = { provider: "mock", model: undefined, googleApi: undefined, mock: true, useCache: true };
+  const runtimeConfig = {
+    get: () => ({ ...state }),
+    update: (patch) => Object.assign(state, patch),
+  };
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0, router, runtimeConfig });
+  try {
+    // (a) Eager page (/heart-rate.html) before cache is populated
+    const hrBeforeRes = await fetch(`${origin}/api/nav-status?page=/heart-rate.html`);
+    assert.equal(hrBeforeRes.status, 200);
+    assert.equal(hrBeforeRes.headers.get("cache-control"), "no-store");
+    const hrBefore = await hrBeforeRes.json();
+    assert.equal(hrBefore.ok, true);
+    assert.equal(hrBefore.page, "/heart-rate.html");
+    assert.equal(hrBefore.eager, true);
+    assert.equal(hrBefore.cached, false);
+    assert.equal(hrBefore.needsSynthesis, true);
+    assert.deepEqual(hrBefore.mounts, ["navigator.heartRate"]);
+    assert.equal(hrBefore.provider, "mock");
+    assert.equal(hrBefore.model, "deterministic-mock-v1");
+    assert.equal(hrBefore.googleApi, null);
+
+    // Also verify external SRI-linked eager spec (/ambient-light.html) resolves locally before cache
+    const ambBeforeRes = await fetch(`${origin}/api/nav-status?page=/ambient-light.html`);
+    assert.equal(ambBeforeRes.status, 200);
+    const ambBefore = await ambBeforeRes.json();
+    assert.equal(ambBefore.ok, true);
+    assert.equal(ambBefore.eager, true);
+    assert.equal(ambBefore.cached, false);
+    assert.equal(ambBefore.needsSynthesis, true);
+    assert.deepEqual(ambBefore.mounts, ["navigator.ambientLight"]);
+
+    // (b) After processHtmlDocument populates cacheDir -> cached: true, needsSynthesis: false
+    const hrHtml = fs.readFileSync(path.join(DEMOS_DIR, "heart-rate.html"), "utf8");
+    await processHtmlDocument({
+      html: hrHtml,
+      url: `${origin}/heart-rate.html`,
+      fetchSpec: readDemoSpecFromDisk,
+      router,
+      llmOptions: { mock: true },
+      cacheDir,
+    });
+    const hrAfterRes = await fetch(`${origin}/api/nav-status?page=/heart-rate.html`);
+    assert.equal(hrAfterRes.status, 200);
+    const hrAfter = await hrAfterRes.json();
+    assert.equal(hrAfter.eager, true);
+    assert.equal(hrAfter.cached, true);
+    assert.equal(hrAfter.needsSynthesis, false);
+    assert.deepEqual(hrAfter.mounts, ["navigator.heartRate"]);
+
+    // (c) When runtimeConfig has useCache: false -> cached: false, needsSynthesis: true
+    state.useCache = false;
+    const hrNoCacheRes = await fetch(`${origin}/api/nav-status?page=/heart-rate.html`);
+    assert.equal(hrNoCacheRes.status, 200);
+    const hrNoCache = await hrNoCacheRes.json();
+    assert.equal(hrNoCache.eager, true);
+    assert.equal(hrNoCache.cached, false);
+    assert.equal(hrNoCache.needsSynthesis, true);
+    state.useCache = true;
+
+    // (d) Lazy-proxy page (/compute-pressure.html) -> eager: false, cached: true, needsSynthesis: false, mounts: []
+    const cpRes = await fetch(`${origin}/api/nav-status?page=/compute-pressure.html`);
+    assert.equal(cpRes.status, 200);
+    const cpBody = await cpRes.json();
+    assert.equal(cpBody.ok, true);
+    assert.equal(cpBody.eager, false);
+    assert.equal(cpBody.cached, true);
+    assert.equal(cpBody.needsSynthesis, false);
+    assert.deepEqual(cpBody.mounts, []);
+
+    // (e) Zero-spec proxy pages -> eager: false, cached: true, needsSynthesis: false
+    for (const p of ["/heart-rate-proxy.html", "/window-api.html", "/compare-formats.html"]) {
+      const res = await fetch(`${origin}/api/nav-status?page=${encodeURIComponent(p)}`);
+      assert.equal(res.status, 200, `Expected 200 for /api/nav-status?page=${p}`);
+      const body = await res.json();
+      assert.equal(body.ok, true);
+      assert.equal(body.eager, false);
+      assert.equal(body.cached, true);
+      assert.equal(body.needsSynthesis, false);
+      assert.deepEqual(body.mounts, []);
+    }
+
+    // (f) Path traversal -> HTTP 404
+    const travRes = await fetch(`${origin}/api/nav-status?page=/../package.json`);
+    assert.equal(travRes.status, 404);
+    const travBody = await travRes.json();
+    assert.equal(travBody.ok, false);
+  } finally {
+    router.closeAll();
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("UI hygiene & static invariants across DEMOS_DIR", async () => {
+  const entries = fs.readdirSync(DEMOS_DIR, { withFileTypes: true });
+  const htmlFiles = entries.filter((e) => e.isFile() && e.name.endsWith(".html")).map((e) => e.name).sort();
+  const jsFiles = entries.filter((e) => e.isFile() && e.name.endsWith(".js")).map((e) => e.name).sort();
+
+  // (a) Zero occurrences of innerHTML, outerHTML, or insertAdjacentHTML in any .html or .js file in DEMOS_DIR
+  const forbiddenDomSink = /\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/;
+  for (const file of [...htmlFiles, ...jsFiles]) {
+    const text = fs.readFileSync(path.join(DEMOS_DIR, file), "utf8");
+    assert.doesNotMatch(text, forbiddenDomSink, `${file} must not use innerHTML, outerHTML, or insertAdjacentHTML`);
+  }
+
+  // (b) workbench.js and api-playground.js are served at HTTP 200 (application/javascript) and pass node --check
+  const cacheDir = makeTempCacheDir();
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0 });
+  try {
+    const wbRes = await fetch(`${origin}/workbench.js`);
+    assert.equal(wbRes.status, 200, "Expected /workbench.js to be served at HTTP 200");
+    assert.match(wbRes.headers.get("content-type") || "", /application\/javascript/i);
+
+    const pgRes = await fetch(`${origin}/api-playground.js`);
+    assert.equal(pgRes.status, 200, "Expected /api-playground.js to be served at HTTP 200");
+    assert.match(pgRes.headers.get("content-type") || "", /application\/javascript/i);
+    await execFileAsync(process.execPath, ["--check", path.join(DEMOS_DIR, "api-playground.js")]);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+
+  // (c) ambient-light.html retains its exact SHA-384 SRI integrity attribute
+  const ambientHtml = fs.readFileSync(path.join(DEMOS_DIR, "ambient-light.html"), "utf8");
+  assert.ok(
+    ambientHtml.includes('integrity="sha384-JuJ+Fj6min0bIz6Sl5C7yVicE2nkN2sjy9XiGnZcIzmg/U66tN+Mxmz60MHS4T/4"'),
+    "ambient-light.html must retain exact SHA-384 SRI integrity attribute",
+  );
+
+  // (d) All 23 demo HTML pages include <body data-page=... and <div class="wb-shell">
+  assert.equal(htmlFiles.length, 23, `Expected 23 demo HTML pages, found ${htmlFiles.length}`);
+  for (const file of htmlFiles) {
+    const text = fs.readFileSync(path.join(DEMOS_DIR, file), "utf8");
+    assert.match(text, /<body\b[^>]*\bdata-page=/i, `${file} must include <body data-page=...`);
+    assert.ok(text.includes('<div class="wb-shell">'), `${file} must include <div class="wb-shell">`);
+  }
+});
+
+test("TransportRouter requireConsent stays pending in non-TTY mode until resolvePendingConsent resolves it", async () => {
+  const originalDesc = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
+  Object.defineProperty(process.stdin, "isTTY", { value: false, configurable: true });
+  const router = new TransportRouter({
+    allowedOrigins: ["http://127.0.0.1:9123"],
+    autoConsent: false,
+  });
+  try {
+    let settled = false;
+    const pendingCall = router.call("http://127.0.0.1:9123", "os-accelerator", "readBudget", {}).then(
+      (val) => {
+        settled = true;
+        return val;
+      },
+      (err) => {
+        settled = true;
+        throw err;
+      },
+    );
+
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(settled, false, "Non-TTY consent prompt must remain pending instead of auto-denying");
+    const snap = router.getPermissionsSnapshot();
+    assert.equal(snap.pending.length, 1);
+    assert.equal(snap.pending[0].transport, "os-accelerator");
+
+    const resolved = router.resolvePendingConsent("http://127.0.0.1:9123", "os-accelerator", true);
+    assert.equal(resolved, true);
+    const budget = await pendingCall;
+    assert.equal(budget.quantized, true);
+  } finally {
+    router.closeAll();
+    if (originalDesc) {
+      Object.defineProperty(process.stdin, "isTTY", originalDesc);
+    } else {
+      delete process.stdin.isTTY;
+    }
+  }
+});
+
+test("TransportRouter cancelPendingConsent rejects orphaned prompts with ConsentCancelled without revoking transport", async () => {
+  const activityBus = createActivityBus();
+  const events = [];
+  let promptAttempt = 0;
+  const router = new TransportRouter({
+    allowedOrigins: ["http://127.0.0.1:9124"],
+    autoConsent: false,
+    onActivity: (evt) => {
+      events.push(evt);
+      activityBus.recordTransportEvent(evt);
+    },
+    confirmConsent: ({ signal }) => {
+      promptAttempt += 1;
+      if (promptAttempt === 1) {
+        return new Promise((resolve) => {
+          signal?.addEventListener("abort", () => resolve(false), { once: true });
+        });
+      }
+      return Promise.resolve(true);
+    },
+  });
+
+  try {
+    assert.equal(router.cancelPendingConsent("not-a-valid-origin"), 0);
+
+    const pendingCall = router.call("http://127.0.0.1:9124", "os-accelerator", "readBudget", {});
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(router.getPermissionsSnapshot().pending.length, 1);
+    assert.equal(activityBus.getSnapshot().pendingConsents.length, 1);
+
+    const cancelledCount = router.cancelPendingConsent("http://127.0.0.1:9124/app-reader.html");
+    assert.equal(cancelledCount, 1);
+    assert.equal(router.getPermissionsSnapshot().pending.length, 0);
+    assert.equal(activityBus.getSnapshot().pendingConsents.length, 0);
+
+    await assert.rejects(
+      () => pendingCall,
+      (err) => err.code === "ConsentCancelled",
+    );
+
+    assert.ok(
+      events.some((e) => e.kind === "consent-cancelled" && e.origin === "http://127.0.0.1:9124" && e.transport === "os-accelerator"),
+      "Expected consent-cancelled activity event",
+    );
+
+    const grantsAfterCancel = router.getPermissionsSnapshot().grants;
+    assert.equal(
+      grantsAfterCancel.some((g) => g.transport === "os-accelerator" && g.revoked === true),
+      false,
+      "cancelPendingConsent must NOT mark transport as revoked",
+    );
+
+    // Subsequent call must prompt cleanly and succeed when approved
+    const budget = await router.call("http://127.0.0.1:9124", "os-accelerator", "readBudget", {});
+    assert.equal(budget.quantized, true);
+    assert.equal(promptAttempt, 2);
+  } finally {
+    router.closeAll();
   }
 });

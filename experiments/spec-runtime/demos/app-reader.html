@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adaptive Focus Reader — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+  <link rel="capability-spec" href="/specs/ambient-light.spec" integrity="sha384-JuJ+Fj6min0bIz6Sl5C7yVicE2nkN2sjy9XiGnZcIzmg/U66tN+Mxmz60MHS4T/4" data-mount="navigator.ambientLight" data-transport="macos-ambient-light" data-format="webidl">
+  <style>
+    .reader-surface {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 1.5rem 1.75rem;
+      background: var(--surface);
+      color: var(--fg);
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+      margin: 1rem 0;
+    }
+    .reader-surface-body {
+      max-width: 64ch;
+      line-height: 1.72;
+      font-size: 1.02rem;
+    }
+    .reader-surface.is-focus-mode .reader-aside-note {
+      display: none;
+    }
+    .reader-aside-note {
+      margin-top: 0.9rem;
+      padding: 0.6rem 0.8rem;
+      border-left: 3px solid var(--accent);
+      background: var(--surface-subtle);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .reader-token-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 0.5rem;
+    }
+    .reader-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 10rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    .reader-log-row {
+      padding: 4px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface-subtle);
+    }
+    .dx-reporter {
+      margin-top: 1.25rem;
+      border-color: var(--line-strong);
+    }
+    .dx-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin: 0.65rem 0;
+    }
+    @media (max-width: 720px) {
+      .dx-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body data-page="/app-reader.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Adaptive Focus Reader</h1>
+          <p class="lead">Combines SRI-verified <code>navigator.ambientLight</code> (<code>macos-ambient-light</code>, plus <code>window.api</code> fallback), OS Focus/DND presence (<code>os-presence</code>), HDR display headroom (<code>os-display-geometry</code>), on-device reading-level &amp; entity extraction (<code>os-local-ai-vision</code>), and CSS media queries (<code>prefers-color-scheme: dark</code> &amp; <code>forced-colors: active</code>).</p>
+
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-sync-all">Sync All Environment Signals</button>
+            <label>Passage
+              <select id="passage-select">
+                <option value="spec">Web Platform Capability Boundaries</option>
+                <option value="hdr">HDR Luminance &amp; Ergonomic Contrast</option>
+                <option value="custom">Custom Editable Passage</option>
+              </select>
+            </label>
+            <label>Text Size
+              <input type="range" id="font-size-range" min="14" max="22" value="16">
+            </label>
+            <span class="badge" id="media-scheme-badge">Color Scheme: --</span>
+            <span class="badge" id="media-forced-badge">Forced Colors: --</span>
+          </div>
+
+          <article class="reader-surface" id="reader-surface">
+            <div class="os-card-head" style="margin-bottom:0.75rem">
+              <h2 id="reader-title" style="margin:0">Web Platform Capability Boundaries</h2>
+              <div class="row" style="margin:0">
+                <span class="badge" id="surface-palette-badge">Palette: Default</span>
+                <span class="badge" id="surface-focus-badge">Distractions: Visible</span>
+                <span class="badge" id="surface-hdr-badge">HDR Headroom: --</span>
+              </div>
+            </div>
+            <div class="reader-surface-body" id="reader-body"></div>
+            <textarea id="custom-passage-input" hidden aria-label="Custom passage text" style="margin-top:0.75rem"></textarea>
+            <div class="reader-aside-note" id="reader-aside-note">
+              Sidebar annotation: this non-essential note hides automatically when <code>os-presence</code> reports Focus Mode or DND active.
+            </div>
+          </article>
+
+          <div class="os-grid">
+            <!-- 1. Ambient Light (SRI External Spec + Fallback) -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>1. Quantized Ambient Light (SRI Spec)</h2>
+                <span class="badge" id="lux-bucket-badge">Idle — click Read Ambient Light</span>
+              </div>
+              <p class="muted">Verified via SHA-384 Subresource Integrity on <code>/specs/ambient-light.spec</code>. Falls back to <code>window.api</code> when opened directly without CDP interception.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-lux-read">Read Ambient Light</button>
+                <button type="button" id="btn-lux-watch">Watch Light</button>
+                <button type="button" id="btn-lux-stop" disabled>Stop</button>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Illuminance</div>
+                  <div class="os-kv-val" id="lux-val">-- lux</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Display Brightness</div>
+                  <div class="os-kv-val" id="lux-bright">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Quantized Flag</div>
+                  <div class="os-kv-val" id="lux-quant">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Source</div>
+                  <div class="os-kv-val" id="lux-src">--</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. OS Presence / Focus Mode -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>2. OS Focus &amp; DND Presence</h2>
+                <span class="badge" id="pres-badge">Presence: --</span>
+              </div>
+              <p class="muted">Calls <code>os-presence</code> (<code>readState</code> / <code>watch</code>). Automatically collapses reader annotations and pauses alerts when Focus Mode or DND is active.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-pres-read">Read Presence</button>
+                <button type="button" id="btn-pres-watch">Watch Presence</button>
+                <button type="button" id="btn-pres-stop" disabled>Stop</button>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Coarse State</div>
+                  <div class="os-kv-val" id="pres-state">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Idle Bucket</div>
+                  <div class="os-kv-val" id="pres-idle">--</div>
+                </div>
+              </div>
+              <div class="os-pause-banner" id="pres-banner">Reader mode: standard layout (waiting for os-presence signal).</div>
+            </section>
+
+            <!-- 3. Display Geometry & HDR Headroom -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>3. Display Geometry &amp; HDR Headroom</h2>
+                <span class="badge" id="disp-hdr-badge">Idle — click Refresh Displays</span>
+              </div>
+              <p class="muted">Calls <code>os-display-geometry.readDisplays()</code> to inspect screen count, DPI scale, refresh rate, and <code>maxExtendedDynamicRange</code> HDR headroom so bright white surfaces can be toned down on XDR panels.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-disp-read">Refresh Displays</button>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Displays</div>
+                  <div class="os-kv-val" id="disp-count">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Max HDR Headroom</div>
+                  <div class="os-kv-val" id="disp-edr">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Primary Resolution</div>
+                  <div class="os-kv-val" id="disp-res">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Scale / Refresh</div>
+                  <div class="os-kv-val" id="disp-scale">--</div>
+                </div>
+              </div>
+              <div class="muted" id="disp-note">Click Read Ambient Light / Refresh Displays when ready (no host prompts fire on page load).</div>
+            </section>
+
+            <!-- 4. Local AI Reading-Level & Entity Helper -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>4. Local AI Reading-Level &amp; Entity Helper</h2>
+                <span class="badge" id="ai-badge">Idle</span>
+              </div>
+              <p class="muted">Calls <code>os-local-ai-vision.analyzeText()</code> locally on the current passage (enforcing the 8,192-byte cap) to estimate reading complexity, language, and named entities without external network calls.</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-ai-analyze">Analyze Active Passage</button>
+                <span class="muted" id="ai-bytes">0 / 8192 B</span>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Language / Confidence</div>
+                  <div class="os-kv-val" id="ai-lang">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Words / Sentences</div>
+                  <div class="os-kv-val" id="ai-counts">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Reading Complexity</div>
+                  <div class="os-kv-val" id="ai-level">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Backend Source</div>
+                  <div class="os-kv-val" id="ai-source">--</div>
+                </div>
+              </div>
+              <div class="reader-token-row" id="ai-entities"></div>
+              <div class="muted" id="ai-note">Run local analysis to inspect word length, reading time, and entities.</div>
+            </section>
+          </div>
+
+          <!-- Embedded DX Friction Reporter -->
+          <section class="card dx-reporter" id="dx-friction-panel">
+            <div class="os-card-head">
+              <h2>DX Friction Reporter (Packet: <code>app-reader</code>)</h2>
+              <div class="row" style="margin:0">
+                <span class="badge" id="dx-status-badge">Ready</span>
+                <a class="pill-link primary-pill" href="/spec-labs.html?tab=devrel&slug=app-reader" data-wb-nav="true">Open in Spec Labs DevRel DX Tab</a>
+              </div>
+            </div>
+            <p class="muted">Submit cross-API friction observations (e.g., SRI spec mismatch, forced-colors precedence over ambient-light palette, HDR contrast tradeoffs) to <code>POST /api/devrel-packets/app-reader/friction</code>.</p>
+            <div class="dx-form-grid">
+              <label class="studio-field">API Friction Description
+                <input type="text" id="dx-desc" placeholder="e.g., Ambient light palette must defer to forced-colors: active media query">
+              </label>
+              <label class="studio-field">Category
+                <select id="dx-category">
+                  <option value="cross-api">cross-api</option>
+                  <option value="ergonomics">ergonomics</option>
+                  <option value="privacy-security">privacy-security</option>
+                  <option value="permissions">permissions</option>
+                  <option value="fallback-interop">fallback-interop</option>
+                  <option value="performance-cost">performance-cost</option>
+                  <option value="lifecycle-teardown">lifecycle-teardown</option>
+                </select>
+              </label>
+              <label class="studio-field">Status
+                <select id="dx-status">
+                  <option value="reproduced">reproduced</option>
+                  <option value="not-reproduced">not-reproduced</option>
+                  <option value="blocked">blocked</option>
+                  <option value="hypothesis">hypothesis</option>
+                </select>
+              </label>
+              <label class="studio-field">Notes / Observed Evidence
+                <input type="text" id="dx-notes" placeholder="Observed lux bucket, HDR headroom, or media query interaction">
+              </label>
+            </div>
+            <div class="row" style="margin:0">
+              <button type="button" class="primary" id="dx-submit">Submit Friction Item</button>
+              <span class="muted" id="dx-feedback">No friction item submitted in this session yet.</span>
+            </div>
+            <div class="reader-log" id="dx-recent-list" style="margin-top:0.65rem"></div>
+          </section>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const SLUG = "app-reader";
+    const PASSAGES = {
+      spec: {
+        title: "Web Platform Capability Boundaries",
+        text: "Quantized sensor interfaces protect users from cross-site device fingerprinting by coarsening measurements inside the host process before data crosses into JavaScript. When combined with CSS media queries such as prefers-color-scheme and forced-colors, applications can adapt reading contrast without requesting raw hardware registers. Explicit Subresource Integrity hashes pin external WebIDL specs so cached synthesis artifacts remain reproducible across reloads.",
+      },
+      hdr: {
+        title: "HDR Luminance & Ergonomic Contrast",
+        text: "Extended dynamic range displays in macOS and Windows environments expose peak luminance headroom well above standard SDR paper white. Long-form reading applications should query display headroom and ambient room buckets together: under dim lighting on an HDR display, lowering background luminance prevents glare while preserving crisp typography and accessible contrast ratios.",
+      },
+      custom: {
+        title: "Custom Editable Passage",
+        text: "W3C WebIDL interfaces allow browser engines, developer relations teams, and web authors in London and Mountain View to test local natural language processing without uploading user drafts to remote servers.",
+      },
+    };
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function fmtErr(err) {
+      const code = err?.code ? `[${err.code}] ` : "";
+      return `${code}${err?.name || "Error"}: ${err?.message || err}`;
+    }
+
+    async function invokeTransport(transport, method, params, proxyFn) {
+      if (typeof proxyFn === "function") {
+        try {
+          return await proxyFn();
+        } catch (err) {
+          if (typeof window.__specRuntimeCall !== "function") throw err;
+        }
+      }
+      if (typeof window.__specRuntimeCall === "function") {
+        return window.__specRuntimeCall(transport, method, params);
+      }
+      throw new Error(`Transport '${transport}.${method}' requires spec-runtime CDP proxy.`);
+    }
+
+    // Passage management
+    const passageSelect = document.getElementById("passage-select");
+    const fontSizeRange = document.getElementById("font-size-range");
+    const readerSurface = document.getElementById("reader-surface");
+    const readerTitle = document.getElementById("reader-title");
+    const readerBody = document.getElementById("reader-body");
+    const customInput = document.getElementById("custom-passage-input");
+    const aiBytesEl = document.getElementById("ai-bytes");
+
+    customInput.value = PASSAGES.custom.text;
+
+    function getActivePassageText() {
+      if (passageSelect.value === "custom") return customInput.value;
+      return PASSAGES[passageSelect.value]?.text || PASSAGES.spec.text;
+    }
+
+    function renderPassage() {
+      const key = passageSelect.value;
+      const entry = PASSAGES[key] || PASSAGES.spec;
+      readerTitle.textContent = entry.title;
+      const isCustom = key === "custom";
+      customInput.hidden = !isCustom;
+      readerBody.hidden = isCustom;
+      readerBody.textContent = entry.text;
+      const bytes = new TextEncoder().encode(getActivePassageText()).byteLength;
+      aiBytesEl.textContent = `${bytes} / 8192 B`;
+    }
+
+    passageSelect.addEventListener("change", renderPassage);
+    customInput.addEventListener("input", () => {
+      const bytes = new TextEncoder().encode(customInput.value).byteLength;
+      aiBytesEl.textContent = `${bytes} / 8192 B`;
+    });
+    fontSizeRange.addEventListener("input", () => {
+      readerBody.style.fontSize = `${fontSizeRange.value}px`;
+    });
+    renderPassage();
+
+    // Media queries: prefers-color-scheme & forced-colors
+    const mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    const mqForced = window.matchMedia ? window.matchMedia("(forced-colors: active)") : null;
+    const schemeBadge = document.getElementById("media-scheme-badge");
+    const forcedBadge = document.getElementById("media-forced-badge");
+    const surfacePaletteBadge = document.getElementById("surface-palette-badge");
+    const surfaceHdrBadge = document.getElementById("surface-hdr-badge");
+
+    let lastLuxLevel = null;
+    let lastHdrHeadroom = 1;
+
+    function applyAdaptiveSurface() {
+      const prefersDark = Boolean(mqDark?.matches);
+      const forcedColors = Boolean(mqForced?.matches);
+
+      schemeBadge.textContent = prefersDark ? "Color Scheme: dark" : "Color Scheme: light";
+      schemeBadge.className = "badge";
+      forcedBadge.textContent = forcedColors ? "Forced Colors: ACTIVE" : "Forced Colors: none";
+      forcedBadge.className = forcedColors ? "badge warn" : "badge ok";
+
+      if (forcedColors) {
+        readerSurface.style.background = "";
+        readerSurface.style.color = "";
+        surfacePaletteBadge.textContent = "Palette: OS Forced Colors";
+        surfacePaletteBadge.className = "badge warn";
+        return;
+      }
+
+      const level = lastLuxLevel;
+      if (level === "dark" || level === "dim") {
+        readerSurface.style.background = "#141619";
+        readerSurface.style.color = "#efe6d4";
+        surfacePaletteBadge.textContent = `Palette: Low-Glare Night (${level})`;
+        surfacePaletteBadge.className = "badge ok";
+      } else if (level === "bright" || level === "sunlight") {
+        const bg = lastHdrHeadroom > 1.2 ? "#f4f2ec" : "#ffffff";
+        readerSurface.style.background = bg;
+        readerSurface.style.color = "#111111";
+        surfacePaletteBadge.textContent = lastHdrHeadroom > 1.2 ? `Palette: HDR-Tamed Daylight (${level})` : `Palette: High-Contrast Daylight (${level})`;
+        surfacePaletteBadge.className = "badge ok";
+      } else if (prefersDark) {
+        readerSurface.style.background = "#1a1d22";
+        readerSurface.style.color = "#eceef2";
+        surfacePaletteBadge.textContent = "Palette: Dark (prefers-color-scheme)";
+        surfacePaletteBadge.className = "badge";
+      } else {
+        readerSurface.style.background = "";
+        readerSurface.style.color = "";
+        surfacePaletteBadge.textContent = level ? `Palette: Indoor Neutral (${level})` : "Palette: Light Default";
+        surfacePaletteBadge.className = "badge";
+      }
+    }
+
+    mqDark?.addEventListener?.("change", applyAdaptiveSurface);
+    mqForced?.addEventListener?.("change", applyAdaptiveSurface);
+    applyAdaptiveSurface();
+
+    // 1. Ambient Light (SRI navigator.ambientLight + window.api fallback)
+    const luxBucketBadge = document.getElementById("lux-bucket-badge");
+    const luxVal = document.getElementById("lux-val");
+    const luxBright = document.getElementById("lux-bright");
+    const luxQuant = document.getElementById("lux-quant");
+    const luxSrc = document.getElementById("lux-src");
+    const btnLuxWatch = document.getElementById("btn-lux-watch");
+    const btnLuxStop = document.getElementById("btn-lux-stop");
+    let luxAc = null;
+    let luxHandle = null;
+
+    function renderLight(r) {
+      if (!r) return;
+      const lux = r.illuminance ?? r.luxBucket;
+      lastLuxLevel = r.level || "indoor";
+      luxVal.textContent = lux !== undefined ? `${lux} lux` : "--";
+      luxBright.textContent = r.brightnessStep !== undefined ? `${Math.round(r.brightnessStep * 100)}%` : "--";
+      luxQuant.textContent = r.quantized !== false ? "true (5 coarse buckets)" : "false";
+      luxSrc.textContent = r.source || "macos-ambient-light";
+      luxBucketBadge.textContent = `Bucket: ${lastLuxLevel}`;
+      luxBucketBadge.className = "badge ok";
+      applyAdaptiveSurface();
+    }
+
+    async function readAmbientLight() {
+      if (navigator.ambientLight?.read) {
+        renderLight(await navigator.ambientLight.read());
+        return;
+      }
+      const res = await invokeTransport(
+        "macos-ambient-light",
+        "readQuantized",
+        {},
+        window.api?.ambientLight?.read ? () => window.api.ambientLight.read() : null,
+      );
+      renderLight(res);
+    }
+
+    if (navigator.ambientLight) {
+      navigator.ambientLight.addEventListener("reading", (ev) => renderLight(ev.detail || ev));
+    }
+
+    document.getElementById("btn-lux-read").addEventListener("click", async () => {
+      try {
+        await readAmbientLight();
+      } catch (err) {
+        luxSrc.textContent = fmtErr(err);
+      }
+    });
+
+    btnLuxWatch.addEventListener("click", async () => {
+      luxAc = new AbortController();
+      btnLuxWatch.disabled = true;
+      btnLuxStop.disabled = false;
+      try {
+        if (navigator.ambientLight?.start) {
+          await navigator.ambientLight.start({ intervalMs: 2000, signal: luxAc.signal });
+        } else if (window.api?.ambientLight?.start) {
+          luxHandle = await window.api.ambientLight.start({ intervalMs: 2000, signal: luxAc.signal }, renderLight);
+        } else if (typeof window.__specRuntimeSubscribe === "function") {
+          const unsub = window.__specRuntimeSubscribe("macos-ambient-light", "watch", { intervalMs: 2000 }, renderLight);
+          luxHandle = { stop: unsub };
+          luxAc.signal.addEventListener("abort", () => unsub(), { once: true });
+        } else {
+          throw new Error("Ambient light watch requires spec-runtime CDP proxy.");
+        }
+      } catch (err) {
+        luxSrc.textContent = fmtErr(err);
+        btnLuxWatch.disabled = false;
+        btnLuxStop.disabled = true;
+      }
+    });
+
+    btnLuxStop.addEventListener("click", () => {
+      luxAc?.abort();
+      navigator.ambientLight?.stop?.();
+      luxHandle?.stop?.();
+      luxHandle = null;
+      btnLuxWatch.disabled = false;
+      btnLuxStop.disabled = true;
+    });
+
+    // 2. OS Presence / Focus Mode
+    const presBadge = document.getElementById("pres-badge");
+    const presStateEl = document.getElementById("pres-state");
+    const presIdleEl = document.getElementById("pres-idle");
+    const presBanner = document.getElementById("pres-banner");
+    const surfaceFocusBadge = document.getElementById("surface-focus-badge");
+    const btnPresWatch = document.getElementById("btn-pres-watch");
+    const btnPresStop = document.getElementById("btn-pres-stop");
+    let presAc = null;
+    let presHandle = null;
+
+    function renderPresence(st) {
+      if (!st) return;
+      const state = st.state || "active";
+      const focusActive = Boolean(st.focusModeActive || state === "dnd" || state === "locked");
+      presStateEl.textContent = state;
+      presIdleEl.textContent = st.idleBucket || "active";
+      presBadge.textContent = focusActive ? `Focus: ${state.toUpperCase()}` : `Presence: ${state}`;
+      presBadge.className = focusActive ? "badge warn" : "badge ok";
+      readerSurface.classList.toggle("is-focus-mode", focusActive);
+      surfaceFocusBadge.textContent = focusActive ? "Distractions: Hidden (Focus)" : "Distractions: Visible";
+      surfaceFocusBadge.className = focusActive ? "badge warn" : "badge ok";
+      presBanner.classList.toggle("is-paused", focusActive);
+      presBanner.textContent = focusActive
+        ? `Focus mode engaged (state=${state}): sidebar annotations collapsed and alerts suppressed.`
+        : `Standard reading layout active (state=${state}, idle=${st.idleBucket || "active"}).`;
+    }
+
+    async function readPresence() {
+      const res = await invokeTransport(
+        "os-presence",
+        "readState",
+        {},
+        window.api?.presence?.readState ? () => window.api.presence.readState() : null,
+      );
+      renderPresence(res);
+    }
+
+    document.getElementById("btn-pres-read").addEventListener("click", async () => {
+      try {
+        await readPresence();
+      } catch (err) {
+        presBanner.textContent = fmtErr(err);
+      }
+    });
+
+    btnPresWatch.addEventListener("click", async () => {
+      presAc = new AbortController();
+      btnPresWatch.disabled = true;
+      btnPresStop.disabled = false;
+      try {
+        if (window.api?.presence?.watch) {
+          presHandle = await window.api.presence.watch({ intervalMs: 2000, signal: presAc.signal }, renderPresence);
+        } else if (typeof window.__specRuntimeSubscribe === "function") {
+          const unsub = window.__specRuntimeSubscribe("os-presence", "watch", { intervalMs: 2000 }, renderPresence);
+          presHandle = { stop: unsub };
+          presAc.signal.addEventListener("abort", () => unsub(), { once: true });
+        } else {
+          throw new Error("Presence watch requires spec-runtime CDP proxy.");
+        }
+      } catch (err) {
+        presBanner.textContent = fmtErr(err);
+        btnPresWatch.disabled = false;
+        btnPresStop.disabled = true;
+      }
+    });
+
+    btnPresStop.addEventListener("click", () => {
+      presAc?.abort();
+      presHandle?.stop?.();
+      presHandle = null;
+      btnPresWatch.disabled = false;
+      btnPresStop.disabled = true;
+    });
+
+    // 3. Display Geometry & HDR Headroom
+    const dispHdrBadge = document.getElementById("disp-hdr-badge");
+    const dispCountEl = document.getElementById("disp-count");
+    const dispEdrEl = document.getElementById("disp-edr");
+    const dispResEl = document.getElementById("disp-res");
+    const dispScaleEl = document.getElementById("disp-scale");
+    const dispNote = document.getElementById("disp-note");
+
+    async function readDisplays() {
+      const res = await invokeTransport(
+        "os-display-geometry",
+        "readDisplays",
+        {},
+        window.api?.displayGeometry?.readDisplays ? () => window.api.displayGeometry.readDisplays() : null,
+      );
+      const edr = Number(res?.maxExtendedDynamicRange || 1);
+      lastHdrHeadroom = edr;
+      const primary = (res?.screens || []).find((s) => s.isPrimary) || res?.screens?.[0];
+      dispCountEl.textContent = `${res?.screenCount ?? (res?.screens?.length || 0)}${res?.isMultiMonitor ? " (multi)" : " (single)"}`;
+      dispEdrEl.textContent = `${edr.toFixed(2)}x`;
+      dispResEl.textContent = primary ? `${primary.widthPx}x${primary.heightPx}` : "--";
+      dispScaleEl.textContent = primary ? `${primary.scaleFactor}x @ ${primary.refreshHz}Hz` : "--";
+      dispHdrBadge.textContent = res?.hdrCapable ? `HDR Capable (${edr.toFixed(1)}x)` : "SDR (1.0x)";
+      dispHdrBadge.className = res?.hdrCapable ? "badge ok" : "badge";
+      surfaceHdrBadge.textContent = `HDR Headroom: ${edr.toFixed(2)}x`;
+      surfaceHdrBadge.className = res?.hdrCapable ? "badge ok" : "badge";
+      dispNote.textContent = `Source: ${res?.source || "os-display-geometry"} (${res?.platform || "unknown"}) · Primary: ${primary?.name || "n/a"}`;
+      applyAdaptiveSurface();
+    }
+
+    document.getElementById("btn-disp-read").addEventListener("click", async () => {
+      try {
+        await readDisplays();
+      } catch (err) {
+        dispNote.textContent = fmtErr(err);
+      }
+    });
+
+    // 4. Local AI Reading-Level & Entity Helper
+    const aiBadge = document.getElementById("ai-badge");
+    const aiLangEl = document.getElementById("ai-lang");
+    const aiCountsEl = document.getElementById("ai-counts");
+    const aiLevelEl = document.getElementById("ai-level");
+    const aiSourceEl = document.getElementById("ai-source");
+    const aiEntitiesEl = document.getElementById("ai-entities");
+    const aiNote = document.getElementById("ai-note");
+
+    async function analyzeActivePassage() {
+      const text = getActivePassageText();
+      aiBadge.textContent = "Analyzing...";
+      aiBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-local-ai-vision",
+          "analyzeText",
+          { text, task: "analyze" },
+          window.api?.localAiVision?.analyzeText ? () => window.api.localAiVision.analyzeText({ text, task: "analyze" }) : null,
+        );
+        const metrics = res?.summaryMetrics || {};
+        const words = metrics.wordCount ?? res?.tokenCount ?? 0;
+        const sentences = metrics.sentenceCount ?? res?.sentenceCount ?? 1;
+        const avgWordLen = Number(metrics.averageWordLength || 0);
+        const wordsPerSentence = sentences > 0 ? words / sentences : words;
+        const tier =
+          avgWordLen >= 6.2 || wordsPerSentence >= 24
+            ? "Technical / Advanced"
+            : avgWordLen >= 5.0 || wordsPerSentence >= 16
+              ? "Standard Professional"
+              : "Plain / Accessible";
+        const readSec = Math.max(5, Math.round((words / 220) * 60));
+
+        aiLangEl.textContent = `${res?.language || "en"} (${Math.round((res?.confidence || 0) * 100)}%)`;
+        aiCountsEl.textContent = `${words}w / ${sentences}s (~${readSec}s)`;
+        aiLevelEl.textContent = tier;
+        aiSourceEl.textContent = res?.source || "os-local-ai-vision";
+        aiBadge.textContent = "Analyzed Locally";
+        aiBadge.className = "badge ok";
+
+        const entities = Array.isArray(res?.entities) ? res.entities : [];
+        if (entities.length) {
+          aiEntitiesEl.replaceChildren(
+            ...entities.slice(0, 12).map((ent) =>
+              el("span", { className: "badge" }, `${ent.text || ent.name || ent}: ${ent.type || ent.tag || "entity"}`),
+            ),
+          );
+        } else {
+          aiEntitiesEl.replaceChildren(el("span", { className: "muted" }, "No named entities detected in excerpt."));
+        }
+        aiNote.textContent = `Avg word length: ${avgWordLen.toFixed(2)} chars · Byte length: ${metrics.byteLength ?? new TextEncoder().encode(text).byteLength} B`;
+      } catch (err) {
+        aiBadge.textContent = "Error";
+        aiBadge.className = "badge err";
+        aiNote.textContent = fmtErr(err);
+      }
+    }
+
+    document.getElementById("btn-ai-analyze").addEventListener("click", analyzeActivePassage);
+
+    document.getElementById("btn-sync-all").addEventListener("click", async () => {
+      await Promise.allSettled([
+        readAmbientLight(),
+        readPresence(),
+        readDisplays(),
+        analyzeActivePassage(),
+      ]);
+    });
+
+    // Embedded DX Friction Reporter
+    const dxDesc = document.getElementById("dx-desc");
+    const dxCategory = document.getElementById("dx-category");
+    const dxStatus = document.getElementById("dx-status");
+    const dxNotes = document.getElementById("dx-notes");
+    const dxSubmit = document.getElementById("dx-submit");
+    const dxFeedback = document.getElementById("dx-feedback");
+    const dxStatusBadge = document.getElementById("dx-status-badge");
+    const dxRecentList = document.getElementById("dx-recent-list");
+
+    function renderFrictionList(items) {
+      if (!Array.isArray(items) || !items.length) {
+        dxRecentList.replaceChildren(el("div", { className: "muted" }, "No friction items recorded for this packet yet."));
+        return;
+      }
+      dxRecentList.replaceChildren(
+        ...items.slice(-8).reverse().map((item) =>
+          el(
+            "div",
+            { className: "reader-log-row" },
+            `${item.id || "FRIC"} [${item.sourceClass === "hypothesis/question" ? "hypothesis" : item.reproductionOutcome || item.testResult || "observed"}] (${item.category || "unknown"}) — ${item.summary || item.actual || ""}`,
+          ),
+        ),
+      );
+    }
+
+    async function loadExistingFriction() {
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}`);
+        if (!res.ok) {
+          renderFrictionList([]);
+          return;
+        }
+        const data = await res.json();
+        renderFrictionList((data.packet || data)?.friction || []);
+      } catch {
+        renderFrictionList([]);
+      }
+    }
+
+    dxSubmit.addEventListener("click", async () => {
+      const cleanDesc = String(dxDesc.value || "").trim();
+      if (!cleanDesc) {
+        dxFeedback.textContent = "Enter an API friction description before submitting.";
+        return;
+      }
+      const status = dxStatus.value;
+      const isHyp = status === "hypothesis";
+      const payload = isHyp
+        ? {
+            sourceClass: "hypothesis/question",
+            summary: cleanDesc,
+            question: cleanDesc,
+            category: dxCategory.value,
+            actual: String(dxNotes.value || "").trim() || cleanDesc,
+            step: "app-reader-testbed",
+            environment: "browser-demo",
+            featureName: "Adaptive Focus Reader",
+            mount: "navigator.ambientLight",
+          }
+        : {
+            sourceClass: "external-report",
+            reproductionOutcome: status,
+            summary: cleanDesc,
+            category: dxCategory.value,
+            actual: String(dxNotes.value || "").trim() || cleanDesc,
+            step: "app-reader-testbed",
+            environment: "browser-demo",
+            featureName: "Adaptive Focus Reader",
+            mount: "navigator.ambientLight",
+          };
+
+      dxStatusBadge.textContent = "Submitting...";
+      dxStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}/friction`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+        const item = data.item || data.recordedItem || {};
+        dxStatusBadge.textContent = `Logged ${item.id || "OK"}`;
+        dxStatusBadge.className = "badge ok";
+        dxFeedback.textContent = `Recorded ${item.id || "friction item"} to packet '${SLUG}'.`;
+        dxDesc.value = "";
+        dxNotes.value = "";
+        if (data.packet?.friction) renderFrictionList(data.packet.friction);
+        else await loadExistingFriction();
+      } catch (err) {
+        dxStatusBadge.textContent = "Submit Failed";
+        dxStatusBadge.className = "badge err";
+        dxFeedback.textContent = fmtErr(err);
+      }
+    });
+
+    loadExistingFriction();
+  </script>
+</body>
+</html>

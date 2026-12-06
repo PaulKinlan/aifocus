@@ -29,7 +29,10 @@ export function createActivityBus({ maxJobs = 20, maxTransportEvents = 40 } = {}
         transport: evt.transport,
         startedAt: Date.now(),
       });
-    } else if ((evt.kind === "consent-granted" || evt.kind === "consent-denied") && key) {
+    } else if (
+      (evt.kind === "consent-granted" || evt.kind === "consent-denied" || evt.kind === "consent-cancelled") &&
+      key
+    ) {
       pendingConsent.delete(key);
     }
 

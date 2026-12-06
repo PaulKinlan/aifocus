@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Spec Runtime Works — Start Here</title>
+  <link rel="stylesheet" href="/shared.css">
+  <style>
+    .about-hero {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .about-hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .about-section {
+      margin-top: 1.5rem;
+    }
+
+    .about-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.4rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .about-section-head h2 {
+      margin: 0;
+    }
+
+    .about-step-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      padding: 0.14rem 0.55rem;
+    }
+
+    .about-idea-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .about-idea-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .about-idea-item h3 {
+      margin: 0;
+      font-size: 0.96rem;
+    }
+
+    /* Two-Half Architecture Visual Card */
+    .about-arch-card {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .about-arch-flow {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(11rem, 0.78fr) minmax(0, 1.15fr) minmax(8.5rem, 0.72fr);
+      gap: 0.85rem;
+      align-items: stretch;
+    }
+
+    .about-arch-box {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0.95rem 1rem;
+      background: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+
+    .about-arch-box.is-untrusted {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 44%);
+    }
+
+    .about-arch-box.is-gate {
+      border-color: var(--warn);
+      border-style: dashed;
+      background: linear-gradient(180deg, var(--warn-soft) 0%, var(--surface) 52%);
+      justify-content: center;
+      text-align: left;
+    }
+
+    .about-arch-box.is-trusted {
+      border-color: var(--ok);
+      background: linear-gradient(180deg, var(--ok-soft) 0%, var(--surface) 44%);
+    }
+
+    .about-arch-box.is-os {
+      border-color: var(--line-strong);
+      background: var(--surface-subtle);
+      justify-content: space-between;
+    }
+
+    .about-arch-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .about-arch-box.is-untrusted .about-arch-kicker { color: var(--accent); }
+    .about-arch-box.is-gate .about-arch-kicker { color: var(--warn); }
+    .about-arch-box.is-trusted .about-arch-kicker { color: var(--ok); }
+
+    .about-arch-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--fg);
+      line-height: 1.25;
+    }
+
+    .about-arch-list {
+      margin: 0;
+      padding-left: 1.1rem;
+      font-size: 0.84rem;
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .about-arch-bridge-arrows {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      padding: 0.35rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--warn);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--warn);
+    }
+
+    .about-os-pills {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .about-os-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 0.45rem 0.6rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 0.78rem;
+    }
+
+    .about-os-pill strong {
+      font-size: 0.82rem;
+      color: var(--fg);
+    }
+
+    .about-os-pill span {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+
+    .about-arch-footnote {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* Comparison Table */
+    .about-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .about-table-wrap table {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      min-width: 44rem;
+    }
+
+    .about-where-pill {
+      display: inline-block;
+      padding: 0.14rem 0.52rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
+      color: var(--fg);
+      margin-bottom: 0.25rem;
+    }
+
+    .about-where-pill.is-runtime {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .about-where-pill.is-sim {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .about-where-pill.is-host {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    /* 4-Step Walkthrough */
+    .about-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .about-step-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1rem 1.05rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .about-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .about-step-head {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .about-step-head h3 {
+      margin: 0;
+      font-size: 0.94rem;
+    }
+
+    /* 3 Guided Starting Paths */
+    .about-paths-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .about-path-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.15rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .about-path-card h3 {
+      margin: 0.25rem 0 0.4rem;
+      font-size: 1.02rem;
+    }
+
+    .about-path-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    @media (max-width: 1120px) {
+      .about-arch-flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .about-steps-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 820px) {
+      .about-idea-grid,
+      .about-arch-flow,
+      .about-steps-grid,
+      .about-paths-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body data-page="/about.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <div class="about-hero">
+            <div class="about-hero-badges">
+              <span class="badge ok">Instant Static Guide</span>
+              <span class="badge">Zero Chromium Rebuilds</span>
+              <span class="badge">Chrome DevTools Protocol (CDP)</span>
+              <span class="badge">Per-Origin Consent Gate</span>
+            </div>
+            <h1>How Spec Runtime Works — Start Here</h1>
+            <p class="lead">A plain-English map of what runs in the browser, what runs on your machine, and how proposed Web APIs, future CSS layout, paint, and UI features, and native OS capabilities are tested safely inside stock Chrome.</p>
+          </div>
+
+          <!-- Section 1: The 30-Second Idea -->
+          <section class="about-section" aria-labelledby="sec-idea">
+            <div class="about-section-head">
+              <h2 id="sec-idea">1. The 30-Second Idea</h2>
+              <span class="about-step-tag">Why This Exists</span>
+            </div>
+            <div class="about-idea-grid">
+              <article class="about-idea-item">
+                <h3>Test proposals in seconds, not hours</h3>
+                <p class="muted">Evaluating a proposed Web API, future CSS layout, paint, animation, or UI feature, or native OS capability normally requires writing C++, patching Chromium, and waiting on full engine builds. Spec Runtime trials those proposals inside stock Chrome in seconds—using HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklets, and <code>ElementInternals</code> as the rendering substrate without recompiling Chromium.</p>
+              </article>
+              <article class="about-idea-item">
+                <h3>Synthesize the JavaScript surface at runtime</h3>
+                <p class="muted">Instead of hand-coding boilerplate for every spec draft, the host server intercepts declared specs or <code>window.api.*</code> calls, generates the page-facing JavaScript binding, verifies it inside an isolated <code>node:vm</code> sandbox, and mounts it on <code>navigator.*</code> or <code>window.*</code>.</p>
+              </article>
+              <article class="about-idea-item">
+                <h3>Keep OS privileges outside the browser</h3>
+                <p class="muted">Untrusted page scripts never touch Bluetooth, haptics, thermal sensors, files, or native OS APIs directly. Every privileged operation crosses an explicit CDP bridge, stops at a per-origin consent check, and executes through a narrow host transport.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Section 2: Visual Two-Half Architecture Card -->
+          <section class="about-section" aria-labelledby="sec-arch">
+            <div class="about-section-head">
+              <h2 id="sec-arch">2. Two-Half Architecture</h2>
+              <span class="about-step-tag">Trust Boundary</span>
+            </div>
+
+            <div class="about-arch-card" role="region" aria-label="Two-half architecture diagram">
+              <div class="about-arch-flow">
+                <div class="about-arch-box is-untrusted">
+                  <span class="about-arch-kicker">Half 1 · Untrusted Page JS</span>
+                  <h3 class="about-arch-title">Chrome Renderer</h3>
+                  <p class="muted">Synthesized <code>navigator.*</code> and <code>window.api.*</code> APIs mounted at runtime alongside your page script.</p>
+                  <ul class="about-arch-list">
+                    <li>Generated from WebIDL, prose, SRI links, or dynamic <code>Proxy</code> calls</li>
+                    <li>Checked in isolated <code>node:vm</code> before injection</li>
+                    <li>No direct OS, filesystem, or native helper access</li>
+                  </ul>
+                </div>
+
+                <div class="about-arch-box is-gate">
+                  <span class="about-arch-kicker">Boundary</span>
+                  <h3 class="about-arch-title">CDP + Consent Gate</h3>
+                  <div class="about-arch-bridge-arrows" aria-label="Bidirectional CDP and consent boundary">
+                    <span aria-hidden="true">&larr;</span>
+                    <span>CDP RPC &amp; Consent</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </div>
+                  <ul class="about-arch-list">
+                    <li>Intercepts specs &amp; headers via CDP Fetch</li>
+                    <li>Enforces per-origin consent approval</li>
+                    <li>Checks user activation &amp; rate limits</li>
+                  </ul>
+                </div>
+
+                <div class="about-arch-box is-trusted">
+                  <span class="about-arch-kicker">Half 2 · Trusted Host Transport</span>
+                  <h3 class="about-arch-title">Node.js Host Bridge</h3>
+                  <p class="muted">Audited adapters in <code>src/transports/*.js</code> plus compiled native helpers.</p>
+                  <ul class="about-arch-list">
+                    <li>Exposes fixed, narrow RPC verbs only</li>
+                    <li>Redacts sensitive OS fields &amp; enforces path jails</li>
+                    <li>Falls back to deterministic simulators if hardware is absent</li>
+                  </ul>
+                </div>
+
+                <div class="about-arch-box is-os">
+                  <div>
+                    <span class="about-arch-kicker">Native Layer</span>
+                    <h3 class="about-arch-title">Operating System</h3>
+                  </div>
+                  <div class="about-os-pills">
+                    <div class="about-os-pill">
+                      <strong>macOS</strong>
+                      <span>Swift helpers (CoreBluetooth, Taptic, ProcessInfo, Metal, LocalAuth)</span>
+                    </div>
+                    <div class="about-os-pill">
+                      <strong>Windows</strong>
+                      <span>WinRT, Taskbar, NPU &amp; shell helpers</span>
+                    </div>
+                    <div class="about-os-pill">
+                      <strong>Linux</strong>
+                      <span>xdg-desktop-portal, PipeWire &amp; sysfs</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="about-arch-footnote">
+                <span><strong>Core invariant:</strong> Page JavaScript can shape ergonomics, state, and events freely, while host transports control every real OS side effect.</span>
+                <span class="badge ok">Zero Direct Shell Access from Page JS</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3: What Is a Transport? & What Runs Where? -->
+          <section class="about-section" aria-labelledby="sec-transports">
+            <div class="about-section-head">
+              <h2 id="sec-transports">3. What Is a Transport? &amp; What Runs Where?</h2>
+              <span class="about-step-tag">Execution Model</span>
+            </div>
+            <p class="lead">A <strong>transport</strong> is a small, audited Node.js module on the host side that exposes a fixed set of RPC verbs (for example, reading thermal state or triggering a haptic pulse) and translates them into native OS calls or deterministic simulator data. Not every Web API needs a transport:</p>
+
+            <div class="about-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Capability Category</th>
+                    <th scope="col">Examples</th>
+                    <th scope="col">Where It Runs</th>
+                    <th scope="col">How It Is Built &amp; Mounted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Pure Software / Browser APIs &amp; Future CSS/UI</strong></td>
+                    <td><code>tc39-signals</code>, <code>task-scheduler-pool</code>, <code>dom-parts-template</code>, plus future CSS layout, paint, animation, or UI proposals built on the HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklet, and <code>ElementInternals</code> rendering substrate</td>
+                    <td>
+                      <span class="about-where-pill is-runtime">100% Runtime (pure-js)</span>
+                      <div class="muted">Chrome renderer only</div>
+                    </td>
+                    <td>Synthesized on demand as browser-only JS or Blob modules over Chrome's built-in rendering substrate and verified in <code>node:vm</code>. No host transport or OS call is involved.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>New JS / WebIDL API Shapes over Existing Transports</strong></td>
+                    <td>Custom <code>navigator.*</code> or <code>window.*</code> interfaces over BLE, Haptics, Thermal, Display, Audio, Files, or Shell</td>
+                    <td>
+                      <span class="about-where-pill is-runtime">100% Runtime JS Wrapper</span>
+                      <div class="muted">Calls fixed pre-built RPC verbs</div>
+                    </td>
+                    <td>Synthesized from WebIDL, prose, SRI external links, or <code>window.api.*</code> calls; binds onto existing audited transports without editing Node code.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Proposed HTTP Response Headers</strong></td>
+                    <td><code>Capability-Policy</code>, <code>Connection-Allowlist</code></td>
+                    <td>
+                      <span class="about-where-pill is-sim">Simulated at Runtime</span>
+                      <div class="muted">CDP Fetch interceptor</div>
+                    </td>
+                    <td>Injected and evaluated inside the CDP network interception layer before Chrome commits the document or subresource response.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Brand-New OS / Hardware / Server Capabilities</strong></td>
+                    <td>New OS sensors, platform portals, or native helpers beyond the built-in transport catalog</td>
+                    <td>
+                      <span class="about-where-pill is-host">Pre-Built in Node OR Opt-In Host Synthesis</span>
+                      <div class="muted"><code>--allow-host-synthesis</code></div>
+                    </td>
+                    <td>Authored in <code>src/transports/*.js</code> or drafted at runtime via modular host synthesis using audited <code>ctx.*</code> primitives, 3-OS verification (macOS, Windows, Linux), and explicit developer approval before mounting.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Section 4: What Happens When You Click a Demo -->
+          <section class="about-section" aria-labelledby="sec-walkthrough">
+            <div class="about-section-head">
+              <h2 id="sec-walkthrough">4. What Happens When You Click a Demo</h2>
+              <span class="about-step-tag">4-Step Lifecycle</span>
+            </div>
+
+            <div class="about-steps-grid">
+              <article class="about-step-card">
+                <div class="about-step-head">
+                  <span class="about-step-num" aria-hidden="true">1</span>
+                  <h3>Call or Declare</h3>
+                </div>
+                <p class="muted">A page either declares a spec in HTML (<code>&lt;script type="text/spec"&gt;</code> or <code>&lt;link rel="capability-spec"&gt;</code>) or invokes a capability on demand through <code>window.api.*</code> or a direct RPC control.</p>
+              </article>
+
+              <article class="about-step-card">
+                <div class="about-step-head">
+                  <span class="about-step-num" aria-hidden="true">2</span>
+                  <h3>Synthesize &amp; Verify in <code>node:vm</code></h3>
+                </div>
+                <p class="muted">If no cached artifact matches, the active model streams a JavaScript implementation. Before Chrome sees a single line, the host runs automated syntax, shape, and safety checks inside an isolated <code>node:vm</code> sandbox.</p>
+              </article>
+
+              <article class="about-step-card">
+                <div class="about-step-head">
+                  <span class="about-step-num" aria-hidden="true">3</span>
+                  <h3>Grant Consent</h3>
+                </div>
+                <p class="muted">The first time an origin invokes a host-backed capability, the consent gate holds the RPC and displays an approval banner in the top bar (and terminal). Approve once for the origin or deny to test failure handling.</p>
+              </article>
+
+              <article class="about-step-card">
+                <div class="about-step-head">
+                  <span class="about-step-num" aria-hidden="true">4</span>
+                  <h3>Inspect Live JS Shape &amp; Run Code</h3>
+                </div>
+                <p class="muted">Open the top-right <strong>Inspector</strong> to view streamed synthesis output, generated source, and host RPC logs—or edit and execute custom JavaScript directly against the mounted API in the inline Playground.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Section 5: 3 Guided Starting Paths -->
+          <section class="about-section" aria-labelledby="sec-paths">
+            <div class="about-section-head">
+              <h2 id="sec-paths">5. Three Guided Starting Paths</h2>
+              <span class="about-step-tag">Pick Where to Start</span>
+            </div>
+
+            <div class="about-paths-grid">
+              <section class="about-path-card">
+                <div>
+                  <span class="about-path-label">Path 1</span>
+                  <h3>Try Capabilities &amp; Write JS Live</h3>
+                  <p class="muted">Exercise all 14 cross-OS and Windows/Linux specialist transports in Direct RPC or Proxy mode, or trial future CSS layout, paint, animation, and UI proposals on the HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklet, and <code>ElementInternals</code> rendering substrate alongside pure-JS software APIs—then run your own snippets live.</p>
+                </div>
+                <div class="card-links">
+                  <a class="pill-link primary-pill" href="/os-capabilities.html" data-wb-nav="true">OS Capabilities</a>
+                  <a class="pill-link" href="/primitive-lab.html" data-wb-nav="true">Primitives &amp; Canvas Lab</a>
+                </div>
+              </section>
+
+              <section class="about-path-card">
+                <div>
+                  <span class="about-path-label">Path 2</span>
+                  <h3>Design WebIDL or Draft a Host Transport</h3>
+                  <p class="muted">Write a custom WebIDL interface and bind it to an existing transport or browser-only runtime, or open the Transport Builder tab to draft a modular host transport with audited <code>ctx.*</code> primitives and 3-OS verification.</p>
+                </div>
+                <div class="card-links">
+                  <a class="pill-link primary-pill" href="/idl-studio.html" data-wb-nav="true">WebIDL Studio</a>
+                  <a class="pill-link" href="/os-capabilities.html?tab=builder" data-wb-nav="true">Transport Builder</a>
+                </div>
+              </section>
+
+              <section class="about-path-card">
+                <div>
+                  <span class="about-path-label">Path 3</span>
+                  <h3>Evaluate Multi-API Apps &amp; Spec Labs</h3>
+                  <p class="muted">Run a full multi-API application combining BLE heart rate, thermal throttling, audio cues, and Taptic haptics, then inspect trace replay, fault injection, differential WPT interop, and security boundary audits.</p>
+                </div>
+                <div class="card-links">
+                  <a class="pill-link primary-pill" href="/app-workout.html" data-wb-nav="true">Workout Coach App</a>
+                  <a class="pill-link" href="/spec-labs.html" data-wb-nav="true">Spec Engineering Labs</a>
+                </div>
+              </section>
+            </div>
+          </section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { mountWorkbench } from "/workbench.js";
+    mountWorkbench({ activePage: "/about.html" });
+  </script>
+</body>
+</html>

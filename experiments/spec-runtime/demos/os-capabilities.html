@@ -1,0 +1,2313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cross-Platform OS &amp; Platform-Specialist Capabilities (14 Transports) — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/os-capabilities.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Cross-Platform OS &amp; Platform-Specialist Capabilities (14 Transports)</h1>
+          <p class="lead">Interactive playground exercising twelve cross-OS transports (#5–#16) plus Windows and Linux platform-specialist transports (#17–#18). Switch between instant Direct Host RPC and live <code>window.api.*</code> Proxy synthesis, or jump into the inline JS Code Playground below.</p>
+
+          <!-- Execution Mode Bar -->
+          <div class="os-mode-bar" role="region" aria-label="Execution mode">
+            <div class="os-mode-toggle" role="group" aria-label="Transport execution mode">
+              <button type="button" class="os-mode-btn is-active" data-exec-mode="direct" aria-pressed="true">Direct Host RPC (Instant — Default)</button>
+              <button type="button" class="os-mode-btn" data-exec-mode="proxy" aria-pressed="false">window.api.* Proxy (Synthesizes JS via active model)</button>
+            </div>
+            <span class="muted" id="os-mode-desc">Calls host transports directly via CDP or HTTP /api/transport-call for immediate feedback.</span>
+          </div>
+
+          <div class="labs-tabbar" role="tablist" aria-label="OS capability categories">
+            <button type="button" class="labs-tab is-active" role="tab" data-os-tab="compute" aria-selected="true">1. Compute &amp; Sensing (4)</button>
+            <button type="button" class="labs-tab" role="tab" data-os-tab="discovery" aria-selected="false">2. Discovery &amp; Intents (2)</button>
+            <button type="button" class="labs-tab" role="tab" data-os-tab="security" aria-selected="false">3. Security &amp; Shell (3)</button>
+            <button type="button" class="labs-tab" role="tab" data-os-tab="ai-files" aria-selected="false">4. Local AI, Files &amp; Continuity (3)</button>
+            <button type="button" class="labs-tab" role="tab" data-os-tab="specialists" aria-selected="false">5. Windows &amp; Linux Specialists (2)</button>
+          </div>
+
+          <!-- TAB 1: Compute & Sensing -->
+          <section class="labs-panel" data-os-panel="compute">
+            <div class="os-grid">
+              <!-- #5 os-accelerator -->
+              <section class="os-card" id="card-accelerator" data-transport-card="os-accelerator">
+                <div class="os-card-head">
+                  <h2>#5 Accelerator &amp; Unified Memory (<code>os-accelerator</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="accel-tier-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-accelerator">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=accelerator-budget" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Quantizes GPU working set and unified memory into coarse local-model tiers inside the host transport.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-accel-read">Read Memory Budget</button>
+                  <span class="badge" id="accel-quant-badge">Quantized: --</span>
+                </div>
+                <div class="os-kv-grid">
+                  <div class="os-kv"><div class="os-kv-label">Recommended Model</div><div class="os-kv-val" id="accel-gb">-- GB</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Backend</div><div class="os-kv-val" id="accel-backend">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Unified Memory</div><div class="os-kv-val" id="accel-unified">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Source / Platform</div><div class="os-kv-val" id="accel-source">--</div></div>
+                </div>
+                <pre id="accel-raw">Click Read Memory Budget to invoke os-accelerator.</pre>
+              </section>
+
+              <!-- #6 os-presence -->
+              <section class="os-card" id="card-presence" data-transport-card="os-presence">
+                <div class="os-card-head">
+                  <h2>#6 OS Focus, DND &amp; Presence (<code>os-presence</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="pres-focus-badge">Focus: --</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-presence">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=user-presence" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Exposes coarse presence states (<code>active</code>, <code>idle</code>, <code>dnd</code>, <code>locked</code>) without raw HID idle timings or app IDs.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-pres-read">Read State</button>
+                  <button type="button" id="btn-pres-watch">Start Watch</button>
+                  <button type="button" id="btn-pres-stop" disabled>Stop</button>
+                </div>
+                <div class="os-kv-grid">
+                  <div class="os-kv"><div class="os-kv-label">Coarse State</div><div class="os-kv-val" id="pres-state">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Idle Bucket</div><div class="os-kv-val" id="pres-idle">--</div></div>
+                </div>
+                <div class="os-pause-banner" id="pres-demo-banner">Notification queue: active (auto-pauses when state is dnd or locked).</div>
+                <pre id="pres-raw">Click Read State or Start Watch to inspect presence telemetry.</pre>
+              </section>
+
+              <!-- #9 os-display-geometry -->
+              <section class="os-card" id="card-display" data-transport-card="os-display-geometry">
+                <div class="os-card-head">
+                  <h2>#9 Display Geometry &amp; HDR (<code>os-display-geometry</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="disp-hdr-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-display-geometry">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=display-geometry" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Reads multi-monitor bounds, refresh rates, and Extended Dynamic Range (EDR) headroom via AppKit / CoreGraphics.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-disp-read">Read Displays</button>
+                </div>
+                <div class="os-kv-grid">
+                  <div class="os-kv"><div class="os-kv-label">Screens</div><div class="os-kv-val" id="disp-count">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Max EDR Headroom</div><div class="os-kv-val" id="disp-edr">--</div></div>
+                </div>
+                <div class="disp-visual-stage" id="disp-visual-stage"></div>
+                <pre id="disp-raw">Click Read Displays to invoke os-display-geometry.readDisplays().</pre>
+              </section>
+
+              <!-- #10 os-audio-state -->
+              <section class="os-card" id="card-audio" data-transport-card="os-audio-state">
+                <div class="os-card-head">
+                  <h2>#10 Audio Route &amp; Mic Mute (<code>os-audio-state</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="audio-mute-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-audio-state">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=audio-state" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Reads output route, spatial audio support, and mic mute state. <code>syncMicMute</code> enforces <code>userActivation</code>.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-audio-read">Read Audio State</button>
+                  <button type="button" id="btn-audio-mute-ok">syncMicMute (Activated)</button>
+                  <button type="button" id="btn-audio-mute-noact">syncMicMute (No Activation — Refused)</button>
+                </div>
+                <div class="os-kv-grid">
+                  <div class="os-kv"><div class="os-kv-label">Output Route</div><div class="os-kv-val" id="audio-route">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Mic Muted</div><div class="os-kv-val" id="audio-muted">--</div></div>
+                </div>
+                <pre id="audio-raw">Test readAudioState() or syncMicMute() with and without userActivation.</pre>
+              </section>
+            </div>
+          </section>
+
+          <!-- TAB 2: Discovery & Intents -->
+          <section class="labs-panel" data-os-panel="discovery" hidden>
+            <div class="os-grid">
+              <!-- #7 os-mdns -->
+              <section class="os-card" id="card-mdns" data-transport-card="os-mdns">
+                <div class="os-card-head">
+                  <h2>#7 Scoped Local Network Discovery (<code>os-mdns</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge ok" id="mdns-redact-badge">IPs redacted</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-mdns">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=local-discovery" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Browses only allowlisted mDNS service types and strips raw IPv4/IPv6 addresses before returning device descriptors.</p>
+                <div class="row" style="margin:0">
+                  <select id="mdns-service" aria-label="mDNS service type">
+                    <option value="_http._tcp">_http._tcp (Local Web)</option>
+                    <option value="_ipp._tcp">_ipp._tcp (Printers)</option>
+                    <option value="_matter._tcp">_matter._tcp (Matter Smart Home)</option>
+                    <option value="_airplay._tcp">_airplay._tcp (AirPlay)</option>
+                    <option value="_googlecast._tcp">_googlecast._tcp (Cast)</option>
+                  </select>
+                  <select id="mdns-mode" aria-label="mDNS discovery mode">
+                    <option value="simulator">Simulator</option>
+                    <option value="native">Native OS mDNS</option>
+                  </select>
+                  <button type="button" class="primary" id="btn-mdns-scan">List Services</button>
+                </div>
+                <table>
+                  <thead>
+                    <tr><th>Device Name</th><th>Service</th><th>Domain</th><th>Capabilities</th></tr>
+                  </thead>
+                  <tbody id="mdns-rows">
+                    <tr><td colspan="4" class="muted">No discovery scan run yet.</td></tr>
+                  </tbody>
+                </table>
+                <div class="muted" id="mdns-meta">Idle</div>
+              </section>
+
+              <!-- #8 os-app-intents -->
+              <section class="os-card" id="card-intents" data-transport-card="os-app-intents">
+                <div class="os-card-head">
+                  <h2>#8 OS App Intents &amp; Shortcuts (<code>os-app-intents</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="intents-status-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-app-intents">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=app-intents" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Enforces transient user activation, strict action allowlists, zero-title free/busy windows, and concealed clipboard writes.</p>
+                <div class="row" style="margin:0">
+                  <select id="intents-mode" aria-label="App Intents mode">
+                    <option value="simulator">Simulator</option>
+                    <option value="native">Native macOS Shortcuts</option>
+                  </select>
+                  <button type="button" class="primary" id="btn-intents-list">List Actions</button>
+                  <button type="button" id="btn-intent-freebusy">Run calendar.readFreeBusyWindow</button>
+                </div>
+                <div class="row" style="margin:0">
+                  <input type="text" id="intent-secret-input" value="otp-849201-concealed" aria-label="Concealed clipboard text" style="flex:1 1 11rem;min-width:0">
+                  <button type="button" id="btn-intent-clip">Run clipboard.copyConcealed</button>
+                  <button type="button" id="btn-intent-unsafe">Attempt Unsafe shell.exec (Refused)</button>
+                </div>
+                <div class="os-freebusy-grid" id="freebusy-grid" hidden></div>
+                <div id="intents-actions-list" class="muted">Click List Actions to query built-in actions and Shortcuts.</div>
+                <pre id="intents-output">Ready. Invoke an allowed action or test the shell.exec refusal boundary.</pre>
+              </section>
+            </div>
+          </section>
+
+          <!-- TAB 3: Security & Shell -->
+          <section class="labs-panel" data-os-panel="security" hidden>
+            <div class="os-grid">
+              <!-- #11 os-biometrics-attest -->
+              <section class="os-card" id="card-biometrics" data-transport-card="os-biometrics-attest">
+                <div class="os-card-head">
+                  <h2>#11 Biometrics &amp; Key Attestation (<code>os-biometrics-attest</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="bio-status-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-biometrics-attest">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=biometrics-attest" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Signs origin-bound challenges with ES256 (P-256) keys under transient user activation and a 500ms cooldown guard.</p>
+                <div class="row" style="margin:0">
+                  <input type="text" id="bio-challenge" value="nonce-demo-2026-es256" aria-label="Attestation challenge" style="flex:1 1 11rem;min-width:0">
+                </div>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-bio-caps">getCapabilities()</button>
+                  <button type="button" id="btn-bio-sign">verifyAndSign (ES256)</button>
+                  <button type="button" id="btn-bio-noact">verifyAndSign (No Activation — Refused)</button>
+                </div>
+                <pre id="bio-raw">Inspect capabilities or sign a challenge with ES256 attestation.</pre>
+              </section>
+
+              <!-- #12 os-desktop-shell -->
+              <section class="os-card" id="card-shell" data-transport-card="os-desktop-shell">
+                <div class="os-card-head">
+                  <h2>#12 Desktop Shell, Dock &amp; Hotkeys (<code>os-desktop-shell</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="shell-status-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-desktop-shell">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=desktop-shell" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Manages Dock progress/badge, native notifications, and global hotkeys while rejecting reserved OS accelerators such as <code>Cmd+Q</code>.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-shell-state">getShellState()</button>
+                  <button type="button" id="btn-shell-dock">setDockProgress(0.65)</button>
+                  <button type="button" id="btn-shell-notify">postNativeNotification()</button>
+                </div>
+                <div class="row" style="margin:0">
+                  <button type="button" id="btn-shell-hotkey-ok">Register Alt+Shift+K</button>
+                  <button type="button" id="btn-shell-hotkey-unreg">Unregister Alt+Shift+K</button>
+                  <button type="button" id="btn-shell-hotkey-bad">Register Cmd+Q (ReservedHotkeyError)</button>
+                </div>
+
+                <!-- Visual Desktop Shell Stage -->
+                <div class="shell-visual-stage" aria-label="Desktop Shell live preview">
+                  <div class="dock-tile-preview" title="Dock icon progress preview">
+                    <span class="dock-badge-pill" id="dock-badge-pill" hidden>0</span>
+                    <span class="dock-tile-label" id="dock-pct-label">APP</span>
+                    <div class="dock-progress-track"><div class="dock-progress-fill" id="dock-progress-fill"></div></div>
+                  </div>
+                  <div class="studio-pane" style="gap:0.5rem">
+                    <div class="hotkey-chip-list" id="shell-hotkey-chips">
+                      <span class="muted">No active hotkeys registered yet.</span>
+                    </div>
+                    <div class="toast-stack" id="shell-toast-stack">
+                      <span class="muted">Posted notifications will appear here.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <pre id="shell-raw">Test Dock progress, notifications, hotkey triggers, and reserved hotkey enforcement.</pre>
+              </section>
+
+              <!-- #16 os-security-devices -->
+              <section class="os-card" id="card-secdev" data-transport-card="os-security-devices">
+                <div class="os-card-head">
+                  <h2>#16 Hardware Security Devices (<code>os-security-devices</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="secdev-status-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-security-devices">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=security-devices" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Enumerates security keys and allows only audited attestation/PIV operations while refusing <code>flashFirmware</code> and secret dumps.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-secdev-list">listSecurityDevices()</button>
+                  <button type="button" id="btn-secdev-safe">Safe Op (signChallenge)</button>
+                  <button type="button" id="btn-secdev-unsafe">Attempt flashFirmware (OperationRefused)</button>
+                </div>
+                <pre id="secdev-raw">Enumerate security keys or verify OperationRefused on flashFirmware.</pre>
+              </section>
+            </div>
+          </section>
+
+          <!-- TAB 4: Local AI, Files & Continuity -->
+          <section class="labs-panel" data-os-panel="ai-files" hidden>
+            <div class="os-grid">
+              <!-- #13 os-local-ai-vision -->
+              <section class="os-card" id="card-vision" data-transport-card="os-local-ai-vision">
+                <div class="os-card-head">
+                  <h2>#13 Local AI &amp; Vision Helpers (<code>os-local-ai-vision</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="vision-status-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-local-ai-vision">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=local-ai-vision" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Runs on-device NLP, OCR sample parsing, and translation preview with a strict 8192-byte input cap (<code>InputTooLarge</code>).</p>
+                <div class="row" style="margin:0">
+                  <input type="text" id="vision-text" value="Chrome capability synthesis prototype running on macOS NaturalLanguage." aria-label="Text to analyze" style="flex:1 1 12rem;min-width:0">
+                </div>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-vision-caps">getCapabilities()</button>
+                  <button type="button" id="btn-vision-analyze">analyzeText()</button>
+                  <button type="button" id="btn-vision-ocr">ocrSample()</button>
+                  <button type="button" id="btn-vision-translate">translatePreview()</button>
+                  <button type="button" id="btn-vision-toolarge">&gt;8192B (InputTooLarge)</button>
+                </div>
+                <pre id="vision-raw">Run on-device text analysis, OCR sample, translation, or 8192B cap check.</pre>
+              </section>
+
+              <!-- #14 os-file-workspace -->
+              <section class="os-card" id="card-files" data-transport-card="os-file-workspace">
+                <div class="os-card-head">
+                  <h2>#14 Jailed File Workspace &amp; Tags (<code>os-file-workspace</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="files-status-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-file-workspace">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=file-workspace" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Sandboxes file writes, Finder tags, QuickLook metadata, and Trash/Restore inside a dedicated workspace directory, throwing <code>PathEscapeError</code> on traversal.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-files-list">listWorkspace()</button>
+                  <button type="button" id="btn-files-write">writeSampleFile()</button>
+                  <button type="button" id="btn-files-tags-ok">setFinderTags(["Blue","Green"])</button>
+                  <button type="button" id="btn-files-tags-bad">Invalid Tag (Refused)</button>
+                </div>
+                <div class="row" style="margin:0">
+                  <button type="button" id="btn-files-ql">describeQuickLook()</button>
+                  <button type="button" id="btn-files-trash">moveToTrash()</button>
+                  <button type="button" id="btn-files-restore">restoreFromTrash()</button>
+                  <button type="button" id="btn-files-escape">../escape (PathEscapeError)</button>
+                </div>
+                <div class="ws-file-chips" id="ws-file-chips"></div>
+                <pre id="files-raw">Test jailed workspace file operations, Finder tag allowlist, Trash/Restore, and PathEscapeError.</pre>
+              </section>
+
+              <!-- #15 os-continuity-network -->
+              <section class="os-card" id="card-continuity" data-transport-card="os-continuity-network">
+                <div class="os-card-head">
+                  <h2>#15 Continuity &amp; Coarse Network Path (<code>os-continuity-network</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge ok" id="cont-privacy-badge">Zero IPs/MACs/SSIDs</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="os-continuity-network">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=continuity-network" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Reports coarse network interface class and expensive/constrained flags (zero IPs, MACs, or SSIDs), Handoff activities, and concealed clipboard handoff.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-cont-net">readNetworkPath()</button>
+                  <button type="button" id="btn-cont-handoff">createHandoffActivity()</button>
+                  <button type="button" id="btn-cont-clip">copyConcealedClipboard()</button>
+                </div>
+                <div class="os-kv-grid">
+                  <div class="os-kv"><div class="os-kv-label">Path Status</div><div class="os-kv-val" id="cont-status">--</div></div>
+                  <div class="os-kv"><div class="os-kv-label">Interface Class</div><div class="os-kv-val" id="cont-iface">--</div></div>
+                </div>
+                <pre id="cont-raw">Inspect coarse network path attributes, Handoff activity creation, or concealed clipboard.</pre>
+              </section>
+            </div>
+          </section>
+
+          <!-- TAB 5: Windows & Linux Specialists -->
+          <section class="labs-panel" data-os-panel="specialists" hidden>
+            <div class="os-grid">
+              <!-- #17 Windows Specialist (win-shell-npu) -->
+              <section class="os-card" id="card-win-specialist" data-transport-card="win-shell-npu">
+                <div class="os-card-head">
+                  <h2>#17 Windows Specialist (<code>win-shell-npu</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="win-host-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="win-shell-npu">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=win-shell-npu" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Windows-specialist taskbar overlays, Jump Lists, allowlisted WinRT App Actions, quantized Copilot+ NPU / DirectML budget, and write-only Recall-excluded clipboard.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-win-caps">getCapabilities()</button>
+                  <button type="button" id="btn-win-taskbar">setTaskbarOverlay(0.72)</button>
+                  <button type="button" id="btn-win-jumplist">setJumpList()</button>
+                  <button type="button" id="btn-win-npu">readNpuBudget()</button>
+                </div>
+                <div class="row" style="margin:0">
+                  <button type="button" id="btn-win-actions">listAppActions()</button>
+                  <button type="button" id="btn-win-invoke-ok">invokeAppAction (summarize.selection)</button>
+                  <button type="button" id="btn-win-invoke-bad">Attempt powershell.exec (ActionNotAllowed)</button>
+                  <button type="button" id="btn-win-clip">writeRecallExcludedClipboard()</button>
+                </div>
+                <div class="win-taskbar-preview" id="win-taskbar-preview">
+                  <span class="win-progress-pill" id="win-progress-pill">Taskbar: none</span>
+                  <div class="hotkey-chip-list" id="win-jumplist-chips">
+                    <span class="muted">Jump List empty</span>
+                  </div>
+                </div>
+                <pre id="win-raw">Invoke any Windows-specialist method or test the powershell.exec refusal boundary.</pre>
+              </section>
+
+              <!-- #18 Linux Specialist (linux-portal-pipewire) -->
+              <section class="os-card" id="card-linux-specialist" data-transport-card="linux-portal-pipewire">
+                <div class="os-card-head">
+                  <h2>#18 Linux Specialist (<code>linux-portal-pipewire</code>)</h2>
+                  <div class="os-card-links">
+                    <span class="badge" id="linux-host-badge">Idle</span>
+                    <button type="button" class="wb-btn-sm" data-write-js="linux-portal-pipewire">Write JS -&gt;</button>
+                    <a class="pill-link" href="/idl-studio.html?template=linux-portal-pipewire" data-wb-nav="true">Studio</a>
+                  </div>
+                </div>
+                <p class="muted">Linux-specialist <code>xdg-desktop-portal</code> discovery, anonymized PipeWire media graph nodes (zero hardware serials or MACs), Wayland session protocol flags, and D-Bus MPRIS metadata publishing.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary" id="btn-linux-portal">getPortalCapabilities()</button>
+                  <button type="button" id="btn-linux-pw">listPipeWireNodes()</button>
+                  <button type="button" id="btn-linux-wayland">readWaylandSession()</button>
+                  <button type="button" id="btn-linux-mpris">publishMprisMetadata()</button>
+                </div>
+                <div class="row" style="margin:0">
+                  <span class="badge ok" id="linux-privacy-badge">Zero serials / MACs</span>
+                </div>
+                <pre id="linux-raw">Query xdg-desktop-portal, PipeWire nodes, Wayland flags, or publish MPRIS playback metadata.</pre>
+              </section>
+            </div>
+          </section>
+
+          <!-- TAB 6: Build Host Transport (Runtime) -->
+          <section class="labs-panel" data-os-panel="builder" hidden>
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Runtime Host Transport Builder (<code>/api/host-transports</code>)</h2>
+                <div class="studio-status-badges">
+                  <span class="badge" id="hb-mode-badge">Checking flag...</span>
+                  <span class="badge" id="hb-status-badge">Idle</span>
+                </div>
+              </div>
+              <p class="muted">Synthesize a modular <code>host-*</code> transport over audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>), inspect the static security audit and 3-OS dry-run, and explicitly approve before hot-mounting into <code>TransportRouter</code>.</p>
+
+              <div class="studio-template-strip" id="hb-templates">
+                <span class="muted">Starter blueprints:</span>
+              </div>
+
+              <div class="studio-meta-grid">
+                <label class="studio-field">
+                  Transport Name (<code>host-&lt;slug&gt;</code>, optional — auto-derived if empty)
+                  <input type="text" id="hb-name" placeholder="host-dns-lookup" spellcheck="false">
+                </label>
+                <label class="studio-field">
+                  Capability Description / Idea
+                  <input type="text" id="hb-desc" placeholder="Bounded DNS lookup exposing lookup({ hostname, recordType }) over ctx.dns.lookup" spellcheck="false">
+                </label>
+              </div>
+
+              <div class="studio-actions">
+                <button type="button" class="primary" id="btn-hb-draft">1. Draft, Audit &amp; 3-OS Dry-Run</button>
+                <button type="button" id="btn-hb-install" disabled>2. Approve &amp; Hot-Mount</button>
+                <button type="button" id="btn-hb-export" disabled>Export src/transports/&lt;name&gt;.js</button>
+                <button type="button" id="btn-hb-refresh">Refresh Installed</button>
+              </div>
+
+              <div class="labs-split">
+                <div class="studio-pane">
+                  <div class="muted">Static Audit &amp; 3-OS Verification</div>
+                  <ul class="wb-verify-list" id="hb-verify-list">
+                    <li class="muted">Draft a host transport to view audit findings and darwin / win32 / linux dry-run results.</li>
+                  </ul>
+                  <div class="muted">Drafted Host Transport Source (<code>ctx.*</code> sandboxed)</div>
+                  <pre id="hb-code-view" class="studio-code-preview">// Drafted host transport implementation will appear here.</pre>
+                </div>
+
+                <div class="studio-pane">
+                  <div class="muted">Installed &amp; Drafted Runtime Transports</div>
+                  <table>
+                    <thead>
+                      <tr><th>Name</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="hb-list-rows">
+                      <tr><td colspan="3" class="muted">Loading runtime transports...</td></tr>
+                    </tbody>
+                  </table>
+                  <div class="muted">Live Test Invocation (<code>POST /api/transport-call</code>)</div>
+                  <div class="row" style="margin:0">
+                    <input type="text" id="hb-test-method" value="lookup" placeholder="method name" spellcheck="false" style="flex:0 1 9rem;min-width:0">
+                    <input type="text" id="hb-test-params" value='{"hostname":"paul.kinlan.me","recordType":"A"}' placeholder='{"hostname":"paul.kinlan.me"}' spellcheck="false" style="flex:1 1 12rem;min-width:0">
+                    <button type="button" class="primary wb-btn-sm" id="btn-hb-test">Invoke</button>
+                  </div>
+                  <pre id="hb-test-output">Approve &amp; hot-mount a runtime transport, then click Invoke to execute it live.</pre>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { callHostTransport } from "/api-playground.js";
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function fmtJson(v) {
+      try {
+        return JSON.stringify(v, (_k, val) => (typeof val === "function" ? "[Function]" : val), 2);
+      } catch {
+        return String(v);
+      }
+    }
+
+    // Execution Mode Bar: "direct" (instant default) vs "proxy" (window.api.* synthesis)
+    let execMode = "direct";
+    const modeBtns = [...document.querySelectorAll("[data-exec-mode]")];
+    const modeDesc = document.getElementById("os-mode-desc");
+    for (const btn of modeBtns) {
+      btn.addEventListener("click", () => {
+        execMode = btn.dataset.execMode === "proxy" ? "proxy" : "direct";
+        for (const b of modeBtns) {
+          const on = b.dataset.execMode === execMode;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", String(on));
+        }
+        modeDesc.textContent = execMode === "proxy"
+          ? "Invokes window.api.* recursive Proxy (synthesizes browser JS via the active LLM model on cold calls)."
+          : "Calls host transports directly via CDP or HTTP /api/transport-call for immediate feedback.";
+      });
+    }
+
+    // Wire "Write JS ->" links across all 14 card headers
+    for (const btn of document.querySelectorAll("[data-write-js]")) {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.writeJs;
+        window.__wbApiPlayground?.select(key);
+        const pg = document.getElementById("api-playground-mount");
+        if (pg) pg.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+
+    async function invokeTransport({ apiCall, transport, method, params = {}, forceDirect = false }) {
+      if (forceDirect || execMode === "direct") {
+        return callHostTransport(transport, method, params);
+      }
+      if (window.api && typeof apiCall === "function") {
+        return apiCall();
+      }
+      return callHostTransport(transport, method, params);
+    }
+
+    function ensureConsentSlot(cardEl) {
+      let slot = cardEl.querySelector(".os-consent-inline");
+      if (!slot) {
+        slot = el("div", { className: "os-consent-inline", hidden: true });
+        const pre = cardEl.querySelector("pre");
+        if (pre) cardEl.insertBefore(slot, pre);
+        else cardEl.append(slot);
+      }
+      return slot;
+    }
+
+    async function runCardAction({ button, badge, output, transport, fn, expectRefusal = false }) {
+      const cardEl = button?.closest(".os-card");
+      const consentSlot = cardEl ? ensureConsentSlot(cardEl) : null;
+      if (consentSlot) consentSlot.hidden = true;
+
+      const origText = button ? button.textContent : "";
+      const t0 = performance.now();
+      let timer = null;
+      if (button) {
+        button.disabled = true;
+        button.classList.add("btn-busy");
+        button.textContent = "Running... 0.0s";
+        timer = setInterval(() => {
+          button.textContent = `Running... ${((performance.now() - t0) / 1000).toFixed(1)}s`;
+        }, 100);
+      }
+
+      try {
+        const result = await fn();
+        if (output) {
+          output.classList.add("pre-flash");
+          setTimeout(() => output.classList.remove("pre-flash"), 420);
+        }
+        window.__wbApiPlayground?.refreshSurface();
+        return result;
+      } catch (err) {
+        const code = err?.code || err?.name || "Error";
+        const msg = err?.message || String(err);
+        if (expectRefusal) {
+          if (badge) {
+            badge.textContent = `${code} (Refused OK)`;
+            badge.className = "badge ok";
+          }
+          if (output) {
+            output.textContent = `Boundary enforced cleanly:\n${code}: ${msg}`;
+            output.classList.add("pre-flash");
+            setTimeout(() => output.classList.remove("pre-flash"), 420);
+          }
+          return null;
+        }
+        if (badge) {
+          badge.textContent = code === "ConsentDenied" ? "Consent Needed" : code;
+          badge.className = code === "ConsentDenied" ? "badge warn" : "badge err";
+        }
+        if (output) {
+          output.textContent = `${code}: ${msg}`;
+        }
+        if (consentSlot && (code === "ConsentDenied" || /consent/i.test(msg)) && transport) {
+          const grantBtn = el("button", { type: "button", className: "primary wb-btn-sm" }, `Grant ${transport}`);
+          grantBtn.addEventListener("click", async () => {
+            grantBtn.disabled = true;
+            await fetch("/api/permissions", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ action: "grant", origin: location.origin, transport }),
+            }).catch(() => {});
+            consentSlot.hidden = true;
+            runCardAction({ button, badge, output, transport, fn, expectRefusal });
+          });
+          consentSlot.hidden = false;
+          consentSlot.replaceChildren(
+            el("span", {}, `Host consent denied for '${transport}'.`),
+            grantBtn,
+          );
+        }
+        return null;
+      } finally {
+        if (timer) clearInterval(timer);
+        if (button) {
+          button.disabled = false;
+          button.classList.remove("btn-busy");
+          button.textContent = origText;
+        }
+      }
+    }
+
+    // Tab switching (?tab=compute|discovery|security|ai-files|specialists|builder)
+    const osTabBtns = [...document.querySelectorAll("[data-os-tab]")];
+    const osPanels = [...document.querySelectorAll("[data-os-panel]")];
+    const validOsTabs = ["compute", "discovery", "security", "ai-files", "specialists", "builder"];
+    const osParams = new URLSearchParams(location.search);
+    const initTab = osParams.get("tab");
+    const initIdea = osParams.get("idea") || "";
+
+    function setOsTab(tabId) {
+      const next = validOsTabs.includes(tabId) ? tabId : "compute";
+      for (const b of osTabBtns) {
+        const on = b.dataset.osTab === next;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      for (const p of osPanels) {
+        p.hidden = p.dataset.osPanel !== next;
+      }
+    }
+    for (const b of osTabBtns) {
+      b.addEventListener("click", () => setOsTab(b.dataset.osTab));
+    }
+    setOsTab(initTab || "compute");
+
+    // =========================================================================
+    // TAB 1: Compute & Sensing
+    // =========================================================================
+
+    // #5 os-accelerator
+    document.getElementById("btn-accel-read").addEventListener("click", (ev) => {
+      const badge = document.getElementById("accel-tier-badge");
+      const raw = document.getElementById("accel-raw");
+      runCardAction({
+        button: ev.currentTarget,
+        badge,
+        output: raw,
+        transport: "os-accelerator",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.accelerator.readBudget(),
+            transport: "os-accelerator",
+            method: "readBudget",
+          });
+          const tier = res.tier || "unknown";
+          badge.textContent = `Tier: ${tier}`;
+          badge.className = tier === "ultra" || tier === "high" ? "badge ok" : "badge warn";
+          const qBadge = document.getElementById("accel-quant-badge");
+          qBadge.textContent = `Quantized: ${res.quantized !== false ? "yes" : "no"}`;
+          qBadge.className = res.quantized !== false ? "badge ok" : "badge warn";
+          document.getElementById("accel-gb").textContent = res.recommendedModelGb !== undefined ? `${res.recommendedModelGb} GB` : "--";
+          document.getElementById("accel-backend").textContent = res.backend || "--";
+          document.getElementById("accel-unified").textContent = res.unifiedMemory ? "Yes (Unified)" : "Discrete / No";
+          document.getElementById("accel-source").textContent = `${res.source || "--"} (${res.platform || "--"})`;
+          raw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // #6 os-presence
+    const presFocusBadge = document.getElementById("pres-focus-badge");
+    const presBanner = document.getElementById("pres-demo-banner");
+    const presRaw = document.getElementById("pres-raw");
+    const btnPresWatch = document.getElementById("btn-pres-watch");
+    const btnPresStop = document.getElementById("btn-pres-stop");
+    let presAc = null;
+    let presHandle = null;
+
+    function renderPresence(st) {
+      if (!st) return;
+      const state = st.state || "unknown";
+      document.getElementById("pres-state").textContent = state;
+      document.getElementById("pres-idle").textContent = st.idleBucket || "--";
+      presFocusBadge.textContent = st.focusModeActive ? "Focus: ACTIVE" : "Focus: off";
+      presFocusBadge.className = st.focusModeActive ? "badge warn" : "badge ok";
+      const paused = state === "dnd" || state === "locked";
+      presBanner.classList.toggle("is-paused", paused);
+      presBanner.textContent = paused
+        ? `Notification queue PAUSED automatically (coarse state=${state}${st.screenLocked ? ", screen locked" : ""}).`
+        : `Notification queue ACTIVE (coarse state=${state}, idle bucket=${st.idleBucket || "active"}).`;
+      presRaw.textContent = fmtJson(st);
+    }
+
+    document.getElementById("btn-pres-read").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: presFocusBadge,
+        output: presRaw,
+        transport: "os-presence",
+        fn: async () => {
+          renderPresence(await invokeTransport({
+            apiCall: () => window.api.presence.readState(),
+            transport: "os-presence",
+            method: "readState",
+          }));
+        },
+      });
+    });
+
+    btnPresWatch.addEventListener("click", async () => {
+      presAc = new AbortController();
+      btnPresWatch.disabled = true;
+      btnPresStop.disabled = false;
+      try {
+        if (execMode === "proxy" && window.api) {
+          presHandle = await window.api.presence.watch({ intervalMs: 2000, signal: presAc.signal }, renderPresence);
+        } else if (typeof window.__specRuntimeSubscribe === "function") {
+          const stop = window.__specRuntimeSubscribe("os-presence", "watch", { intervalMs: 2000 }, renderPresence);
+          presHandle = { stop };
+        } else {
+          // HTTP polling fallback outside CDP
+          const tick = async () => renderPresence(await callHostTransport("os-presence", "readState", {}));
+          await tick();
+          const iv = setInterval(() => { tick().catch(() => {}); }, 2500);
+          presHandle = { stop: () => clearInterval(iv) };
+        }
+      } catch (err) {
+        presRaw.textContent = `${err?.code || err?.name || "Error"}: ${err?.message || err}`;
+        btnPresWatch.disabled = false;
+        btnPresStop.disabled = true;
+      }
+    });
+
+    btnPresStop.addEventListener("click", () => {
+      presAc?.abort();
+      presHandle?.stop?.();
+      presHandle = null;
+      btnPresWatch.disabled = false;
+      btnPresStop.disabled = true;
+    });
+
+    // #9 os-display-geometry (with proportional visual monitor cards)
+    function renderDisplayVisuals(res) {
+      const stage = document.getElementById("disp-visual-stage");
+      const screens = Array.isArray(res?.screens) ? res.screens : [];
+      if (!screens.length) {
+        stage.replaceChildren();
+        return;
+      }
+      stage.replaceChildren(
+        ...screens.map((s) => {
+          const edr = Number(s.maxExtendedDynamicRange || 1);
+          const edrPct = Math.min(100, Math.max(15, Math.round((edr / 16) * 100)));
+          const ratio = s.widthPx && s.heightPx ? Math.max(1.2, Math.min(2.4, s.widthPx / s.heightPx)) : 1.6;
+          return el(
+            "div",
+            { className: "disp-monitor-card", style: `min-width:${Math.round(ratio * 78)}px` },
+            el("div", { className: "row", style: "margin:0;justify-content:space-between" },
+              el("strong", {}, s.name || `Display ${s.id}`),
+              s.isPrimary ? el("span", { className: "badge ok" }, "Primary") : null,
+            ),
+            el("div", { className: "muted" }, `${s.widthPx || "?"}×${s.heightPx || "?"} @ ${s.refreshHz || 60}Hz (${s.scaleFactor || 1}x)`),
+            el("div", { className: "muted" }, `EDR: ${edr.toFixed(1)}x ${s.hdrCapable ? "(HDR)" : "(SDR)"}`),
+            el("div", { className: "disp-edr-bar" }, el("div", { className: "disp-edr-fill", style: `width:${edrPct}%` })),
+          );
+        }),
+      );
+    }
+
+    document.getElementById("btn-disp-read").addEventListener("click", (ev) => {
+      const badge = document.getElementById("disp-hdr-badge");
+      const raw = document.getElementById("disp-raw");
+      runCardAction({
+        button: ev.currentTarget,
+        badge,
+        output: raw,
+        transport: "os-display-geometry",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.displayGeometry.readDisplays(),
+            transport: "os-display-geometry",
+            method: "readDisplays",
+          });
+          document.getElementById("disp-count").textContent = String(res.screenCount ?? (res.screens || []).length);
+          document.getElementById("disp-edr").textContent = res.maxExtendedDynamicRange !== undefined ? `${res.maxExtendedDynamicRange}x` : "--";
+          badge.textContent = res.hdrCapable ? "HDR Capable" : "SDR";
+          badge.className = res.hdrCapable ? "badge ok" : "badge";
+          renderDisplayVisuals(res);
+          raw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // #10 os-audio-state
+    let nextMutedState = true;
+    function renderAudio(res) {
+      const badge = document.getElementById("audio-mute-badge");
+      document.getElementById("audio-route").textContent = res.outputRoute || "--";
+      document.getElementById("audio-muted").textContent = res.micMuted ? "Muted" : "Unmuted";
+      badge.textContent = res.micMuted ? "Mic Muted" : "Mic Live";
+      badge.className = res.micMuted ? "badge warn" : "badge ok";
+      document.getElementById("audio-raw").textContent = fmtJson(res);
+    }
+
+    document.getElementById("btn-audio-read").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: document.getElementById("audio-mute-badge"),
+        output: document.getElementById("audio-raw"),
+        transport: "os-audio-state",
+        fn: async () => renderAudio(await invokeTransport({
+          apiCall: () => window.api.audioState.readAudioState(),
+          transport: "os-audio-state",
+          method: "readAudioState",
+        })),
+      });
+    });
+
+    document.getElementById("btn-audio-mute-ok").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: document.getElementById("audio-mute-badge"),
+        output: document.getElementById("audio-raw"),
+        transport: "os-audio-state",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.audioState.syncMicMute({ muted: nextMutedState }),
+            transport: "os-audio-state",
+            method: "syncMicMute",
+            params: { muted: nextMutedState, userActivation: true },
+          });
+          nextMutedState = !nextMutedState;
+          renderAudio(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-audio-mute-noact").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: document.getElementById("audio-mute-badge"),
+        output: document.getElementById("audio-raw"),
+        transport: "os-audio-state",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-audio-state",
+            method: "syncMicMute",
+            params: { muted: true, userActivation: false },
+            forceDirect: true,
+          });
+          document.getElementById("audio-raw").textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // =========================================================================
+    // TAB 2: Discovery & Intents
+    // =========================================================================
+
+    // #7 os-mdns
+    document.getElementById("btn-mdns-scan").addEventListener("click", (ev) => {
+      const serviceType = document.getElementById("mdns-service").value;
+      const mode = document.getElementById("mdns-mode").value;
+      const mdnsRows = document.getElementById("mdns-rows");
+      const mdnsMeta = document.getElementById("mdns-meta");
+      const mdnsRedactBadge = document.getElementById("mdns-redact-badge");
+      runCardAction({
+        button: ev.currentTarget,
+        badge: mdnsRedactBadge,
+        output: null,
+        transport: "os-mdns",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.localDiscovery.listServices({ serviceType, mode }),
+            transport: "os-mdns",
+            method: "listServices",
+            params: { serviceType, mode },
+          });
+          const devices = Array.isArray(res.devices) ? res.devices : [];
+          mdnsRedactBadge.textContent = res.redactedIps !== false ? "IPs redacted" : "IPs visible";
+          mdnsRedactBadge.className = res.redactedIps !== false ? "badge ok" : "badge err";
+          mdnsMeta.textContent = `Mode: ${res.mode || mode} · Service: ${res.serviceType || serviceType} · ${devices.length} device(s)`;
+          if (!devices.length) {
+            mdnsRows.replaceChildren(el("tr", {}, el("td", { colSpan: 4, className: "muted" }, "No devices discovered.")));
+            return;
+          }
+          mdnsRows.replaceChildren(
+            ...devices.map((d) =>
+              el("tr", {},
+                el("td", {}, d.name || d.id || "Unknown"),
+                el("td", {}, el("code", {}, d.serviceType || serviceType)),
+                el("td", {}, d.domain || "local"),
+                el("td", {}, (d.capabilities || []).join(", ") || "--"),
+              ),
+            ),
+          );
+        },
+      });
+    });
+
+    // #8 os-app-intents
+    const intentsStatusBadge = document.getElementById("intents-status-badge");
+    const intentsOutput = document.getElementById("intents-output");
+    const freebusyGrid = document.getElementById("freebusy-grid");
+
+    document.getElementById("btn-intents-list").addEventListener("click", (ev) => {
+      const mode = document.getElementById("intents-mode").value;
+      runCardAction({
+        button: ev.currentTarget,
+        badge: intentsStatusBadge,
+        output: intentsOutput,
+        transport: "os-app-intents",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.appIntents.listActions({ mode }),
+            transport: "os-app-intents",
+            method: "listActions",
+            params: { mode },
+          });
+          const actions = Array.isArray(res.actions) ? res.actions : [];
+          intentsStatusBadge.textContent = `${actions.length} action(s)`;
+          intentsStatusBadge.className = "badge ok";
+          document.getElementById("intents-actions-list").replaceChildren(
+            el("div", { className: "row", style: "margin:0" },
+              ...actions.slice(0, 10).map((a) => el("span", { className: "badge" }, `${a.actionId} (${a.kind || "action"})`)),
+            ),
+          );
+          intentsOutput.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-intent-freebusy").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: intentsStatusBadge,
+        output: intentsOutput,
+        transport: "os-app-intents",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.appIntents.invokeAction("calendar.readFreeBusyWindow", { startHour: 9, endHour: 13 }),
+            transport: "os-app-intents",
+            method: "invokeAction",
+            params: { actionId: "calendar.readFreeBusyWindow", params: { startHour: 9, endHour: 13 }, userActivation: true },
+          });
+          intentsStatusBadge.textContent = res.zeroEventTitles !== false ? "Zero Titles Verified" : "Returned";
+          intentsStatusBadge.className = "badge ok";
+          const slots = Array.isArray(res?.slots) ? res.slots : [];
+          freebusyGrid.hidden = !slots.length;
+          freebusyGrid.replaceChildren(
+            ...slots.map((s) => {
+              const busy = Boolean(s.busy || s.status === "busy");
+              return el("div", { className: `os-slot ${busy ? "os-slot-busy" : "os-slot-free"}` }, `${s.label || s.start || "30m"} · ${busy ? "Busy" : "Free"}`);
+            }),
+          );
+          intentsOutput.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-intent-clip").addEventListener("click", (ev) => {
+      const text = document.getElementById("intent-secret-input").value || "concealed-token";
+      runCardAction({
+        button: ev.currentTarget,
+        badge: intentsStatusBadge,
+        output: intentsOutput,
+        transport: "os-app-intents",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.appIntents.invokeAction("clipboard.copyConcealed", { text }),
+            transport: "os-app-intents",
+            method: "invokeAction",
+            params: { actionId: "clipboard.copyConcealed", params: { text }, userActivation: true },
+          });
+          intentsStatusBadge.textContent = res.concealed ? "Concealed Copy OK" : "Copied";
+          intentsStatusBadge.className = "badge ok";
+          intentsOutput.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-intent-unsafe").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: intentsStatusBadge,
+        output: intentsOutput,
+        transport: "os-app-intents",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-app-intents",
+            method: "invokeAction",
+            params: { actionId: "shell.exec", params: { cmd: "id" }, userActivation: true },
+            forceDirect: true,
+          });
+          intentsOutput.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // =========================================================================
+    // TAB 3: Security & Shell
+    // =========================================================================
+
+    // #11 os-biometrics-attest
+    document.getElementById("btn-bio-caps").addEventListener("click", (ev) => {
+      const badge = document.getElementById("bio-status-badge");
+      const raw = document.getElementById("bio-raw");
+      runCardAction({
+        button: ev.currentTarget,
+        badge,
+        output: raw,
+        transport: "os-biometrics-attest",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.biometricsAttest.getCapabilities(),
+            transport: "os-biometrics-attest",
+            method: "getCapabilities",
+          });
+          badge.textContent = res.algorithm || "ES256";
+          badge.className = "badge ok";
+          raw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-bio-sign").addEventListener("click", (ev) => {
+      const badge = document.getElementById("bio-status-badge");
+      const raw = document.getElementById("bio-raw");
+      const challenge = document.getElementById("bio-challenge").value.trim() || "nonce-demo";
+      runCardAction({
+        button: ev.currentTarget,
+        badge,
+        output: raw,
+        transport: "os-biometrics-attest",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.biometricsAttest.verifyAndSign({ challenge }),
+            transport: "os-biometrics-attest",
+            method: "verifyAndSign",
+            params: { challenge, userActivation: true },
+          });
+          badge.textContent = res.verified ? `Signed (${res.algorithm || "ES256"})` : "Signed";
+          badge.className = "badge ok";
+          raw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-bio-noact").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: document.getElementById("bio-status-badge"),
+        output: document.getElementById("bio-raw"),
+        transport: "os-biometrics-attest",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-biometrics-attest",
+            method: "verifyAndSign",
+            params: { challenge: "nonce-noact", userActivation: false },
+            forceDirect: true,
+          });
+          document.getElementById("bio-raw").textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // #12 os-desktop-shell (with Dock Tile Preview, Notification Toast Stack, and Hotkey Chips + Simulate Trigger)
+    const shellBadge = document.getElementById("shell-status-badge");
+    const shellRaw = document.getElementById("shell-raw");
+    const dockBadgePill = document.getElementById("dock-badge-pill");
+    const dockPctLabel = document.getElementById("dock-pct-label");
+    const dockProgressFill = document.getElementById("dock-progress-fill");
+    const shellHotkeyChips = document.getElementById("shell-hotkey-chips");
+    const shellToastStack = document.getElementById("shell-toast-stack");
+
+    function renderShellVisuals(state) {
+      if (!state || typeof state !== "object") return;
+      if ("dockProgress" in state) {
+        const pct = state.dockProgress === null || state.dockProgress === undefined ? 0 : Math.round(Number(state.dockProgress) * 100);
+        dockProgressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        dockPctLabel.textContent = state.dockProgress !== null && state.dockProgress !== undefined ? `${pct}%` : "APP";
+      }
+      if ("badgeLabel" in state) {
+        if (state.badgeLabel) {
+          dockBadgePill.hidden = false;
+          dockBadgePill.textContent = String(state.badgeLabel);
+        } else {
+          dockBadgePill.hidden = true;
+        }
+      }
+      if (Array.isArray(state.registeredHotkeys)) {
+        if (!state.registeredHotkeys.length) {
+          shellHotkeyChips.replaceChildren(el("span", { className: "muted" }, "No active hotkeys registered."));
+        } else {
+          shellHotkeyChips.replaceChildren(
+            ...state.registeredHotkeys.map((hk) => {
+              const chip = el("span", { className: "hotkey-chip" });
+              const btnTrig = el("button", { type: "button", className: "wb-btn-sm" }, "Simulate Trigger");
+              const btnUnreg = el("button", { type: "button", className: "wb-btn-sm" }, "Unregister");
+              btnTrig.addEventListener("click", () => {
+                runCardAction({
+                  button: btnTrig,
+                  badge: shellBadge,
+                  output: shellRaw,
+                  transport: "os-desktop-shell",
+                  fn: async () => {
+                    const trigRes = await invokeTransport({
+                      transport: "os-desktop-shell",
+                      method: "triggerHotkey",
+                      params: { id: hk.id },
+                      forceDirect: true,
+                    });
+                    chip.classList.add("is-triggered");
+                    setTimeout(() => chip.classList.remove("is-triggered"), 900);
+                    shellBadge.textContent = trigRes?.triggered ? `Triggered ${hk.accelerator}` : "Trigger missed";
+                    shellBadge.className = trigRes?.triggered ? "badge ok" : "badge warn";
+                    shellRaw.textContent = fmtJson(trigRes);
+                  },
+                });
+              });
+              btnUnreg.addEventListener("click", () => {
+                runCardAction({
+                  button: btnUnreg,
+                  badge: shellBadge,
+                  output: shellRaw,
+                  transport: "os-desktop-shell",
+                  fn: async () => {
+                    const uRes = await invokeTransport({
+                      apiCall: () => window.api.desktopShell.unregisterGlobalHotkey({ id: hk.id }),
+                      transport: "os-desktop-shell",
+                      method: "unregisterGlobalHotkey",
+                      params: { id: hk.id },
+                    });
+                    shellRaw.textContent = fmtJson(uRes);
+                    await syncShellState();
+                  },
+                });
+              });
+              chip.replaceChildren(el("strong", {}, hk.accelerator), btnTrig, btnUnreg);
+              return chip;
+            }),
+          );
+        }
+      }
+      if (Array.isArray(state.recentNotifications)) {
+        if (!state.recentNotifications.length) {
+          shellToastStack.replaceChildren(el("span", { className: "muted" }, "No notifications posted yet."));
+        } else {
+          shellToastStack.replaceChildren(
+            ...state.recentNotifications.slice(-3).reverse().map((n) =>
+              el("div", { className: "toast-card" },
+                el("strong", {}, n.title || "Notification"),
+                " — ",
+                n.body || "",
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    async function syncShellState() {
+      try {
+        const st = await invokeTransport({
+          transport: "os-desktop-shell",
+          method: "getShellState",
+          forceDirect: true,
+        });
+        renderShellVisuals(st);
+        return st;
+      } catch {
+        return null;
+      }
+    }
+
+    document.getElementById("btn-shell-state").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: shellBadge,
+        output: shellRaw,
+        transport: "os-desktop-shell",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.desktopShell.getShellState(),
+            transport: "os-desktop-shell",
+            method: "getShellState",
+          });
+          shellBadge.textContent = `Hotkeys: ${(res.registeredHotkeys || []).length}`;
+          shellBadge.className = "badge ok";
+          renderShellVisuals(res);
+          shellRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-shell-dock").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: shellBadge,
+        output: shellRaw,
+        transport: "os-desktop-shell",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.desktopShell.setDockProgress({ progress: 0.65, badge: "2" }),
+            transport: "os-desktop-shell",
+            method: "setDockProgress",
+            params: { progress: 0.65, badge: "2" },
+          });
+          shellBadge.textContent = "Dock 65%";
+          shellBadge.className = "badge ok";
+          renderShellVisuals(res);
+          shellRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-shell-notify").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: shellBadge,
+        output: shellRaw,
+        transport: "os-desktop-shell",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.desktopShell.postNativeNotification({ title: "spec-runtime", body: "Desktop shell notification probe", urgency: "normal" }),
+            transport: "os-desktop-shell",
+            method: "postNativeNotification",
+            params: { title: "spec-runtime", body: "Desktop shell notification probe", urgency: "normal" },
+          });
+          shellBadge.textContent = "Notified";
+          shellBadge.className = "badge ok";
+          shellRaw.textContent = fmtJson(res);
+          await syncShellState();
+        },
+      });
+    });
+
+    document.getElementById("btn-shell-hotkey-ok").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: shellBadge,
+        output: shellRaw,
+        transport: "os-desktop-shell",
+        fn: async () => {
+          try {
+            await invokeTransport({
+              transport: "os-desktop-shell",
+              method: "unregisterGlobalHotkey",
+              params: { id: "wb-demo-key" },
+              forceDirect: true,
+            });
+          } catch {}
+          const res = await invokeTransport({
+            apiCall: () => window.api.desktopShell.registerGlobalHotkey({ accelerator: "Alt+Shift+K", id: "wb-demo-key" }),
+            transport: "os-desktop-shell",
+            method: "registerGlobalHotkey",
+            params: { accelerator: "Alt+Shift+K", id: "wb-demo-key" },
+          });
+          shellBadge.textContent = "Registered Alt+Shift+K";
+          shellBadge.className = "badge ok";
+          shellRaw.textContent = fmtJson(res);
+          await syncShellState();
+        },
+      });
+    });
+
+    document.getElementById("btn-shell-hotkey-unreg").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: shellBadge,
+        output: shellRaw,
+        transport: "os-desktop-shell",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.desktopShell.unregisterGlobalHotkey({ id: "wb-demo-key" }),
+            transport: "os-desktop-shell",
+            method: "unregisterGlobalHotkey",
+            params: { id: "wb-demo-key" },
+          });
+          shellBadge.textContent = "Unregistered";
+          shellBadge.className = "badge";
+          shellRaw.textContent = fmtJson(res);
+          await syncShellState();
+        },
+      });
+    });
+
+    document.getElementById("btn-shell-hotkey-bad").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: shellBadge,
+        output: shellRaw,
+        transport: "os-desktop-shell",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-desktop-shell",
+            method: "registerGlobalHotkey",
+            params: { accelerator: "Cmd+Q", id: "bad-key" },
+            forceDirect: true,
+          });
+          shellRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // #16 os-security-devices
+    let firstSecDevId = "fido2-usb-01";
+    document.getElementById("btn-secdev-list").addEventListener("click", (ev) => {
+      const badge = document.getElementById("secdev-status-badge");
+      const raw = document.getElementById("secdev-raw");
+      runCardAction({
+        button: ev.currentTarget,
+        badge,
+        output: raw,
+        transport: "os-security-devices",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.securityDevices.listSecurityDevices(),
+            transport: "os-security-devices",
+            method: "listSecurityDevices",
+          });
+          const list = Array.isArray(res) ? res : (res.devices || []);
+          if (list[0]?.id) firstSecDevId = list[0].id;
+          badge.textContent = `${list.length} device(s)`;
+          badge.className = "badge ok";
+          raw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-secdev-safe").addEventListener("click", (ev) => {
+      const badge = document.getElementById("secdev-status-badge");
+      const raw = document.getElementById("secdev-raw");
+      runCardAction({
+        button: ev.currentTarget,
+        badge,
+        output: raw,
+        transport: "os-security-devices",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.securityDevices.requestSafeOperation({ deviceId: firstSecDevId, operation: "signChallenge", challenge: "sec-demo" }),
+            transport: "os-security-devices",
+            method: "requestSafeOperation",
+            params: { deviceId: firstSecDevId, operation: "signChallenge", challenge: "sec-demo", userActivation: true },
+          });
+          badge.textContent = "Safe Op OK";
+          badge.className = "badge ok";
+          raw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-secdev-unsafe").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: document.getElementById("secdev-status-badge"),
+        output: document.getElementById("secdev-raw"),
+        transport: "os-security-devices",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-security-devices",
+            method: "requestSafeOperation",
+            params: { deviceId: firstSecDevId, operation: "flashFirmware", userActivation: true },
+            forceDirect: true,
+          });
+          document.getElementById("secdev-raw").textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // =========================================================================
+    // TAB 4: Local AI, Files & Continuity
+    // =========================================================================
+
+    // #13 os-local-ai-vision
+    const visionBadge = document.getElementById("vision-status-badge");
+    const visionRaw = document.getElementById("vision-raw");
+
+    document.getElementById("btn-vision-caps").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: visionBadge,
+        output: visionRaw,
+        transport: "os-local-ai-vision",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.localVision.getCapabilities(),
+            transport: "os-local-ai-vision",
+            method: "getCapabilities",
+          });
+          visionBadge.textContent = `Cap: ${res.maxInputBytes || 8192}B`;
+          visionBadge.className = "badge ok";
+          visionRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-vision-analyze").addEventListener("click", (ev) => {
+      const text = document.getElementById("vision-text").value;
+      runCardAction({
+        button: ev.currentTarget,
+        badge: visionBadge,
+        output: visionRaw,
+        transport: "os-local-ai-vision",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.localVision.analyzeText({ text }),
+            transport: "os-local-ai-vision",
+            method: "analyzeText",
+            params: { text },
+          });
+          visionBadge.textContent = `Lang: ${res.language || "--"}`;
+          visionBadge.className = "badge ok";
+          visionRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-vision-ocr").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: visionBadge,
+        output: visionRaw,
+        transport: "os-local-ai-vision",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.localVision.ocrSample({ sampleId: "receipt" }),
+            transport: "os-local-ai-vision",
+            method: "ocrSample",
+            params: { sampleId: "receipt" },
+          });
+          visionBadge.textContent = `OCR: ${res.lineCount ?? 0} lines`;
+          visionBadge.className = "badge ok";
+          visionRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-vision-translate").addEventListener("click", (ev) => {
+      const text = document.getElementById("vision-text").value;
+      runCardAction({
+        button: ev.currentTarget,
+        badge: visionBadge,
+        output: visionRaw,
+        transport: "os-local-ai-vision",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.localVision.translatePreview({ text, targetLocale: "fr" }),
+            transport: "os-local-ai-vision",
+            method: "translatePreview",
+            params: { text, targetLocale: "fr" },
+          });
+          visionBadge.textContent = "Translated (fr)";
+          visionBadge.className = "badge ok";
+          visionRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-vision-toolarge").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: visionBadge,
+        output: visionRaw,
+        transport: "os-local-ai-vision",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-local-ai-vision",
+            method: "analyzeText",
+            params: { text: "A".repeat(9000) },
+            forceDirect: true,
+          });
+          visionRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // #14 os-file-workspace (with visual file + Finder tag chips)
+    const sampleFilePath = "demo-notes.md";
+    const filesBadge = document.getElementById("files-status-badge");
+    const filesRaw = document.getElementById("files-raw");
+    const wsFileChips = document.getElementById("ws-file-chips");
+
+    function renderWorkspaceChips(ws) {
+      const files = Array.isArray(ws?.files) ? ws.files : [];
+      if (!files.length) {
+        wsFileChips.replaceChildren(el("span", { className: "muted" }, "Workspace empty (click writeSampleFile to create demo-notes.md)."));
+        return;
+      }
+      wsFileChips.replaceChildren(
+        ...files.map((f) => {
+          const tagNodes = (f.tags || []).map((t) => {
+            const cls = `ws-tag-dot ws-tag-${String(t).toLowerCase()}`;
+            return el("span", { className: cls }, t);
+          });
+          return el(
+            "span",
+            { className: "ws-file-chip" },
+            el("code", {}, f.path || f.name),
+            el("span", { className: "muted" }, `${f.sizeBytes ?? 0}B`),
+            ...tagNodes,
+          );
+        }),
+      );
+    }
+
+    async function syncWorkspaceVisuals() {
+      try {
+        const ws = await invokeTransport({ transport: "os-file-workspace", method: "listWorkspace", forceDirect: true });
+        renderWorkspaceChips(ws);
+      } catch {}
+    }
+
+    document.getElementById("btn-files-list").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.fileWorkspace.listWorkspace(),
+            transport: "os-file-workspace",
+            method: "listWorkspace",
+          });
+          filesBadge.textContent = `${res.count ?? 0} file(s)`;
+          filesBadge.className = "badge ok";
+          renderWorkspaceChips(res);
+          filesRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-files-write").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.fileWorkspace.writeSampleFile({ path: sampleFilePath, content: "# Spec Runtime Note\nWritten inside jailed workspace.", tags: ["Blue"] }),
+            transport: "os-file-workspace",
+            method: "writeSampleFile",
+            params: { path: sampleFilePath, content: "# Spec Runtime Note\nWritten inside jailed workspace.", tags: ["Blue"] },
+          });
+          filesBadge.textContent = "Written";
+          filesBadge.className = "badge ok";
+          filesRaw.textContent = fmtJson(res);
+          await syncWorkspaceVisuals();
+        },
+      });
+    });
+
+    document.getElementById("btn-files-tags-ok").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.fileWorkspace.setFinderTags({ path: sampleFilePath, tags: ["Blue", "Green"] }),
+            transport: "os-file-workspace",
+            method: "setFinderTags",
+            params: { path: sampleFilePath, tags: ["Blue", "Green"] },
+          });
+          filesBadge.textContent = "Tags Updated";
+          filesBadge.className = "badge ok";
+          filesRaw.textContent = fmtJson(res);
+          await syncWorkspaceVisuals();
+        },
+      });
+    });
+
+    document.getElementById("btn-files-tags-bad").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-file-workspace",
+            method: "setFinderTags",
+            params: { path: sampleFilePath, tags: ["NotAnAllowedFinderTag"] },
+            forceDirect: true,
+          });
+          filesRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-files-ql").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.fileWorkspace.describeQuickLook({ path: sampleFilePath }),
+            transport: "os-file-workspace",
+            method: "describeQuickLook",
+            params: { path: sampleFilePath },
+          });
+          filesRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-files-trash").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.fileWorkspace.moveToTrash({ path: sampleFilePath }),
+            transport: "os-file-workspace",
+            method: "moveToTrash",
+            params: { path: sampleFilePath },
+          });
+          filesBadge.textContent = "In Trash";
+          filesBadge.className = "badge warn";
+          filesRaw.textContent = fmtJson(res);
+          await syncWorkspaceVisuals();
+        },
+      });
+    });
+
+    document.getElementById("btn-files-restore").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.fileWorkspace.restoreFromTrash({ path: sampleFilePath }),
+            transport: "os-file-workspace",
+            method: "restoreFromTrash",
+            params: { path: sampleFilePath },
+          });
+          filesBadge.textContent = "Restored";
+          filesBadge.className = "badge ok";
+          filesRaw.textContent = fmtJson(res);
+          await syncWorkspaceVisuals();
+        },
+      });
+    });
+
+    document.getElementById("btn-files-escape").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: filesBadge,
+        output: filesRaw,
+        transport: "os-file-workspace",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "os-file-workspace",
+            method: "writeSampleFile",
+            params: { path: "../escape.txt", content: "blocked" },
+            forceDirect: true,
+          });
+          filesRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // #15 os-continuity-network
+    const contBadge = document.getElementById("cont-privacy-badge");
+    const contRaw = document.getElementById("cont-raw");
+
+    document.getElementById("btn-cont-net").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: contBadge,
+        output: contRaw,
+        transport: "os-continuity-network",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.continuity.readNetworkPath({ mode: "simulator" }),
+            transport: "os-continuity-network",
+            method: "readNetworkPath",
+            params: { mode: "simulator" },
+          });
+          document.getElementById("cont-status").textContent = res.status || "--";
+          document.getElementById("cont-iface").textContent = res.interfaceClass || "--";
+          contRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-cont-handoff").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: contBadge,
+        output: contRaw,
+        transport: "os-continuity-network",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.continuity.createHandoffActivity({
+              activityType: "dev.spec-runtime.inspect",
+              title: "Continue inspecting OS Capabilities",
+              webpageUrl: location.href,
+            }),
+            transport: "os-continuity-network",
+            method: "createHandoffActivity",
+            params: {
+              activityType: "dev.spec-runtime.inspect",
+              title: "Continue inspecting OS Capabilities",
+              webpageUrl: location.href,
+            },
+          });
+          contRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-cont-clip").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: contBadge,
+        output: contRaw,
+        transport: "os-continuity-network",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.continuity.copyConcealedClipboard({ text: "handoff-concealed-token" }),
+            transport: "os-continuity-network",
+            method: "copyConcealedClipboard",
+            params: { text: "handoff-concealed-token", userActivation: true },
+          });
+          contRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // =========================================================================
+    // TAB 5: Windows & Linux Specialists (#17 win-shell-npu, #18 linux-portal-pipewire)
+    // =========================================================================
+
+    function updateSpecialistBadge(elBadge, res, nativeOs) {
+      if (!res || typeof res !== "object") return;
+      const host = res.hostPlatform || "host";
+      if (res.simulated) {
+        elBadge.textContent = `Simulated on ${host} (native: ${nativeOs})`;
+        elBadge.className = "badge warn";
+      } else {
+        elBadge.textContent = `Native (${nativeOs})`;
+        elBadge.className = "badge ok";
+      }
+    }
+
+    const winBadge = document.getElementById("win-host-badge");
+    const winRaw = document.getElementById("win-raw");
+    const winProgressPill = document.getElementById("win-progress-pill");
+    const winJumplistChips = document.getElementById("win-jumplist-chips");
+
+    document.getElementById("btn-win-caps").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.getCapabilities(),
+            transport: "win-shell-npu",
+            method: "getCapabilities",
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-taskbar").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.setTaskbarOverlay({ progressState: "normal", progressValue: 0.72, badge: "2" }),
+            transport: "win-shell-npu",
+            method: "setTaskbarOverlay",
+            params: { progressState: "normal", progressValue: 0.72, badge: "2" },
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          const pct = res.progressValue !== null && res.progressValue !== undefined ? `${Math.round(res.progressValue * 100)}%` : "--";
+          winProgressPill.textContent = `Taskbar: ${res.progressState || "normal"} · ${pct}${res.badge ? ` [badge:${res.badge}]` : ""}`;
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-jumplist").addEventListener("click", (ev) => {
+      const tasks = [
+        { title: "Summarize Selection", actionId: "summarize.selection" },
+        { title: "Quick Calendar Slot", actionId: "calendar.quickSlot" },
+      ];
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.setJumpList({ tasks }),
+            transport: "win-shell-npu",
+            method: "setJumpList",
+            params: { tasks },
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          const list = Array.isArray(res.tasks) ? res.tasks : tasks;
+          winJumplistChips.replaceChildren(
+            ...list.map((t) => el("span", { className: "hotkey-chip" }, `${t.title} (${t.actionId})`)),
+          );
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-npu").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.readNpuBudget(),
+            transport: "win-shell-npu",
+            method: "readNpuBudget",
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-actions").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.listAppActions(),
+            transport: "win-shell-npu",
+            method: "listAppActions",
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-invoke-ok").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.invokeAppAction({ actionId: "summarize.selection", userActivation: true }),
+            transport: "win-shell-npu",
+            method: "invokeAppAction",
+            params: { actionId: "summarize.selection", userActivation: true },
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-invoke-bad").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        expectRefusal: true,
+        fn: async () => {
+          const res = await invokeTransport({
+            transport: "win-shell-npu",
+            method: "invokeAppAction",
+            params: { actionId: "powershell.exec", userActivation: true },
+            forceDirect: true,
+          });
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-win-clip").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: winBadge,
+        output: winRaw,
+        transport: "win-shell-npu",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.winShellNpu.writeRecallExcludedClipboard({ text: "win-recall-excluded-secret", userActivation: true }),
+            transport: "win-shell-npu",
+            method: "writeRecallExcludedClipboard",
+            params: { text: "win-recall-excluded-secret", userActivation: true },
+          });
+          updateSpecialistBadge(winBadge, res, "win32");
+          winRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    const linuxBadge = document.getElementById("linux-host-badge");
+    const linuxRaw = document.getElementById("linux-raw");
+
+    document.getElementById("btn-linux-portal").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: linuxBadge,
+        output: linuxRaw,
+        transport: "linux-portal-pipewire",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.linuxPortal.getPortalCapabilities(),
+            transport: "linux-portal-pipewire",
+            method: "getPortalCapabilities",
+          });
+          updateSpecialistBadge(linuxBadge, res, "linux");
+          linuxRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-linux-pw").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: linuxBadge,
+        output: linuxRaw,
+        transport: "linux-portal-pipewire",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.linuxPortal.listPipeWireNodes(),
+            transport: "linux-portal-pipewire",
+            method: "listPipeWireNodes",
+          });
+          updateSpecialistBadge(linuxBadge, res, "linux");
+          const nodes = Array.isArray(res?.nodes) ? res.nodes : Array.isArray(res) ? res : [];
+          const serialized = JSON.stringify(nodes);
+          const leaked = /\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b|serial/i.test(serialized);
+          const pBadge = document.getElementById("linux-privacy-badge");
+          pBadge.textContent = leaked ? "Identifier detected" : `Zero serials / MACs (${nodes.length} nodes)`;
+          pBadge.className = leaked ? "badge err" : "badge ok";
+          linuxRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-linux-wayland").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: linuxBadge,
+        output: linuxRaw,
+        transport: "linux-portal-pipewire",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.linuxPortal.readWaylandSession(),
+            transport: "linux-portal-pipewire",
+            method: "readWaylandSession",
+          });
+          updateSpecialistBadge(linuxBadge, res, "linux");
+          linuxRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    document.getElementById("btn-linux-mpris").addEventListener("click", (ev) => {
+      runCardAction({
+        button: ev.currentTarget,
+        badge: linuxBadge,
+        output: linuxRaw,
+        transport: "linux-portal-pipewire",
+        fn: async () => {
+          const res = await invokeTransport({
+            apiCall: () => window.api.linuxPortal.publishMprisMetadata({
+              title: "Spec Runtime Track",
+              artist: "Workstation",
+              playbackStatus: "Playing",
+            }),
+            transport: "linux-portal-pipewire",
+            method: "publishMprisMetadata",
+            params: {
+              title: "Spec Runtime Track",
+              artist: "Workstation",
+              playbackStatus: "Playing",
+            },
+          });
+          updateSpecialistBadge(linuxBadge, res, "linux");
+          linuxRaw.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    // =========================================================================
+    // TAB 6: Runtime Host Transport Builder (/api/host-transports)
+    // =========================================================================
+
+    const hbModeBadge = document.getElementById("hb-mode-badge");
+    const hbStatusBadge = document.getElementById("hb-status-badge");
+    const hbTemplatesEl = document.getElementById("hb-templates");
+    const hbNameInput = document.getElementById("hb-name");
+    const hbDescInput = document.getElementById("hb-desc");
+    const hbVerifyList = document.getElementById("hb-verify-list");
+    const hbCodeView = document.getElementById("hb-code-view");
+    const hbListRows = document.getElementById("hb-list-rows");
+    const hbTestMethod = document.getElementById("hb-test-method");
+    const hbTestParams = document.getElementById("hb-test-params");
+    const hbTestOutput = document.getElementById("hb-test-output");
+    const btnHbInstall = document.getElementById("btn-hb-install");
+    const btnHbExport = document.getElementById("btn-hb-export");
+
+    let hbTemplates = [];
+    let hbActiveDraft = null;
+    let hbSelectedTemplateId = null;
+
+    if (initIdea) {
+      hbDescInput.value = initIdea;
+      if (/dns|lookup|resolve/i.test(initIdea)) {
+        hbNameInput.value = "host-dns-lookup";
+        hbSelectedTemplateId = "host-dns-lookup";
+      }
+    }
+
+    function renderHbVerification(audit, verification) {
+      const items = [];
+      if (audit) {
+        const violations = Array.isArray(audit.violations)
+          ? audit.violations.map((v) => `${v.rule || "rule"}: ${v.message || v}`)
+          : Array.isArray(audit.findings)
+            ? audit.findings
+            : [];
+        items.push(
+          el("li", { className: audit.ok ? "wb-verify-pass" : "wb-verify-fail" },
+            `${audit.ok ? "[PASS]" : "[FAIL]"} Static security audit${violations.length ? `: ${violations.join("; ")}` : " (clean)"}`,
+          ),
+        );
+      }
+      const platforms = verification?.platformResults || verification?.platforms || verification?.results || [];
+      if (Array.isArray(platforms)) {
+        for (const p of platforms) {
+          items.push(
+            el("li", { className: p.ok ? "wb-verify-pass" : "wb-verify-fail" },
+              `${p.ok ? "[PASS]" : "[FAIL]"} ${p.os || p.platform || "os"} dry-run${p.error ? `: ${p.error}` : ""}`,
+            ),
+          );
+        }
+      } else if (platforms && typeof platforms === "object") {
+        for (const [osName, p] of Object.entries(platforms)) {
+          items.push(
+            el("li", { className: p?.ok ? "wb-verify-pass" : "wb-verify-fail" },
+              `${p?.ok ? "[PASS]" : "[FAIL]"} ${osName} dry-run${p?.error ? `: ${p.error}` : ""}`,
+            ),
+          );
+        }
+      }
+      if (!items.length) {
+        items.push(el("li", { className: "muted" }, "No audit results yet."));
+      }
+      hbVerifyList.replaceChildren(...items);
+    }
+
+    hbNameInput.addEventListener("input", () => { hbSelectedTemplateId = null; });
+    hbDescInput.addEventListener("input", () => { hbSelectedTemplateId = null; });
+
+    async function loadHostTransports() {
+      try {
+        const res = await fetch("/api/host-transports", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        hbModeBadge.textContent = data.allowHostSynthesis
+          ? "--allow-host-synthesis ON"
+          : "Explicit User Approval Mode";
+        hbModeBadge.className = data.allowHostSynthesis ? "badge ok" : "badge warn";
+
+        hbTemplates = Array.isArray(data.templates) ? data.templates : [];
+        hbTemplatesEl.replaceChildren(
+          el("span", { className: "muted" }, "Starter blueprints:"),
+          ...hbTemplates.map((t) => {
+            const btn = el("button", { type: "button", className: "studio-template-btn" }, t.name || t.id);
+            btn.addEventListener("click", () => {
+              hbSelectedTemplateId = t.id || t.name;
+              hbNameInput.value = t.name || t.id || "";
+              hbDescInput.value = t.description || "";
+              if (t.methods?.[0]) hbTestMethod.value = t.methods[0];
+              if (t.name === "host-dns-lookup") {
+                hbTestParams.value = '{"hostname":"paul.kinlan.me","recordType":"A"}';
+              } else {
+                hbTestParams.value = "{}";
+              }
+            });
+            return btn;
+          }),
+        );
+
+        const combined = [
+          ...(data.installed || []).map((m) => ({ ...m, _installed: true })),
+          ...(data.drafts || []).map((m) => ({ ...m, _installed: false })),
+        ];
+        if (!combined.length) {
+          hbListRows.replaceChildren(el("tr", {}, el("td", { colSpan: 3, className: "muted" }, "No runtime host transports drafted or installed yet.")));
+          return;
+        }
+        hbListRows.replaceChildren(
+          ...combined.map((item) => {
+            const name = item.name;
+            const btnUse = el("button", { type: "button", className: "wb-btn-sm" }, "Select");
+            btnUse.addEventListener("click", () => {
+              hbActiveDraft = item;
+              hbNameInput.value = name;
+              hbDescInput.value = item.description || "";
+              hbCodeView.textContent = item.source || item.code || "";
+              btnHbInstall.disabled = false;
+              btnHbExport.disabled = false;
+              if (item.methods?.[0]) hbTestMethod.value = item.methods[0];
+            });
+            const btnUn = el("button", { type: "button", className: "wb-btn-sm" }, "Uninstall");
+            btnUn.addEventListener("click", async () => {
+              await fetch(`/api/host-transports/${encodeURIComponent(name)}`, { method: "DELETE" });
+              hbStatusBadge.textContent = `Uninstalled ${name}`;
+              hbStatusBadge.className = "badge";
+              loadHostTransports();
+            });
+            return el(
+              "tr",
+              {},
+              el("td", {}, el("code", {}, name)),
+              el("td", {}, el("span", { className: item._installed ? "badge ok" : "badge warn" }, item._installed ? "Installed Live" : "Draft")),
+              el("td", {}, el("div", { className: "studio-actions" }, btnUse, btnUn)),
+            );
+          }),
+        );
+      } catch {}
+    }
+
+    document.getElementById("btn-hb-draft").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-hb-draft");
+      btn.disabled = true;
+      hbStatusBadge.textContent = "Drafting & auditing...";
+      hbStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch("/api/host-transports/draft", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: hbNameInput.value.trim() || undefined,
+            description: hbDescInput.value.trim() || "Bounded DNS lookup over ctx.dns.lookup",
+            templateId: hbSelectedTemplateId || undefined,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        hbActiveDraft = data.manifest;
+        hbNameInput.value = data.manifest?.name || hbNameInput.value;
+        hbCodeView.textContent = data.manifest?.source || data.manifest?.code || "";
+        if (data.manifest?.methods?.[0]) hbTestMethod.value = data.manifest.methods[0];
+        renderHbVerification(data.audit, data.verification);
+        const passed = Boolean(data.audit?.ok && data.verification?.ok);
+        hbStatusBadge.textContent = passed ? "Audit & 3-OS Passed" : "Audit/Verify Failed";
+        hbStatusBadge.className = passed ? "badge ok" : "badge err";
+        btnHbInstall.disabled = !passed;
+        btnHbExport.disabled = !data.manifest?.name;
+        await loadHostTransports();
+      } catch (err) {
+        hbStatusBadge.textContent = "Draft failed";
+        hbStatusBadge.className = "badge err";
+        hbCodeView.textContent = `Draft error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    btnHbInstall.addEventListener("click", async () => {
+      const name = hbActiveDraft?.name || hbNameInput.value.trim();
+      if (!name) return;
+      btnHbInstall.disabled = true;
+      hbStatusBadge.textContent = "Hot-mounting...";
+      hbStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch("/api/host-transports/install", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name, userApproved: true }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        hbStatusBadge.textContent = `Mounted ${data.name} (${data.totalTransports} total)`;
+        hbStatusBadge.className = "badge ok";
+        btnHbExport.disabled = false;
+        await loadHostTransports();
+      } catch (err) {
+        hbStatusBadge.textContent = "Install failed";
+        hbStatusBadge.className = "badge err";
+        hbTestOutput.textContent = `Install error: ${err.message}`;
+      } finally {
+        btnHbInstall.disabled = false;
+      }
+    });
+
+    btnHbExport.addEventListener("click", async () => {
+      const name = hbActiveDraft?.name || hbNameInput.value.trim();
+      if (!name) return;
+      try {
+        const res = await fetch(`/api/host-transports/${encodeURIComponent(name)}/export`, { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        hbCodeView.textContent = `// Permanent module export -> ${data.filename}\n${data.code}`;
+        hbStatusBadge.textContent = `Exported ${data.filename}`;
+        hbStatusBadge.className = "badge ok";
+      } catch (err) {
+        hbTestOutput.textContent = `Export error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-hb-refresh").addEventListener("click", loadHostTransports);
+
+    document.getElementById("btn-hb-test").addEventListener("click", (ev) => {
+      const name = hbActiveDraft?.name || hbNameInput.value.trim();
+      const method = hbTestMethod.value.trim();
+      if (!name || !method) {
+        hbTestOutput.textContent = "Enter a mounted host-* transport name and method.";
+        return;
+      }
+      runCardAction({
+        button: ev.currentTarget,
+        badge: hbStatusBadge,
+        output: hbTestOutput,
+        transport: name,
+        fn: async () => {
+          const params = hbTestParams.value.trim() ? JSON.parse(hbTestParams.value) : {};
+          const res = await callHostTransport(name, method, params);
+          hbStatusBadge.textContent = `${name}.${method}() OK`;
+          hbStatusBadge.className = "badge ok";
+          hbTestOutput.textContent = fmtJson(res);
+        },
+      });
+    });
+
+    loadHostTransports();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WebIDL API Studio — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/idl-studio.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>WebIDL API Studio</h1>
+          <p class="lead">Draft custom WebIDL interfaces, optionally co-synthesize a sandboxed <code>host-*</code> transport over audited <code>ctx.*</code> primitives, verify in <code>node:vm</code>, and invoke your API live on <code>navigator.*</code> or <code>window.*</code>.</p>
+
+          <!-- 3-Step Studio Stepper -->
+          <div class="studio-stepper" aria-label="Studio workflow steps">
+            <div class="studio-steps-list">
+              <span class="studio-step is-active" id="step-1-pill">1. Define WebIDL</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="studio-step" id="step-2-pill">2. Synthesize &amp; Mount API</span>
+              <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
+              <span class="studio-step" id="step-3-pill">3. Run JS Scratchpad</span>
+            </div>
+            <span class="badge warn" id="studio-mount-badge">Not yet mounted</span>
+          </div>
+
+          <div class="consent-banner" id="studio-warning-banner" hidden style="margin-bottom:1rem"></div>
+
+          <!-- 2-Half Runtime Host Transport Co-Synthesis Drawer -->
+          <details class="host-builder-panel" id="studio-host-drawer" style="margin-bottom:1rem">
+            <summary>
+              <span>2-Half Runtime Host Transport Co-Synthesis (Optional — for brand-new OS / DNS / Host APIs)</span>
+              <span class="badge" id="shb-status">Idle</span>
+            </summary>
+            <p class="muted" style="margin:0">Draft a sandboxed <code>host-*</code> transport using audited <code>ctx.*</code> primitives (<code>ctx.dns.lookup</code>, <code>ctx.runAllowlistedCli</code>, <code>ctx.readProcSys</code>, <code>ctx.jailFs</code>, <code>ctx.crypto</code>, <code>ctx.quantize</code>), pass static audit + 3-OS dry-run, hot-mount it, and bind your WebIDL to it immediately.</p>
+            <div class="studio-template-strip" id="shb-templates"><span class="muted">Host blueprints:</span></div>
+            <div class="studio-meta-grid">
+              <label class="studio-field">
+                Host Transport Name (<code>host-&lt;slug&gt;</code>, optional)
+                <input type="text" id="shb-name" placeholder="host-dns-lookup" spellcheck="false">
+              </label>
+              <label class="studio-field">
+                Host Capability Description
+                <input type="text" id="shb-desc" placeholder="Bounded DNS lookup over ctx.dns.lookup returning A/AAAA/TXT/MX records" spellcheck="false">
+              </label>
+            </div>
+            <div class="studio-actions">
+              <button type="button" class="primary wb-btn-sm" id="btn-shb-draft">Draft, Audit &amp; 3-OS Dry-Run</button>
+              <button type="button" class="wb-btn-sm" id="btn-shb-install" disabled>Approve &amp; Hot-Mount Transport</button>
+              <button type="button" class="wb-btn-sm" id="btn-shb-export" disabled>Export Permanent Module</button>
+              <button type="button" class="wb-btn-sm" id="btn-shb-uninstall" disabled>Uninstall</button>
+            </div>
+            <ul class="wb-verify-list" id="shb-verify" hidden></ul>
+            <pre id="shb-code" class="studio-code-preview" hidden>// Drafted host transport source will appear here.</pre>
+          </details>
+
+          <div class="studio-grid">
+            <!-- Left Pane: Author & Save WebIDL Spec -->
+            <div class="studio-pane">
+              <section class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Saved WebIDL Specs</h2>
+                  <div class="studio-actions">
+                    <button type="button" class="wb-btn-sm" id="btn-new-spec">+ New API</button>
+                    <button type="button" class="wb-btn-sm" id="btn-delete-spec" disabled>Delete</button>
+                  </div>
+                </div>
+                <div class="studio-saved-bar">
+                  <select id="saved-specs-select" aria-label="Select saved WebIDL spec">
+                    <option value="">-- Unsaved draft --</option>
+                  </select>
+                </div>
+                <div class="studio-pill-list" id="saved-specs-pills"></div>
+                <div class="studio-template-strip" id="starter-templates">
+                  <span class="muted">Starter templates:</span>
+                </div>
+              </section>
+
+              <section class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Interface Contract</h2>
+                  <label class="wb-check-row">
+                    <input type="checkbox" id="spec-enabled">
+                    <span>Inject on all pages</span>
+                  </label>
+                </div>
+
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Slug (lowercase kebab-case)
+                    <input type="text" id="spec-slug" placeholder="power-guard" spellcheck="false" autocomplete="off">
+                  </label>
+                  <label class="studio-field">
+                    Title
+                    <input type="text" id="spec-title" placeholder="Power &amp; Thermal Guard" autocomplete="off">
+                  </label>
+                  <label class="studio-field">
+                    Mount Target
+                    <input type="text" id="spec-mount" placeholder="navigator.myApi or window.MyObserver" spellcheck="false" autocomplete="off">
+                  </label>
+                  <label class="studio-field">
+                    Host Transport
+                    <select id="spec-transport">
+                      <option value="auto">auto (match from WebIDL)</option>
+                      <option value="pure-js">pure-js (browser only, no host RPC)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label class="studio-field">
+                  WebIDL Specification (Tab inserts 2 spaces · Cmd/Ctrl+S saves &amp; synthesizes)
+                  <textarea id="idl-editor" class="studio-editor" spellcheck="false" placeholder="[Exposed=Window]&#10;interface MyCapability : EventTarget {&#10;  Promise&lt;object&gt; read();&#10;};"></textarea>
+                </label>
+
+                <label class="studio-field">
+                  Behavioral Notes &amp; Contract Hints (optional)
+                  <textarea id="idl-notes" class="studio-notes" placeholder="Describe units, event names, AbortSignal cleanup, rate limits, or error types..."></textarea>
+                </label>
+
+                <details class="studio-details">
+                  <summary>Host Transport RPC Reference (includes hot-mounted <code>host-*</code> transports)</summary>
+                  <div class="studio-transport-list" id="transport-reference">
+                    <p class="muted">Loading host transport schemas...</p>
+                  </div>
+                </details>
+
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-save-synth">Save &amp; Synthesize</button>
+                  <button type="button" id="btn-save-draft">Save Draft</button>
+                  <button type="button" id="btn-export-tag">Export &lt;script type="text/spec"&gt;</button>
+                  <button type="button" id="btn-copy-idl">Copy .webidl</button>
+                </div>
+              </section>
+            </div>
+
+            <!-- Right Pane: Live Synthesized Integration & Test Harness -->
+            <div class="studio-pane">
+              <section class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Synthesis &amp; Verification Status</h2>
+                  <div class="studio-status-badges">
+                    <span class="badge" id="synth-status-badge">Idle</span>
+                    <span class="badge" id="cdp-mode-badge">Checking CDP...</span>
+                  </div>
+                </div>
+                <div class="muted" id="resolved-transports">Transports: --</div>
+                <div class="studio-cdp-note" id="cdp-mode-note" hidden></div>
+                <ul class="wb-verify-list" id="verify-summary" hidden></ul>
+                <div class="card-links" id="studio-lab-links" style="margin-top:0.2rem">
+                  <a class="pill-link" id="link-lab-interop" href="/spec-labs.html?tab=interop" data-wb-nav="true">Interop Detector</a>
+                  <a class="pill-link" id="link-lab-audit" href="/spec-labs.html?tab=audit" data-wb-nav="true">Security Audit</a>
+                  <a class="pill-link" id="link-lab-graduate" href="/spec-labs.html?tab=graduate" data-wb-nav="true">Graduate to Engine</a>
+                </div>
+              </section>
+
+              <section class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Live Mounted API Surface</h2>
+                  <button type="button" class="wb-btn-sm" id="btn-refresh-surface">Refresh</button>
+                </div>
+                <div id="api-surface">
+                  <p class="muted">Synthesize a WebIDL spec (or click Run Test to auto-synthesize &amp; mount) to inspect live attributes and invoke methods.</p>
+                </div>
+              </section>
+
+              <section class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Interactive JS Test Scratchpad</h2>
+                  <div class="studio-actions">
+                    <button type="button" class="primary wb-btn-sm" id="btn-run-test">Run Test</button>
+                    <button type="button" class="wb-btn-sm" id="btn-clear-output">Clear Output</button>
+                  </div>
+                </div>
+                <textarea id="test-scratchpad" class="studio-scratchpad" spellcheck="false" placeholder="return await navigator.powerGuard.getStatus();"></textarea>
+                <div class="muted">Test Output (Cmd/Ctrl+Enter auto-synthesizes if needed &amp; runs)</div>
+                <pre id="test-output" class="studio-output">Ready. Click Run Test — if the API is not yet mounted or was edited, Studio will synthesize and mount it automatically first.</pre>
+                <div class="muted">Live Events Log</div>
+                <pre id="event-log" class="studio-output">No events captured yet.</pre>
+              </section>
+
+              <section class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Synthesized JS / Export Preview</h2>
+                  <div class="studio-actions">
+                    <button type="button" class="tab-btn active" id="btn-preview-js">Synthesized JS</button>
+                    <button type="button" class="tab-btn" id="btn-preview-export">Export Tag</button>
+                    <button type="button" class="wb-btn-sm" id="btn-copy-preview">Copy</button>
+                  </div>
+                </div>
+                <pre id="synth-code-view" class="studio-code-preview">// Save &amp; Synthesize a WebIDL specification to inspect the verified JavaScript implementation here.</pre>
+              </section>
+            </div>
+          </div>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { callHostTransport } from "/api-playground.js";
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    // Install lightweight HTTP fallback for window.__specRuntimeCall when outside CDP so synthesized shims mount & execute cleanly
+    if (typeof window.__specRuntimeCall !== "function") {
+      Object.defineProperty(window, "__specRuntimeCall", {
+        configurable: true,
+        value: (transport, method, params) => callHostTransport(transport, method, params),
+      });
+    }
+    if (typeof window.__specRuntimeSubscribe !== "function") {
+      Object.defineProperty(window, "__specRuntimeSubscribe", {
+        configurable: true,
+        value: () => () => {},
+      });
+    }
+
+    const step1Pill = document.getElementById("step-1-pill");
+    const step2Pill = document.getElementById("step-2-pill");
+    const step3Pill = document.getElementById("step-3-pill");
+    const studioMountBadge = document.getElementById("studio-mount-badge");
+    const warningBanner = document.getElementById("studio-warning-banner");
+
+    const savedSelect = document.getElementById("saved-specs-select");
+    const savedPills = document.getElementById("saved-specs-pills");
+    const starterStrip = document.getElementById("starter-templates");
+    const btnNew = document.getElementById("btn-new-spec");
+    const btnDelete = document.getElementById("btn-delete-spec");
+
+    const slugInput = document.getElementById("spec-slug");
+    const titleInput = document.getElementById("spec-title");
+    const mountInput = document.getElementById("spec-mount");
+    const transportSel = document.getElementById("spec-transport");
+    const enabledChk = document.getElementById("spec-enabled");
+    const idlEditor = document.getElementById("idl-editor");
+    const notesInput = document.getElementById("idl-notes");
+    const transportRefEl = document.getElementById("transport-reference");
+
+    const btnSaveSynth = document.getElementById("btn-save-synth");
+    const btnSaveDraft = document.getElementById("btn-save-draft");
+    const btnExportTag = document.getElementById("btn-export-tag");
+    const btnCopyIdl = document.getElementById("btn-copy-idl");
+
+    const synthStatusBadge = document.getElementById("synth-status-badge");
+    const cdpModeBadge = document.getElementById("cdp-mode-badge");
+    const cdpModeNote = document.getElementById("cdp-mode-note");
+    const resolvedTransportsEl = document.getElementById("resolved-transports");
+    const verifySummaryEl = document.getElementById("verify-summary");
+    const linkLabInterop = document.getElementById("link-lab-interop");
+    const linkLabAudit = document.getElementById("link-lab-audit");
+    const linkLabGraduate = document.getElementById("link-lab-graduate");
+
+    const apiSurfaceEl = document.getElementById("api-surface");
+    const btnRefreshSurface = document.getElementById("btn-refresh-surface");
+    const scratchpad = document.getElementById("test-scratchpad");
+    const btnRunTest = document.getElementById("btn-run-test");
+    const btnClearOutput = document.getElementById("btn-clear-output");
+    const testOutputEl = document.getElementById("test-output");
+    const eventLogEl = document.getElementById("event-log");
+
+    const btnPreviewJs = document.getElementById("btn-preview-js");
+    const btnPreviewExport = document.getElementById("btn-preview-export");
+    const btnCopyPreview = document.getElementById("btn-copy-preview");
+    const synthCodeView = document.getElementById("synth-code-view");
+
+    const hasCdpBridge = typeof window.__specRuntimeSynthesizeIdl === "function";
+    if (hasCdpBridge) {
+      cdpModeBadge.textContent = "CDP Live Bridge Active";
+      cdpModeBadge.className = "badge ok";
+      cdpModeNote.hidden = true;
+    } else {
+      cdpModeBadge.textContent = "HTTP Local Bridge Mode";
+      cdpModeBadge.className = "badge ok";
+      cdpModeNote.hidden = false;
+      cdpModeNote.textContent = "Opened outside CDP: Studio synthesizes and verifies via /api/idl-specs, mounts verified shims locally in this page, and routes host RPCs through POST /api/transport-call.";
+    }
+
+    let savedSpecs = [];
+    let starterTemplates = [];
+    let availableTransports = [];
+    let currentSpecSlug = "";
+    let lastSynthesizedCode = "";
+    let lastIdlContract = null;
+    let lastMountedFingerprint = "";
+    let previewMode = "js";
+    let eventCleanup = null;
+    const eventLines = [];
+
+    function specFingerprint() {
+      return JSON.stringify([mountInput.value.trim(), transportSel.value, idlEditor.value.trim(), notesInput.value.trim()]);
+    }
+
+    function updateStepperState() {
+      const mountPath = mountInput.value.trim();
+      const live = resolveMountTarget(mountPath);
+      const isDirty = Boolean(lastMountedFingerprint && lastMountedFingerprint !== specFingerprint());
+
+      step1Pill.className = idlEditor.value.trim() ? "studio-step is-done" : "studio-step is-active";
+      if (!live.ok) {
+        step2Pill.className = "studio-step is-active";
+        step3Pill.className = "studio-step";
+        studioMountBadge.textContent = mountPath ? `Not yet mounted (${mountPath})` : "Not yet mounted";
+        studioMountBadge.className = "badge warn";
+      } else if (isDirty) {
+        step2Pill.className = "studio-step is-active";
+        step3Pill.className = "studio-step";
+        studioMountBadge.textContent = `Edited since mount — will re-synthesize ${mountPath}`;
+        studioMountBadge.className = "badge warn";
+      } else {
+        step2Pill.className = "studio-step is-done";
+        step3Pill.className = "studio-step is-active";
+        studioMountBadge.textContent = `Mounted on ${mountPath}`;
+        studioMountBadge.className = "badge ok";
+      }
+    }
+
+    function syncLabLinks() {
+      const slug = (slugInput.value || currentSpecSlug || "").trim();
+      const q = slug ? `slug=${encodeURIComponent(slug)}&` : "";
+      linkLabInterop.href = `/spec-labs.html?${q}tab=interop`;
+      linkLabAudit.href = `/spec-labs.html?${q}tab=audit`;
+      linkLabGraduate.href = `/spec-labs.html?${q}tab=graduate`;
+    }
+
+    for (const input of [slugInput, mountInput, transportSel, idlEditor, notesInput]) {
+      input.addEventListener("input", () => {
+        syncLabLinks();
+        updateStepperState();
+      });
+      input.addEventListener("change", updateStepperState);
+    }
+
+    function safeJson(value) {
+      try {
+        return JSON.stringify(
+          value,
+          (_k, v) => {
+            if (typeof v === "function") return "[Function]";
+            if (v instanceof Uint8Array) return Array.from(v);
+            return v;
+          },
+          2,
+        );
+      } catch {
+        return String(value);
+      }
+    }
+
+    function buildExportSnippet(spec) {
+      const mount = (spec.mount || "").trim() || "navigator.customApi";
+      const transport = (spec.transport || "auto").trim() || "auto";
+      const bodyLines = [(spec.idl || "").trim()];
+      if ((spec.notes || "").trim()) {
+        bodyLines.push("", "Notes:", spec.notes.trim());
+      }
+      const openTag = "<" + 'script type="text/spec"';
+      const closeTag = "</" + "script>";
+      return [
+        openTag,
+        `        data-mount="${mount}"`,
+        `        data-transport="${transport}"`,
+        '        data-format="webidl">',
+        bodyLines.join("\n"),
+        closeTag,
+      ].join("\n");
+    }
+
+    function collectFormPayload() {
+      return {
+        slug: slugInput.value.trim(),
+        title: titleInput.value.trim() || slugInput.value.trim(),
+        mount: mountInput.value.trim(),
+        transport: transportSel.value || "auto",
+        idl: idlEditor.value,
+        notes: notesInput.value.trim(),
+        sampleTest: scratchpad.value,
+        enabled: enabledChk.checked,
+      };
+    }
+
+    function updatePreviewBox() {
+      btnPreviewJs.classList.toggle("active", previewMode === "js");
+      btnPreviewExport.classList.toggle("active", previewMode === "export");
+      if (previewMode === "export") {
+        synthCodeView.textContent = buildExportSnippet(collectFormPayload());
+      } else {
+        synthCodeView.textContent = lastSynthesizedCode || "// Save & Synthesize a WebIDL specification to inspect the verified JavaScript implementation here.";
+      }
+    }
+
+    function setStatus(text, tone = "") {
+      synthStatusBadge.textContent = text;
+      synthStatusBadge.className = tone ? `badge ${tone}` : "badge";
+    }
+
+    function renderVerification(verification, resolvedTransports, providerInfo) {
+      const tList = Array.isArray(resolvedTransports) && resolvedTransports.length
+        ? resolvedTransports.join(" + ")
+        : "pure-js";
+      const provText = providerInfo?.provider ? ` · ${providerInfo.provider}/${providerInfo.model}` : "";
+      resolvedTransportsEl.textContent = `Resolved Transports: [${tList}]${provText}`;
+
+      const assertions = verification?.assertions || [];
+      if (assertions.length) {
+        verifySummaryEl.hidden = false;
+        verifySummaryEl.replaceChildren(
+          ...assertions.map((a) =>
+            el(
+              "li",
+              { className: a.ok ? "wb-verify-pass" : "wb-verify-fail" },
+              `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}${a.error ? `: ${a.error}` : ""}`,
+            ),
+          ),
+        );
+      } else if (verification?.error) {
+        verifySummaryEl.hidden = false;
+        verifySummaryEl.replaceChildren(
+          el("li", { className: "wb-verify-fail" }, `[FAIL] ${verification.error}`),
+        );
+      } else {
+        verifySummaryEl.hidden = true;
+        verifySummaryEl.replaceChildren();
+      }
+    }
+
+    function resolveMountTarget(mountPath) {
+      const trimmed = String(mountPath || "").trim();
+      if (!trimmed) return { rootName: null, value: undefined, ok: false };
+      const parts = trimmed.split(".");
+      if (parts.length < 2) return { rootName: null, value: undefined, ok: false };
+      let cur = parts[0] === "navigator" ? navigator : parts[0] === "window" ? window : undefined;
+      for (let i = 1; i < parts.length && cur !== undefined && cur !== null; i += 1) {
+        cur = cur[parts[i]];
+      }
+      return { rootName: parts[0], value: cur, ok: cur !== undefined && cur !== null };
+    }
+
+    async function mountShimInBrowserIfNeeded(code, mountPath) {
+      if (!code || !code.trim()) return;
+      const blobUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      try {
+        await import(blobUrl);
+      } catch {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        await new AsyncFunction(code)();
+      } finally {
+        URL.revokeObjectURL(blobUrl);
+      }
+      window.dispatchEvent(new CustomEvent("spec-materialized", { detail: { mount: mountPath, source: "idl-studio-local" } }));
+    }
+
+    function detachEventListeners() {
+      if (eventCleanup) {
+        eventCleanup();
+        eventCleanup = null;
+      }
+    }
+
+    function attachLiveEventListeners(target, mountPath) {
+      detachEventListeners();
+      if (!target || typeof target.addEventListener !== "function") return;
+      const types = ["change", "reading", "update", "tick", "statechange", "error"];
+      const handlers = [];
+      for (const type of types) {
+        const fn = (ev) => {
+          const ts = new Date().toISOString().slice(11, 23);
+          const detail = ev?.detail !== undefined ? safeJson(ev.detail) : "";
+          eventLines.unshift(`[${ts}] ${mountPath} "${type}" ${detail}`.trim());
+          if (eventLines.length > 30) eventLines.length = 30;
+          eventLogEl.textContent = eventLines.join("\n");
+          renderApiSurface();
+        };
+        target.addEventListener(type, fn);
+        handlers.push([type, fn]);
+      }
+      eventCleanup = () => {
+        for (const [type, fn] of handlers) {
+          try { target.removeEventListener(type, fn); } catch {}
+        }
+      };
+    }
+
+    function parseMethodArgs(raw) {
+      const trimmed = String(raw || "").trim();
+      if (!trimmed) return [];
+      const parsed = JSON.parse(trimmed);
+      return Array.isArray(parsed) ? parsed : [parsed];
+    }
+
+    function collectSurfaceMembers(target) {
+      const attrSet = new Set();
+      const methodSet = new Set();
+      const skip = new Set([
+        "constructor",
+        "addEventListener",
+        "removeEventListener",
+        "dispatchEvent",
+        "__proto__",
+      ]);
+
+      if (lastIdlContract) {
+        for (const a of lastIdlContract.attributes || []) {
+          if (a?.name) attrSet.add(a.name);
+        }
+        for (const m of lastIdlContract.methods || []) {
+          if (m?.name) methodSet.add(m.name);
+        }
+      }
+
+      if (target && (typeof target === "object" || typeof target === "function")) {
+        const objs = [target];
+        const proto = Object.getPrototypeOf(target);
+        if (proto && proto !== Object.prototype && proto !== Function.prototype && proto !== EventTarget.prototype) {
+          objs.push(proto);
+        }
+        for (const obj of objs) {
+          for (const key of Object.getOwnPropertyNames(obj)) {
+            if (skip.has(key) || key.startsWith("_")) continue;
+            try {
+              const desc = Object.getOwnPropertyDescriptor(obj, key);
+              if (desc && typeof desc.value === "function") {
+                methodSet.add(key);
+              } else {
+                attrSet.add(key);
+              }
+            } catch {}
+          }
+        }
+      }
+
+      return { attrs: [...attrSet], methods: [...methodSet] };
+    }
+
+    async function ensureMountedBeforeExecute() {
+      const mountPath = mountInput.value.trim();
+      const live = resolveMountTarget(mountPath);
+      const dirty = !lastMountedFingerprint || lastMountedFingerprint !== specFingerprint();
+      if (!live.ok || dirty) {
+        setStatus(`Auto-synthesizing & mounting ${mountPath || "API"}...`, "warn");
+        testOutputEl.textContent = `Auto-synthesizing & mounting ${mountPath || "API"}...`;
+        const ok = await saveAndSynthesize();
+        if (!ok) return false;
+      }
+      return true;
+    }
+
+    function renderApiSurface() {
+      const mountPath = mountInput.value.trim();
+      const resolved = resolveMountTarget(mountPath);
+
+      if (!mountPath) {
+        apiSurfaceEl.replaceChildren(
+          el("p", { className: "muted" }, "Enter a Mount Target (for example navigator.powerGuard) and click Save & Synthesize."),
+        );
+        updateStepperState();
+        return;
+      }
+
+      if (!resolved.ok) {
+        apiSurfaceEl.replaceChildren(
+          el("p", { className: "muted" }, `${mountPath} is not mounted yet. Click Save & Synthesize or Run Test to compile, verify, and mount it live automatically.`),
+        );
+        updateStepperState();
+        return;
+      }
+
+      const target = resolved.value;
+      const isCtor = typeof target === "function";
+      const { attrs, methods } = collectSurfaceMembers(target);
+      const children = [];
+
+      children.push(
+        el(
+          "div",
+          { className: "row", style: "margin:0 0 0.45rem" },
+          el("span", { className: "badge ok" }, isCtor ? "Mounted Constructor" : "Mounted Live"),
+          el("code", {}, mountPath),
+          typeof target.addEventListener === "function" ? el("span", { className: "badge" }, "EventTarget") : null,
+        ),
+      );
+
+      if (attrs.length) {
+        const attrGrid = el(
+          "div",
+          { className: "studio-attr-grid" },
+          ...attrs.map((name) => {
+            let valText = "--";
+            try {
+              const val = target[name];
+              valText = val === undefined ? "undefined" : val === null ? "null" : typeof val === "object" ? JSON.stringify(val) : String(val);
+            } catch (err) {
+              valText = `Error: ${err.message}`;
+            }
+            return el(
+              "div",
+              { className: "studio-attr-cell" },
+              el("div", { className: "studio-attr-name", title: name }, name),
+              el("div", { className: "studio-attr-val", title: valText }, valText),
+            );
+          }),
+        );
+        children.push(attrGrid);
+      }
+
+      if (methods.length && !isCtor) {
+        const methodList = el(
+          "div",
+          { className: "studio-method-list" },
+          ...methods.map((name) => {
+            const argsInput = el("input", {
+              type: "text",
+              placeholder: 'JSON args (optional, e.g. "alignment" or [1, 2])',
+              "aria-label": `Arguments for ${name}`,
+              spellcheck: false,
+            });
+            const invokeBtn = el("button", { type: "button", className: "wb-btn-sm" }, "Invoke");
+            invokeBtn.addEventListener("click", async () => {
+              const ready = await ensureMountedBeforeExecute();
+              if (!ready) return;
+              const freshTarget = resolveMountTarget(mountInput.value.trim()).value;
+              let args = [];
+              try {
+                args = parseMethodArgs(argsInput.value);
+              } catch (err) {
+                testOutputEl.textContent = `Invalid JSON arguments for ${name}(): ${err.message}`;
+                return;
+              }
+              const t0 = performance.now();
+              try {
+                const fn = freshTarget?.[name];
+                if (typeof fn !== "function") {
+                  throw new TypeError(`${mountPath}.${name} is not a function`);
+                }
+                const out = await fn.apply(freshTarget, args);
+                const ms = Math.round(performance.now() - t0);
+                testOutputEl.textContent = `// ${mountPath}.${name}(${args.map((a) => JSON.stringify(a)).join(", ")}) -> ${ms}ms\n${out === undefined ? "(completed — undefined return)" : safeJson(out)}`;
+                renderApiSurface();
+              } catch (err) {
+                const ms = Math.round(performance.now() - t0);
+                testOutputEl.textContent = `// ${mountPath}.${name}() failed (${ms}ms)\n${err?.name || "Error"}: ${err?.message || String(err)}`;
+              }
+            });
+            return el(
+              "div",
+              { className: "studio-method-row" },
+              el("span", { className: "studio-method-name" }, `${name}()`),
+              argsInput,
+              invokeBtn,
+            );
+          }),
+        );
+        children.push(methodList);
+      } else if (isCtor) {
+        children.push(
+          el("p", { className: "muted" }, `Constructor ${mountPath} is mounted on window. Instantiate and test it in the JS Scratchpad below.`),
+        );
+      }
+
+      apiSurfaceEl.replaceChildren(...children);
+      updateStepperState();
+    }
+
+    function applyRecordToForm(rec, { isSaved = false } = {}) {
+      currentSpecSlug = isSaved ? (rec.slug || "") : "";
+      slugInput.value = rec.slug || "";
+      titleInput.value = rec.title || "";
+      mountInput.value = rec.mount || "";
+      enabledChk.checked = Boolean(rec.enabled);
+      idlEditor.value = rec.idl || "";
+      notesInput.value = rec.notes || "";
+      scratchpad.value = rec.sampleTest || (rec.mount ? `return ${rec.mount};` : "");
+
+      const tVal = rec.transport || "auto";
+      if ([...transportSel.options].some((o) => o.value === tVal)) {
+        transportSel.value = tVal;
+      } else {
+        const opt = el("option", { value: tVal }, tVal);
+        transportSel.append(opt);
+        transportSel.value = tVal;
+      }
+
+      btnDelete.disabled = !currentSpecSlug;
+      savedSelect.value = currentSpecSlug;
+
+      const synth = rec.lastSynthesis || null;
+      lastSynthesizedCode = synth?.code || "";
+      lastIdlContract = null;
+      lastMountedFingerprint = "";
+      if (synth) {
+        setStatus(synth.verification?.ok ? (synth.cached ? "Verified (Cached)" : "Verified") : "Verification Failed", synth.verification?.ok ? "ok" : "err");
+        renderVerification(synth.verification, synth.resolvedTransports, synth);
+      } else {
+        setStatus(isSaved ? "Saved Draft" : "Template Loaded", "");
+        renderVerification(null, tVal === "pure-js" ? [] : [tVal], null);
+      }
+
+      updatePreviewBox();
+      renderSavedSpecControls();
+      syncLabLinks();
+
+      const liveTarget = resolveMountTarget(mountInput.value);
+      if (liveTarget.ok) attachLiveEventListeners(liveTarget.value, mountInput.value.trim());
+      else detachEventListeners();
+      renderApiSurface();
+    }
+
+    function seedFromIdea(ideaText, mode) {
+      const clean = String(ideaText || "").trim();
+      if (!clean) return;
+      const isDns = /\bdns\b|lookup|resolve/i.test(clean);
+      const slugBase = isDns
+        ? "network-dns"
+        : clean.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28) || "custom-api";
+      const camel = slugBase.replace(/-([a-z0-9])/g, (_, ch) => ch.toUpperCase());
+      const iface = camel.charAt(0).toUpperCase() + camel.slice(1);
+      const mount = isDns ? "window.networkDns" : `navigator.${camel}`;
+      const transport = mode === "host" ? (isDns ? "host-dns-lookup" : "auto") : "pure-js";
+
+      const idl = isDns
+        ? [
+            "[Exposed=Window]",
+            "interface NetworkDns {",
+            '  Promise<object> lookup(DOMString hostname, optional DOMString recordType = "A");',
+            "};",
+          ].join("\n")
+        : [
+            "[Exposed=Window]",
+            `interface ${iface} : EventTarget {`,
+            "  readonly attribute DOMString status;",
+            "  Promise<object> read();",
+            "};",
+          ].join("\n");
+
+      const sampleTest = isDns
+        ? `const res = await ${mount}.lookup("paul.kinlan.me", "A");\nconsole.log("DNS records:", res);\nreturn res;`
+        : `const res = await ${mount}.read();\nconsole.log("${iface}:", res);\nreturn res;`;
+
+      applyRecordToForm({
+        slug: slugBase,
+        title: clean.slice(0, 60),
+        mount,
+        transport,
+        idl,
+        notes: clean,
+        sampleTest,
+        enabled: false,
+      }, { isSaved: false });
+
+      if (mode === "host") {
+        const drawer = document.getElementById("studio-host-drawer");
+        drawer.open = true;
+        document.getElementById("shb-desc").value = clean;
+        if (isDns) document.getElementById("shb-name").value = "host-dns-lookup";
+      }
+    }
+
+    function renderSavedSpecControls() {
+      savedSelect.replaceChildren(
+        el("option", { value: "" }, "-- Unsaved draft --"),
+        ...savedSpecs.map((s) =>
+          el("option", { value: s.slug }, `${s.title || s.slug} (${s.mount})${s.enabled ? " [Global]" : ""}`),
+        ),
+      );
+      savedSelect.value = currentSpecSlug;
+      btnDelete.disabled = !currentSpecSlug;
+
+      if (!savedSpecs.length) {
+        savedPills.replaceChildren(
+          el("span", { className: "muted" }, "No saved specs on disk yet. Pick a starter template below or write WebIDL directly."),
+        );
+        return;
+      }
+
+      savedPills.replaceChildren(
+        ...savedSpecs.map((s) => {
+          const btn = el(
+            "button",
+            {
+              type: "button",
+              className: `studio-spec-pill${s.slug === currentSpecSlug ? " is-active" : ""}`,
+            },
+            s.slug,
+            s.enabled ? el("span", { className: "studio-pill-flag" }, "Active globally") : null,
+          );
+          btn.addEventListener("click", () => applyRecordToForm(s, { isSaved: true }));
+          return btn;
+        }),
+      );
+    }
+
+    function renderTemplates() {
+      starterStrip.replaceChildren(
+        el("span", { className: "muted" }, "Starter templates:"),
+        ...starterTemplates.map((tpl) => {
+          const btn = el("button", { type: "button", className: "studio-template-btn" }, tpl.slug);
+          btn.title = `${tpl.title} (${tpl.mount} -> ${tpl.transport})`;
+          btn.addEventListener("click", () => {
+            warningBanner.hidden = true;
+            const existing = savedSpecs.find((s) => s.slug === tpl.slug);
+            applyRecordToForm(existing || tpl, { isSaved: Boolean(existing) });
+          });
+          return btn;
+        }),
+      );
+    }
+
+    function renderTransports() {
+      const currentVal = transportSel.value || "auto";
+      transportSel.replaceChildren(
+        el("option", { value: "auto" }, "auto (match from WebIDL)"),
+        el("option", { value: "pure-js" }, "pure-js (browser only, no host RPC)"),
+        ...availableTransports.map((t) =>
+          el("option", { value: t.name }, `${t.name}${t.runtimeSynthesized ? " [Runtime]" : ""} — ${t.description || "host transport"}`),
+        ),
+      );
+      if ([...transportSel.options].some((o) => o.value === currentVal)) {
+        transportSel.value = currentVal;
+      }
+
+      if (!availableTransports.length) {
+        transportRefEl.replaceChildren(el("p", { className: "muted" }, "No host transport schemas returned by server."));
+        return;
+      }
+
+      transportRefEl.replaceChildren(
+        ...availableTransports.map((t) =>
+          el(
+            "div",
+            { className: "studio-transport-item" },
+            el("div", {}, el("strong", {}, t.name), " ", el("span", { className: t.runtimeSynthesized ? "badge ok" : "badge" }, t.runtimeSynthesized ? "runtime" : `v${t.schemaVersion || 1}`)),
+            el("div", { className: "muted" }, t.description || ""),
+            el("pre", {}, t.schemaText || ""),
+          ),
+        ),
+      );
+    }
+
+    async function refreshLiveTransports(selectName = null) {
+      try {
+        const res = await fetch("/api/transports", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.transports)) {
+          availableTransports = data.transports;
+          renderTransports();
+          if (selectName && [...transportSel.options].some((o) => o.value === selectName)) {
+            transportSel.value = selectName;
+            updateStepperState();
+          }
+        }
+      } catch {}
+    }
+
+    async function loadStudioState({ selectSlug = null, selectTemplate = null, idea = null, mode = null } = {}) {
+      try {
+        const [specsRes, transRes] = await Promise.all([
+          fetch("/api/idl-specs", { cache: "no-store" }),
+          fetch("/api/transports", { cache: "no-store" }).catch(() => null),
+        ]);
+        if (!specsRes.ok) throw new Error(`HTTP ${specsRes.status}`);
+        const data = await specsRes.json();
+        savedSpecs = Array.isArray(data.specs) ? data.specs : [];
+        starterTemplates = Array.isArray(data.templates) ? data.templates : [];
+        availableTransports = Array.isArray(data.transports) ? data.transports : [];
+        if (transRes && transRes.ok) {
+          const tData = await transRes.json();
+          if (Array.isArray(tData.transports)) availableTransports = tData.transports;
+        }
+
+        renderTransports();
+        renderTemplates();
+        renderSavedSpecControls();
+
+        if (idea) {
+          seedFromIdea(idea, mode || "browser");
+          return;
+        }
+
+        const requestedKey = selectTemplate || selectSlug;
+        if (requestedKey) {
+          const foundSaved = savedSpecs.find((s) => s.slug === requestedKey);
+          if (foundSaved) {
+            warningBanner.hidden = true;
+            applyRecordToForm(foundSaved, { isSaved: true });
+            return;
+          }
+          const foundTpl = starterTemplates.find((t) => t.slug === requestedKey);
+          if (foundTpl) {
+            warningBanner.hidden = true;
+            applyRecordToForm(foundTpl, { isSaved: false });
+            return;
+          }
+          warningBanner.hidden = false;
+          warningBanner.textContent = `Spec/template '${requestedKey}' not returned by the running server — restart node to load newly added templates.`;
+        }
+
+        if (!slugInput.value.trim() && !idlEditor.value.trim()) {
+          if (savedSpecs.length) {
+            applyRecordToForm(savedSpecs[0], { isSaved: true });
+          } else if (starterTemplates.length) {
+            applyRecordToForm(starterTemplates[0], { isSaved: false });
+          }
+        }
+      } catch (err) {
+        setStatus("API unavailable", "err");
+        transportRefEl.replaceChildren(el("p", { className: "muted" }, `Could not load /api/idl-specs: ${err.message}`));
+      }
+    }
+
+    async function saveDraft() {
+      const payload = collectFormPayload();
+      btnSaveDraft.disabled = true;
+      setStatus("Saving draft...", "warn");
+      try {
+        const res = await fetch("/api/idl-specs", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...payload, synthesize: false }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `Save failed (HTTP ${res.status})`);
+        }
+        setStatus("Draft saved", "ok");
+        await loadStudioState({ selectSlug: data.spec?.slug || payload.slug });
+      } catch (err) {
+        setStatus("Save failed", "err");
+        testOutputEl.textContent = `Save error: ${err.message}`;
+      } finally {
+        btnSaveDraft.disabled = false;
+      }
+    }
+
+    async function saveAndSynthesize() {
+      const payload = collectFormPayload();
+      btnSaveSynth.disabled = true;
+      btnSaveDraft.disabled = true;
+      setStatus("Synthesizing...", "warn");
+      try {
+        let out;
+        if (hasCdpBridge) {
+          out = await window.__specRuntimeSynthesizeIdl(payload);
+        } else {
+          const res = await fetch("/api/idl-specs", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...payload, synthesize: true }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || `Synthesis failed (HTTP ${res.status})`);
+          }
+          out = data;
+          if (out.code) {
+            await mountShimInBrowserIfNeeded(out.code, payload.mount);
+          }
+        }
+
+        lastSynthesizedCode = out.code || out.spec?.lastSynthesis?.code || "";
+        lastIdlContract = out.idlContract || null;
+        lastMountedFingerprint = specFingerprint();
+        previewMode = "js";
+        updatePreviewBox();
+
+        const ok = Boolean(out.verification?.ok);
+        const label = ok
+          ? (out.cached ? "Mounted (Cached)" : "Mounted & Verified")
+          : "Verification Failed";
+        setStatus(label, ok ? "ok" : "err");
+        renderVerification(out.verification, out.resolvedTransports, out.provenance);
+
+        await loadStudioState({ selectSlug: out.spec?.slug || payload.slug });
+        lastIdlContract = out.idlContract || null;
+        lastSynthesizedCode = out.code || out.spec?.lastSynthesis?.code || lastSynthesizedCode;
+        lastMountedFingerprint = specFingerprint();
+        setStatus(label, ok ? "ok" : "err");
+        renderVerification(out.verification, out.resolvedTransports, out.provenance);
+        updatePreviewBox();
+
+        const live = resolveMountTarget(mountInput.value);
+        if (live.ok) attachLiveEventListeners(live.value, mountInput.value.trim());
+        renderApiSurface();
+        return ok;
+      } catch (err) {
+        setStatus("Synthesis failed", "err");
+        renderVerification({ ok: false, error: err?.message || String(err) }, [], null);
+        testOutputEl.textContent = `Synthesis error: ${err?.message || String(err)}`;
+        return false;
+      } finally {
+        btnSaveSynth.disabled = false;
+        btnSaveDraft.disabled = false;
+        updateStepperState();
+      }
+    }
+
+    async function deleteCurrentSpec() {
+      if (!currentSpecSlug) return;
+      btnDelete.disabled = true;
+      try {
+        const res = await fetch(`/api/idl-specs/${encodeURIComponent(currentSpecSlug)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `Delete failed (HTTP ${res.status})`);
+        currentSpecSlug = "";
+        setStatus("Deleted", "");
+        slugInput.value = "";
+        titleInput.value = "";
+        mountInput.value = "";
+        idlEditor.value = "";
+        notesInput.value = "";
+        scratchpad.value = "";
+        enabledChk.checked = false;
+        lastSynthesizedCode = "";
+        lastIdlContract = null;
+        lastMountedFingerprint = "";
+        detachEventListeners();
+        await loadStudioState();
+      } catch (err) {
+        setStatus("Delete failed", "err");
+        testOutputEl.textContent = `Delete error: ${err.message}`;
+        btnDelete.disabled = !currentSpecSlug;
+      }
+    }
+
+    async function runScratchpadTest() {
+      const ready = await ensureMountedBeforeExecute();
+      if (!ready) return;
+
+      const code = scratchpad.value;
+      const logs = [];
+      const pushLog = (prefix, args) => {
+        const line = args.map((a) => (typeof a === "string" ? a : safeJson(a))).join(" ");
+        logs.push(prefix ? `${prefix} ${line}` : line);
+      };
+      const localConsole = {
+        log: (...args) => pushLog("", args),
+        info: (...args) => pushLog("[info]", args),
+        warn: (...args) => pushLog("[warn]", args),
+        error: (...args) => pushLog("[error]", args),
+      };
+      const t0 = performance.now();
+      try {
+        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+        const fn = new AsyncFunction("console", code);
+        const result = await fn(localConsole);
+        const ms = Math.round(performance.now() - t0);
+        const parts = [`// Completed in ${ms}ms`];
+        if (logs.length) parts.push("--- console ---", ...logs);
+        if (result !== undefined) parts.push("--- return ---", safeJson(result));
+        else if (!logs.length) parts.push("(completed — undefined return)");
+        testOutputEl.textContent = parts.join("\n");
+        testOutputEl.classList.add("pre-flash");
+        setTimeout(() => testOutputEl.classList.remove("pre-flash"), 420);
+        step3Pill.className = "studio-step is-done";
+        renderApiSurface();
+      } catch (err) {
+        const ms = Math.round(performance.now() - t0);
+        const parts = [`// Failed in ${ms}ms`];
+        if (logs.length) parts.push("--- console ---", ...logs);
+        parts.push(`${err?.code || err?.name || "Error"}: ${err?.message || String(err)}`);
+        testOutputEl.textContent = parts.join("\n");
+      }
+    }
+
+    // 2-Half Runtime Host Transport Co-Synthesis Drawer
+    const shbStatus = document.getElementById("shb-status");
+    const shbTemplatesEl = document.getElementById("shb-templates");
+    const shbNameInput = document.getElementById("shb-name");
+    const shbDescInput = document.getElementById("shb-desc");
+    const shbVerifyEl = document.getElementById("shb-verify");
+    const shbCodeEl = document.getElementById("shb-code");
+    const btnShbInstall = document.getElementById("btn-shb-install");
+    const btnShbExport = document.getElementById("btn-shb-export");
+    const btnShbUninstall = document.getElementById("btn-shb-uninstall");
+    let shbSelectedTpl = null;
+    let shbActiveName = "";
+
+    async function loadHostBuilderTemplates() {
+      try {
+        const res = await fetch("/api/host-transports", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const tpls = Array.isArray(data.templates) ? data.templates : [];
+        shbTemplatesEl.replaceChildren(
+          el("span", { className: "muted" }, "Host blueprints:"),
+          ...tpls.map((t) => {
+            const b = el("button", { type: "button", className: "studio-template-btn" }, t.name || t.id);
+            b.addEventListener("click", () => {
+              shbSelectedTpl = t.id || t.name;
+              shbNameInput.value = t.name || t.id || "";
+              shbDescInput.value = t.description || "";
+            });
+            return b;
+          }),
+        );
+      } catch {}
+    }
+
+    shbNameInput.addEventListener("input", () => { shbSelectedTpl = null; });
+    shbDescInput.addEventListener("input", () => { shbSelectedTpl = null; });
+
+    document.getElementById("btn-shb-draft").addEventListener("click", async () => {
+      shbStatus.textContent = "Drafting & auditing...";
+      shbStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/host-transports/draft", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            name: shbNameInput.value.trim() || undefined,
+            description: shbDescInput.value.trim() || notesInput.value.trim() || "Custom runtime host transport",
+            webidl: idlEditor.value.trim() || undefined,
+            templateId: shbSelectedTpl || undefined,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        shbActiveName = data.manifest?.name || "";
+        shbNameInput.value = shbActiveName;
+        shbCodeEl.hidden = false;
+        shbCodeEl.textContent = data.manifest?.source || data.manifest?.code || "";
+        const violations = Array.isArray(data.audit?.violations)
+          ? data.audit.violations.map((v) => `${v.rule || "rule"}: ${v.message || v}`)
+          : [];
+        const checks = [
+          el("li", { className: data.audit?.ok ? "wb-verify-pass" : "wb-verify-fail" },
+            `${data.audit?.ok ? "[PASS]" : "[FAIL]"} Static security audit${violations.length ? `: ${violations.join("; ")}` : " (clean)"}`),
+        ];
+        const plats = data.verification?.platformResults || data.verification?.platforms || data.verification?.results || [];
+        if (Array.isArray(plats)) {
+          for (const p of plats) {
+            checks.push(el("li", { className: p.ok ? "wb-verify-pass" : "wb-verify-fail" },
+              `${p.ok ? "[PASS]" : "[FAIL]"} ${p.os || p.platform || "os"} dry-run${p.error ? `: ${p.error}` : ""}`));
+          }
+        } else if (plats && typeof plats === "object") {
+          for (const [osName, p] of Object.entries(plats)) {
+            checks.push(el("li", { className: p?.ok ? "wb-verify-pass" : "wb-verify-fail" },
+              `${p?.ok ? "[PASS]" : "[FAIL]"} ${osName} dry-run${p?.error ? `: ${p.error}` : ""}`));
+          }
+        }
+        shbVerifyEl.hidden = false;
+        shbVerifyEl.replaceChildren(...checks);
+        const passed = Boolean(data.audit?.ok && data.verification?.ok);
+        shbStatus.textContent = passed ? `Draft ${shbActiveName} verified` : "Audit/Verify failed";
+        shbStatus.className = passed ? "badge ok" : "badge err";
+        btnShbInstall.disabled = !passed;
+        btnShbExport.disabled = !shbActiveName;
+      } catch (err) {
+        shbStatus.textContent = "Draft failed";
+        shbStatus.className = "badge err";
+        shbCodeEl.hidden = false;
+        shbCodeEl.textContent = `Host draft error: ${err.message}`;
+      }
+    });
+
+    btnShbInstall.addEventListener("click", async () => {
+      const name = shbActiveName || shbNameInput.value.trim();
+      if (!name) return;
+      shbStatus.textContent = "Hot-mounting...";
+      shbStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/host-transports/install", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name, userApproved: true }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        shbActiveName = data.name;
+        shbStatus.textContent = `Mounted ${data.name} live`;
+        shbStatus.className = "badge ok";
+        btnShbExport.disabled = false;
+        btnShbUninstall.disabled = false;
+        await refreshLiveTransports(data.name);
+      } catch (err) {
+        shbStatus.textContent = "Install failed";
+        shbStatus.className = "badge err";
+        shbCodeEl.hidden = false;
+        shbCodeEl.textContent = `Install error: ${err.message}`;
+      }
+    });
+
+    btnShbExport.addEventListener("click", async () => {
+      const name = shbActiveName || shbNameInput.value.trim();
+      if (!name) return;
+      try {
+        const res = await fetch(`/api/host-transports/${encodeURIComponent(name)}/export`, { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        shbCodeEl.hidden = false;
+        shbCodeEl.textContent = `// ${data.filename}\n${data.code}`;
+        shbStatus.textContent = `Exported ${data.filename}`;
+        shbStatus.className = "badge ok";
+      } catch (err) {
+        shbStatus.textContent = `Export failed: ${err.message}`;
+      }
+    });
+
+    btnShbUninstall.addEventListener("click", async () => {
+      const name = shbActiveName || shbNameInput.value.trim();
+      if (!name) return;
+      await fetch(`/api/host-transports/${encodeURIComponent(name)}`, { method: "DELETE" });
+      shbStatus.textContent = `Uninstalled ${name}`;
+      shbStatus.className = "badge";
+      btnShbUninstall.disabled = true;
+      await refreshLiveTransports();
+    });
+
+    savedSelect.addEventListener("change", () => {
+      const slug = savedSelect.value;
+      if (!slug) return;
+      const found = savedSpecs.find((s) => s.slug === slug);
+      if (found) applyRecordToForm(found, { isSaved: true });
+    });
+
+    btnNew.addEventListener("click", () => {
+      currentSpecSlug = "";
+      warningBanner.hidden = true;
+      slugInput.value = "";
+      titleInput.value = "";
+      mountInput.value = "navigator.customApi";
+      transportSel.value = "auto";
+      enabledChk.checked = false;
+      idlEditor.value = [
+        "[Exposed=Window]",
+        "interface CustomApi : EventTarget {",
+        "  readonly attribute DOMString status;",
+        "  Promise<object> read();",
+        "};",
+      ].join("\n");
+      notesInput.value = "";
+      scratchpad.value = "return await navigator.customApi.read();";
+      lastSynthesizedCode = "";
+      lastIdlContract = null;
+      lastMountedFingerprint = "";
+      setStatus("New draft", "");
+      renderVerification(null, ["auto"], null);
+      renderSavedSpecControls();
+      updatePreviewBox();
+      detachEventListeners();
+      renderApiSurface();
+      slugInput.focus();
+    });
+
+    btnDelete.addEventListener("click", deleteCurrentSpec);
+    btnSaveDraft.addEventListener("click", saveDraft);
+    btnSaveSynth.addEventListener("click", saveAndSynthesize);
+
+    btnExportTag.addEventListener("click", () => {
+      previewMode = "export";
+      updatePreviewBox();
+      synthCodeView.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+
+    btnCopyIdl.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(idlEditor.value || "");
+        btnCopyIdl.textContent = "Copied";
+        setTimeout(() => { btnCopyIdl.textContent = "Copy .webidl"; }, 1200);
+      } catch {}
+    });
+
+    btnPreviewJs.addEventListener("click", () => {
+      previewMode = "js";
+      updatePreviewBox();
+    });
+    btnPreviewExport.addEventListener("click", () => {
+      previewMode = "export";
+      updatePreviewBox();
+    });
+    btnCopyPreview.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(synthCodeView.textContent || "");
+        btnCopyPreview.textContent = "Copied";
+        setTimeout(() => { btnCopyPreview.textContent = "Copy"; }, 1200);
+      } catch {}
+    });
+
+    btnRefreshSurface.addEventListener("click", renderApiSurface);
+    btnRunTest.addEventListener("click", runScratchpadTest);
+    btnClearOutput.addEventListener("click", () => {
+      testOutputEl.textContent = "Cleared.";
+      eventLines.length = 0;
+      eventLogEl.textContent = "No events captured yet.";
+    });
+
+    idlEditor.addEventListener("keydown", (ev) => {
+      if (ev.key === "Tab") {
+        ev.preventDefault();
+        const start = idlEditor.selectionStart;
+        const end = idlEditor.selectionEnd;
+        idlEditor.value = `${idlEditor.value.slice(0, start)}  ${idlEditor.value.slice(end)}`;
+        idlEditor.selectionStart = idlEditor.selectionEnd = start + 2;
+      } else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "s") {
+        ev.preventDefault();
+        saveAndSynthesize();
+      }
+    });
+
+    scratchpad.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        runScratchpadTest();
+      }
+    });
+
+    window.addEventListener("spec-materialized", () => {
+      const live = resolveMountTarget(mountInput.value);
+      if (live.ok) attachLiveEventListeners(live.value, mountInput.value.trim());
+      renderApiSurface();
+    });
+
+    window.addEventListener("pagehide", detachEventListeners, { once: true });
+
+    const queryParams = new URLSearchParams(location.search);
+    loadHostBuilderTemplates();
+    loadStudioState({
+      selectSlug: queryParams.get("slug") || null,
+      selectTemplate: queryParams.get("template") || null,
+      idea: queryParams.get("idea") || null,
+      mode: queryParams.get("mode") || null,
+    }).then(() => {
+      syncLabLinks();
+      updateStepperState();
+    });
+  </script>
+</body>
+</html>

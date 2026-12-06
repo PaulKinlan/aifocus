@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>System Thermal Pressure & Battery Telemetry (navigator.thermal)</title>
+  <title>System Thermal Pressure &amp; Battery Telemetry (navigator.thermal)</title>
   <link rel="stylesheet" href="/shared.css">
   <script type="text/spec"
           data-mount="navigator.thermal"
@@ -29,55 +29,53 @@ backed by Foundation ProcessInfo.thermalState and `pmset -g batt`. Dispatches
 "change" CustomEvents containing snapshots and stops polling when AbortSignal aborts.
   </script>
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate</a>
-    <a href="/haptics.html">Haptics</a>
-    <a href="/thermal.html">Thermal</a>
-    <a href="/ambient-light.html">Ambient Light</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>Thermal Pressure & Battery Adaptation (<code>navigator.thermal</code>)</h1>
-    <p class="muted">Synthesizes thermal and battery telemetry from real macOS <code>ProcessInfo.thermalState</code> + <code>pmset -g batt</code>, scaling the Canvas particle budget down automatically as thermal pressure or battery saving kicks in. Compare with <a href="/thermal-proxy.html">Zero-Spec Proxy version (<code>window.api.thermal</code>)</a>.</p>
+<body data-page="/thermal.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>Thermal Pressure &amp; Battery Adaptation (<code>navigator.thermal</code>)</h1>
+          <p class="lead">Synthesizes thermal and battery telemetry from live macOS <code>ProcessInfo.thermalState</code> and <code>pmset -g batt</code>, scaling the Canvas particle budget automatically as thermal pressure or battery saving activates. Compare with <a href="/thermal-proxy.html" data-wb-nav="true">Zero-Spec Proxy version (<code>window.api.thermal</code>)</a>.</p>
 
-    <div class="row">
-      <button type="button" class="primary" id="btn-read">Read Snapshot</button>
-      <button type="button" id="btn-watch">Start Watch</button>
-      <button type="button" id="btn-stop" disabled>Stop Watch</button>
-      <label>Override Simulated Load
-        <select id="sim-pressure">
-          <option value="live">Use Live Host Reading</option>
-          <option value="nominal">Simulate: nominal (120 particles)</option>
-          <option value="fair">Simulate: fair (60 particles)</option>
-          <option value="serious">Simulate: serious (24 particles)</option>
-          <option value="critical">Simulate: critical (8 particles)</option>
-        </select>
-      </label>
-    </div>
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-read">Read Snapshot</button>
+            <button type="button" id="btn-watch">Start Watch</button>
+            <button type="button" id="btn-stop" disabled>Stop Watch</button>
+            <label>Override Load
+              <select id="sim-pressure">
+                <option value="live">Use Live Host Reading</option>
+                <option value="nominal">Simulate: nominal (120 particles)</option>
+                <option value="fair">Simulate: fair (60 particles)</option>
+                <option value="serious">Simulate: serious (24 particles)</option>
+                <option value="critical">Simulate: critical (8 particles)</option>
+              </select>
+            </label>
+          </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="muted">Thermal State</div>
-        <div class="metric" id="therm-state">--</div>
-        <div class="muted" id="therm-lowpower">Low power mode: --</div>
+          <div class="grid">
+            <div class="card">
+              <div class="muted">Thermal State</div>
+              <div class="metric" id="therm-state">--</div>
+              <div class="muted" id="therm-lowpower">Low power mode: --</div>
+            </div>
+            <div class="card">
+              <div class="muted">Power &amp; Battery</div>
+              <div class="metric" id="batt-pct">--%</div>
+              <div class="muted" id="batt-src">Source: --</div>
+            </div>
+          </div>
+
+          <canvas class="chart" id="workload" width="840" height="210" aria-label="Adaptive thermal particle workload"></canvas>
+          <p class="muted" id="workload-note">Active particles: --</p>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
       </div>
-      <div class="card">
-        <div class="muted">Power & Battery</div>
-        <div class="metric" id="batt-pct">--%</div>
-        <div class="muted" id="batt-src">Source: --</div>
-      </div>
     </div>
-
-    <canvas class="chart" id="workload" width="840" height="200" aria-label="Adaptive thermal particle workload"></canvas>
-    <p class="muted" id="workload-note">Active particles: --</p>
-
-    <section id="provenance-panel"></section>
-  </main>
+  </div>
   <script type="module">
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();
@@ -93,10 +91,26 @@ backed by Foundation ProcessInfo.thermalState and `pmset -g batt`. Dispatches
     const canvas = document.getElementById("workload");
     const ctx = canvas.getContext("2d");
 
+    let themeColors = {};
+    function refreshThemeColors() {
+      const s = getComputedStyle(document.documentElement);
+      themeColors = {
+        accent: s.getPropertyValue("--accent").trim() || "#0f5cc0",
+        warn: s.getPropertyValue("--warn").trim() || "#a65207",
+        err: s.getPropertyValue("--err").trim() || "#c42b2b",
+        line: s.getPropertyValue("--line").trim() || "#ddd6ca",
+        muted: s.getPropertyValue("--muted").trim() || "#5d574d",
+      };
+    }
+    refreshThemeColors();
+    window.addEventListener("wb-theme-change", refreshThemeColors);
+
     let effectiveState = "nominal";
-    let particles = Array.from({ length: 120 }, (_, i) => ({
-      x: (i * 37) % canvas.width,
-      y: (i * 23) % canvas.height,
+    let cssW = canvas.clientWidth || 840;
+    let cssH = canvas.clientHeight || 210;
+    const particles = Array.from({ length: 120 }, (_, i) => ({
+      x: (i * 37) % cssW,
+      y: (i * 23) % cssH,
       vx: ((i % 5) - 2) * 1.4 || 1,
       vy: ((i % 3) - 1) * 1.2 || 0.8,
     }));
@@ -118,17 +132,45 @@ backed by Foundation ProcessInfo.thermalState and `pmset -g batt`. Dispatches
     }
 
     function frame() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssW = canvas.clientWidth || 840;
+      cssH = canvas.clientHeight || 210;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
       const target = overrideSel.value === "live" ? effectiveState : overrideSel.value;
       const count = budgetForState(target);
       noteEl.textContent = `Adaptive workload tier: ${target} (${count} active particles)`;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = target === "critical" ? "#b45309" : target === "serious" ? "#d97706" : "#0b6bcb";
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // Subtle reference horizontal guides
+      ctx.strokeStyle = themeColors.line;
+      ctx.lineWidth = 1;
+      for (const frac of [0.25, 0.5, 0.75]) {
+        const y = Math.round(cssH * frac) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(cssW, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = target === "critical" ? themeColors.err : target === "serious" ? themeColors.warn : themeColors.accent;
       for (let i = 0; i < count; i += 1) {
         const p = particles[i];
-        p.x = (p.x + p.vx + canvas.width) % canvas.width;
-        p.y = (p.y + p.vy + canvas.height) % canvas.height;
-        ctx.fillRect(p.x, p.y, 4, 4);
+        p.x = (p.x + p.vx + cssW) % cssW;
+        p.y = (p.y + p.vy + cssH) % cssH;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
       }
+      ctx.restore();
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

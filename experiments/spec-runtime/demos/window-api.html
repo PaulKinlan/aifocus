@@ -3,80 +3,186 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zero-Spec Dynamic API Discovery via window.api.*</title>
+  <title>Live App IDE &amp; Dynamic window.api.* Playground — spec-runtime</title>
   <link rel="stylesheet" href="/shared.css">
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate</a>
-    <a href="/haptics.html">Haptics</a>
-    <a href="/thermal.html">Thermal</a>
-    <a href="/ambient-light.html">Ambient Light</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>Zero-Spec API Discovery (<code>window.api.*</code> Proxy)</h1>
-    <p class="muted">This page declares <strong>no</strong> <code>&lt;script type="text/spec"&gt;</code> and <strong>no</strong> <code>&lt;link rel="spec"&gt;</code>. When JavaScript calls an invented method under <code>window.api.*</code>, the recursive <code>new Proxy()</code> captures the property path, argument shapes, and caller intent, sends them to the host Binding Planner to match against audited transports, synthesizes and verifies the browser binding in <code>node:vm</code>, and caches it for subsequent calls.</p>
+<body data-page="/window-api.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Live App IDE &amp; Zero-Spec Discovery (<code>window.api.*</code>)</h1>
+          <p class="lead">Build and run live HTML/CSS/JS mini-apps directly against dynamic <code>window.api.*</code> capabilities and hot-mounted <code>host-*</code> transports, or generate a starter app from a prompt and crystallize discovered calls into formal WebIDL.</p>
 
-    <h2>1. Preset Discovery Calls</h2>
-    <div class="row">
-      <button type="button" class="primary" data-preset="thermal">system.getThermalSummary()</button>
-      <button type="button" data-preset="haptics">trackpad.tap("alignment")</button>
-      <button type="button" data-preset="light">room.getLightingRecommendation()</button>
-      <button type="button" data-preset="ble">fitness.watchHeartRate(cb)</button>
-      <button type="button" id="btn-stop-ble" disabled>Stop HR Stream</button>
-      <button type="button" data-preset="compose">device.getEnvironmentProfile()</button>
-      <button type="button" data-preset="unsupported">usb.flashRawFirmware() (Refused)</button>
+          <div class="ide-shell">
+            <!-- Top AI Demo Generator & Starter Bar -->
+            <section class="ide-gen-bar" aria-label="AI demo generator and saved demos">
+              <div class="hero-idea-row">
+                <input type="text" id="ide-prompt-input" placeholder="Describe a fun app or API demo, e.g. DNS lookup card using window.network.dns.lookup('paul.kinlan.me')..." aria-label="Demo generator prompt">
+                <select id="ide-api-style" aria-label="Generated API style">
+                  <option value="proxy">window.api.* Dynamic Proxy</option>
+                  <option value="spec">&lt;script type="text/spec"&gt;</option>
+                </select>
+                <button type="button" class="primary" id="btn-ide-generate">Generate App Demo</button>
+              </div>
+              <div class="studio-template-strip" id="ide-starter-chips">
+                <span class="muted">Starter apps:</span>
+              </div>
+              <div class="row" style="margin:0">
+                <select id="ide-saved-select" aria-label="Saved IDE demos" style="min-width:13rem">
+                  <option value="">-- Saved IDE demos --</option>
+                </select>
+                <input type="text" id="ide-demo-title" placeholder="Demo title" aria-label="Demo title" style="min-width:10rem;flex:1 1 10rem">
+                <button type="button" class="wb-btn-sm" id="btn-ide-save">Save Demo</button>
+                <button type="button" class="wb-btn-sm" id="btn-ide-delete" disabled>Delete</button>
+                <button type="button" class="wb-btn-sm" id="btn-ide-export">Export Standalone .html</button>
+              </div>
+            </section>
+
+            <!-- Split-Pane Live App IDE -->
+            <div class="ide-grid">
+              <!-- Left Pane: Tabbed JS | HTML | CSS Editor -->
+              <section class="ide-pane">
+                <div class="ide-editor-tabs">
+                  <div class="tab-row" style="margin:0" role="tablist">
+                    <button type="button" class="tab-btn active" role="tab" data-ide-tab="js" aria-selected="true">JS</button>
+                    <button type="button" class="tab-btn" role="tab" data-ide-tab="html" aria-selected="false">HTML</button>
+                    <button type="button" class="tab-btn" role="tab" data-ide-tab="css" aria-selected="false">CSS</button>
+                  </div>
+                  <div class="studio-actions">
+                    <button type="button" class="primary wb-btn-sm" id="btn-run">Run App (Cmd/Ctrl+Enter)</button>
+                    <button type="button" class="wb-btn-sm" id="btn-reset">Reset APIs</button>
+                    <button type="button" class="wb-btn-sm" id="btn-stop-ble" disabled>Stop Stream</button>
+                  </div>
+                </div>
+
+                <label class="wb-check-row" style="font-size:0.8rem">
+                  <input type="checkbox" id="ide-auto-proxy" checked>
+                  <span>Auto-proxy unknown <code>window.&lt;ns&gt;</code> / <code>navigator.&lt;ns&gt;</code> -&gt; <code>window.api.&lt;ns&gt;</code></span>
+                </label>
+
+                <textarea id="scratchpad" class="ide-textarea" spellcheck="false" aria-label="JavaScript editor">const summary = await window.api.system.getThermalSummary();
+console.log("Thermal summary:", summary);
+return summary;</textarea>
+                <textarea id="ide-html-editor" class="ide-textarea" spellcheck="false" hidden aria-label="HTML editor">&lt;div id="app" style="padding:12px;font-family:system-ui,sans-serif"&gt;
+  &lt;h3 style="margin:0 0 8px"&gt;Live App Preview&lt;/h3&gt;
+  &lt;p id="status" style="margin:0;opacity:0.75"&gt;Click Run App to execute your JS against window.api.*&lt;/p&gt;
+&lt;/div&gt;</textarea>
+                <textarea id="ide-css-editor" class="ide-textarea" spellcheck="false" hidden aria-label="CSS editor">body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #171614; background: #ffffff; }</textarea>
+
+                <div class="row" style="margin:0">
+                  <span class="muted" style="font-size:0.78rem">Quick JS presets:</span>
+                  <button type="button" class="wb-btn-sm" data-preset="thermal">thermal</button>
+                  <button type="button" class="wb-btn-sm" data-preset="haptics">haptics</button>
+                  <button type="button" class="wb-btn-sm" data-preset="light">ambientLight</button>
+                  <button type="button" class="wb-btn-sm" data-preset="ble">heartRate</button>
+                  <button type="button" class="wb-btn-sm" data-preset="compose">compose</button>
+                  <button type="button" class="wb-btn-sm" data-preset="unsupported">usb (Refused)</button>
+                </div>
+              </section>
+
+              <!-- Right Pane: Live App Preview + Console & Return Output -->
+              <section class="ide-pane">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Live App Preview &amp; Console</h2>
+                  <span class="badge" id="exec-status">Ready</span>
+                </div>
+                <iframe id="ide-preview-frame" class="ide-preview-frame" title="Live IDE preview"></iframe>
+
+                <div class="ide-unavail-cta" id="ide-unavail-cta" hidden>
+                  <span id="ide-unavail-msg">This capability is not mounted in the host yet.</span>
+                  <div class="studio-actions">
+                    <a class="pill-link primary-pill" id="ide-draft-studio-link" href="/idl-studio.html?mode=host" data-wb-nav="true">Draft &amp; Hot-Mount Host Transport -&gt;</a>
+                    <a class="pill-link" id="ide-draft-builder-link" href="/os-capabilities.html?tab=builder" data-wb-nav="true">Open Transport Builder</a>
+                  </div>
+                </div>
+
+                <div class="muted">Captured Console &amp; Return Output</div>
+                <pre id="result-view" class="ide-console">Click Run App (or pick a starter app above) to run in the live preview iframe.</pre>
+              </section>
+            </div>
+
+            <!-- Discovered Endpoints, Binding Plan & Crystallize -->
+            <section class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Discovered <code>window.api.*</code> Endpoints &amp; Crystallize</h2>
+                <div class="studio-actions">
+                  <button type="button" class="primary wb-btn-sm" id="btn-crystallize">Crystallize to WebIDL Studio</button>
+                  <button type="button" class="wb-btn-sm" id="btn-freeze">Freeze Last Call to &lt;script type="text/spec"&gt;</button>
+                </div>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Dot Path</th>
+                    <th>Matched Transports</th>
+                    <th>Calls</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="registry-rows"></tbody>
+              </table>
+              <div class="labs-split">
+                <div>
+                  <div class="muted">Latest Binding Plan</div>
+                  <pre id="plan-view">Call any window.api.* method to inspect the Binding Planner decision.</pre>
+                </div>
+                <div>
+                  <div class="muted">Synthesized Implementation / Frozen Spec</div>
+                  <pre id="code-view">No dynamic binding materialized yet.</pre>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
     </div>
-
-    <h2>2. Custom <code>window.api.*</code> Scratchpad</h2>
-    <textarea id="scratchpad" spellcheck="false">return await window.api.system.getThermalSummary();</textarea>
-    <div class="row">
-      <button type="button" class="primary" id="btn-run">Run Code</button>
-      <button type="button" id="btn-reset">Reset Materialized APIs</button>
-      <button type="button" id="btn-freeze">Freeze Last Call to &lt;script type="text/spec"&gt;</button>
-      <span class="badge" id="exec-status">Ready</span>
-    </div>
-
-    <div class="grid">
-      <section class="card">
-        <h2>Backend Binding Plan</h2>
-        <pre id="plan-view">Call any window.api.* method to inspect the Binding Planner decision.</pre>
-      </section>
-      <section class="card">
-        <h2>Execution Result / Refusal</h2>
-        <pre id="result-view">Waiting for first call...</pre>
-      </section>
-    </div>
-
-    <h2>Synthesized Implementation &amp; Frozen Spec Output</h2>
-    <pre id="code-view">No dynamic binding materialized yet.</pre>
-
-    <h2>In-Page Discovered Endpoint Registry</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Dot Path</th>
-          <th>Matched Transports</th>
-          <th>Calls</th>
-          <th>Status</th>
-        </tr>
-      </thead>
-      <tbody id="registry-rows"></tbody>
-    </table>
-
-    <section id="provenance-panel"></section>
-  </main>
+  </div>
 
   <script type="module">
+    import { callHostTransport } from "/api-playground.js";
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();
 
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    const promptInput = document.getElementById("ide-prompt-input");
+    const apiStyleSel = document.getElementById("ide-api-style");
+    const btnGenerate = document.getElementById("btn-ide-generate");
+    const starterChipsEl = document.getElementById("ide-starter-chips");
+    const savedSelect = document.getElementById("ide-saved-select");
+    const demoTitleInput = document.getElementById("ide-demo-title");
+    const btnSaveDemo = document.getElementById("btn-ide-save");
+    const btnDeleteDemo = document.getElementById("btn-ide-delete");
+    const btnExportDemo = document.getElementById("btn-ide-export");
+
     const scratchpad = document.getElementById("scratchpad");
+    const htmlEditor = document.getElementById("ide-html-editor");
+    const cssEditor = document.getElementById("ide-css-editor");
+    const autoProxyChk = document.getElementById("ide-auto-proxy");
+    const previewFrame = document.getElementById("ide-preview-frame");
+
     const execStatus = document.getElementById("exec-status");
     const planView = document.getElementById("plan-view");
     const resultView = document.getElementById("result-view");
@@ -84,44 +190,86 @@
     const registryRows = document.getElementById("registry-rows");
     const btnStopBle = document.getElementById("btn-stop-ble");
 
+    const unavailCta = document.getElementById("ide-unavail-cta");
+    const unavailMsg = document.getElementById("ide-unavail-msg");
+    const draftStudioLink = document.getElementById("ide-draft-studio-link");
+    const draftBuilderLink = document.getElementById("ide-draft-builder-link");
+
     let activeBleHandle = null;
     let lastDiscoveredPath = null;
+    let currentDemoId = "";
+    let currentSpecHtml = "";
+    let starterDemos = [];
+    let savedDemos = [];
+    let runSeq = 0;
+
+    // Editor tab switching
+    const editorTabs = [...document.querySelectorAll("[data-ide-tab]")];
+    const editorMap = { js: scratchpad, html: htmlEditor, css: cssEditor };
+    function setEditorTab(tab) {
+      for (const b of editorTabs) {
+        const on = b.dataset.ideTab === tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      for (const [k, area] of Object.entries(editorMap)) {
+        area.hidden = k !== tab;
+      }
+    }
+    for (const b of editorTabs) {
+      b.addEventListener("click", () => setEditorTab(b.dataset.ideTab));
+    }
 
     const PRESETS = {
-      thermal: `return await window.api.system.getThermalSummary();`,
-      haptics: `return await window.api.trackpad.tap("alignment");`,
-      light: `return await window.api.room.getLightingRecommendation();`,
-      ble: `const readings = [];
-return await window.api.fitness.watchHeartRate({ mode: "simulator" }, (reading) => {
-  readings.push(reading);
-  document.getElementById("result-view").textContent = JSON.stringify({ liveReadings: readings.slice(-5) }, null, 2);
-});`,
-      compose: `return await window.api.device.getEnvironmentProfile();`,
+      thermal: `const res = await window.api.system.getThermalSummary();\nconsole.log("Thermal:", res);\nreturn res;`,
+      haptics: `const res = await window.api.trackpad.tap("alignment");\nconsole.log("Haptics:", res);\nreturn res;`,
+      light: `const res = await window.api.room.getLightingRecommendation();\nconsole.log("Ambient light:", res);\nreturn res;`,
+      ble: `const readings = [];\nreturn await window.api.fitness.watchHeartRate({ mode: "simulator" }, (reading) => {\n  readings.push(reading);\n  console.log("HR reading:", reading.bpm, "BPM");\n});`,
+      compose: `const res = await window.api.device.getEnvironmentProfile();\nconsole.log("Environment profile:", res);\nreturn res;`,
       unsupported: `return await window.api.usb.flashRawFirmware({ vendorId: 0x1234 });`,
     };
 
+    function safeJson(v) {
+      try {
+        return JSON.stringify(v, (_k, val) => (typeof val === "function" ? "[Function]" : val), 2);
+      } catch {
+        return String(v);
+      }
+    }
+
+    function showUnavailableCta(ideaText) {
+      const encoded = encodeURIComponent(ideaText);
+      unavailMsg.textContent = `Host capability unavailable for "${ideaText}". Draft and hot-mount a runtime host transport to enable it:`;
+      draftStudioLink.href = `/idl-studio.html?idea=${encoded}&mode=host`;
+      draftBuilderLink.href = `/os-capabilities.html?tab=builder&idea=${encoded}`;
+      unavailCta.hidden = false;
+    }
+
     function refreshRegistryTable() {
-      if (!window.api || typeof window.api.__inspect !== "function") return;
+      if (!window.api || typeof window.api.__inspect !== "function") {
+        registryRows.replaceChildren(
+          el("tr", {}, el("td", { colSpan: 4, className: "muted" }, "window.api Proxy runs under CDP; Direct HTTP transport calls still work via window.__specRuntimeCall.")),
+        );
+        return;
+      }
       const { materialized } = window.api.__inspect();
       if (!materialized.length) {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 4;
-        td.textContent = "No dynamic endpoints materialized yet.";
-        tr.append(td);
-        registryRows.replaceChildren(tr);
+        registryRows.replaceChildren(
+          el("tr", {}, el("td", { colSpan: 4, className: "muted" }, "No dynamic endpoints materialized yet.")),
+        );
         return;
       }
       registryRows.replaceChildren(
         ...materialized.map((item) => {
-          const tr = document.createElement("tr");
           const transports = item.plan?.matchedTransports?.length ? item.plan.matchedTransports.join(" + ") : "pure-js";
-          for (const cellText of [`window.api.${item.path}`, transports, String(item.callCount), item.plan?.status || "ok"]) {
-            const td = document.createElement("td");
-            td.textContent = cellText;
-            tr.append(td);
-          }
-          return tr;
+          return el(
+            "tr",
+            {},
+            el("td", {}, `window.api.${item.path}`),
+            el("td", {}, transports),
+            el("td", {}, String(item.callCount)),
+            el("td", {}, item.plan?.status || "ok"),
+          );
         }),
       );
     }
@@ -133,52 +281,309 @@ return await window.api.fitness.watchHeartRate({ mode: "simulator" }, (reading) 
       if (d.code) codeView.textContent = d.code;
       refreshRegistryTable();
     });
-
     window.addEventListener("api-called", refreshRegistryTable);
 
-    async function runSnippet() {
-      if (!window.api) {
-        execStatus.textContent = "window.api Proxy missing (open via CDP harness)";
-        execStatus.className = "badge err";
-        return;
-      }
-      const code = scratchpad.value;
-      window.api.__setCallerContext(code);
-      const t0 = performance.now();
-      try {
-        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-        const fn = new AsyncFunction(code);
-        const out = await fn();
-        const elapsed = Math.round(performance.now() - t0);
-        if (out && typeof out.stop === "function") {
-          if (activeBleHandle) activeBleHandle.stop();
-          activeBleHandle = out;
-          btnStopBle.disabled = false;
-        }
-        execStatus.textContent = `Resolved in ${elapsed}ms`;
-        execStatus.className = "badge ok";
-        resultView.textContent = JSON.stringify(out, (_k, v) => (typeof v === "function" ? "[Function]" : v), 2);
-        refreshRegistryTable();
-      } catch (err) {
-        const elapsed = Math.round(performance.now() - t0);
-        execStatus.textContent = `${err?.name || "Error"} (${elapsed}ms)`;
-        execStatus.className = "badge err";
-        if (err?.plan) planView.textContent = JSON.stringify(err.plan, null, 2);
-        resultView.textContent = JSON.stringify({ error: err?.name || "Error", message: err?.message || String(err) }, null, 2);
-        refreshRegistryTable();
-      } finally {
-        window.api.__setCallerContext("");
-      }
-    }
-
-    for (const btn of document.querySelectorAll("[data-preset]")) {
-      btn.addEventListener("click", () => {
-        scratchpad.value = PRESETS[btn.dataset.preset] || "";
-        runSnippet();
+    // Ensure parent exposes a fallback __specRuntimeCall if opened outside CDP
+    if (typeof window.__specRuntimeCall !== "function") {
+      Object.defineProperty(window, "__specRuntimeCall", {
+        configurable: true,
+        value: (t, m, p) => callHostTransport(t, m, p),
       });
     }
 
-    document.getElementById("btn-run").addEventListener("click", runSnippet);
+    // Receive console/return/error messages from the same-origin preview iframe
+    let consoleLines = [];
+    let activeRunStart = 0;
+
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== previewFrame.contentWindow) return;
+      const msg = ev.data;
+      if (!msg || msg.channel !== "wb-ide" || msg.runId !== runSeq) return;
+
+      if (msg.type === "console") {
+        const prefix = msg.level === "log" ? "" : `[${msg.level}] `;
+        consoleLines.push(`${prefix}${msg.text}`);
+        resultView.textContent = consoleLines.join("\n");
+      } else if (msg.type === "done") {
+        const elapsed = Math.round(performance.now() - activeRunStart);
+        execStatus.textContent = `Ran in ${elapsed}ms`;
+        execStatus.className = "badge ok";
+        const parts = [`// Completed in ${elapsed}ms`];
+        if (consoleLines.length) parts.push("--- console ---", ...consoleLines);
+        if (msg.hasReturn) parts.push("--- return ---", msg.returnText);
+        else if (!consoleLines.length) parts.push("(completed — undefined return)");
+        resultView.textContent = parts.join("\n");
+        refreshRegistryTable();
+      } else if (msg.type === "error") {
+        const elapsed = Math.round(performance.now() - activeRunStart);
+        execStatus.textContent = `${msg.name || "Error"} (${elapsed}ms)`;
+        execStatus.className = "badge err";
+        if (msg.plan) planView.textContent = JSON.stringify(msg.plan, null, 2);
+        const parts = [`// Failed in ${elapsed}ms`];
+        if (consoleLines.length) parts.push("--- console ---", ...consoleLines);
+        parts.push(`${msg.name || "Error"}: ${msg.message}`);
+        resultView.textContent = parts.join("\n");
+        if (msg.name === "CapabilityUnavailableError" || /unavailable|unsupported/i.test(msg.message || "")) {
+          showUnavailableCta(msg.path || promptInput.value.trim() || msg.message || "custom host capability");
+        }
+        refreshRegistryTable();
+      }
+    });
+
+    function escapeTagClose(str, tag) {
+      return String(str || "").replace(new RegExp(`<\\/${tag}`, "gi"), `<\\/${tag}`);
+    }
+
+    function buildPreviewSrcdoc({ html, css, js, autoProxy, runId }) {
+      const safeCss = escapeTagClose(css, "style");
+      const safeJs = JSON.stringify(js || "");
+      const openScript = "<" + "script>";
+      const closeScript = "</" + "script>";
+      const bridgeCode = [
+        "(async () => {",
+        `  const RUN_ID = ${Number(runId)};`,
+        `  const AUTO_PROXY = ${Boolean(autoProxy)};`,
+        '  const post = (payload) => { try { window.parent.postMessage({ channel: "wb-ide", runId: RUN_ID, ...payload }, "*"); } catch {} };',
+        '  const fmt = (v) => { if (typeof v === "string") return v; try { return JSON.stringify(v, (_k, val) => (typeof val === "function" ? "[Function]" : val), 2); } catch { return String(val); } };',
+        '  for (const level of ["log", "info", "warn", "error"]) {',
+        "    const orig = console[level].bind(console);",
+        "    console[level] = (...args) => {",
+        "      orig(...args);",
+        '      post({ type: "console", level, text: args.map(fmt).join(" ") });',
+        "    };",
+        "  }",
+        "  try {",
+        "    if (window.parent?.api) window.api = window.parent.api;",
+        "    if (window.parent?.__specRuntimeCall) window.__specRuntimeCall = window.parent.__specRuntimeCall;",
+        "    if (window.parent?.__specRuntimeSubscribe) window.__specRuntimeSubscribe = window.parent.__specRuntimeSubscribe;",
+        "  } catch {}",
+        "  const makeAutoProxy = (targetObj, rootName) => new Proxy(targetObj, {",
+        "    get(t, prop, receiver) {",
+        "      if (typeof prop === 'symbol' || prop in t) {",
+        "        const val = Reflect.get(t, prop, receiver);",
+        "        return typeof val === 'function' ? val.bind(t) : val;",
+        "      }",
+        "      if (AUTO_PROXY && window.api && typeof prop === 'string' && !prop.startsWith('__')) {",
+        "        return window.api[prop];",
+        "      }",
+        "      return undefined;",
+        "    },",
+        "  });",
+        "  const proxiedWindow = AUTO_PROXY ? makeAutoProxy(window, 'window') : window;",
+        "  const proxiedNavigator = AUTO_PROXY ? makeAutoProxy(navigator, 'navigator') : navigator;",
+        "  try {",
+        `    const userCode = ${safeJs};`,
+        "    if (window.api?.__setCallerContext) window.api.__setCallerContext(userCode);",
+        "    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;",
+        "    const fn = new AsyncFunction('window', 'navigator', 'api', 'callHost', userCode);",
+        "    const out = await fn(proxiedWindow, proxiedNavigator, window.api, window.__specRuntimeCall);",
+        '    post({ type: "done", hasReturn: out !== undefined, returnText: out !== undefined ? fmt(out) : "" });',
+        "  } catch (err) {",
+        '    post({ type: "error", name: err?.name || "Error", message: err?.message || String(err), plan: err?.plan || null, path: err?.path || null });',
+        "  } finally {",
+        "    if (window.api?.__setCallerContext) window.api.__setCallerContext('');",
+        "  }",
+        "})();",
+      ].join("\n");
+
+      return [
+        "<!doctype html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        `<style>${safeCss}</style>`,
+        "</head><body>",
+        html || "",
+        openScript,
+        bridgeCode,
+        closeScript,
+        "</body></html>",
+      ].join("\n");
+    }
+
+    function runIdePreview() {
+      runSeq += 1;
+      consoleLines = [];
+      activeRunStart = performance.now();
+      unavailCta.hidden = true;
+      execStatus.textContent = "Running...";
+      execStatus.className = "badge warn";
+      resultView.textContent = "Executing inside live preview iframe...";
+
+      previewFrame.srcdoc = buildPreviewSrcdoc({
+        html: htmlEditor.value,
+        css: cssEditor.value,
+        js: scratchpad.value,
+        autoProxy: autoProxyChk.checked,
+        runId: runSeq,
+      });
+    }
+
+    function loadDemoIntoEditors(demo, { autoRun = true } = {}) {
+      if (!demo) return;
+      currentDemoId = demo.id || "";
+      currentSpecHtml = demo.specHtml || "";
+      demoTitleInput.value = demo.title || demo.id || "";
+      apiStyleSel.value = demo.apiStyle === "spec" ? "spec" : "proxy";
+      scratchpad.value = demo.js || "";
+      htmlEditor.value = demo.html || "";
+      cssEditor.value = demo.css || "";
+      btnDeleteDemo.disabled = !savedDemos.some((d) => d.id === currentDemoId);
+      if (autoRun) runIdePreview();
+    }
+
+    async function loadIdeDemos() {
+      try {
+        const res = await fetch("/api/ide-demos", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        starterDemos = Array.isArray(data.starters) ? data.starters : [];
+        savedDemos = Array.isArray(data.saved) ? data.saved : [];
+
+        starterChipsEl.replaceChildren(
+          el("span", { className: "muted" }, "Starter apps:"),
+          ...starterDemos.map((d) => {
+            const b = el("button", { type: "button", className: "studio-template-btn" }, d.title || d.id);
+            b.addEventListener("click", () => loadDemoIntoEditors(d, { autoRun: true }));
+            return b;
+          }),
+        );
+
+        savedSelect.replaceChildren(
+          el("option", { value: "" }, "-- Saved IDE demos --"),
+          ...savedDemos.map((d) => el("option", { value: d.id }, `${d.title || d.id} (${d.apiStyle || "proxy"})`)),
+        );
+        if (currentDemoId && savedDemos.some((d) => d.id === currentDemoId)) {
+          savedSelect.value = currentDemoId;
+          btnDeleteDemo.disabled = false;
+        }
+      } catch {}
+    }
+
+    savedSelect.addEventListener("change", () => {
+      const found = savedDemos.find((d) => d.id === savedSelect.value);
+      if (found) loadDemoIntoEditors(found, { autoRun: true });
+    });
+
+    btnGenerate.addEventListener("click", async () => {
+      const prompt = promptInput.value.trim() || "DNS lookup card using window.network.dns.lookup('paul.kinlan.me')";
+      const origText = btnGenerate.textContent;
+      const t0 = performance.now();
+      btnGenerate.disabled = true;
+      btnGenerate.classList.add("btn-busy");
+      const timer = setInterval(() => {
+        btnGenerate.textContent = `Generating... ${((performance.now() - t0) / 1000).toFixed(1)}s`;
+      }, 100);
+      try {
+        const res = await fetch("/api/ide-generate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ prompt, apiStyle: apiStyleSel.value }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        loadDemoIntoEditors(data.demo, { autoRun: true });
+      } catch (err) {
+        execStatus.textContent = `Generate failed`;
+        execStatus.className = "badge err";
+        resultView.textContent = `Generate error: ${err.message}`;
+      } finally {
+        clearInterval(timer);
+        btnGenerate.disabled = false;
+        btnGenerate.classList.remove("btn-busy");
+        btnGenerate.textContent = origText;
+      }
+    });
+
+    btnSaveDemo.addEventListener("click", async () => {
+      const title = demoTitleInput.value.trim() || "Custom IDE Demo";
+      const slug = (currentDemoId || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "custom-demo");
+      try {
+        const res = await fetch("/api/ide-demos", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            id: slug,
+            title,
+            description: promptInput.value.trim() || title,
+            apiStyle: apiStyleSel.value,
+            specHtml: currentSpecHtml,
+            html: htmlEditor.value,
+            css: cssEditor.value,
+            js: scratchpad.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        currentDemoId = data.demo?.id || slug;
+        execStatus.textContent = `Saved '${currentDemoId}'`;
+        execStatus.className = "badge ok";
+        await loadIdeDemos();
+      } catch (err) {
+        execStatus.textContent = "Save failed";
+        execStatus.className = "badge err";
+        resultView.textContent = `Save error: ${err.message}`;
+      }
+    });
+
+    btnDeleteDemo.addEventListener("click", async () => {
+      if (!currentDemoId) return;
+      await fetch(`/api/ide-demos/${encodeURIComponent(currentDemoId)}`, { method: "DELETE" });
+      currentDemoId = "";
+      btnDeleteDemo.disabled = true;
+      execStatus.textContent = "Deleted demo";
+      execStatus.className = "badge";
+      await loadIdeDemos();
+    });
+
+    btnExportDemo.addEventListener("click", async () => {
+      const title = demoTitleInput.value.trim() || "spec-runtime-demo";
+      const slug = (currentDemoId || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "spec-demo");
+      try {
+        const res = await fetch("/api/ide-export", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            id: slug,
+            title,
+            apiStyle: apiStyleSel.value,
+            specHtml: currentSpecHtml,
+            html: htmlEditor.value,
+            css: cssEditor.value,
+            js: scratchpad.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const blobUrl = URL.createObjectURL(new Blob([data.html], { type: "text/html;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = data.filename || `${slug}.html`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        execStatus.textContent = `Exported ${a.download}`;
+        execStatus.className = "badge ok";
+      } catch (err) {
+        resultView.textContent = `Export error: ${err.message}`;
+      }
+    });
+
+    for (const btn of document.querySelectorAll("[data-preset]")) {
+      btn.addEventListener("click", () => {
+        setEditorTab("js");
+        scratchpad.value = PRESETS[btn.dataset.preset] || "";
+        runIdePreview();
+      });
+    }
+
+    document.getElementById("btn-run").addEventListener("click", runIdePreview);
+
+    for (const area of [scratchpad, htmlEditor, cssEditor]) {
+      area.addEventListener("keydown", (ev) => {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+          ev.preventDefault();
+          runIdePreview();
+        }
+      });
+    }
 
     btnStopBle.addEventListener("click", () => {
       if (activeBleHandle) {
@@ -208,6 +613,59 @@ return await window.api.fitness.watchHeartRate({ mode: "simulator" }, (reading) 
       }
     });
 
+    document.getElementById("btn-crystallize").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-crystallize");
+      const discovered = window.api && typeof window.api.__inspect === "function"
+        ? (window.api.__inspect().materialized || [])
+        : [];
+      if (!discovered.length) {
+        execStatus.textContent = "Run at least one window.api.* call first";
+        execStatus.className = "badge warn";
+        return;
+      }
+      btn.disabled = true;
+      execStatus.textContent = "Crystallizing WebIDL...";
+      execStatus.className = "badge warn";
+      try {
+        const crysRes = await fetch("/api/idl-crystallize", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ discoveredCalls: discovered }),
+        });
+        const crysData = await crysRes.json();
+        if (!crysRes.ok || !crysData.ok) {
+          throw new Error(crysData.error || `Crystallize failed (HTTP ${crysRes.status})`);
+        }
+        const specObj = crysData.spec || crysData;
+        const saveRes = await fetch("/api/idl-specs", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            slug: specObj.slug,
+            title: specObj.title || specObj.slug,
+            mount: specObj.mount,
+            transport: specObj.transport || "auto",
+            idl: specObj.idl,
+            notes: specObj.notes || "",
+            sampleTest: specObj.sampleTest || "",
+            enabled: false,
+            synthesize: false,
+          }),
+        });
+        const saveData = await saveRes.json();
+        if (!saveRes.ok || !saveData.ok) {
+          throw new Error(saveData.error || `Save failed (HTTP ${saveRes.status})`);
+        }
+        const finalSlug = saveData.spec?.slug || specObj.slug;
+        window.location.assign(`/idl-studio.html?slug=${encodeURIComponent(finalSlug)}`);
+      } catch (err) {
+        execStatus.textContent = `Crystallize failed: ${err.message}`;
+        execStatus.className = "badge err";
+        btn.disabled = false;
+      }
+    });
+
+    loadIdeDemos();
     refreshRegistryTable();
   </script>
 </body>

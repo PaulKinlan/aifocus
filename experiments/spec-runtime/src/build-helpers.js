@@ -11,6 +11,9 @@ const HELPERS = [
   { name: "thermal", source: "thermal.swift", frameworks: ["Foundation"] },
   { name: "haptics", source: "haptics.swift", frameworks: ["AppKit", "Foundation"] },
   { name: "ble-gatt", source: "ble-gatt.swift", frameworks: ["CoreBluetooth", "Foundation"] },
+  { name: "macos-accelerator", source: "macos-accelerator.swift", frameworks: ["Metal", "Foundation"] },
+  { name: "macos-display", source: "macos-display.swift", frameworks: ["AppKit", "CoreGraphics", "Foundation"] },
+  { name: "macos-vision", source: "macos-vision.swift", frameworks: ["NaturalLanguage", "Foundation"] },
 ];
 
 export function ensureHelperBinary(name) {

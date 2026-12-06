@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primitives &amp; Canvas Lab (CSS, HTML-in-Canvas &amp; Pure-JS) — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/primitive-lab.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Primitives &amp; Canvas Lab (CSS, HTML-in-Canvas &amp; Pure Software)</h1>
+          <p class="lead">Use HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklets, CSS Custom Highlights, and <code>ElementInternals</code> as a rendering substrate to prototype future CSS layout, paint, and UI capabilities alongside zero-OS-bridge software browser APIs — without recompiling Chromium. All synthesized components enforce zero HTML-string sinks and degrade cleanly when experimental substrate flags are absent.</p>
+
+          <!-- Live Browser Rendering Substrate Detection Bar -->
+          <section class="studio-section" style="margin-bottom:1.1rem">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">Live Browser Rendering Substrate Support</h2>
+              <span class="muted">Detected directly in this browser context</span>
+            </div>
+            <div class="row" id="prim-detect-bar" style="margin:0"></div>
+          </section>
+
+          <!-- Section A: Prototype Future CSS Layout, Paint & UI (via HTML-in-Canvas & CSS Paint) -->
+          <section class="studio-section" style="margin-bottom:1.25rem">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">A. Prototype Future CSS Layout, Paint &amp; UI (via HTML-in-Canvas &amp; CSS Paint)</h2>
+              <div class="studio-status-badges">
+                <span class="badge" id="prim-mode-badge">Mode: --</span>
+                <span class="badge" id="prim-synth-status">Idle</span>
+              </div>
+            </div>
+            <p class="muted" id="prim-preset-desc">Select a preset from <code>GET /api/surface-css-presets</code> to prototype a future CSS layout, paint, animation, or UI feature on top of safe-DOM Custom Elements, HTML-in-Canvas (<code>layoutsubtree</code> / <code>drawElementImage</code>), CSS Paint Worklets, or CSS Custom Highlights.</p>
+
+            <div class="labs-split">
+              <div class="studio-pane">
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Preset
+                    <select id="prim-preset-select"></select>
+                  </label>
+                  <label class="studio-field">
+                    Custom Element Tag (auto-versioned on re-mount)
+                    <input type="text" id="prim-tag-input" value="canvas-slot" placeholder="canvas-slot" spellcheck="false">
+                  </label>
+                </div>
+
+                <label class="studio-field">
+                  CSS Custom Properties (JSON array)
+                  <textarea id="prim-props-json" class="studio-scratchpad" spellcheck="false"></textarea>
+                </label>
+
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-prim-synth">Synthesize &amp; Mount Live Preview</button>
+                  <button type="button" id="btn-prim-copy">Copy Generated JS</button>
+                </div>
+
+                <ul class="wb-verify-list" id="prim-verify-list" hidden></ul>
+                <pre id="prim-code-view" class="studio-code-preview">// Click Synthesize &amp; Mount Live Preview to generate and verify component JS.</pre>
+              </div>
+
+              <div class="studio-pane">
+                <div class="card">
+                  <h3>Live Custom Property Sliders</h3>
+                  <div class="studio-meta-grid">
+                    <label class="studio-field">
+                      --lens-zoom: <strong id="val-lens-zoom">1.35</strong>
+                      <input type="range" id="rng-lens-zoom" min="1" max="2.5" step="0.05" value="1.35">
+                    </label>
+                    <label class="studio-field">
+                      --bevel-radius: <strong id="val-bevel-radius">12px</strong>
+                      <input type="range" id="rng-bevel-radius" min="0" max="32" step="2" value="12">
+                    </label>
+                    <label class="studio-field">
+                      --slot-radius: <strong id="val-slot-radius">12px</strong>
+                      <input type="range" id="rng-slot-radius" min="0" max="28" step="2" value="12">
+                    </label>
+                    <label class="studio-field">
+                      --spring-stiffness: <strong id="val-spring-stiffness">180</strong>
+                      <input type="range" id="rng-spring-stiffness" min="60" max="400" step="10" value="180">
+                    </label>
+                  </div>
+                </div>
+
+                <div class="card" id="prim-stage-card">
+                  <div class="studio-section-head">
+                    <h3>Interactive Live Mount Stage</h3>
+                    <span class="badge" id="prim-mount-badge">Not mounted</span>
+                  </div>
+                  <div class="studio-cdp-note" id="prim-fallback-note">When experimental rendering substrate flags such as HTML-in-Canvas (<code>drawElementImage</code>) or <code>CSS.paintWorklet</code> are disabled in this browser, synthesized prototypes stay interactive through their accessible plain DOM and CSS fallback path.</div>
+                  <div id="prim-live-stage" style="margin-top:0.75rem;padding:0.85rem;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-subtle);">
+                    <p id="prim-stage-prose">Selectable sample text inside the live primitive stage. Click Synthesize &amp; Mount Live Preview to wrap or style live controls.</p>
+                    <div class="row" style="margin:0.5rem 0 0">
+                      <input type="text" id="prim-stage-input" value="Interactive control inside primitive" aria-label="Sample input inside stage" style="min-width:12rem;flex:1 1 10rem">
+                      <button type="button" id="prim-stage-btn">Test Click (0)</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section B: Pure Software Browser Primitives (Zero OS Bridge) -->
+          <section class="studio-section" style="margin-bottom:1.25rem">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">B. Pure Software Browser Primitives (Zero OS Bridge)</h2>
+              <span class="badge ok">Pure JS · Zero Host Transport</span>
+            </div>
+            <p class="muted">Five browser-only primitives runnable locally without native host permissions. Each card maps directly to its corresponding starter template in WebIDL API Studio.</p>
+
+            <div class="os-grid">
+              <!-- 1. tc39-signals -->
+              <div class="os-card">
+                <div class="os-card-head">
+                  <h3>1. TC39 Signals (<code>tc39-signals</code>)</h3>
+                  <a class="pill-link" href="/idl-studio.html?template=tc39-signals" data-wb-nav="true">Open in WebIDL Studio</a>
+                </div>
+                <p class="muted">Reactive <code>State</code>, memoized <code>Computed</code>, batched writes, and cycle-guard diagnostics.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary wb-btn-sm" id="btn-run-signals">Run Signals Demo</button>
+                  <span class="badge" id="status-signals">Idle</span>
+                </div>
+                <pre id="out-signals">Click Run Signals Demo to execute batched reactive recomputation + cycle check.</pre>
+              </div>
+
+              <!-- 2. task-scheduler-pool -->
+              <div class="os-card">
+                <div class="os-card-head">
+                  <h3>2. Cooperative Task Pool (<code>task-scheduler-pool</code>)</h3>
+                  <a class="pill-link" href="/idl-studio.html?template=task-scheduler-pool" data-wb-nav="true">Open in WebIDL Studio</a>
+                </div>
+                <p class="muted">Priority scheduling (<code>user-blocking</code> &gt; <code>user-visible</code> &gt; <code>background</code>) with <code>AbortSignal</code> cancellation and cooperative <code>yield()</code>.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary wb-btn-sm" id="btn-run-pool">Run Priority Queue</button>
+                  <span class="badge" id="status-pool">Idle</span>
+                </div>
+                <pre id="out-pool">Click Run Priority Queue to observe priority ordering and AbortSignal cancellation.</pre>
+              </div>
+
+              <!-- 3. dom-parts-template -->
+              <div class="os-card">
+                <div class="os-card-head">
+                  <h3>3. Declarative DOM Parts (<code>dom-parts-template</code>)</h3>
+                  <a class="pill-link" href="/idl-studio.html?template=dom-parts-template" data-wb-nav="true">Open in WebIDL Studio</a>
+                </div>
+                <p class="muted">Zero-HTML-sink <code>ChildNodePart</code> and <code>AttributePart</code> surgical patching on live DOM nodes.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary wb-btn-sm" id="btn-run-domparts">Patch DOM Parts</button>
+                  <span class="badge" id="domparts-target" data-status="idle">Patch count: 0</span>
+                </div>
+                <pre id="out-domparts">Click Patch DOM Parts to commit ChildNodePart and AttributePart updates.</pre>
+              </div>
+
+              <!-- 4. local-dp-telemetry -->
+              <div class="os-card">
+                <div class="os-card-head">
+                  <h3>4. Local DP Telemetry (<code>local-dp-telemetry</code>)</h3>
+                  <a class="pill-link" href="/idl-studio.html?template=local-dp-telemetry" data-wb-nav="true">Open in WebIDL Studio</a>
+                </div>
+                <p class="muted">Epsilon-budgeted randomized response accumulator throwing <code>BudgetExceededError</code> once privacy budget is exhausted.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary wb-btn-sm" id="btn-run-dp">Record Metric (+0.4 eps)</button>
+                  <button type="button" class="wb-btn-sm" id="btn-reset-dp">Reset Budget (1.0 eps)</button>
+                  <span class="badge ok" id="dp-budget-badge">Remaining: 1.00 eps</span>
+                </div>
+                <pre id="out-dp">Click Record Metric three times to trigger BudgetExceededError.</pre>
+              </div>
+
+              <!-- 5. webmcp-tool-context -->
+              <div class="os-card">
+                <div class="os-card-head">
+                  <h3>5. WebMCP Tool Context (<code>webmcp-tool-context</code>)</h3>
+                  <a class="pill-link" href="/idl-studio.html?template=webmcp-tool-context" data-wb-nav="true">Open in WebIDL Studio</a>
+                </div>
+                <p class="muted">Schema-validated tool registration and invocation with <code>AbortSignal</code> and explicit <code>isPolyfill: true</code> conformance split.</p>
+                <div class="row" style="margin:0">
+                  <button type="button" class="primary wb-btn-sm" id="btn-run-webmcp">Register &amp; Invoke Tool</button>
+                  <span class="badge warn" id="webmcp-mode-badge">Checking native vs polyfill...</span>
+                </div>
+                <pre id="out-webmcp">Click Register &amp; Invoke Tool to inspect schema validation and Native vs Polyfill marker.</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- Embedded DX Friction Reporter -->
+          <section class="studio-section">
+            <div class="studio-section-head">
+              <h2 class="studio-section-title">DX Friction Reporter (<code>primitive-lab</code>)</h2>
+              <a class="pill-link" href="/spec-labs.html?tab=devrel&amp;slug=primitive-lab" data-wb-nav="true">Open DevRel Packet in Spec Labs</a>
+            </div>
+            <div class="studio-meta-grid">
+              <label class="studio-field">
+                Source Class
+                <select id="pl-fric-source">
+                  <option value="discovered-during-run">discovered-during-run</option>
+                  <option value="external-report">external-report</option>
+                  <option value="hypothesis/question">hypothesis/question (outside denominators)</option>
+                </select>
+              </label>
+              <label class="studio-field">
+                Step / Area
+                <input type="text" id="pl-fric-step" value="html-in-canvas-fallback" spellcheck="false">
+              </label>
+              <label class="studio-field">
+                Test Result
+                <select id="pl-fric-result">
+                  <option value="fail">fail</option>
+                  <option value="blocked">blocked</option>
+                  <option value="pass">pass</option>
+                </select>
+              </label>
+              <label class="studio-field">
+                Observed Friction Summary
+                <input type="text" id="pl-fric-summary" placeholder="Describe observed CSS/Canvas/primitive friction...">
+              </label>
+            </div>
+            <div class="studio-actions">
+              <button type="button" class="primary" id="btn-pl-fric-submit">Log Friction to primitive-lab</button>
+              <span class="badge" id="pl-fric-status">Ready</span>
+            </div>
+          </section>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    // 1. Live Browser Primitive Detection Bar
+    const detectItems = [
+      {
+        label: "HTML-in-Canvas (drawElementImage)",
+        native: typeof CanvasRenderingContext2D !== "undefined" && typeof CanvasRenderingContext2D.prototype.drawElementImage === "function",
+      },
+      {
+        label: "CSS.paintWorklet",
+        native: typeof CSS !== "undefined" && Boolean(CSS.paintWorklet),
+      },
+      {
+        label: "CSS.registerProperty",
+        native: typeof CSS !== "undefined" && typeof CSS.registerProperty === "function",
+      },
+      {
+        label: "CSS.highlights",
+        native: typeof CSS !== "undefined" && Boolean(CSS.highlights) && typeof Highlight !== "undefined",
+      },
+      {
+        label: "ElementInternals",
+        native: typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.attachInternals === "function",
+      },
+      {
+        label: "navigator.modelContext",
+        native: typeof navigator !== "undefined" && Boolean(navigator.modelContext),
+      },
+    ];
+
+    document.getElementById("prim-detect-bar").replaceChildren(
+      ...detectItems.map((d) =>
+        el("span", { className: d.native ? "badge ok" : "badge warn" }, `${d.label}: ${d.native ? "Native" : "Fallback / Polyfill"}`),
+      ),
+    );
+
+    const hasNativeWebMcp = Boolean(navigator.modelContext && !navigator.modelContext.isPolyfill);
+    const webmcpBadge = document.getElementById("webmcp-mode-badge");
+    webmcpBadge.textContent = hasNativeWebMcp ? "Native navigator.modelContext" : "Polyfill (isPolyfill: true)";
+    webmcpBadge.className = hasNativeWebMcp ? "badge ok" : "badge warn";
+
+    // =========================================================================
+    // Section A: Prototype Future CSS Layout, Paint & UI (via HTML-in-Canvas & CSS Paint)
+    // =========================================================================
+
+    const presetSel = document.getElementById("prim-preset-select");
+    const tagInput = document.getElementById("prim-tag-input");
+    const propsJsonEl = document.getElementById("prim-props-json");
+    const modeBadge = document.getElementById("prim-mode-badge");
+    const synthStatus = document.getElementById("prim-synth-status");
+    const presetDesc = document.getElementById("prim-preset-desc");
+    const verifyList = document.getElementById("prim-verify-list");
+    const codeView = document.getElementById("prim-code-view");
+    const liveStage = document.getElementById("prim-live-stage");
+    const mountBadge = document.getElementById("prim-mount-badge");
+    const fallbackNote = document.getElementById("prim-fallback-note");
+
+    let presets = [];
+    let activeMountedHost = liveStage;
+    let stageClickCount = 0;
+    let uniqueTagSeq = 0;
+
+    function wireStageButton(btn) {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        stageClickCount += 1;
+        btn.textContent = `Test Click (${stageClickCount})`;
+      });
+    }
+    wireStageButton(document.getElementById("prim-stage-btn"));
+
+    const sliderDefs = [
+      { id: "rng-lens-zoom", valId: "val-lens-zoom", prop: "--lens-zoom", unit: "" },
+      { id: "rng-bevel-radius", valId: "val-bevel-radius", prop: "--bevel-radius", unit: "px" },
+      { id: "rng-slot-radius", valId: "val-slot-radius", prop: "--slot-radius", unit: "px" },
+      { id: "rng-spring-stiffness", valId: "val-spring-stiffness", prop: "--spring-stiffness", unit: "" },
+    ];
+
+    function syncSlidersToHost() {
+      for (const s of sliderDefs) {
+        const inp = document.getElementById(s.id);
+        const out = document.getElementById(s.valId);
+        const cssVal = `${inp.value}${s.unit}`;
+        out.textContent = cssVal;
+        liveStage.style.setProperty(s.prop, cssVal);
+        if (activeMountedHost && activeMountedHost !== liveStage) {
+          activeMountedHost.style.setProperty(s.prop, cssVal);
+        }
+      }
+    }
+
+    for (const s of sliderDefs) {
+      document.getElementById(s.id).addEventListener("input", syncSlidersToHost);
+    }
+
+    function applyPresetToForm(p) {
+      if (!p) return;
+      modeBadge.textContent = `Mode: ${p.mode}`;
+      presetDesc.textContent = p.description || "";
+      tagInput.value = p.tagName || "";
+      tagInput.disabled = p.mode === "paint-worklet";
+      propsJsonEl.value = JSON.stringify(p.cssProperties || [], null, 2);
+    }
+
+    async function loadPresets() {
+      try {
+        const res = await fetch("/api/surface-css-presets", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        presets = Array.isArray(data.presets) ? data.presets : [];
+        presetSel.replaceChildren(
+          ...presets.map((p) => el("option", { value: p.id }, `${p.title} (${p.mode})`)),
+        );
+        if (presets.length) applyPresetToForm(presets[0]);
+      } catch (err) {
+        synthStatus.textContent = "Presets offline";
+        synthStatus.className = "badge err";
+        presetDesc.textContent = `Could not load /api/surface-css-presets: ${err.message}`;
+      }
+    }
+
+    presetSel.addEventListener("change", () => {
+      const p = presets.find((x) => x.id === presetSel.value);
+      applyPresetToForm(p);
+    });
+
+    function buildInteractiveChildren() {
+      const prose = el("p", {}, "Selectable sample prose inside the mounted primitive. Drag the sliders or type below to verify live DOM interactivity.");
+      const input = el("input", {
+        type: "text",
+        value: "Interactive control inside primitive",
+        "aria-label": "Sample input inside mounted primitive",
+        style: "min-width:12rem;flex:1 1 10rem",
+      });
+      const btn = el("button", { type: "button" }, `Test Click (${stageClickCount})`);
+      wireStageButton(btn);
+      const row = el("div", { className: "row", style: "margin:0.5rem 0 0" }, input, btn);
+      return [prose, row];
+    }
+
+    document.getElementById("btn-prim-synth").addEventListener("click", async () => {
+      const p = presets.find((x) => x.id === presetSel.value) || presets[0];
+      if (!p) return;
+      let cssProperties = [];
+      try {
+        cssProperties = propsJsonEl.value.trim() ? JSON.parse(propsJsonEl.value) : [];
+      } catch (err) {
+        synthStatus.textContent = "Invalid JSON";
+        synthStatus.className = "badge err";
+        codeView.textContent = `CSS properties JSON error: ${err.message}`;
+        return;
+      }
+
+      let requestedTag = p.mode === "paint-worklet" ? undefined : (tagInput.value.trim() || p.tagName || "custom-primitive");
+      if (requestedTag && customElements.get(requestedTag)) {
+        uniqueTagSeq += 1;
+        requestedTag = `${requestedTag.replace(/-v\d+$/, "")}-v${uniqueTagSeq}`;
+        tagInput.value = requestedTag;
+      }
+
+      synthStatus.textContent = "Synthesizing...";
+      synthStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/surface-css-primitive", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            presetId: p.id,
+            tagName: requestedTag,
+            mode: p.mode,
+            cssProperties,
+            shaderPreset: p.shaderPreset,
+            description: p.description,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        codeView.textContent = data.code || "";
+        const assertions = data.verification?.assertions || [];
+        verifyList.hidden = !assertions.length;
+        verifyList.replaceChildren(
+          ...assertions.map((a) =>
+            el("li", { className: a.ok ? "wb-verify-pass" : "wb-verify-fail" }, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}${a.error ? `: ${a.error}` : ""}`),
+          ),
+        );
+
+        synthStatus.textContent = data.verification?.ok ? "Verified (0 HTML sinks)" : "Verify Failed";
+        synthStatus.className = data.verification?.ok ? "badge ok" : "badge err";
+
+        // Execute synthesized module safely via Blob URL + dynamic import
+        const blobUrl = URL.createObjectURL(new Blob([data.code], { type: "text/javascript" }));
+        try {
+          await import(blobUrl);
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+
+        if (data.mode === "paint-worklet") {
+          const box = el("div", {
+            style: "padding:1rem;border-radius:var(--bevel-radius, 12px);border:2px solid var(--bevel-accent, var(--accent));background:var(--surface);background-image:paint(spec-bevel);",
+          }, ...buildInteractiveChildren());
+          liveStage.replaceChildren(box);
+          activeMountedHost = box;
+          const nativePw = typeof CSS !== "undefined" && Boolean(CSS.paintWorklet);
+          mountBadge.textContent = nativePw ? "Paint Worklet Active" : "CSS Border Fallback Active";
+          mountBadge.className = nativePw ? "badge ok" : "badge warn";
+          fallbackNote.textContent = nativePw
+            ? "CSS.paintWorklet registered spec-bevel live. Adjust --bevel-radius to update the painted frame."
+            : "CSS.paintWorklet is unavailable in this browser; plain CSS border-radius fallback is active.";
+        } else {
+          const hostEl = document.createElement(data.tagName);
+          hostEl.replaceChildren(...buildInteractiveChildren());
+          liveStage.replaceChildren(hostEl);
+          activeMountedHost = hostEl;
+          const hasCanvasDraw = typeof CanvasRenderingContext2D !== "undefined" && typeof CanvasRenderingContext2D.prototype.drawElementImage === "function";
+          const hasHighlights = typeof CSS !== "undefined" && Boolean(CSS.highlights);
+          if (data.mode === "html-in-canvas") {
+            mountBadge.textContent = hasCanvasDraw ? `<${data.tagName}> Drawable Canvas` : `<${data.tagName}> Plain Fallback`;
+            mountBadge.className = hasCanvasDraw ? "badge ok" : "badge warn";
+            fallbackNote.textContent = hasCanvasDraw
+              ? `Mounted <${data.tagName}> using the native HTML-in-Canvas drawElementImage rendering substrate.`
+              : `Mounted <${data.tagName}> cleanly: drawElementImage is disabled in this browser, so showPlain() keeps all form controls interactive.`;
+          } else {
+            mountBadge.textContent = hasHighlights ? `<${data.tagName}> CSS.highlights Active` : `<${data.tagName}> Fallback`;
+            mountBadge.className = hasHighlights ? "badge ok" : "badge warn";
+            fallbackNote.textContent = hasHighlights
+              ? `Mounted <${data.tagName}> with live CSS Custom Highlight API registration.`
+              : `Mounted <${data.tagName}> cleanly using plain text styling fallback because CSS.highlights is absent.`;
+          }
+        }
+        syncSlidersToHost();
+      } catch (err) {
+        synthStatus.textContent = "Error";
+        synthStatus.className = "badge err";
+        codeView.textContent = `Synthesis error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-prim-copy").addEventListener("click", (ev) => {
+      const btn = ev.currentTarget;
+      navigator.clipboard?.writeText(codeView.textContent || "").then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy Generated JS"; }, 1200);
+      }).catch(() => {});
+    });
+
+    // =========================================================================
+    // Section B: 5 Pure Software Browser Primitives (Zero OS Bridge)
+    // =========================================================================
+
+    // 1. TC39 Signals
+    document.getElementById("btn-run-signals").addEventListener("click", () => {
+      const out = document.getElementById("out-signals");
+      let activeEffect = null;
+      let batchDepth = 0;
+      const pendingEffects = new Set();
+
+      class State {
+        constructor(v) { this._v = v; this._subs = new Set(); }
+        get() { if (activeEffect) this._subs.add(activeEffect); return this._v; }
+        set(next) {
+          if (Object.is(this._v, next)) return;
+          this._v = next;
+          for (const sub of this._subs) {
+            if (batchDepth > 0) pendingEffects.add(sub);
+            else sub();
+          }
+        }
+      }
+      class Computed {
+        constructor(fn) { this._fn = fn; this._computing = false; }
+        get() {
+          if (this._computing) throw new Error("CycleDetectedError: circular computed signal");
+          this._computing = true;
+          try { return this._fn(); } finally { this._computing = false; }
+        }
+      }
+      function batch(fn) {
+        batchDepth += 1;
+        try { fn(); } finally {
+          batchDepth -= 1;
+          if (batchDepth === 0) {
+            const run = [...pendingEffects];
+            pendingEffects.clear();
+            for (const f of run) f();
+          }
+        }
+      }
+
+      const count = new State(2);
+      const factor = new State(5);
+      const product = new Computed(() => count.get() * factor.get());
+      const log = [];
+      const eff = () => { activeEffect = eff; log.push(product.get()); activeEffect = null; };
+      eff();
+      batch(() => { count.set(4); factor.set(10); });
+
+      let cycleCaught = null;
+      const selfCycle = new Computed(() => selfCycle.get() + 1);
+      try { selfCycle.get(); } catch (e) { cycleCaught = e.message; }
+
+      out.textContent = JSON.stringify({ initialAndBatchedOutputs: log, recomputationsAfterBatch: log.length - 1, cycleGuard: cycleCaught }, null, 2);
+      const st = document.getElementById("status-signals");
+      st.textContent = "Ran OK (cycle guarded)";
+      st.className = "badge ok";
+      out.classList.add("pre-flash");
+      setTimeout(() => out.classList.remove("pre-flash"), 400);
+    });
+
+    // 2. Cooperative Task Pool
+    document.getElementById("btn-run-pool").addEventListener("click", async () => {
+      const out = document.getElementById("out-pool");
+      const order = [];
+      const rank = { "user-blocking": 0, "user-visible": 1, background: 2 };
+      const queue = [];
+      function schedule(name, priority, signal) {
+        return new Promise((resolve, reject) => {
+          if (signal?.aborted) { reject(new DOMException("Aborted", "AbortError")); return; }
+          queue.push({ name, priority, signal, resolve, reject });
+        });
+      }
+      const ac = new AbortController();
+      const p1 = schedule("bg-index", "background");
+      const p2 = schedule("cancelled-sync", "user-visible", ac.signal);
+      const p3 = schedule("input-paint", "user-blocking");
+      const p4 = schedule("card-layout", "user-visible");
+      ac.abort();
+
+      queue.sort((a, b) => rank[a.priority] - rank[b.priority]);
+      for (const task of queue) {
+        await new Promise((r) => setTimeout(r, 0)); // cooperative yield()
+        if (task.signal?.aborted) {
+          task.reject(new DOMException(`${task.name} aborted`, "AbortError"));
+        } else {
+          order.push(`${task.priority}:${task.name}`);
+          task.resolve(task.name);
+        }
+      }
+      const settled = await Promise.allSettled([p1, p2, p3, p4]);
+      out.textContent = JSON.stringify({
+        executionOrder: order,
+        abortedTask: settled[1].status === "rejected" ? settled[1].reason.message : "none",
+      }, null, 2);
+      const st = document.getElementById("status-pool");
+      st.textContent = `Ran ${order.length} tasks (1 aborted)`;
+      st.className = "badge ok";
+      out.classList.add("pre-flash");
+      setTimeout(() => out.classList.remove("pre-flash"), 400);
+    });
+
+    // 3. Declarative DOM Parts
+    let domPartCounter = 0;
+    document.getElementById("btn-run-domparts").addEventListener("click", () => {
+      domPartCounter += 1;
+      const target = document.getElementById("domparts-target");
+      const childPart = { commit(text) { target.textContent = text; } };
+      const attrPart = { commit(val) { target.setAttribute("data-status", val); target.className = "badge ok"; } };
+      childPart.commit(`Patch count: ${domPartCounter}`);
+      attrPart.commit(`patched-${domPartCounter}`);
+      const dpOut = document.getElementById("out-domparts");
+      dpOut.textContent = JSON.stringify({
+        childNodePartText: target.textContent,
+        attributePartDataStatus: target.getAttribute("data-status"),
+        htmlSinksUsed: 0,
+      }, null, 2);
+      dpOut.classList.add("pre-flash");
+      setTimeout(() => dpOut.classList.remove("pre-flash"), 400);
+    });
+
+    // 4. Local DP Telemetry
+    let dpRemaining = 1.0;
+    const dpReports = [];
+    function syncDpBadge() {
+      const b = document.getElementById("dp-budget-badge");
+      b.textContent = `Remaining: ${dpRemaining.toFixed(2)} eps`;
+      b.className = dpRemaining > 0.25 ? "badge ok" : "badge err";
+    }
+    document.getElementById("btn-run-dp").addEventListener("click", () => {
+      const cost = 0.4;
+      const out = document.getElementById("out-dp");
+      if (dpRemaining + 1e-9 < cost) {
+        const err = new Error(`BudgetExceededError: requested ${cost} eps with only ${dpRemaining.toFixed(2)} eps remaining`);
+        err.name = "BudgetExceededError";
+        syncDpBadge();
+        out.textContent = `${err.name}: ${err.message}\n(Reports emitted before exhaustion: ${dpReports.length})`;
+        return;
+      }
+      dpRemaining = Math.max(0, dpRemaining - cost);
+      const pKeep = Math.exp(cost) / (1 + Math.exp(cost));
+      const perturbed = Math.random() < pKeep ? "bucket-fast" : "bucket-slow";
+      dpReports.push({ epsilonSpent: cost, noisyBucket: perturbed });
+      syncDpBadge();
+      out.textContent = JSON.stringify({ remainingEpsilon: Number(dpRemaining.toFixed(2)), reports: dpReports }, null, 2);
+    });
+    document.getElementById("btn-reset-dp").addEventListener("click", () => {
+      dpRemaining = 1.0;
+      dpReports.length = 0;
+      syncDpBadge();
+      document.getElementById("out-dp").textContent = "Epsilon budget reset to 1.00.";
+    });
+
+    // 5. WebMCP Tool Context
+    document.getElementById("btn-run-webmcp").addEventListener("click", async () => {
+      const out = document.getElementById("out-webmcp");
+      const tools = new Map();
+      const ctx = {
+        isPolyfill: !hasNativeWebMcp,
+        registerTool({ name, inputSchema, execute }) {
+          if (!name || typeof execute !== "function") throw new TypeError("Invalid tool definition");
+          tools.set(name, { name, inputSchema, execute });
+        },
+        async invoke(name, args, { signal } = {}) {
+          if (signal?.aborted) throw new DOMException("Tool invocation aborted", "AbortError");
+          const t = tools.get(name);
+          if (!t) throw new TypeError(`Unknown tool: ${name}`);
+          for (const reqKey of t.inputSchema?.required || []) {
+            if (!(reqKey in (args || {}))) throw new TypeError(`Missing required argument: ${reqKey}`);
+          }
+          return t.execute(args);
+        },
+      };
+      ctx.registerTool({
+        name: "format-metric",
+        inputSchema: { type: "object", required: ["bpm"] },
+        execute: ({ bpm }) => ({ formatted: `${bpm} BPM`, zone: bpm >= 140 ? "threshold" : "aerobic" }),
+      });
+      const okRes = await ctx.invoke("format-metric", { bpm: 152 });
+      let badSchemaErr = null;
+      try { await ctx.invoke("format-metric", {}); } catch (e) { badSchemaErr = e.message; }
+      out.textContent = JSON.stringify({
+        isPolyfill: ctx.isPolyfill,
+        registeredTools: [...tools.keys()],
+        validResult: okRes,
+        invalidSchemaGuard: badSchemaErr,
+      }, null, 2);
+      out.classList.add("pre-flash");
+      setTimeout(() => out.classList.remove("pre-flash"), 400);
+    });
+
+    // =========================================================================
+    // Embedded DX Friction Reporter -> POST /api/devrel-packets/primitive-lab/friction
+    // =========================================================================
+
+    document.getElementById("btn-pl-fric-submit").addEventListener("click", async () => {
+      const statusEl = document.getElementById("pl-fric-status");
+      const summary = document.getElementById("pl-fric-summary").value.trim();
+      if (!summary) {
+        statusEl.textContent = "Enter summary first";
+        statusEl.className = "badge warn";
+        return;
+      }
+      const sourceClass = document.getElementById("pl-fric-source").value;
+      const payload = {
+        sourceClass,
+        step: document.getElementById("pl-fric-step").value.trim() || "primitive-lab",
+        summary,
+        observed: summary,
+        testResult: sourceClass === "hypothesis/question" ? undefined : document.getElementById("pl-fric-result").value,
+        status: "open",
+      };
+      try {
+        const res = await fetch("/api/devrel-packets/primitive-lab/friction", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        document.getElementById("pl-fric-summary").value = "";
+        statusEl.textContent = `Logged ${data.item?.id || "item"}`;
+        statusEl.className = "badge ok";
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+        statusEl.className = "badge err";
+      }
+    });
+
+    loadPresets();
+  </script>
+</body>
+</html>

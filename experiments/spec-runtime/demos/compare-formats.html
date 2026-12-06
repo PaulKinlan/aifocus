@@ -6,58 +6,55 @@
   <title>Compare Capability Declaration Formats</title>
   <link rel="stylesheet" href="/shared.css">
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate (WebIDL)</a>
-    <a href="/heart-rate-prose.html">Heart Rate (Prose)</a>
-    <a href="/haptics.html">Haptics</a>
-    <a href="/thermal.html">Thermal</a>
-    <a href="/ambient-light.html">Ambient Light (SRI)</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>Capability Declaration Format & Provenance Comparison</h1>
-    <p class="muted">Visit each demo page once via the Interceptium CDP proxy, then refresh this page to inspect stored artifacts, synthesis durations, assertion counts, and exact spec digests from <code>/api/provenance</code>.</p>
+<body data-page="/compare-formats.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>Capability Declaration Format &amp; Provenance Comparison</h1>
+          <p class="lead">Open each demo page via the Interceptium CDP proxy, then refresh this table to inspect stored artifacts, synthesis durations, assertion counts, and exact spec digests from <code>/api/provenance</code>.</p>
 
-    <div class="row">
-      <button type="button" class="primary" id="btn-refresh">Refresh Provenance Table</button>
-      <a href="/heart-rate.html">Trigger WebIDL BLE</a>
-      <a href="/heart-rate-prose.html">Trigger Prose BLE</a>
-      <a href="/heart-rate-proxy.html">Trigger BLE (Proxy)</a>
-      <a href="/haptics.html">Trigger Haptics</a>
-      <a href="/haptics-proxy.html">Trigger Haptics (Proxy)</a>
-      <a href="/thermal.html">Trigger Thermal</a>
-      <a href="/thermal-proxy.html">Trigger Thermal (Proxy)</a>
-      <a href="/ambient-light.html">Trigger SRI Ambient Light</a>
-      <a href="/ambient-light-proxy.html">Trigger Ambient Light (Proxy)</a>
-      <a href="/compute-pressure.html">Trigger Compute Pressure (Proxy)</a>
-      <a href="/window-api.html">Trigger window.api.*</a>
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-refresh">Refresh Provenance Table</button>
+            <a class="pill-link" href="/heart-rate.html" data-wb-nav="true">WebIDL BLE</a>
+            <a class="pill-link" href="/heart-rate-prose.html" data-wb-nav="true">Prose BLE</a>
+            <a class="pill-link" href="/heart-rate-proxy.html" data-wb-nav="true">BLE Proxy</a>
+            <a class="pill-link" href="/haptics.html" data-wb-nav="true">Haptics</a>
+            <a class="pill-link" href="/haptics-proxy.html" data-wb-nav="true">Haptics Proxy</a>
+            <a class="pill-link" href="/thermal.html" data-wb-nav="true">Thermal</a>
+            <a class="pill-link" href="/thermal-proxy.html" data-wb-nav="true">Thermal Proxy</a>
+            <a class="pill-link" href="/ambient-light.html" data-wb-nav="true">SRI Ambient Light</a>
+            <a class="pill-link" href="/ambient-light-proxy.html" data-wb-nav="true">Ambient Light Proxy</a>
+            <a class="pill-link" href="/compute-pressure.html" data-wb-nav="true">Compute Pressure</a>
+            <a class="pill-link" href="/window-api.html" data-wb-nav="true">window.api.*</a>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Mount / Transport</th>
+                <th>Source &amp; Format</th>
+                <th>Provider / Model</th>
+                <th>Assertions</th>
+                <th>Synthesis Time</th>
+                <th>Spec / SRI Hash</th>
+              </tr>
+            </thead>
+            <tbody id="prov-rows"></tbody>
+          </table>
+
+          <h2>Synthesized Code Inspector</h2>
+          <pre id="code-view">Select an artifact row above to inspect its verified browser JavaScript.</pre>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
     </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>Mount / Transport</th>
-          <th>Source & Format</th>
-          <th>Provider / Model</th>
-          <th>Assertions</th>
-          <th>Synthesis Time</th>
-          <th>Spec / SRI Hash</th>
-        </tr>
-      </thead>
-      <tbody id="prov-rows"></tbody>
-    </table>
-
-    <h2>Synthesized Code Inspector</h2>
-    <pre id="code-view">Select an artifact row above to inspect its verified browser JavaScript.</pre>
-  </main>
+  </div>
   <script type="module">
-    import { mountModelSwitcher } from "/provenance-panel.js";
-    mountModelSwitcher();
+    import { mountWorkbench } from "/workbench.js";
+    mountWorkbench({ activePage: "/compare-formats.html" });
 
     const tbody = document.getElementById("prov-rows");
     const codeView = document.getElementById("code-view");
@@ -69,41 +66,50 @@
     }
 
     async function load() {
-      const res = await fetch("/api/provenance");
-      const data = await res.json();
-      const artifacts = Array.isArray(data.artifacts) ? data.artifacts : [];
-      if (!artifacts.length) {
+      try {
+        const res = await fetch("/api/provenance", { cache: "no-store" });
+        const data = await res.json();
+        const artifacts = Array.isArray(data.artifacts) ? data.artifacts : [];
+        if (!artifacts.length) {
+          const tr = document.createElement("tr");
+          const cell = td("No synthesized artifacts cached yet. Open one of the demo links above.");
+          cell.colSpan = 6;
+          tr.append(cell);
+          tbody.replaceChildren(tr);
+          return;
+        }
+
+        tbody.replaceChildren(
+          ...artifacts.map((a) => {
+            const tr = document.createElement("tr");
+            const inspectBtn = document.createElement("button");
+            inspectBtn.type = "button";
+            inspectBtn.className = "wb-btn-sm";
+            inspectBtn.textContent = `${a.mount} (${a.transport})`;
+            inspectBtn.addEventListener("click", () => {
+              codeView.textContent = a.code || "";
+            });
+            const mountCell = document.createElement("td");
+            mountCell.append(inspectBtn);
+
+            tr.append(
+              mountCell,
+              td(`${a.sourceKind} / ${a.format}${a.integrity ? " (SRI)" : ""}`),
+              td(`${a.provider}/${a.model}${a.googleApi ? ` (${a.googleApi})` : ""} (tries: ${a.attempts})`),
+              td(`${a.verification?.passed ?? 0} pass / ${a.verification?.failed ?? 0} fail`),
+              td(`${a.synthesisMs} ms`),
+              td((a.specHash || "").slice(0, 16) + "..."),
+            );
+            return tr;
+          }),
+        );
+      } catch {
         const tr = document.createElement("tr");
-        const cell = td("No synthesized artifacts cached yet. Open one of the demo links above.");
+        const cell = td("Unable to load /api/provenance from the local demo server.");
         cell.colSpan = 6;
         tr.append(cell);
         tbody.replaceChildren(tr);
-        return;
       }
-
-      tbody.replaceChildren(
-        ...artifacts.map((a) => {
-          const tr = document.createElement("tr");
-          const inspectBtn = document.createElement("button");
-          inspectBtn.type = "button";
-          inspectBtn.textContent = `${a.mount} (${a.transport})`;
-          inspectBtn.addEventListener("click", () => {
-            codeView.textContent = a.code || "";
-          });
-          const mountCell = document.createElement("td");
-          mountCell.append(inspectBtn);
-
-          tr.append(
-            mountCell,
-            td(`${a.sourceKind} / ${a.format}${a.integrity ? " (SRI)" : ""}`),
-            td(`${a.provider}/${a.model}${a.googleApi ? ` (${a.googleApi})` : ""} (tries: ${a.attempts})`),
-            td(`${a.verification?.passed ?? 0} pass / ${a.verification?.failed ?? 0} fail`),
-            td(`${a.synthesisMs} ms`),
-            td(a.specHash?.slice(0, 16) + "..."),
-          );
-          return tr;
-        }),
-      );
     }
 
     document.getElementById("btn-refresh").addEventListener("click", load);

@@ -6,19 +6,23 @@
   <title>Synthesizing Capability — Interceptium Live Stream</title>
   <link rel="stylesheet" href="/shared.css">
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/compare-formats.html">Compare Formats</a>
-  </header>
-  <main>
-    <h1 id="loading-title">Preparing Runtime Synthesis...</h1>
-    <p class="muted" id="loading-desc">Connecting to the Interceptium Activity Stream before requesting the target page so synthesis stages, reasoning deltas, and generated JavaScript stream live right here while CDP intercepts the HTML response.</p>
-    <div id="loading-hud"></div>
-  </main>
+<body data-page="/loading.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1 id="loading-title">Preparing Runtime Synthesis...</h1>
+          <p class="lead" id="loading-desc">Connecting to the Interceptium Activity Stream before requesting the target page so synthesis stages, reasoning deltas, and generated JavaScript stream live here while CDP holds the intercepted HTML response.</p>
+          <div id="loading-hud"></div>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
   <script type="module">
-    import { mountActivityHud } from "/provenance-panel.js";
+    import { mountWorkbench } from "/workbench.js";
 
     const rawTarget = new URLSearchParams(location.search).get("target") || "/";
     const safeTarget = rawTarget.startsWith("/") && !rawTarget.startsWith("//") ? rawTarget : "/";
@@ -32,10 +36,11 @@
       window.location.replace(safeTarget);
     }
 
-    mountActivityHud({
-      expandedByDefault: true,
-      container: "#loading-hud",
-      onConnected: () => setTimeout(go, 40),
+    mountWorkbench({
+      activePage: "/loading.html",
+      loadingTarget: safeTarget,
+      loadingHudContainer: "#loading-hud",
+      onStreamConnected: () => setTimeout(go, 40),
     });
 
     setTimeout(go, 250);

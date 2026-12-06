@@ -11,66 +11,64 @@
         data-transport="macos-thermal"
         data-format="spec-doc">
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate</a>
-    <a href="/haptics.html">Haptics</a>
-    <a href="/thermal.html">Thermal</a>
-    <a href="/ambient-light.html">Ambient Light</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>W3C <code>PressureObserver</code> via Lazy <code>&lt;link rel="spec"&gt;</code> + <code>Proxy</code></h1>
-    <p class="muted">At HTML response time the Interceptium CDP proxy does <strong>not</strong> fetch <code>/specs/w3c-compute-pressure.spec.md</code> or invoke the synthesizer. Instead it injects a lightweight JavaScript <code>new Proxy()</code> placeholder at <code>window.PressureObserver</code>. Only when page code constructs an instance and calls <code>observe("cpu")</code> does the trap trigger spec fetching, WebIDL synthesis, <code>node:vm</code> verification, and host binding.</p>
+<body data-page="/compute-pressure.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>W3C <code>PressureObserver</code> via Lazy <code>&lt;link rel="spec"&gt;</code> + <code>Proxy</code></h1>
+          <p class="lead">At HTML response time the Interceptium CDP proxy does <strong>not</strong> fetch <code>/specs/w3c-compute-pressure.spec.md</code> or invoke the synthesizer. Instead it injects a lightweight JavaScript <code>new Proxy()</code> placeholder at <code>window.PressureObserver</code>. Only when page code constructs an instance and calls <code>observe("cpu")</code> does the trap trigger spec fetching, WebIDL synthesis, <code>node:vm</code> verification, and host binding.</p>
 
-    <div class="row">
-      <span class="badge warn" id="proxy-status">Proxy Status: checking...</span>
-      <span class="badge" id="load-timing">Load check: --</span>
-    </div>
+          <div class="row">
+            <span class="badge warn" id="proxy-status">Proxy Status: checking...</span>
+            <span class="badge" id="load-timing">Load check: --</span>
+          </div>
 
-    <div class="row">
-      <button type="button" class="primary" id="btn-observe">1. Construct &amp; observe("cpu")</button>
-      <button type="button" id="btn-sources">2. Read knownSources</button>
-      <button type="button" id="btn-records">3. takeRecords()</button>
-      <button type="button" id="btn-disconnect" disabled>4. disconnect()</button>
-      <button type="button" id="btn-refresh-traps">Refresh Trap Log</button>
-    </div>
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-observe">1. Construct &amp; observe("cpu")</button>
+            <button type="button" id="btn-sources">2. Read knownSources</button>
+            <button type="button" id="btn-records">3. takeRecords()</button>
+            <button type="button" id="btn-disconnect" disabled>4. disconnect()</button>
+            <button type="button" id="btn-refresh-traps">Refresh Trap Log</button>
+          </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="muted">Observed CPU Pressure State</div>
-        <div class="metric" id="pressure-state">--</div>
-        <div class="muted" id="pressure-meta">Source: cpu | Updates: 0</div>
+          <div class="grid">
+            <div class="card">
+              <div class="muted">Observed CPU Pressure State</div>
+              <div class="metric" id="pressure-state">--</div>
+              <div class="muted" id="pressure-meta">Source: cpu | Updates: 0</div>
+            </div>
+            <div class="card">
+              <div class="muted">PressureObserver.knownSources</div>
+              <div class="metric" id="known-sources">--</div>
+              <div class="muted" id="ctor-status">Instance not constructed yet</div>
+            </div>
+          </div>
+
+          <h2>Live <code>PressureRecord</code> Stream</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Source</th>
+                <th>State</th>
+                <th>Timestamp (DOMHighResTimeStamp)</th>
+              </tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+          </table>
+
+          <h2>Proxy Trap Trace</h2>
+          <pre id="trap-log">No Proxy traps recorded yet.</pre>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
       </div>
-      <div class="card">
-        <div class="muted">PressureObserver.knownSources</div>
-        <div class="metric" id="known-sources">--</div>
-        <div class="muted" id="ctor-status">Instance not constructed yet</div>
-      </div>
     </div>
-
-    <h2>Live <code>PressureRecord</code> Stream</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Source</th>
-          <th>State</th>
-          <th>Timestamp (DOMHighResTimeStamp)</th>
-        </tr>
-      </thead>
-      <tbody id="records-body"></tbody>
-    </table>
-
-    <h2>Proxy Trap Trace</h2>
-    <pre id="trap-log">No Proxy traps recorded yet.</pre>
-
-    <section id="provenance-panel"></section>
-  </main>
+  </div>
 
   <script type="module">
     import { mountProvenancePanel } from "/provenance-panel.js";

@@ -4,6 +4,19 @@ import { resolveProvider, synthesizeAndVerify } from "./llm-bridge.js";
 import { buildLazySpecProxyScript } from "./proxy-shells.js";
 import { extractCapabilitySpecs, extractSpecDigestFromHtml, injectSynthesizedShims, sha256Hex, verifySriIntegrity } from "./spec-parser.js";
 
+export function computeEagerArtifactKey(spec, transportSchema, providerInfo) {
+  return sha256Hex(
+    JSON.stringify({
+      specHash: spec.specHash,
+      transport: spec.transport,
+      schemaVersion: transportSchema?.schemaVersion ?? null,
+      provider: providerInfo.provider,
+      model: providerInfo.model,
+      googleApi: providerInfo.googleApi || null,
+    }),
+  );
+}
+
 export async function processHtmlDocument({
   html,
   url = "http://127.0.0.1/",
@@ -88,16 +101,7 @@ export async function processHtmlDocument({
       if (!transportSchema) {
         throw new Error(`Page requested unknown transport '${spec.transport}' for ${spec.mount}`);
       }
-      const artifactKey = sha256Hex(
-        JSON.stringify({
-          specHash: spec.specHash,
-          transport: spec.transport,
-          schemaVersion: transportSchema.schemaVersion,
-          provider: providerInfo.provider,
-          model: providerInfo.model,
-          googleApi: providerInfo.googleApi || null,
-        }),
-      );
+      const artifactKey = computeEagerArtifactKey(spec, transportSchema, providerInfo);
 
       const t0 = Date.now();
       job?.stage("cache-check", useCache ? `Checking artifact cache ${artifactKey.slice(0, 12)}...` : "Cache bypassed (--no-cache)");

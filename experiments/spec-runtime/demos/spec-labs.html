@@ -1,0 +1,1616 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spec Engineering Labs — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body data-page="/spec-labs.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Spec Engineering Labs</h1>
+          <p class="lead">Evaluate WebIDL proposals end-to-end: simulate hardware faults and replay traces, detect cross-engine WPT divergences, compare API ergonomics, audit security boundaries, generate Blink / WPT / Ladybird / TinyBrowser scaffolds, and test Origin Trial, Worker, and Custom Element surfaces.</p>
+
+          <div class="labs-tabbar" role="tablist" aria-label="Spec Engineering Lab modules">
+            <button type="button" class="labs-tab is-active" role="tab" data-lab-tab="sim" aria-selected="true">1. Transport Sim &amp; Faults</button>
+            <button type="button" class="labs-tab" role="tab" data-lab-tab="interop" aria-selected="false">2. Interop Detector</button>
+            <button type="button" class="labs-tab" role="tab" data-lab-tab="bakeoff" aria-selected="false">3. Ergonomics A/B</button>
+            <button type="button" class="labs-tab" role="tab" data-lab-tab="audit" aria-selected="false">4. Security Audit</button>
+            <button type="button" class="labs-tab" role="tab" data-lab-tab="graduate" aria-selected="false">5. Graduate to Engine</button>
+            <button type="button" class="labs-tab" role="tab" data-lab-tab="surfaces" aria-selected="false">6. Surfaces &amp; Origin Trial</button>
+            <button type="button" class="labs-tab" role="tab" data-lab-tab="devrel" aria-selected="false">7. DevRel DX &amp; Friction</button>
+          </div>
+
+          <!-- TAB 1: Transport Sim & Faults -->
+          <section class="labs-panel" data-lab-panel="sim">
+            <div class="labs-split">
+              <div class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Fault Injection Presets</h2>
+                  <span class="badge" id="sim-fault-badge">No active faults</span>
+                </div>
+                <p class="muted">Inject deterministic faults into the host <code>TransportRouter</code> middleware to stress-test error handling and quantization paths.</p>
+                <div class="row" style="margin:0" id="sim-preset-row">
+                  <button type="button" data-fault-preset="thermal-ramp">thermal-ramp</button>
+                  <button type="button" data-fault-preset="ble-corrupt-16bit">ble-corrupt-16bit</button>
+                  <button type="button" data-fault-preset="ambient-sweep">ambient-sweep</button>
+                  <button type="button" data-fault-preset="permission-revoked">permission-revoked</button>
+                  <button type="button" data-fault-preset="ipc-latency-250ms">ipc-latency-250ms</button>
+                </div>
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Scope Transport (optional)
+                    <select id="sim-fault-transport">
+                      <option value="">All transports</option>
+                    </select>
+                  </label>
+                  <label class="studio-field">
+                    Custom Latency (ms)
+                    <input type="text" id="sim-latency-ms" value="0" placeholder="0" spellcheck="false">
+                  </label>
+                </div>
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-sim-apply-fault">Apply Custom Faults</button>
+                  <button type="button" id="btn-sim-clear-fault">Clear All Faults</button>
+                  <button type="button" id="btn-sim-refresh">Refresh Status</button>
+                </div>
+                <pre id="sim-fault-json">Loading transport simulation status...</pre>
+              </div>
+
+              <div class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Hardware Trace Record &amp; Replay</h2>
+                  <span class="badge" id="sim-rec-badge">Idle</span>
+                </div>
+                <p class="muted">Capture live host transport calls and streaming frames into deterministic JSON traces for reproducible offline replay.</p>
+                <div class="row" style="margin:0">
+                  <input type="text" id="trace-slug" value="session-trace-1" placeholder="trace-slug" spellcheck="false" style="flex:1 1 11rem;min-width:0">
+                  <button type="button" class="primary" id="btn-trace-start">Start Recording</button>
+                  <button type="button" id="btn-trace-stop">Stop &amp; Save</button>
+                  <button type="button" id="btn-replay-stop">Stop Replay</button>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Trace Slug</th>
+                      <th>Events</th>
+                      <th>Recorded</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trace-rows">
+                    <tr><td colspan="4" class="muted">No saved traces yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Per-Origin IPC &amp; Shannon Entropy Telemetry</h2>
+                <button type="button" class="wb-btn-sm" id="btn-telemetry-reset">Reset Telemetry</button>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Origin</th>
+                    <th>Transport</th>
+                    <th>Calls</th>
+                    <th>Calls/sec</th>
+                    <th>Errors</th>
+                    <th>Distinct Buckets</th>
+                    <th>Shannon Entropy</th>
+                  </tr>
+                </thead>
+                <tbody id="telemetry-rows">
+                  <tr><td colspan="7" class="muted">No IPC telemetry recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- TAB 2: Differential Interop Detector -->
+          <section class="labs-panel" data-lab-panel="interop" hidden>
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Cross-Engine WPT Interop Detector</h2>
+                <span class="badge" id="interop-status">Idle</span>
+              </div>
+              <div class="studio-meta-grid">
+                <label class="studio-field">
+                  Target WebIDL Spec
+                  <select id="interop-spec-select"></select>
+                </label>
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Engine A
+                    <select id="interop-engine-a"></select>
+                  </label>
+                  <label class="studio-field">
+                    Engine B
+                    <select id="interop-engine-b"></select>
+                  </label>
+                </div>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="primary" id="btn-run-interop">Run Differential Interop</button>
+                <button type="button" id="btn-copy-wpt">Copy WPT testharness.js</button>
+              </div>
+            </div>
+
+            <div class="labs-kpi-row">
+              <div class="card">
+                <div class="muted">Total WPT Cases</div>
+                <div class="metric" id="interop-total">--</div>
+              </div>
+              <div class="card">
+                <div class="muted">Both Pass</div>
+                <div class="metric" id="interop-both-pass">--</div>
+              </div>
+              <div class="card">
+                <div class="muted">Both Fail</div>
+                <div class="metric" id="interop-both-fail">--</div>
+              </div>
+              <div class="card">
+                <div class="muted">Divergences</div>
+                <div class="metric" id="interop-div-count">--</div>
+              </div>
+            </div>
+
+            <div class="studio-section">
+              <h2 class="studio-section-title">Spec Ambiguity Report</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Test Case</th>
+                    <th>Category</th>
+                    <th>Engine A</th>
+                    <th>Engine B</th>
+                    <th>Likely Spec Gap &amp; Clarification</th>
+                  </tr>
+                </thead>
+                <tbody id="interop-div-rows">
+                  <tr><td colspan="5" class="muted">Run Differential Interop to inspect engine agreement and ambiguities.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="studio-section">
+              <h2 class="studio-section-title">Generated WPT <code>testharness.js</code></h2>
+              <pre id="interop-wpt-code" class="studio-code-preview">// Run Differential Interop to generate the Web Platform Test file.</pre>
+            </div>
+          </section>
+
+          <!-- TAB 3: Ergonomics A/B Bake-Off -->
+          <section class="labs-panel" data-lab-panel="bakeoff" hidden>
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">API Ergonomics A/B Bake-Off</h2>
+                <span class="badge" id="bakeoff-status">Idle</span>
+              </div>
+              <div class="studio-template-strip" id="bakeoff-presets">
+                <span class="muted">Presets:</span>
+              </div>
+              <label class="studio-field">
+                Consumer Task Prompt
+                <input type="text" id="bakeoff-task" placeholder="Describe the developer task both API proposals must solve...">
+              </label>
+              <div class="labs-split">
+                <div class="studio-pane">
+                  <div class="studio-meta-grid">
+                    <label class="studio-field">Proposal A Mount<input type="text" id="bakeoff-a-mount" spellcheck="false"></label>
+                    <label class="studio-field">Proposal A Transport<input type="text" id="bakeoff-a-transport" spellcheck="false"></label>
+                  </div>
+                  <label class="studio-field">
+                    Proposal A WebIDL
+                    <textarea id="bakeoff-a-idl" class="studio-editor" style="min-height:11rem" spellcheck="false"></textarea>
+                  </label>
+                </div>
+                <div class="studio-pane">
+                  <div class="studio-meta-grid">
+                    <label class="studio-field">Proposal B Mount<input type="text" id="bakeoff-b-mount" spellcheck="false"></label>
+                    <label class="studio-field">Proposal B Transport<input type="text" id="bakeoff-b-transport" spellcheck="false"></label>
+                  </div>
+                  <label class="studio-field">
+                    Proposal B WebIDL
+                    <textarea id="bakeoff-b-idl" class="studio-editor" style="min-height:11rem" spellcheck="false"></textarea>
+                  </label>
+                </div>
+              </div>
+              <div class="studio-actions">
+                <button type="button" class="primary" id="btn-run-bakeoff">Run Ergonomics Bake-Off</button>
+              </div>
+            </div>
+
+            <div class="studio-section" id="bakeoff-verdict-card" hidden>
+              <h2 class="studio-section-title">Comparison Summary</h2>
+              <p id="bakeoff-verdict-text" class="muted"></p>
+              <div class="labs-split">
+                <div class="card">
+                  <h3 id="bakeoff-a-heading">Proposal A</h3>
+                  <div class="muted" id="bakeoff-a-metrics">--</div>
+                  <pre id="bakeoff-a-code" class="studio-code-preview"></pre>
+                </div>
+                <div class="card">
+                  <h3 id="bakeoff-b-heading">Proposal B</h3>
+                  <div class="muted" id="bakeoff-b-metrics">--</div>
+                  <pre id="bakeoff-b-code" class="studio-code-preview"></pre>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: Security Boundary Audit -->
+          <section class="labs-panel" data-lab-panel="audit" hidden>
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Security &amp; Privacy Boundary Audit</h2>
+                <div class="studio-status-badges">
+                  <span class="badge" id="audit-risk-badge">Not run</span>
+                  <span class="badge" id="audit-score-badge">Score: --</span>
+                </div>
+              </div>
+              <div class="row" style="margin:0">
+                <select id="audit-spec-select" aria-label="Spec to audit" style="flex:1 1 16rem;min-width:0"></select>
+                <button type="button" class="primary" id="btn-run-audit">Run 5-Context Audit</button>
+                <button type="button" id="btn-copy-hints">Copy WebIDL Mitigations</button>
+              </div>
+            </div>
+
+            <div class="studio-section">
+              <h2 class="studio-section-title">5-Context Security Matrix</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Context</th>
+                    <th>Status</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-matrix-rows">
+                  <tr><td colspan="3" class="muted">Run the audit to evaluate cross-origin iframe, missing user activation, hidden tab, rapid abuse loop, and entropy fingerprinting contexts.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="labs-split">
+              <div class="studio-section">
+                <h2 class="studio-section-title">Findings</h2>
+                <div id="audit-findings" class="studio-pane">
+                  <p class="muted">No findings yet.</p>
+                </div>
+              </div>
+              <div class="studio-section">
+                <h2 class="studio-section-title">Suggested WebIDL Mitigations &amp; Adversarial Probe</h2>
+                <pre id="audit-hints-pre" class="studio-code-preview">// Copyable WebIDL extended attributes and mitigation hints will appear here.</pre>
+                <pre id="audit-adversarial-pre" class="studio-code-preview">// Adversarial consumer probe snippet will appear here.</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: Graduate to Engine -->
+          <section class="labs-panel" data-lab-panel="graduate" hidden>
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Graduate WebIDL Spec to Browser Engine Scaffolds</h2>
+                <span class="badge" id="grad-status">Idle</span>
+              </div>
+              <div class="row" style="margin:0">
+                <select id="grad-spec-select" aria-label="Spec to graduate" style="flex:1 1 16rem;min-width:0"></select>
+                <button type="button" class="primary" id="btn-run-graduate">Generate Scaffolds</button>
+                <button type="button" id="btn-copy-grad-file">Copy Active File</button>
+              </div>
+              <div class="labs-file-tabs" id="grad-file-tabs"></div>
+              <div class="muted" id="grad-file-meta">Select a spec and click Generate Scaffolds to produce Blink, WPT, Ladybird, and TinyBrowser files.</div>
+              <pre id="grad-file-code" class="studio-code-preview">// Generated engine scaffold files will appear here.</pre>
+            </div>
+          </section>
+
+          <!-- TAB 6: Surfaces & Origin Trial -->
+          <section class="labs-panel" data-lab-panel="surfaces" hidden>
+            <div class="labs-subpanel-grid">
+              <!-- Sub-panel A: Zero-Build Origin Trial Injector -->
+              <div class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">A. Zero-Build Origin Trial Injector</h2>
+                  <span class="badge" id="ot-status">Inactive</span>
+                </div>
+                <label class="studio-field">
+                  Target Origin (https:// or http://localhost)
+                  <input type="text" id="ot-origin" placeholder="https://example.com" spellcheck="false">
+                </label>
+                <label class="studio-field">
+                  Custom Response Header Rules (JSON array)
+                  <textarea id="ot-headers" class="studio-scratchpad" spellcheck="false">[{"name":"Permissions-Policy","directive":"power-guard","action":"allow"}]</textarea>
+                </label>
+                <label class="studio-field">
+                  Optional Override Script
+                  <textarea id="ot-script" class="studio-scratchpad" style="min-height:4.2rem" spellcheck="false" placeholder="// Optional JS executed on target origin"></textarea>
+                </label>
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-ot-save">Save Origin Trial Config</button>
+                  <button type="button" id="btn-ot-clear">Clear</button>
+                </div>
+                <div class="muted" id="ot-cli-hint">CLI usage: <code>node src/cli.js --auto-grant --target-url=https://example.com</code></div>
+                <pre id="ot-preview" class="studio-code-preview">// Origin Trial injection bundle preview.</pre>
+              </div>
+
+              <!-- Sub-panel B: [Exposed=(Window,Worker)] Exposure Check -->
+              <div class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">B. <code>[Exposed=(Window,Worker)]</code> Check</h2>
+                  <span class="badge" id="worker-status">Idle</span>
+                </div>
+                <label class="studio-field">
+                  Target WebIDL Spec
+                  <select id="worker-spec-select"></select>
+                </label>
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-worker-check">Check Worker Exposure</button>
+                  <button type="button" id="btn-copy-worker-bridge">Copy Worker Bridge</button>
+                </div>
+                <ul class="wb-verify-list" id="worker-assertions" hidden></ul>
+                <div class="muted" id="worker-assumptions"></div>
+                <pre id="worker-bridge-code" class="studio-code-preview">// postMessage worker bridge snippet will appear here.</pre>
+              </div>
+
+              <!-- Sub-panel C: Custom Element Synthesizer -->
+              <div class="studio-section">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">C. Custom Element Synthesizer</h2>
+                  <span class="badge" id="elem-status">Idle</span>
+                </div>
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Tag Name (with hyphen)
+                    <input type="text" id="elem-tag" value="x-power-badge" spellcheck="false">
+                  </label>
+                  <label class="studio-field">
+                    Host Transport
+                    <select id="elem-transport">
+                      <option value="pure-js">pure-js</option>
+                      <option value="macos-thermal">macos-thermal</option>
+                      <option value="macos-ambient-light">macos-ambient-light</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="studio-field">
+                  Observed Attributes (comma-separated)
+                  <input type="text" id="elem-attrs" value="label, state, compact" spellcheck="false">
+                </label>
+                <label class="studio-field">
+                  Component Behavior Description
+                  <textarea id="elem-desc" class="studio-notes">Render a compact thermal state pill inside Shadow DOM with ElementInternals ARIA status and safe DOM APIs only.</textarea>
+                </label>
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-elem-synth">Synthesize Custom Element</button>
+                  <button type="button" id="btn-copy-elem">Copy Component JS</button>
+                </div>
+                <ul class="wb-verify-list" id="elem-assertions" hidden></ul>
+                <pre id="elem-code" class="studio-code-preview">// Generated Shadow DOM + ElementInternals component JS will appear here.</pre>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 7: DevRel DX & Friction -->
+          <section class="labs-panel" data-lab-panel="devrel" hidden>
+            <div class="studio-section">
+              <div class="studio-section-head">
+                <h2 class="studio-section-title">Chrome DevRel DX Check, Friction Log &amp; Review Rehearsal</h2>
+                <div class="studio-status-badges">
+                  <span class="badge" id="devrel-status-badge">Idle</span>
+                  <span class="badge warn" id="devrel-hypothesis-badge">pre-review-hypothesis (isFormalApproval: false)</span>
+                </div>
+              </div>
+              <div class="row" style="margin:0">
+                <select id="devrel-packet-select" aria-label="Feature packet or spec" style="flex:1 1 18rem;min-width:0"></select>
+                <button type="button" class="primary" id="btn-devrel-run">Run 9-Step DX Check &amp; Review Rehearsal</button>
+                <button type="button" id="btn-devrel-refresh">Refresh Packet</button>
+                <button type="button" id="btn-devrel-export">Copy Feature Packet JSON</button>
+              </div>
+              <div class="studio-cdp-note" id="devrel-disclaimer">Pre-review rehearsal only (<code>isFormalApproval: false</code>). Organizes observed prototype evidence and open review questions; does not replace formal accessibility, privacy, security, standards, or API Owner approval.</div>
+            </div>
+
+            <!-- Exact computeFrictionDenominators KPI row -->
+            <div class="labs-kpi-row">
+              <div class="card">
+                <div class="muted">Inventory Tested (Pass + Fail)</div>
+                <div class="metric" id="devrel-kpi-tested">--</div>
+                <div class="muted" id="devrel-kpi-pf">Pass: -- · Fail: -- · Blocked: --</div>
+              </div>
+              <div class="card">
+                <div class="muted">Resolved (Verified Only)</div>
+                <div class="metric" id="devrel-kpi-resolved">--</div>
+                <div class="muted" id="devrel-kpi-open">Open: -- · Fixed Unverified: --</div>
+              </div>
+              <div class="card">
+                <div class="muted">Hypotheses (Outside Denominators)</div>
+                <div class="metric" id="devrel-kpi-hypotheses">--</div>
+                <div class="muted">Strictly excluded from tested &amp; resolved counts</div>
+              </div>
+            </div>
+
+            <div class="studio-section">
+              <h2 class="studio-section-title">9-Step Isolated VM DX Checks</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Step</th>
+                    <th>Check</th>
+                    <th>Status</th>
+                    <th>Observed</th>
+                    <th>Owner Layer</th>
+                  </tr>
+                </thead>
+                <tbody id="devrel-checks-rows">
+                  <tr><td colspan="5" class="muted">Click Run 9-Step DX Check &amp; Review Rehearsal to evaluate discovery, permissions denial, lifecycle teardown, visibility, accessibility media, async userActivation, malformed input, and fallback recovery.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="labs-split">
+              <div class="studio-section">
+                <h2 class="studio-section-title">Benefit-Cost Ledger &amp; 6 Perspectives</h2>
+                <div id="devrel-ledger" class="studio-pane">
+                  <p class="muted">Run the rehearsal to inspect End Users, Developers, and Implementers benefit/cost entries.</p>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Perspective</th>
+                      <th>Status</th>
+                      <th>Key Observations / Open Questions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="devrel-perspectives-rows">
+                    <tr><td colspan="3" class="muted">No rehearsal run yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="studio-section">
+                <h2 class="studio-section-title">Recorded Friction Log &amp; Add Entry</h2>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Source Class</th>
+                      <th>Result / Status</th>
+                      <th>Summary</th>
+                    </tr>
+                  </thead>
+                  <tbody id="devrel-friction-rows">
+                    <tr><td colspan="4" class="muted">No friction items recorded on this packet yet.</td></tr>
+                  </tbody>
+                </table>
+
+                <div class="studio-meta-grid">
+                  <label class="studio-field">
+                    Source Class
+                    <select id="fric-source">
+                      <option value="discovered-during-run">discovered-during-run</option>
+                      <option value="external-report">external-report</option>
+                      <option value="hypothesis/question">hypothesis/question (outside denominators)</option>
+                    </select>
+                  </label>
+                  <label class="studio-field">
+                    Step / Category
+                    <input type="text" id="fric-step" value="cross-api-user-activation" spellcheck="false">
+                  </label>
+                  <label class="studio-field">
+                    Test Result
+                    <select id="fric-result">
+                      <option value="fail">fail</option>
+                      <option value="blocked">blocked</option>
+                      <option value="pass">pass</option>
+                    </select>
+                  </label>
+                  <label class="studio-field">
+                    Resolution Status
+                    <select id="fric-status">
+                      <option value="open">open</option>
+                      <option value="fixed-unverified">fixed-unverified</option>
+                      <option value="verified">verified</option>
+                      <option value="blocked">blocked</option>
+                      <option value="decision-required">decision-required</option>
+                      <option value="accepted-risk">accepted-risk</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="studio-field">
+                  Observed Friction Summary
+                  <input type="text" id="fric-summary" placeholder="Describe observed integration friction, expected behavior, and owner layer...">
+                </label>
+                <div class="studio-actions">
+                  <button type="button" class="primary" id="btn-fric-log">Log Friction Item</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="studio-section">
+              <h2 class="studio-section-title">Feature Packet JSON Export</h2>
+              <pre id="devrel-packet-json" class="studio-code-preview">// Select or refresh a feature packet to view its structured JSON.</pre>
+            </div>
+          </section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountWorkbench } from "/workbench.js";
+    mountWorkbench({ activePage: "/spec-labs.html" });
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k.startsWith("aria-") || k.startsWith("data-")) node.setAttribute(k, String(v));
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function copyText(text, btn, idleLabel) {
+      navigator.clipboard?.writeText(text || "").then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = idleLabel; }, 1200);
+      }).catch(() => {});
+    }
+
+    // Tab routing & deep links (?tab=...&slug=...)
+    const VALID_TABS = ["sim", "interop", "bakeoff", "audit", "graduate", "surfaces", "devrel"];
+    const params = new URLSearchParams(location.search);
+    const initialSlug = params.get("slug") || "";
+    let activeTab = VALID_TABS.includes(params.get("tab")) ? params.get("tab") : "sim";
+
+    const tabBtns = [...document.querySelectorAll("[data-lab-tab]")];
+    const tabPanels = [...document.querySelectorAll("[data-lab-panel]")];
+
+    function setActiveTab(tabId, { updateUrl = true } = {}) {
+      activeTab = VALID_TABS.includes(tabId) ? tabId : "sim";
+      for (const b of tabBtns) {
+        const on = b.dataset.labTab === activeTab;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      for (const p of tabPanels) {
+        p.hidden = p.dataset.labPanel !== activeTab;
+      }
+      if (updateUrl) {
+        const u = new URL(location.href);
+        u.searchParams.set("tab", activeTab);
+        history.replaceState(null, "", u.pathname + u.search);
+      }
+    }
+
+    for (const b of tabBtns) {
+      b.addEventListener("click", () => setActiveTab(b.dataset.labTab));
+    }
+    setActiveTab(activeTab, { updateUrl: false });
+
+    // Shared spec catalog (saved specs + starter templates)
+    let allSpecItems = [];
+    let availableTransports = [];
+
+    function findSpecByKey(key) {
+      return allSpecItems.find((item) => item.key === key) || allSpecItems[0] || null;
+    }
+
+    function specRequestPayload(item) {
+      if (!item) return {};
+      if (item.saved) return { slug: item.spec.slug };
+      return {
+        slug: item.spec.slug,
+        title: item.spec.title,
+        mount: item.spec.mount,
+        transport: item.spec.transport,
+        idl: item.spec.idl,
+        notes: item.spec.notes || "",
+      };
+    }
+
+    function populateSpecSelectors() {
+      const selectors = [
+        document.getElementById("interop-spec-select"),
+        document.getElementById("audit-spec-select"),
+        document.getElementById("grad-spec-select"),
+        document.getElementById("worker-spec-select"),
+      ];
+      for (const sel of selectors) {
+        const prev = sel.value;
+        sel.replaceChildren(
+          ...allSpecItems.map((item) =>
+            el("option", { value: item.key }, `${item.saved ? "[Saved]" : "[Template]"} ${item.spec.title || item.spec.slug} (${item.spec.mount})`),
+          ),
+        );
+        if (prev && allSpecItems.some((i) => i.key === prev)) {
+          sel.value = prev;
+        } else if (initialSlug) {
+          const match = allSpecItems.find((i) => i.spec.slug === initialSlug);
+          if (match) sel.value = match.key;
+        }
+      }
+    }
+
+    async function loadSharedCatalogs() {
+      try {
+        const [specsRes, cfgRes] = await Promise.all([
+          fetch("/api/idl-specs", { cache: "no-store" }),
+          fetch("/api/config", { cache: "no-store" }),
+        ]);
+        if (specsRes.ok) {
+          const data = await specsRes.json();
+          const saved = (data.specs || []).map((spec) => ({ key: `saved:${spec.slug}`, saved: true, spec }));
+          const savedSlugs = new Set(saved.map((s) => s.spec.slug));
+          const templates = (data.templates || [])
+            .filter((t) => !savedSlugs.has(t.slug))
+            .map((spec) => ({ key: `tpl:${spec.slug}`, saved: false, spec }));
+          allSpecItems = [...saved, ...templates];
+          availableTransports = data.transports || [];
+          populateSpecSelectors();
+          populateDevrelSelector();
+
+          const simTransportSel = document.getElementById("sim-fault-transport");
+          simTransportSel.replaceChildren(
+            el("option", { value: "" }, "All transports"),
+            ...availableTransports.map((t) => el("option", { value: t.name }, t.name)),
+          );
+          const elemTransportSel = document.getElementById("elem-transport");
+          elemTransportSel.replaceChildren(
+            el("option", { value: "pure-js" }, "pure-js"),
+            ...availableTransports.map((t) => el("option", { value: t.name }, t.name)),
+          );
+        }
+
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          const engineOptions = [
+            { value: JSON.stringify({ mock: true, profile: "strict" }), label: "mock (strict WebIDL)" },
+            { value: JSON.stringify({ mock: true, profile: "permissive" }), label: "mock (permissive WebIDL)" },
+          ];
+          for (const [provider, entry] of Object.entries(cfg.catalog || {})) {
+            if (provider === "mock") continue;
+            for (const m of entry.models || []) {
+              engineOptions.push({
+                value: JSON.stringify({ provider, model: m.id }),
+                label: `${provider}/${m.id}`,
+              });
+            }
+          }
+          const selA = document.getElementById("interop-engine-a");
+          const selB = document.getElementById("interop-engine-b");
+          selA.replaceChildren(...engineOptions.map((o) => el("option", { value: o.value }, o.label)));
+          selB.replaceChildren(...engineOptions.map((o) => el("option", { value: o.value }, o.label)));
+          selA.selectedIndex = 0;
+          selB.selectedIndex = Math.min(1, engineOptions.length - 1);
+        }
+      } catch {}
+    }
+
+    // =========================================================================
+    // TAB 1: Transport Sim & Faults
+    // =========================================================================
+
+    const simFaultBadge = document.getElementById("sim-fault-badge");
+    const simFaultJson = document.getElementById("sim-fault-json");
+    const simRecBadge = document.getElementById("sim-rec-badge");
+    const traceRows = document.getElementById("trace-rows");
+    const telemetryRows = document.getElementById("telemetry-rows");
+
+    function renderSimStatus(data) {
+      if (!data) return;
+      const f = data.faults || {};
+      const activeFault = Boolean(f.active && (f.preset || f.latencyMs > 0 || f.errorCode));
+      simFaultBadge.textContent = activeFault
+        ? `Active: ${f.preset || (f.latencyMs ? `${f.latencyMs}ms` : f.errorCode)}`
+        : "No active faults";
+      simFaultBadge.className = activeFault ? "badge warn" : "badge ok";
+      simFaultJson.textContent = JSON.stringify(f, null, 2);
+
+      const rec = data.recorder || {};
+      if (rec.recording) {
+        simRecBadge.textContent = `Recording: ${rec.recordingSlug || "active"} (${rec.recordedCount || 0} evts)`;
+        simRecBadge.className = "badge warn";
+      } else if (rec.replaying) {
+        simRecBadge.textContent = `Replaying: ${rec.replaySlug || "trace"}`;
+        simRecBadge.className = "badge ok";
+      } else {
+        simRecBadge.textContent = "Idle";
+        simRecBadge.className = "badge";
+      }
+
+      const traces = Array.isArray(data.traces) ? data.traces : [];
+      if (!traces.length) {
+        traceRows.replaceChildren(el("tr", {}, el("td", { colSpan: 4, className: "muted" }, "No saved traces yet.")));
+      } else {
+        traceRows.replaceChildren(
+          ...traces.map((trItem) => {
+            const btnReplay = el("button", { type: "button", className: "wb-btn-sm" }, "Replay");
+            btnReplay.addEventListener("click", () => postSim({ action: "start-replay", slug: trItem.slug, speed: 1, loop: false }));
+            const btnDel = el("button", { type: "button", className: "wb-btn-sm" }, "Delete");
+            btnDel.addEventListener("click", () => postSim({ action: "delete-trace", slug: trItem.slug }));
+            return el(
+              "tr",
+              {},
+              el("td", {}, el("code", {}, trItem.slug)),
+              el("td", {}, String(trItem.eventCount ?? 0)),
+              el("td", {}, trItem.recordedAt ? new Date(trItem.recordedAt).toLocaleTimeString() : "--"),
+              el("td", {}, el("div", { className: "studio-actions" }, btnReplay, btnDel)),
+            );
+          }),
+        );
+      }
+
+      const telemetry = data.telemetry || {};
+      const entries = Array.isArray(telemetry.entries)
+        ? telemetry.entries
+        : Array.isArray(telemetry.byOriginTransport)
+          ? telemetry.byOriginTransport
+          : Object.values(telemetry.buckets || telemetry || {}).filter((x) => x && typeof x === "object" && "transport" in x);
+      if (!entries.length) {
+        telemetryRows.replaceChildren(el("tr", {}, el("td", { colSpan: 7, className: "muted" }, "No IPC telemetry recorded yet.")));
+      } else {
+        telemetryRows.replaceChildren(
+          ...entries.map((row) =>
+            el(
+              "tr",
+              {},
+              el("td", {}, row.origin || "*"),
+              el("td", {}, el("code", {}, row.transport || "--")),
+              el("td", {}, String(row.totalCalls ?? row.calls ?? 0)),
+              el("td", {}, String(row.callsPerSecond ?? row.ratePerSec ?? 0)),
+              el("td", {}, String(row.errorCount ?? row.errors ?? 0)),
+              el("td", {}, String(row.distinctBuckets ?? 0)),
+              el("td", {}, `${Number(row.shannonEntropyBits ?? row.entropyBits ?? 0).toFixed(2)} bits`),
+            ),
+          ),
+        );
+      }
+    }
+
+    async function refreshSim() {
+      try {
+        const res = await fetch("/api/transport-sim", { cache: "no-store" });
+        if (res.ok) renderSimStatus(await res.json());
+      } catch {}
+    }
+
+    async function postSim(body) {
+      try {
+        const res = await fetch("/api/transport-sim", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          simFaultJson.textContent = `Error: ${data.error || res.status}`;
+          return;
+        }
+        await refreshSim();
+      } catch (err) {
+        simFaultJson.textContent = `Request failed: ${err.message}`;
+      }
+    }
+
+    for (const btn of document.querySelectorAll("[data-fault-preset]")) {
+      btn.addEventListener("click", () => {
+        const transport = document.getElementById("sim-fault-transport").value || null;
+        postSim({ action: "set-faults", preset: btn.dataset.faultPreset, transport, active: true });
+      });
+    }
+    document.getElementById("btn-sim-apply-fault").addEventListener("click", () => {
+      const latencyMs = Math.max(0, Number(document.getElementById("sim-latency-ms").value) || 0);
+      const transport = document.getElementById("sim-fault-transport").value || null;
+      postSim({ action: "set-faults", latencyMs, transport, active: latencyMs > 0 });
+    });
+    document.getElementById("btn-sim-clear-fault").addEventListener("click", () => postSim({ action: "clear-faults" }));
+    document.getElementById("btn-sim-refresh").addEventListener("click", refreshSim);
+    document.getElementById("btn-trace-start").addEventListener("click", () => {
+      postSim({ action: "start-record", slug: document.getElementById("trace-slug").value.trim() || "session-trace-1" });
+    });
+    document.getElementById("btn-trace-stop").addEventListener("click", () => postSim({ action: "stop-record" }));
+    document.getElementById("btn-replay-stop").addEventListener("click", () => postSim({ action: "stop-replay" }));
+    document.getElementById("btn-telemetry-reset").addEventListener("click", () => postSim({ action: "reset-telemetry" }));
+
+    // =========================================================================
+    // TAB 2: Differential Interop Detector
+    // =========================================================================
+
+    const interopStatus = document.getElementById("interop-status");
+    const interopWptCode = document.getElementById("interop-wpt-code");
+    const interopDivRows = document.getElementById("interop-div-rows");
+
+    document.getElementById("btn-run-interop").addEventListener("click", async () => {
+      const specItem = findSpecByKey(document.getElementById("interop-spec-select").value);
+      if (!specItem) return;
+      const engineA = JSON.parse(document.getElementById("interop-engine-a").value || '{"mock":true,"profile":"strict"}');
+      const engineB = JSON.parse(document.getElementById("interop-engine-b").value || '{"mock":true,"profile":"permissive"}');
+      const btn = document.getElementById("btn-run-interop");
+      btn.disabled = true;
+      interopStatus.textContent = "Running WPT matrix...";
+      interopStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/idl-interop", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ...specRequestPayload(specItem), engineA, engineB }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const s = data.summary || {};
+        document.getElementById("interop-total").textContent = String(s.totalTests ?? 0);
+        document.getElementById("interop-both-pass").textContent = String(s.bothPass ?? 0);
+        document.getElementById("interop-both-fail").textContent = String(s.bothFail ?? 0);
+        document.getElementById("interop-div-count").textContent = String(s.divergences ?? 0);
+        interopWptCode.textContent = data.wptJs || "// No WPT source returned.";
+
+        const divs = Array.isArray(data.divergences) ? data.divergences : [];
+        interopStatus.textContent = divs.length ? `${divs.length} divergence(s) detected` : "100% engine agreement";
+        interopStatus.className = divs.length ? "badge warn" : "badge ok";
+
+        if (!divs.length) {
+          interopDivRows.replaceChildren(
+            el("tr", {}, el("td", { colSpan: 5, className: "muted" }, "Zero behavioral divergences between Engine A and Engine B across all generated WPT cases.")),
+          );
+        } else {
+          interopDivRows.replaceChildren(
+            ...divs.map((d) =>
+              el(
+                "tr",
+                {},
+                el("td", {}, d.testName || d.testId),
+                el("td", {}, el("span", { className: "badge" }, d.category || "test")),
+                el("td", {}, d.engineA?.ok ? "PASS" : `FAIL: ${d.engineA?.error || ""}`),
+                el("td", {}, d.engineB?.ok ? "PASS" : `FAIL: ${d.engineB?.error || ""}`),
+                el("td", {}, `${d.likelySpecGap || ""}${d.suggestedSpecClarification ? ` — ${d.suggestedSpecClarification}` : ""}`),
+              ),
+            ),
+          );
+        }
+      } catch (err) {
+        interopStatus.textContent = "Failed";
+        interopStatus.className = "badge err";
+        interopWptCode.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-copy-wpt").addEventListener("click", (ev) => {
+      copyText(interopWptCode.textContent, ev.currentTarget, "Copy WPT testharness.js");
+    });
+
+    // =========================================================================
+    // TAB 3: Ergonomics A/B Bake-Off
+    // =========================================================================
+
+    const bakeoffStatus = document.getElementById("bakeoff-status");
+    const bakeoffPresetsEl = document.getElementById("bakeoff-presets");
+    const bakeoffTask = document.getElementById("bakeoff-task");
+    const bakeoffAMount = document.getElementById("bakeoff-a-mount");
+    const bakeoffATransport = document.getElementById("bakeoff-a-transport");
+    const bakeoffAIdl = document.getElementById("bakeoff-a-idl");
+    const bakeoffBMount = document.getElementById("bakeoff-b-mount");
+    const bakeoffBTransport = document.getElementById("bakeoff-b-transport");
+    const bakeoffBIdl = document.getElementById("bakeoff-b-idl");
+    let currentBakeoffPresetId = null;
+    let bakeoffPresetList = [];
+
+    function loadBakeoffPreset(p) {
+      if (!p) return;
+      currentBakeoffPresetId = p.id;
+      bakeoffTask.value = p.taskPrompt || "";
+      bakeoffAMount.value = p.proposalA?.mount || "";
+      bakeoffATransport.value = p.proposalA?.transport || "auto";
+      bakeoffAIdl.value = p.proposalA?.idl || "";
+      bakeoffBMount.value = p.proposalB?.mount || "";
+      bakeoffBTransport.value = p.proposalB?.transport || "auto";
+      bakeoffBIdl.value = p.proposalB?.idl || "";
+    }
+
+    async function loadBakeoffPresets() {
+      try {
+        const res = await fetch("/api/idl-bakeoff/presets", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        bakeoffPresetList = data.presets || [];
+        bakeoffPresetsEl.replaceChildren(
+          el("span", { className: "muted" }, "Presets:"),
+          ...bakeoffPresetList.map((p) => {
+            const btn = el("button", { type: "button", className: "studio-template-btn" }, p.title || p.id);
+            btn.addEventListener("click", () => loadBakeoffPreset(p));
+            return btn;
+          }),
+        );
+        if (bakeoffPresetList.length) loadBakeoffPreset(bakeoffPresetList[0]);
+      } catch {}
+    }
+
+    document.getElementById("btn-run-bakeoff").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-run-bakeoff");
+      btn.disabled = true;
+      bakeoffStatus.textContent = "Running bake-off...";
+      bakeoffStatus.className = "badge warn";
+      try {
+        const payload = {
+          taskPrompt: bakeoffTask.value.trim(),
+          proposalA: {
+            slug: "proposal-a",
+            title: "Proposal A",
+            mount: bakeoffAMount.value.trim(),
+            transport: bakeoffATransport.value.trim() || "auto",
+            idl: bakeoffAIdl.value,
+          },
+          proposalB: {
+            slug: "proposal-b",
+            title: "Proposal B",
+            mount: bakeoffBMount.value.trim(),
+            transport: bakeoffBTransport.value.trim() || "auto",
+            idl: bakeoffBIdl.value,
+          },
+        };
+        const res = await fetch("/api/idl-bakeoff", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const card = document.getElementById("bakeoff-verdict-card");
+        card.hidden = false;
+        const cmp = data.comparison || {};
+        document.getElementById("bakeoff-verdict-text").textContent =
+          cmp.summary || `Winner: ${cmp.winner || "tie"} · LOC delta: ${cmp.locDelta ?? 0} · Branch delta: ${cmp.branchDelta ?? 0}`;
+
+        const renderVariant = (prefix, v) => {
+          const m = v?.metrics || v?.analysis || {};
+          const run = v?.execution || {};
+          document.getElementById(`bakeoff-${prefix}-heading`).textContent = `${v?.proposal?.title || prefix.toUpperCase()} (${v?.proposal?.mount || ""})`;
+          document.getElementById(`bakeoff-${prefix}-metrics`).textContent =
+            `LOC: ${m.loc ?? "--"} · Branches: ${m.branches ?? m.branchCount ?? "--"} · IPC calls: ${run.ipcCalls ?? m.ipcCalls ?? "--"} · Leaks: ${run.leakedSubscriptions ?? 0}`;
+          document.getElementById(`bakeoff-${prefix}-code`).textContent = v?.consumerCode || "// No consumer code returned.";
+        };
+        renderVariant("a", data.variantA);
+        renderVariant("b", data.variantB);
+
+        bakeoffStatus.textContent = "Complete";
+        bakeoffStatus.className = "badge ok";
+      } catch (err) {
+        bakeoffStatus.textContent = "Failed";
+        bakeoffStatus.className = "badge err";
+        document.getElementById("bakeoff-verdict-card").hidden = false;
+        document.getElementById("bakeoff-verdict-text").textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // TAB 4: Security Boundary Audit
+    // =========================================================================
+
+    const auditRiskBadge = document.getElementById("audit-risk-badge");
+    const auditScoreBadge = document.getElementById("audit-score-badge");
+    const auditMatrixRows = document.getElementById("audit-matrix-rows");
+    const auditFindingsEl = document.getElementById("audit-findings");
+    const auditHintsPre = document.getElementById("audit-hints-pre");
+    const auditAdvPre = document.getElementById("audit-adversarial-pre");
+
+    document.getElementById("btn-run-audit").addEventListener("click", async () => {
+      const specItem = findSpecByKey(document.getElementById("audit-spec-select").value);
+      if (!specItem) return;
+      const btn = document.getElementById("btn-run-audit");
+      btn.disabled = true;
+      auditRiskBadge.textContent = "Auditing...";
+      auditRiskBadge.className = "badge warn";
+      try {
+        const res = await fetch("/api/idl-audit", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(specRequestPayload(specItem)),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const level = data.riskLevel || "low";
+        auditRiskBadge.textContent = `Risk: ${level.toUpperCase()}`;
+        auditRiskBadge.className = level === "low" ? "badge ok" : level === "medium" ? "badge warn" : "badge err";
+        auditScoreBadge.textContent = `Score: ${data.riskScore ?? 0}/100`;
+
+        const matrix = Array.isArray(data.matrixResults) ? data.matrixResults : [];
+        auditMatrixRows.replaceChildren(
+          ...matrix.map((m) =>
+            el(
+              "tr",
+              {},
+              el("td", {}, el("code", {}, m.context || m.name || "--")),
+              el("td", {}, el("span", { className: m.passed || m.ok ? "badge ok" : "badge warn" }, m.passed || m.ok ? "Protected" : "Finding")),
+              el("td", {}, m.summary || m.detail || JSON.stringify(m.metrics || {})),
+            ),
+          ),
+        );
+
+        const findings = Array.isArray(data.findings) ? data.findings : [];
+        if (!findings.length) {
+          auditFindingsEl.replaceChildren(el("p", { className: "muted" }, "No boundary vulnerabilities flagged across the 5 audit contexts."));
+        } else {
+          auditFindingsEl.replaceChildren(
+            ...findings.map((f) => {
+              const sev = String(f.severity || "info").toLowerCase();
+              const cls = sev === "critical" || sev === "high" ? "badge err" : sev === "medium" ? "badge warn" : "badge";
+              return el(
+                "div",
+                { className: "labs-finding" },
+                el("div", { className: "row", style: "margin:0" }, el("span", { className: cls }, sev.toUpperCase()), el("strong", {}, f.title || f.category)),
+                el("div", { className: "muted" }, f.evidence || ""),
+                f.mitigation ? el("div", {}, el("strong", {}, "Mitigation: "), f.mitigation) : null,
+              );
+            }),
+          );
+        }
+
+        const hints = Array.isArray(data.suggestedWebIdlHints) ? data.suggestedWebIdlHints : [];
+        auditHintsPre.textContent = hints.length
+          ? hints.map((h) => (typeof h === "string" ? h : `${h.attribute || h.hint || ""}${h.reason ? ` // ${h.reason}` : ""}`)).join("\n")
+          : "// No additional WebIDL hardening hints required.";
+        auditAdvPre.textContent = data.adversarialSnippet || "// No adversarial consumer snippet generated.";
+      } catch (err) {
+        auditRiskBadge.textContent = "Error";
+        auditRiskBadge.className = "badge err";
+        auditFindingsEl.replaceChildren(el("p", { className: "muted" }, `Audit error: ${err.message}`));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-copy-hints").addEventListener("click", (ev) => {
+      copyText(auditHintsPre.textContent, ev.currentTarget, "Copy WebIDL Mitigations");
+    });
+
+    // =========================================================================
+    // TAB 5: Graduate to Engine
+    // =========================================================================
+
+    const gradStatus = document.getElementById("grad-status");
+    const gradTabsEl = document.getElementById("grad-file-tabs");
+    const gradFileMeta = document.getElementById("grad-file-meta");
+    const gradFileCode = document.getElementById("grad-file-code");
+    let gradFiles = [];
+    let gradActiveIdx = 0;
+
+    function renderGradFiles() {
+      gradTabsEl.replaceChildren(
+        ...gradFiles.map((f, idx) => {
+          const shortName = `${f.target}: ${f.path.split("/").pop()}`;
+          const btn = el("button", { type: "button", className: `tab-btn${idx === gradActiveIdx ? " active" : ""}` }, shortName);
+          btn.addEventListener("click", () => {
+            gradActiveIdx = idx;
+            renderGradFiles();
+          });
+          return btn;
+        }),
+      );
+      const cur = gradFiles[gradActiveIdx];
+      if (!cur) return;
+      gradFileMeta.textContent = `${cur.path} (${cur.target} · ${cur.language}) — ${cur.description || ""}`;
+      gradFileCode.textContent = cur.content || "";
+    }
+
+    document.getElementById("btn-run-graduate").addEventListener("click", async () => {
+      const specItem = findSpecByKey(document.getElementById("grad-spec-select").value);
+      if (!specItem) return;
+      const btn = document.getElementById("btn-run-graduate");
+      btn.disabled = true;
+      gradStatus.textContent = "Generating...";
+      gradStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/idl-graduate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(specRequestPayload(specItem)),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        gradFiles = Array.isArray(data.files) ? data.files : [];
+        gradActiveIdx = 0;
+        gradStatus.textContent = `${gradFiles.length} scaffold files ready`;
+        gradStatus.className = "badge ok";
+        renderGradFiles();
+      } catch (err) {
+        gradStatus.textContent = "Failed";
+        gradStatus.className = "badge err";
+        gradFileCode.textContent = `Error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-copy-grad-file").addEventListener("click", (ev) => {
+      copyText(gradFileCode.textContent, ev.currentTarget, "Copy Active File");
+    });
+
+    // =========================================================================
+    // TAB 6: Surfaces & Origin Trial
+    // =========================================================================
+
+    const otStatus = document.getElementById("ot-status");
+    const otOrigin = document.getElementById("ot-origin");
+    const otHeaders = document.getElementById("ot-headers");
+    const otScript = document.getElementById("ot-script");
+    const otCliHint = document.getElementById("ot-cli-hint");
+    const otPreview = document.getElementById("ot-preview");
+
+    function renderOriginTrial(data) {
+      const cfg = data?.config || {};
+      if (cfg.targetOrigin) {
+        otStatus.textContent = `Active: ${cfg.targetOrigin}`;
+        otStatus.className = "badge ok";
+        otOrigin.value = cfg.targetOrigin;
+        otCliHint.textContent = `CLI usage: node src/cli.js --auto-grant --target-url=${cfg.targetOrigin}`;
+      } else {
+        otStatus.textContent = "Inactive";
+        otStatus.className = "badge";
+      }
+      if (Array.isArray(cfg.headerRules) && cfg.headerRules.length) {
+        otHeaders.value = JSON.stringify(cfg.headerRules, null, 2);
+      }
+      if (typeof cfg.overrideScript === "string") {
+        otScript.value = cfg.overrideScript;
+      }
+      if (data?.bundlePreview) {
+        otPreview.textContent = typeof data.bundlePreview === "string"
+          ? data.bundlePreview
+          : JSON.stringify(data.bundlePreview, null, 2);
+      }
+    }
+
+    async function loadOriginTrial() {
+      try {
+        const res = await fetch("/api/origin-trial", { cache: "no-store" });
+        if (res.ok) renderOriginTrial(await res.json());
+      } catch {}
+    }
+
+    document.getElementById("btn-ot-save").addEventListener("click", async () => {
+      let headerRules = [];
+      try {
+        headerRules = otHeaders.value.trim() ? JSON.parse(otHeaders.value) : [];
+      } catch (err) {
+        otPreview.textContent = `Invalid header rules JSON: ${err.message}`;
+        return;
+      }
+      try {
+        const res = await fetch("/api/origin-trial", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            targetOrigin: otOrigin.value.trim(),
+            headerRules,
+            overrideScript: otScript.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        renderOriginTrial(data);
+      } catch (err) {
+        otStatus.textContent = "Rejected";
+        otStatus.className = "badge err";
+        otPreview.textContent = `Origin Trial error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-ot-clear").addEventListener("click", async () => {
+      otOrigin.value = "";
+      otScript.value = "";
+      try {
+        const res = await fetch("/api/origin-trial", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ clear: true, targetOrigin: "", headerRules: [], overrideScript: "" }),
+        });
+        if (res.ok) renderOriginTrial(await res.json());
+      } catch {}
+    });
+
+    // Sub-panel B: Worker exposure check
+    const workerStatus = document.getElementById("worker-status");
+    const workerAssertions = document.getElementById("worker-assertions");
+    const workerAssumptions = document.getElementById("worker-assumptions");
+    const workerBridgeCode = document.getElementById("worker-bridge-code");
+
+    document.getElementById("btn-worker-check").addEventListener("click", async () => {
+      const specItem = findSpecByKey(document.getElementById("worker-spec-select").value);
+      if (!specItem) return;
+      workerStatus.textContent = "Checking...";
+      workerStatus.className = "badge warn";
+      try {
+        const res = await fetch("/api/surface-worker-check", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(specRequestPayload(specItem)),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const compat = Boolean(data.workerCompatible ?? data.compatible);
+        workerStatus.textContent = compat ? "Worker-Compatible" : "Main-Thread Bound";
+        workerStatus.className = compat ? "badge ok" : "badge warn";
+
+        const list = data.assertions || [];
+        workerAssertions.hidden = !list.length;
+        workerAssertions.replaceChildren(
+          ...list.map((a) =>
+            el("li", { className: a.ok ? "wb-verify-pass" : "wb-verify-fail" }, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}${a.error ? `: ${a.error}` : ""}`),
+          ),
+        );
+        const notes = [...(data.mainThreadAssumptions || []), ...(data.warnings || [])];
+        workerAssumptions.textContent = notes.length ? `Notes: ${notes.join(" | ")}` : "No main-thread DOM assumptions detected.";
+        workerBridgeCode.textContent = data.bridgeSnippet || data.workerBridgeSnippet || "// No worker bridge generated.";
+      } catch (err) {
+        workerStatus.textContent = "Error";
+        workerStatus.className = "badge err";
+        workerBridgeCode.textContent = `Worker check error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-copy-worker-bridge").addEventListener("click", (ev) => {
+      copyText(workerBridgeCode.textContent, ev.currentTarget, "Copy Worker Bridge");
+    });
+
+    // Sub-panel C: Custom Element Synthesizer
+    const elemStatus = document.getElementById("elem-status");
+    const elemAssertions = document.getElementById("elem-assertions");
+    const elemCode = document.getElementById("elem-code");
+
+    document.getElementById("btn-elem-synth").addEventListener("click", async () => {
+      elemStatus.textContent = "Synthesizing...";
+      elemStatus.className = "badge warn";
+      try {
+        const attrs = document.getElementById("elem-attrs").value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const res = await fetch("/api/surface-element", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            tagName: document.getElementById("elem-tag").value.trim(),
+            attributes: attrs,
+            transport: document.getElementById("elem-transport").value || "pure-js",
+            specText: document.getElementById("elem-desc").value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const ver = data.verification || {};
+        elemStatus.textContent = ver.ok ? "Verified Custom Element" : "Check Failed";
+        elemStatus.className = ver.ok ? "badge ok" : "badge err";
+        const list = ver.assertions || [];
+        elemAssertions.hidden = !list.length;
+        elemAssertions.replaceChildren(
+          ...list.map((a) =>
+            el("li", { className: a.ok ? "wb-verify-pass" : "wb-verify-fail" }, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}${a.error ? `: ${a.error}` : ""}`),
+          ),
+        );
+        elemCode.textContent = data.code || "// No custom element code returned.";
+      } catch (err) {
+        elemStatus.textContent = "Error";
+        elemStatus.className = "badge err";
+        elemCode.textContent = `Synthesis error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-copy-elem").addEventListener("click", (ev) => {
+      copyText(elemCode.textContent, ev.currentTarget, "Copy Component JS");
+    });
+
+    // =========================================================================
+    // TAB 7: DevRel DX & Friction
+    // =========================================================================
+
+    const APP_PACKET_PRESETS = [
+      { slug: "app-workout", name: "Workout Coach (BLE + Haptics + Thermal + Audio)", fallbackTemplate: "tactile-detent" },
+      { slug: "app-reader", name: "Focus Reader (Ambient Light + Presence + Display + Continuity)", fallbackTemplate: "room-light" },
+      { slug: "app-ai-studio", name: "Local AI Studio (Accelerator + Vision + Workspace + Thermal)", fallbackTemplate: "power-guard" },
+      { slug: "app-desk-control", name: "Desk Hub (Shell + Biometrics + Security + mDNS + Intents)", fallbackTemplate: "focus-timer" },
+    ];
+
+    const devrelSelect = document.getElementById("devrel-packet-select");
+    const devrelStatusBadge = document.getElementById("devrel-status-badge");
+    const devrelDisclaimer = document.getElementById("devrel-disclaimer");
+    const devrelChecksRows = document.getElementById("devrel-checks-rows");
+    const devrelLedgerEl = document.getElementById("devrel-ledger");
+    const devrelPerspRows = document.getElementById("devrel-perspectives-rows");
+    const devrelFricRows = document.getElementById("devrel-friction-rows");
+    const devrelPacketJson = document.getElementById("devrel-packet-json");
+
+    let devrelPacketsList = [];
+    let activeDevrelPacket = null;
+
+    function populateDevrelSelector() {
+      const prev = devrelSelect.value;
+      const seen = new Set();
+      const opts = [];
+
+      for (const app of APP_PACKET_PRESETS) {
+        seen.add(app.slug);
+        opts.push({ value: app.slug, label: `[App Testbed] ${app.slug} — ${app.name}` });
+      }
+      for (const pkt of devrelPacketsList) {
+        if (!pkt?.slug || seen.has(pkt.slug)) continue;
+        seen.add(pkt.slug);
+        opts.push({ value: pkt.slug, label: `[Packet] ${pkt.slug} — ${pkt.name || pkt.slug}` });
+      }
+      for (const item of allSpecItems) {
+        const s = item.spec?.slug;
+        if (!s || seen.has(s)) continue;
+        seen.add(s);
+        opts.push({ value: s, label: `${item.saved ? "[Saved IDL]" : "[Template]"} ${s} (${item.spec.mount})` });
+      }
+
+      devrelSelect.replaceChildren(...opts.map((o) => el("option", { value: o.value }, o.label)));
+      if (prev && opts.some((o) => o.value === prev)) {
+        devrelSelect.value = prev;
+      } else if (initialSlug && opts.some((o) => o.value === initialSlug)) {
+        devrelSelect.value = initialSlug;
+      }
+    }
+
+    function renderDenominators(denom) {
+      const d = denom || {};
+      document.getElementById("devrel-kpi-tested").textContent = String(d.inventoryTested ?? 0);
+      document.getElementById("devrel-kpi-pf").textContent = `Pass: ${d.pass ?? 0} · Fail: ${d.fail ?? 0} · Blocked: ${d.blocked ?? 0}`;
+      document.getElementById("devrel-kpi-resolved").textContent = String(d.resolved ?? d.verified ?? 0);
+      document.getElementById("devrel-kpi-open").textContent = `Open: ${d.open ?? 0} · Fixed Unverified: ${d.fixedUnverified ?? 0}`;
+      document.getElementById("devrel-kpi-hypotheses").textContent = String(d.hypothesesCount ?? 0);
+    }
+
+    function renderFrictionTable(frictionItems) {
+      const items = Array.isArray(frictionItems) ? frictionItems : [];
+      if (!items.length) {
+        devrelFricRows.replaceChildren(el("tr", {}, el("td", { colSpan: 4, className: "muted" }, "No friction items recorded on this packet yet.")));
+        return;
+      }
+      devrelFricRows.replaceChildren(
+        ...items.map((item) => {
+          const isHyp = item.sourceClass === "hypothesis/question";
+          const resText = isHyp ? "hypothesis" : `${item.testResult || "--"} / ${item.status || "open"}`;
+          return el(
+            "tr",
+            {},
+            el("td", {}, el("code", {}, item.id || "--")),
+            el("td", {}, el("span", { className: isHyp ? "badge warn" : "badge" }, item.sourceClass || "observed")),
+            el("td", {}, resText),
+            el("td", {}, `${item.step ? `[${item.step}] ` : ""}${item.summary || item.observed || ""}`),
+          );
+        }),
+      );
+    }
+
+    function renderRehearsal(rehearsal) {
+      if (!rehearsal) return;
+      devrelDisclaimer.textContent = rehearsal.disclaimer || "Pre-review rehearsal only (isFormalApproval: false).";
+      const ledger = rehearsal.benefitCostLedger || {};
+      const groups = [
+        ["End Users", ledger.endUsers],
+        ["Developers", ledger.developers],
+        ["Implementers", ledger.implementers],
+      ];
+      devrelLedgerEl.replaceChildren(
+        ...groups.map(([title, entry]) => {
+          const benefits = Array.isArray(entry?.benefits) ? entry.benefits.join("; ") : (entry?.benefit || "--");
+          const costs = Array.isArray(entry?.costs) ? entry.costs.join("; ") : (entry?.cost || "--");
+          return el(
+            "div",
+            { className: "labs-finding" },
+            el("strong", {}, title),
+            el("div", {}, el("strong", {}, "Benefits: "), benefits),
+            el("div", { className: "muted" }, el("strong", {}, "Costs / Risks: "), costs),
+          );
+        }),
+      );
+
+      const persp = rehearsal.perspectives || {};
+      const entries = Object.entries(persp);
+      if (!entries.length) {
+        devrelPerspRows.replaceChildren(el("tr", {}, el("td", { colSpan: 3, className: "muted" }, "No perspective data returned.")));
+        return;
+      }
+      devrelPerspRows.replaceChildren(
+        ...entries.map(([key, val]) => {
+          const st = val?.status || "unknown";
+          const cls = st === "supported" ? "badge ok" : st === "contradicted" ? "badge err" : "badge warn";
+          const notes = [
+            val?.summary || val?.rationale || "",
+            ...(Array.isArray(val?.openQuestions) ? val.openQuestions.slice(0, 2) : []),
+          ].filter(Boolean).join(" — ");
+          return el(
+            "tr",
+            {},
+            el("td", {}, el("code", {}, key)),
+            el("td", {}, el("span", { className: cls }, st)),
+            el("td", {}, notes || "--"),
+          );
+        }),
+      );
+    }
+
+    async function loadDevrelPackets({ selectCurrent = true } = {}) {
+      try {
+        const res = await fetch("/api/devrel-packets", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          devrelPacketsList = Array.isArray(data.packets) ? data.packets : [];
+          populateDevrelSelector();
+          if (selectCurrent && devrelSelect.value) {
+            await loadSelectedDevrelPacket(devrelSelect.value);
+          }
+        }
+      } catch {}
+    }
+
+    async function loadSelectedDevrelPacket(slug) {
+      if (!slug) return;
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(slug)}`, { cache: "no-store" });
+        if (!res.ok) {
+          activeDevrelPacket = null;
+          renderDenominators(null);
+          renderFrictionTable([]);
+          devrelPacketJson.textContent = `// Packet '${slug}' has not been saved yet. Run the 9-Step DX Check or log a friction item to initialize it.`;
+          return;
+        }
+        const data = await res.json();
+        activeDevrelPacket = data.packet || null;
+        renderDenominators(data.denominators);
+        renderFrictionTable(activeDevrelPacket?.friction || []);
+        devrelPacketJson.textContent = JSON.stringify(activeDevrelPacket, null, 2);
+      } catch (err) {
+        devrelPacketJson.textContent = `// Error loading packet: ${err.message}`;
+      }
+    }
+
+    devrelSelect.addEventListener("change", () => loadSelectedDevrelPacket(devrelSelect.value));
+    document.getElementById("btn-devrel-refresh").addEventListener("click", () => loadDevrelPackets({ selectCurrent: true }));
+
+    document.getElementById("btn-devrel-run").addEventListener("click", async () => {
+      const slug = devrelSelect.value;
+      if (!slug) return;
+      const btn = document.getElementById("btn-devrel-run");
+      btn.disabled = true;
+      devrelStatusBadge.textContent = "Running 9-Step DX Check...";
+      devrelStatusBadge.className = "badge warn";
+      try {
+        const matchedSpec = allSpecItems.find((i) => i.spec.slug === slug);
+        const appPreset = APP_PACKET_PRESETS.find((a) => a.slug === slug);
+        const fallbackSpec = appPreset
+          ? allSpecItems.find((i) => i.spec.slug === appPreset.fallbackTemplate)
+          : null;
+        const specSource = matchedSpec || fallbackSpec;
+        const payload = specSource
+          ? {
+              slug,
+              title: appPreset?.name || specSource.spec.title || slug,
+              mount: specSource.spec.mount,
+              transport: specSource.spec.transport,
+              idl: specSource.spec.idl,
+              notes: specSource.spec.notes || "",
+            }
+          : { slug };
+
+        const res = await fetch("/api/devrel-dx-check", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const dx = data.dxResult || {};
+        const checks = Array.isArray(dx.checks) ? dx.checks : [];
+        devrelChecksRows.replaceChildren(
+          ...checks.map((c) => {
+            const cls = c.status === "pass" ? "badge ok" : c.status === "fail" ? "badge err" : "badge warn";
+            return el(
+              "tr",
+              {},
+              el("td", {}, c.step || "--"),
+              el("td", {}, el("code", {}, c.id || "--")),
+              el("td", {}, el("span", { className: cls }, c.status || "--")),
+              el("td", {}, c.observed || c.expected || "--"),
+              el("td", {}, c.ownerLayer || "--"),
+            );
+          }),
+        );
+
+        renderDenominators(dx.denominators);
+        renderRehearsal(data.rehearsal);
+
+        if (data.packet) {
+          activeDevrelPacket = data.packet;
+          renderFrictionTable(data.packet.friction || []);
+          devrelPacketJson.textContent = JSON.stringify(data.packet, null, 2);
+        } else {
+          const combinedFriction = [...(dx.observedFriction || []), ...(dx.hypotheses || [])];
+          renderFrictionTable(combinedFriction);
+          devrelPacketJson.textContent = JSON.stringify({ dxResult: dx, rehearsal: data.rehearsal }, null, 2);
+        }
+
+        devrelStatusBadge.textContent = `Checked (${checks.length} checks)`;
+        devrelStatusBadge.className = "badge ok";
+      } catch (err) {
+        devrelStatusBadge.textContent = "Failed";
+        devrelStatusBadge.className = "badge err";
+        devrelPacketJson.textContent = `DX Check error: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-fric-log").addEventListener("click", async () => {
+      const slug = devrelSelect.value;
+      const summary = document.getElementById("fric-summary").value.trim();
+      if (!slug || !summary) {
+        devrelStatusBadge.textContent = "Enter friction summary first";
+        devrelStatusBadge.className = "badge warn";
+        return;
+      }
+      const sourceClass = document.getElementById("fric-source").value;
+      const payload = {
+        sourceClass,
+        step: document.getElementById("fric-step").value.trim() || "integration",
+        summary,
+        observed: summary,
+        testResult: sourceClass === "hypothesis/question" ? undefined : document.getElementById("fric-result").value,
+        status: document.getElementById("fric-status").value,
+      };
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(slug)}/friction`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        document.getElementById("fric-summary").value = "";
+        activeDevrelPacket = data.packet || activeDevrelPacket;
+        renderDenominators(data.denominators);
+        renderFrictionTable(activeDevrelPacket?.friction || []);
+        devrelPacketJson.textContent = JSON.stringify(activeDevrelPacket, null, 2);
+        devrelStatusBadge.textContent = `Logged ${data.item?.id || "friction item"}`;
+        devrelStatusBadge.className = "badge ok";
+      } catch (err) {
+        devrelStatusBadge.textContent = "Log failed";
+        devrelStatusBadge.className = "badge err";
+        devrelPacketJson.textContent = `Friction log error: ${err.message}`;
+      }
+    });
+
+    document.getElementById("btn-devrel-export").addEventListener("click", (ev) => {
+      copyText(devrelPacketJson.textContent, ev.currentTarget, "Copy Feature Packet JSON");
+    });
+
+    // Hydrate all initial panels
+    loadSharedCatalogs().then(() => loadDevrelPackets({ selectCurrent: true }));
+    refreshSim();
+    loadBakeoffPresets();
+    loadOriginTrial();
+  </script>
+</body>
+</html>

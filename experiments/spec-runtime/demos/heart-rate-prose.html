@@ -18,33 +18,33 @@ Decode flags bit 0 (uint8 vs uint16 BPM), sensor contact bits 1-2, and RR-interv
 plus rawBytes, and unsubscribe cleanly when AbortSignal aborts.
   </script>
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate (WebIDL)</a>
-    <a href="/heart-rate-prose.html">Heart Rate (Prose)</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>BLE GATT Heart Rate Monitor (Prose Intent Variant)</h1>
-    <p class="muted">Identical goal to <a href="/heart-rate.html">heart-rate.html</a>, but declared as pure prose (<code>data-format="prose"</code>) without formal WebIDL blocks. Compare with <a href="/heart-rate-proxy.html">Zero-Spec Proxy version</a> or open <a href="/compare-formats.html">Compare Formats</a> to inspect attempts, latency, and verification parity.</p>
+<body data-page="/heart-rate-prose.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>BLE GATT Heart Rate Monitor (Prose Variant)</h1>
+          <p class="lead">Identical capability goal to <a href="/heart-rate.html" data-wb-nav="true">heart-rate.html</a>, declared as plain prose (<code>data-format="prose"</code>) without formal WebIDL blocks. Compare with <a href="/heart-rate-proxy.html" data-wb-nav="true">Zero-Spec Proxy version</a> or open <a href="/compare-formats.html" data-wb-nav="true">Compare Formats</a> to inspect attempts, latency, and verification parity.</p>
 
-    <div class="row">
-      <button type="button" class="primary" id="btn-start">Start Stream</button>
-      <button type="button" id="btn-stop" disabled>Stop</button>
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-start">Start Stream</button>
+            <button type="button" id="btn-stop" disabled>Stop</button>
+          </div>
+
+          <div class="card">
+            <div class="muted">Live BPM</div>
+            <div class="metric" id="bpm-val">-- BPM</div>
+            <div class="muted" id="meta-val">Idle</div>
+          </div>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
     </div>
-
-    <div class="card">
-      <div class="muted">Live BPM</div>
-      <div class="metric" id="bpm-val">-- BPM</div>
-      <div class="muted" id="meta-val">Idle</div>
-    </div>
-
-    <section id="provenance-panel"></section>
-  </main>
+  </div>
   <script type="module">
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();

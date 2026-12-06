@@ -35,55 +35,52 @@ Assertions:
 - AbortSignal passed to start({ signal }) stops notifications immediately
   </script>
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate (WebIDL)</a>
-    <a href="/heart-rate-prose.html">Heart Rate (Prose)</a>
-    <a href="/haptics.html">Haptics</a>
-    <a href="/thermal.html">Thermal</a>
-    <a href="/ambient-light.html">Ambient Light</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare</a>
-  </header>
-  <main>
-    <h1>BLE GATT Heart Rate Monitor (<code>navigator.heartRate</code>)</h1>
-    <p class="muted">Synthesized from an inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code>. Chrome has no built-in WebBluetooth dependency here; the runtime builds the WebIDL object and Bluetooth <code>0x2A37</code> binary parser on top of a narrow byte subscription. Compare with <a href="/heart-rate-prose.html">Prose version</a> or <a href="/heart-rate-proxy.html">Zero-Spec Proxy version (<code>window.api.heartRate</code>)</a>.</p>
+<body data-page="/heart-rate.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>BLE GATT Heart Rate Monitor (<code>navigator.heartRate</code>)</h1>
+          <p class="lead">Synthesized from an inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code>. Chrome has no built-in WebBluetooth dependency here; the runtime builds the WebIDL object and Bluetooth <code>0x2A37</code> binary parser on top of a narrow byte subscription. Compare with <a href="/heart-rate-prose.html" data-wb-nav="true">Prose version</a> or <a href="/heart-rate-proxy.html" data-wb-nav="true">Zero-Spec Proxy version (<code>window.api.heartRate</code>)</a>.</p>
 
-    <div class="row">
-      <label>Mode
-        <select id="ble-mode">
-          <option value="simulator">Raw 0x2A37 Packet Simulator</option>
-          <option value="native">Live macOS CoreBluetooth Helper</option>
-        </select>
-      </label>
-      <button type="button" class="primary" id="btn-start">Start Stream</button>
-      <button type="button" id="btn-stop" disabled>Stop Stream</button>
-      <button type="button" id="btn-scan">Scan Devices</button>
-    </div>
+          <div class="toolbar">
+            <label>Mode
+              <select id="ble-mode">
+                <option value="simulator">Raw 0x2A37 Packet Simulator</option>
+                <option value="native">Live macOS CoreBluetooth Helper</option>
+              </select>
+            </label>
+            <button type="button" class="primary" id="btn-start">Start Stream</button>
+            <button type="button" id="btn-stop" disabled>Stop Stream</button>
+            <button type="button" id="btn-scan">Scan Devices</button>
+          </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="muted">Heart Rate</div>
-        <div class="metric" id="bpm-val">-- BPM</div>
-        <div class="muted" id="device-meta">Idle</div>
+          <div class="grid">
+            <div class="card">
+              <div class="muted">Heart Rate</div>
+              <div class="metric" id="bpm-val">-- BPM</div>
+              <div class="muted" id="device-meta">Idle</div>
+            </div>
+            <div class="card">
+              <div class="muted">Sensor Contact</div>
+              <div class="metric" id="contact-val">--</div>
+              <div class="muted" id="rr-val">RR-interval: --</div>
+            </div>
+          </div>
+
+          <canvas class="chart" id="hr-canvas" width="840" height="210" aria-label="Heart rate waveform chart"></canvas>
+
+          <h2>Raw GATT <code>0x2A37</code> Packets</h2>
+          <pre id="raw-log">Waiting for packets...</pre>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
       </div>
-      <div class="card">
-        <div class="muted">Sensor Contact</div>
-        <div class="metric" id="contact-val">--</div>
-        <div class="muted" id="rr-val">RR-interval: --</div>
-      </div>
     </div>
-
-    <canvas class="chart" id="hr-canvas" width="840" height="200" aria-label="Heart rate waveform chart"></canvas>
-
-    <h2>Raw GATT <code>0x2A37</code> Packets</h2>
-    <pre id="raw-log">Waiting for packets...</pre>
-
-    <section id="provenance-panel"></section>
-  </main>
+  </div>
   <script type="module">
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();
@@ -104,23 +101,103 @@ Assertions:
     const packets = [];
     let ac = null;
 
-    function drawWaveform() {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      if (samples.length < 2) return;
-      ctx.strokeStyle = "#0b6bcb";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      samples.forEach((v, i) => {
-        const x = (i / Math.max(1, samples.length - 1)) * (w - 20) + 10;
-        const norm = Math.max(0, Math.min(1, (v - 45) / 135));
-        const y = h - 18 - norm * (h - 36);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
+    function getThemeColors() {
+      const s = getComputedStyle(document.documentElement);
+      return {
+        accent: s.getPropertyValue("--accent").trim() || "#0f5cc0",
+        accentSoft: s.getPropertyValue("--accent-soft").trim() || "rgba(15, 92, 192, 0.12)",
+        line: s.getPropertyValue("--line").trim() || "#ddd6ca",
+        muted: s.getPropertyValue("--muted").trim() || "#5d574d",
+      };
     }
+
+    function drawWaveform() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = canvas.clientWidth || 840;
+      const cssH = canvas.clientHeight || 210;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const { accent, accentSoft, line, muted } = getThemeColors();
+      const padL = 42;
+      const padR = 14;
+      const padT = 16;
+      const padB = 18;
+      const plotW = Math.max(10, cssW - padL - padR);
+      const plotH = Math.max(10, cssH - padT - padB);
+
+      const minBpm = 45;
+      const maxBpm = 180;
+      const yForBpm = (bpm) => {
+        const norm = Math.max(0, Math.min(1, (bpm - minBpm) / (maxBpm - minBpm)));
+        return padT + plotH - norm * plotH;
+      };
+
+      // Subtle reference gridlines
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+      for (const ref of [60, 100, 140, 180]) {
+        const y = Math.round(yForBpm(ref)) + 0.5;
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(cssW - padR, y);
+        ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.fillText(String(ref), padL - 8, y);
+      }
+
+      if (samples.length >= 2) {
+        const pts = samples.map((v, i) => ({
+          x: padL + (i / Math.max(1, samples.length - 1)) * plotW,
+          y: yForBpm(v),
+        }));
+
+        // Area fill
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, padT + plotH);
+        for (const p of pts) ctx.lineTo(p.x, p.y);
+        ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = accentSoft;
+        ctx.fill();
+
+        // Crisp stroke
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 2.25;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+
+        // Latest sample marker
+        const last = pts[pts.length - 1];
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    drawWaveform();
+    window.addEventListener("wb-theme-change", drawWaveform);
+    window.addEventListener("resize", drawWaveform);
 
     if (navigator.heartRate) {
       navigator.heartRate.addEventListener("reading", (ev) => {

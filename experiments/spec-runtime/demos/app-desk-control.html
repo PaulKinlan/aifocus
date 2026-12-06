@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Continuity &amp; Desk Hub — spec-runtime</title>
+  <link rel="stylesheet" href="/shared.css">
+  <style>
+    .desk-log {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 10rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    .desk-log-row {
+      padding: 4px 7px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface-subtle);
+    }
+    .dx-reporter {
+      margin-top: 1.25rem;
+      border-color: var(--line-strong);
+    }
+    .dx-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.7rem;
+      margin: 0.65rem 0;
+    }
+    @media (max-width: 720px) {
+      .dx-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body data-page="/app-desk-control.html">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main wb-main-wide">
+          <h1>Continuity &amp; Desk Hub</h1>
+          <p class="lead">Zero-eager-spec workstation hub combining 8 host transports — <code>os-mdns</code>, <code>os-presence</code>, <code>os-app-intents</code>, <code>os-desktop-shell</code>, <code>os-continuity-network</code>, <code>os-biometrics-attest</code>, <code>os-security-devices</code>, and <code>macos-haptics</code> — alongside <code>BroadcastChannel("spec-desk-hub")</code> multi-tab sync and live <code>/api/transport-sim</code> fault-injection recovery testing.</p>
+
+          <div class="toolbar">
+            <button type="button" class="primary" id="btn-fault-recovery">Fault Recovery Test (Inject -&gt; Observe -&gt; Clear)</button>
+            <button type="button" id="btn-fault-clear">Clear Active Faults</button>
+            <button type="button" id="btn-tab-ping">Broadcast Tab Ping</button>
+            <span class="badge" id="bc-badge">BroadcastChannel: initializing</span>
+            <span class="badge" id="fault-badge">Transport Middleware: nominal</span>
+          </div>
+
+          <section class="card" id="fault-panel" style="margin-bottom:1.1rem">
+            <div class="os-card-head">
+              <h2>Fault Recovery &amp; Multi-Tab Sync Timeline</h2>
+              <span class="muted" id="bc-tab-id">Tab ID: --</span>
+            </div>
+            <div class="labs-split" style="margin-top:0.5rem">
+              <div>
+                <strong style="font-size:0.84rem">Fault Recovery Verification (<code>/api/transport-sim</code>)</strong>
+                <pre id="fault-out">Click Fault Recovery Test to apply ipc-latency-250ms + permission-revoked presets, observe rejection, clear faults, and verify recovery.</pre>
+              </div>
+              <div>
+                <strong style="font-size:0.84rem"><code>BroadcastChannel("spec-desk-hub")</code> Feed</strong>
+                <div class="desk-log" id="bc-log">
+                  <div class="desk-log-row">Open a second tab of /app-desk-control.html to inspect cross-tab desk state sync.</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div class="os-grid">
+            <!-- 1. Scoped mDNS Discovery -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>1. Local Network Discovery (<code>os-mdns</code>)</h2>
+                <span class="badge ok" id="mdns-redact-badge">IPs redacted</span>
+              </div>
+              <div class="row" style="margin:0">
+                <select id="mdns-service" aria-label="mDNS service type">
+                  <option value="_http._tcp">_http._tcp</option>
+                  <option value="_ipp._tcp">_ipp._tcp (Printers)</option>
+                  <option value="_matter._tcp">_matter._tcp (Matter)</option>
+                  <option value="_airplay._tcp">_airplay._tcp (AirPlay)</option>
+                  <option value="_googlecast._tcp">_googlecast._tcp (Cast)</option>
+                </select>
+                <select id="mdns-mode" aria-label="mDNS mode">
+                  <option value="simulator">Simulator</option>
+                  <option value="native">Native</option>
+                </select>
+                <button type="button" class="primary" id="btn-mdns-list">List Services</button>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Device</th>
+                    <th>Service</th>
+                    <th>Capabilities</th>
+                  </tr>
+                </thead>
+                <tbody id="mdns-rows">
+                  <tr><td colspan="3" class="muted">No mDNS query executed yet.</td></tr>
+                </tbody>
+              </table>
+              <div class="muted" id="mdns-meta">Idle</div>
+            </section>
+
+            <!-- 2. Presence & Calendar App Intents -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>2. Presence &amp; Calendar Free/Busy</h2>
+                <span class="badge" id="pres-badge">Presence: --</span>
+              </div>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-pres-read">Read Presence</button>
+                <button type="button" id="btn-pres-watch">Watch</button>
+                <button type="button" id="btn-pres-stop" disabled>Stop</button>
+                <button type="button" id="btn-intents-list">List Intents</button>
+                <button type="button" id="btn-intents-freebusy">Free/Busy (4h)</button>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Presence State</div>
+                  <div class="os-kv-val" id="pres-state">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Idle Bucket</div>
+                  <div class="os-kv-val" id="pres-idle">--</div>
+                </div>
+              </div>
+              <div class="os-freebusy-grid" id="freebusy-grid" hidden></div>
+              <pre id="intents-out">Query os-presence or invoke calendar.readFreeBusyWindow (zero event titles exposed).</pre>
+            </section>
+
+            <!-- 3. Desktop Shell Controls (Dock, Hotkeys, Notifications) -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>3. Desktop Shell Controls (<code>os-desktop-shell</code>)</h2>
+                <span class="badge" id="shell-badge">Idle</span>
+              </div>
+              <div class="row" style="margin:0">
+                <label style="font-size:0.82rem">Dock Progress: <strong id="dock-pct">50%</strong>
+                  <input type="range" id="dock-slider" min="0" max="100" value="50" style="vertical-align:middle">
+                </label>
+                <button type="button" class="primary" id="btn-dock-set">Set Dock Progress</button>
+                <button type="button" id="btn-dock-clear">Clear</button>
+              </div>
+              <div class="row" style="margin:0">
+                <input type="text" id="hotkey-input" value="Alt+Shift+D" aria-label="Global hotkey accelerator" style="min-width:10rem;flex:1 1 9rem">
+                <button type="button" id="btn-hotkey-reg">Register Hotkey</button>
+                <button type="button" id="btn-hotkey-unreg">Unregister</button>
+                <button type="button" id="btn-hotkey-reserved">Test Reserved Cmd+Q (Refused)</button>
+              </div>
+              <div class="row" style="margin:0">
+                <button type="button" id="btn-notify-post">Post Native Notification</button>
+                <button type="button" id="btn-shell-state">Read Shell State</button>
+              </div>
+              <pre id="shell-out">Adjust dock progress, register a non-reserved hotkey, or verify Cmd+Q refusal (ReservedHotkeyError).</pre>
+            </section>
+
+            <!-- 4. Continuity & Coarse Network Path -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>4. Continuity &amp; Coarse Network (<code>os-continuity-network</code>)</h2>
+                <span class="badge ok" id="net-privacy-badge">Zero IPs / MACs / SSIDs</span>
+              </div>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-net-read">Read Network Path</button>
+                <button type="button" id="btn-handoff">Create Handoff Activity</button>
+              </div>
+              <div class="row" style="margin:0">
+                <input type="text" id="concealed-input" value="desk-otp-731940" aria-label="Concealed clipboard payload" style="min-width:10rem;flex:1 1 9rem">
+                <button type="button" id="btn-concealed-copy">Copy Concealed Clipboard</button>
+              </div>
+              <div class="os-kv-grid">
+                <div class="os-kv">
+                  <div class="os-kv-label">Path Status</div>
+                  <div class="os-kv-val" id="net-status">--</div>
+                </div>
+                <div class="os-kv">
+                  <div class="os-kv-label">Interface Class</div>
+                  <div class="os-kv-val" id="net-iface">--</div>
+                </div>
+              </div>
+              <pre id="cont-out">Inspect coarse network status, create a Continuity Handoff activity, or copy an ephemeral concealed secret.</pre>
+            </section>
+
+            <!-- 5. Biometrics Attestation & Haptic Confirmation -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>5. Biometrics Attestation &amp; Tactile Ack</h2>
+                <span class="badge" id="bio-badge">ES256 Ready</span>
+              </div>
+              <p class="muted">Calls <code>os-biometrics-attest.verifyAndSign()</code> under transient user activation (private key stays inside host memory) and triggers a <code>macos-haptics</code> alignment pulse on verification.</p>
+              <div class="row" style="margin:0">
+                <input type="text" id="bio-challenge" value="desk-session-challenge-01" aria-label="Attestation challenge" style="min-width:10rem;flex:1 1 9rem">
+                <button type="button" class="primary" id="btn-bio-sign">Verify &amp; Sign + Haptic Ack</button>
+                <button type="button" id="btn-bio-caps">Capabilities</button>
+              </div>
+              <pre id="bio-out">Click Verify &amp; Sign to receive an origin-bound ES256 P-256 signature + public JWK.</pre>
+            </section>
+
+            <!-- 6. Hardware Security Devices (Safe Op vs flashFirmware Refusal) -->
+            <section class="os-card">
+              <div class="os-card-head">
+                <h2>6. Security Devices (<code>os-security-devices</code>)</h2>
+                <span class="badge" id="sec-badge">Idle</span>
+              </div>
+              <p class="muted">Lists connected security tokens and compares an allowlisted <code>requestSafeOperation("verifyPresence")</code> call against an explicitly refused <code>flashFirmware</code> attempt (<code>OperationRefused</code>).</p>
+              <div class="row" style="margin:0">
+                <button type="button" class="primary" id="btn-sec-list">List Devices</button>
+                <button type="button" id="btn-sec-safe">Safe Op: verifyPresence</button>
+                <button type="button" id="btn-sec-refuse">Test flashFirmware (Refused)</button>
+              </div>
+              <pre id="sec-out">List security devices, run an allowlisted attestation operation, or test the flashFirmware refusal boundary.</pre>
+            </section>
+          </div>
+
+          <!-- Embedded DX Friction Reporter -->
+          <section class="card dx-reporter" id="dx-friction-panel">
+            <div class="os-card-head">
+              <h2>DX Friction Reporter (Packet: <code>app-desk-control</code>)</h2>
+              <div class="row" style="margin:0">
+                <span class="badge" id="dx-status-badge">Ready</span>
+                <a class="pill-link primary-pill" href="/spec-labs.html?tab=devrel&slug=app-desk-control" data-wb-nav="true">Open in Spec Labs DevRel DX Tab</a>
+              </div>
+            </div>
+            <p class="muted">Submit multi-API desk-control friction observations (reserved hotkeys, firmware refusals, fault-recovery ergonomics, or multi-tab sync) to <code>POST /api/devrel-packets/app-desk-control/friction</code>.</p>
+            <div class="dx-form-grid">
+              <label class="studio-field">API Friction Description
+                <input type="text" id="dx-desc" placeholder="e.g., ReservedHotkeyError on Cmd+Q and OperationRefused on flashFirmware verified">
+              </label>
+              <label class="studio-field">Category
+                <select id="dx-category">
+                  <option value="privacy-security">privacy-security</option>
+                  <option value="fault-recovery">fault-recovery</option>
+                  <option value="cross-api">cross-api</option>
+                  <option value="ergonomics">ergonomics</option>
+                  <option value="user-activation">user-activation</option>
+                  <option value="permissions">permissions</option>
+                  <option value="fallback-interop">fallback-interop</option>
+                </select>
+              </label>
+              <label class="studio-field">Status
+                <select id="dx-status">
+                  <option value="reproduced">reproduced</option>
+                  <option value="not-reproduced">not-reproduced</option>
+                  <option value="blocked">blocked</option>
+                  <option value="hypothesis">hypothesis</option>
+                </select>
+              </label>
+              <label class="studio-field">Notes / Observed Evidence
+                <input type="text" id="dx-notes" placeholder="Observed transport error code, fault-recovery latency, or multi-tab state">
+              </label>
+            </div>
+            <div class="row" style="margin:0">
+              <button type="button" class="primary" id="dx-submit">Submit Friction Item</button>
+              <span class="muted" id="dx-feedback">No friction item submitted in this session yet.</span>
+            </div>
+            <div class="desk-log" id="dx-recent-list" style="margin-top:0.65rem"></div>
+          </section>
+
+          <section id="provenance-panel"></section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const SLUG = "app-desk-control";
+    const TAB_ID = `tab-${Math.random().toString(36).slice(2, 8)}`;
+
+    function el(tag, props = {}, ...children) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v === undefined || v === null) continue;
+        if (k === "className") node.className = v;
+        else if (k === "hidden") node.hidden = Boolean(v);
+        else if (k === "disabled") node.disabled = Boolean(v);
+        else if (k in node) node[k] = v;
+        else node.setAttribute(k, String(v));
+      }
+      for (const c of children.flat()) {
+        if (c === undefined || c === null || c === false) continue;
+        node.append(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+      return node;
+    }
+
+    function fmtJson(v) {
+      try {
+        return JSON.stringify(v, (_k, val) => (typeof val === "function" ? "[Function]" : val), 2);
+      } catch {
+        return String(v);
+      }
+    }
+
+    function fmtErr(err) {
+      const code = err?.code ? `[${err.code}] ` : "";
+      return `${code}${err?.name || "Error"}: ${err?.message || err}`;
+    }
+
+    function fmtTime() {
+      return new Date().toISOString().slice(11, 19);
+    }
+
+    async function invokeTransport(transport, method, params, proxyFn) {
+      if (typeof proxyFn === "function") {
+        try {
+          return await proxyFn();
+        } catch (err) {
+          if (typeof window.__specRuntimeCall !== "function") throw err;
+        }
+      }
+      if (typeof window.__specRuntimeCall === "function") {
+        return window.__specRuntimeCall(transport, method, params);
+      }
+      throw new Error(`Transport '${transport}.${method}' requires spec-runtime CDP proxy.`);
+    }
+
+    // BroadcastChannel("spec-desk-hub") Multi-Tab Sync
+    const bcBadge = document.getElementById("bc-badge");
+    const bcTabIdEl = document.getElementById("bc-tab-id");
+    const bcLog = document.getElementById("bc-log");
+    bcTabIdEl.textContent = `Tab ID: ${TAB_ID}`;
+
+    const bcEntries = [];
+    function appendBcLog(msg) {
+      bcEntries.unshift(`[${fmtTime()}] ${msg}`);
+      if (bcEntries.length > 20) bcEntries.pop();
+      bcLog.replaceChildren(
+        ...bcEntries.map((line) => el("div", { className: "desk-log-row" }, line)),
+      );
+    }
+
+    let deskChannel = null;
+    if (typeof BroadcastChannel === "function") {
+      deskChannel = new BroadcastChannel("spec-desk-hub");
+      bcBadge.textContent = "BroadcastChannel: spec-desk-hub";
+      bcBadge.className = "badge ok";
+      deskChannel.addEventListener("message", (ev) => {
+        const msg = ev.data || {};
+        appendBcLog(`RX from ${msg.sender || "peer"} [${msg.type || "event"}]: ${msg.detail || ""}`);
+      });
+      deskChannel.postMessage({ sender: TAB_ID, type: "join", detail: "Desk Hub tab connected" });
+      appendBcLog(`Connected to BroadcastChannel("spec-desk-hub") as ${TAB_ID}.`);
+    } else {
+      bcBadge.textContent = "BroadcastChannel: unavailable";
+      bcBadge.className = "badge warn";
+    }
+
+    function broadcastEvent(type, detail) {
+      if (!deskChannel) return;
+      deskChannel.postMessage({ sender: TAB_ID, type, detail, ts: Date.now() });
+      appendBcLog(`TX [${type}]: ${detail}`);
+    }
+
+    document.getElementById("btn-tab-ping").addEventListener("click", () => {
+      broadcastEvent("ping", `Desk status heartbeat from ${TAB_ID}`);
+    });
+
+    // Fault Recovery Test (/api/transport-sim)
+    const faultBadge = document.getElementById("fault-badge");
+    const faultOut = document.getElementById("fault-out");
+    const btnFaultRecovery = document.getElementById("btn-fault-recovery");
+
+    async function postTransportSim(body) {
+      const res = await fetch("/api/transport-sim", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    btnFaultRecovery.addEventListener("click", async () => {
+      btnFaultRecovery.disabled = true;
+      faultBadge.textContent = "Testing Faults...";
+      faultBadge.className = "badge warn";
+      const steps = [];
+      try {
+        const latSet = await postTransportSim({
+          action: "set-faults",
+          faults: { preset: "ipc-latency-250ms" },
+        });
+        steps.push(`1. Injected preset=ipc-latency-250ms (active=${latSet.faults?.active}, latencyMs=${latSet.faults?.latencyMs})`);
+
+        const revSet = await postTransportSim({
+          action: "set-faults",
+          faults: { preset: "permission-revoked" },
+        });
+        steps.push(`2. Injected preset=permission-revoked (errorCode=${revSet.faults?.errorCode})`);
+
+        if (typeof window.__specRuntimeCall === "function" || window.api) {
+          try {
+            await invokeTransport(
+              "os-presence",
+              "readState",
+              {},
+              window.api?.presence?.readState ? () => window.api.presence.readState() : null,
+            );
+            steps.push("   (Transport call succeeded unexpectedly under fault)");
+          } catch (faultErr) {
+            steps.push(`   Observed injected transport failure: ${fmtErr(faultErr)}`);
+          }
+        } else {
+          steps.push("   (Direct view without CDP proxy: server middleware state verified via /api/transport-sim)");
+        }
+
+        const cleared = await postTransportSim({ action: "clear-faults" });
+        steps.push(`3. Cleared faults (active=${cleared.faults?.active}, latencyMs=${cleared.faults?.latencyMs})`);
+
+        if (typeof window.__specRuntimeCall === "function" || window.api) {
+          const recovered = await invokeTransport(
+            "os-presence",
+            "readState",
+            {},
+            window.api?.presence?.readState ? () => window.api.presence.readState() : null,
+          );
+          steps.push(`4. Recovery confirmed: os-presence.readState -> state=${recovered?.state || "ok"}`);
+        } else {
+          steps.push("4. Middleware reset verified (open via CDP proxy for live transport recovery probe).");
+        }
+
+        faultBadge.textContent = "Fault Recovery: Verified";
+        faultBadge.className = "badge ok";
+        faultOut.textContent = steps.join("\n");
+        broadcastEvent("fault-recovery", "Injected faults observed and cleared cleanly");
+      } catch (err) {
+        faultBadge.textContent = "Fault Test Error";
+        faultBadge.className = "badge err";
+        steps.push(`Error: ${fmtErr(err)}`);
+        faultOut.textContent = steps.join("\n");
+        try {
+          await postTransportSim({ action: "clear-faults" });
+        } catch {}
+      } finally {
+        btnFaultRecovery.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-fault-clear").addEventListener("click", async () => {
+      try {
+        const res = await postTransportSim({ action: "clear-faults" });
+        faultBadge.textContent = "Transport Middleware: nominal";
+        faultBadge.className = "badge ok";
+        faultOut.textContent = `Fault middleware cleared:\n${fmtJson(res.faults)}`;
+      } catch (err) {
+        faultOut.textContent = fmtErr(err);
+      }
+    });
+
+    // 1. mDNS Discovery
+    const mdnsServiceSel = document.getElementById("mdns-service");
+    const mdnsModeSel = document.getElementById("mdns-mode");
+    const mdnsRows = document.getElementById("mdns-rows");
+    const mdnsMeta = document.getElementById("mdns-meta");
+    const mdnsRedactBadge = document.getElementById("mdns-redact-badge");
+
+    document.getElementById("btn-mdns-list").addEventListener("click", async () => {
+      const serviceType = mdnsServiceSel.value;
+      const mode = mdnsModeSel.value;
+      mdnsMeta.textContent = `Scanning ${serviceType} (${mode})...`;
+      try {
+        const res = await invokeTransport(
+          "os-mdns",
+          "listServices",
+          { serviceType, mode },
+          window.api?.localDiscovery?.listServices
+            ? () => window.api.localDiscovery.listServices({ serviceType, mode })
+            : null,
+        );
+        const devices = Array.isArray(res?.devices) ? res.devices : [];
+        mdnsRedactBadge.textContent = res?.redactedIps !== false ? "IPs redacted: verified" : "IPs visible";
+        mdnsRedactBadge.className = res?.redactedIps !== false ? "badge ok" : "badge err";
+        mdnsMeta.textContent = `Mode=${res?.mode || mode} · ${devices.length} device(s)`;
+        if (!devices.length) {
+          mdnsRows.replaceChildren(el("tr", {}, el("td", { colSpan: 3, className: "muted" }, "No devices found.")));
+          return;
+        }
+        mdnsRows.replaceChildren(
+          ...devices.map((d) =>
+            el(
+              "tr",
+              {},
+              el("td", {}, d.name || d.id || "Device"),
+              el("td", {}, el("code", {}, d.serviceType || serviceType)),
+              el("td", {}, (d.capabilities || []).join(", ") || "--"),
+            ),
+          ),
+        );
+      } catch (err) {
+        mdnsMeta.textContent = fmtErr(err);
+      }
+    });
+
+    // 2. Presence & Calendar Intents
+    const presBadge = document.getElementById("pres-badge");
+    const presStateEl = document.getElementById("pres-state");
+    const presIdleEl = document.getElementById("pres-idle");
+    const freebusyGrid = document.getElementById("freebusy-grid");
+    const intentsOut = document.getElementById("intents-out");
+    const btnPresWatch = document.getElementById("btn-pres-watch");
+    const btnPresStop = document.getElementById("btn-pres-stop");
+    let presAc = null;
+    let presHandle = null;
+    let currentPresenceState = "active";
+
+    function renderPresence(st) {
+      if (!st) return;
+      currentPresenceState = st.state || "active";
+      presStateEl.textContent = currentPresenceState;
+      presIdleEl.textContent = st.idleBucket || "active";
+      presBadge.textContent = st.focusModeActive ? `Focus: ${currentPresenceState}` : `Presence: ${currentPresenceState}`;
+      presBadge.className = st.focusModeActive ? "badge warn" : "badge ok";
+      broadcastEvent("presence", `state=${currentPresenceState}, idle=${st.idleBucket || "active"}`);
+    }
+
+    document.getElementById("btn-pres-read").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-presence",
+          "readState",
+          {},
+          window.api?.presence?.readState ? () => window.api.presence.readState() : null,
+        );
+        renderPresence(res);
+        intentsOut.textContent = fmtJson(res);
+      } catch (err) {
+        intentsOut.textContent = fmtErr(err);
+      }
+    });
+
+    btnPresWatch.addEventListener("click", async () => {
+      presAc = new AbortController();
+      btnPresWatch.disabled = true;
+      btnPresStop.disabled = false;
+      try {
+        if (window.api?.presence?.watch) {
+          presHandle = await window.api.presence.watch({ intervalMs: 2000, signal: presAc.signal }, renderPresence);
+        } else if (typeof window.__specRuntimeSubscribe === "function") {
+          const unsub = window.__specRuntimeSubscribe("os-presence", "watch", { intervalMs: 2000 }, renderPresence);
+          presHandle = { stop: unsub };
+          presAc.signal.addEventListener("abort", () => unsub(), { once: true });
+        } else {
+          throw new Error("Presence watch requires spec-runtime CDP proxy.");
+        }
+      } catch (err) {
+        intentsOut.textContent = fmtErr(err);
+        btnPresWatch.disabled = false;
+        btnPresStop.disabled = true;
+      }
+    });
+
+    btnPresStop.addEventListener("click", () => {
+      presAc?.abort();
+      presHandle?.stop?.();
+      presHandle = null;
+      btnPresWatch.disabled = false;
+      btnPresStop.disabled = true;
+    });
+
+    document.getElementById("btn-intents-list").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-app-intents",
+          "listActions",
+          { mode: "simulator" },
+          window.api?.appIntents?.listActions ? () => window.api.appIntents.listActions({ mode: "simulator" }) : null,
+        );
+        intentsOut.textContent = fmtJson(res);
+      } catch (err) {
+        intentsOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-intents-freebusy").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-app-intents",
+          "invokeAction",
+          { actionId: "calendar.readFreeBusyWindow", params: { startHour: 9, endHour: 13 }, userActivation: true },
+          window.api?.appIntents?.invokeAction
+            ? () => window.api.appIntents.invokeAction("calendar.readFreeBusyWindow", { startHour: 9, endHour: 13 })
+            : null,
+        );
+        const slots = Array.isArray(res?.slots) ? res.slots : [];
+        freebusyGrid.hidden = !slots.length;
+        if (slots.length) {
+          freebusyGrid.replaceChildren(
+            ...slots.map((s) => {
+              const busy = Boolean(s.busy || s.status === "busy");
+              return el(
+                "div",
+                { className: `os-slot ${busy ? "os-slot-busy" : "os-slot-free"}` },
+                `${s.label || s.start || "30m"} · ${busy ? "Busy" : "Free"}`,
+              );
+            }),
+          );
+        }
+        intentsOut.textContent = fmtJson(res);
+      } catch (err) {
+        intentsOut.textContent = fmtErr(err);
+      }
+    });
+
+    // 3. Desktop Shell Controls
+    const shellBadge = document.getElementById("shell-badge");
+    const dockSlider = document.getElementById("dock-slider");
+    const dockPct = document.getElementById("dock-pct");
+    const hotkeyInput = document.getElementById("hotkey-input");
+    const shellOut = document.getElementById("shell-out");
+
+    dockSlider.addEventListener("input", () => {
+      dockPct.textContent = `${dockSlider.value}%`;
+    });
+
+    document.getElementById("btn-dock-set").addEventListener("click", async () => {
+      const progress = Number(dockSlider.value) / 100;
+      const badge = `${dockSlider.value}%`;
+      try {
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "setDockProgress",
+          { progress, badge },
+          window.api?.desktopShell?.setDockProgress
+            ? () => window.api.desktopShell.setDockProgress({ progress, badge })
+            : null,
+        );
+        shellBadge.textContent = `Dock: ${badge}`;
+        shellBadge.className = "badge ok";
+        shellOut.textContent = fmtJson(res);
+        broadcastEvent("dock-progress", `progress=${progress}`);
+      } catch (err) {
+        shellBadge.textContent = "Error";
+        shellBadge.className = "badge err";
+        shellOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-dock-clear").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "setDockProgress",
+          { progress: null, badge: null },
+          window.api?.desktopShell?.setDockProgress
+            ? () => window.api.desktopShell.setDockProgress({ progress: null, badge: null })
+            : null,
+        );
+        shellBadge.textContent = "Dock: cleared";
+        shellBadge.className = "badge";
+        shellOut.textContent = fmtJson(res);
+      } catch (err) {
+        shellOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-hotkey-reg").addEventListener("click", async () => {
+      const accelerator = hotkeyInput.value.trim() || "Alt+Shift+D";
+      try {
+        // Unregister prior binding id cleanly so repeated clicks never fail with DuplicateHotkeyId
+        try {
+          await invokeTransport(
+            "os-desktop-shell",
+            "unregisterGlobalHotkey",
+            { id: "desk-hub-toggle" },
+            window.api?.desktopShell?.unregisterGlobalHotkey
+              ? () => window.api.desktopShell.unregisterGlobalHotkey({ id: "desk-hub-toggle" })
+              : null,
+          );
+        } catch {}
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "registerGlobalHotkey",
+          { accelerator, id: "desk-hub-toggle" },
+          window.api?.desktopShell?.registerGlobalHotkey
+            ? () => window.api.desktopShell.registerGlobalHotkey({ accelerator, id: "desk-hub-toggle" })
+            : null,
+        );
+        shellBadge.textContent = `Hotkey: ${accelerator}`;
+        shellBadge.className = "badge ok";
+        shellOut.textContent = fmtJson(res);
+      } catch (err) {
+        shellBadge.textContent = err?.code || "Error";
+        shellBadge.className = "badge err";
+        shellOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-hotkey-unreg").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "unregisterGlobalHotkey",
+          { id: "desk-hub-toggle" },
+          window.api?.desktopShell?.unregisterGlobalHotkey
+            ? () => window.api.desktopShell.unregisterGlobalHotkey({ id: "desk-hub-toggle" })
+            : null,
+        );
+        shellBadge.textContent = "Hotkey: unregistered";
+        shellBadge.className = "badge";
+        shellOut.textContent = fmtJson(res);
+      } catch (err) {
+        shellOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-hotkey-reserved").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "registerGlobalHotkey",
+          { accelerator: "Cmd+Q", id: "reserved-quit-test" },
+          window.api?.desktopShell?.registerGlobalHotkey
+            ? () => window.api.desktopShell.registerGlobalHotkey({ accelerator: "Cmd+Q", id: "reserved-quit-test" })
+            : null,
+        );
+        shellBadge.textContent = "Unexpected Allow";
+        shellBadge.className = "badge err";
+        shellOut.textContent = fmtJson(res);
+      } catch (err) {
+        const isReserved = err?.code === "ReservedHotkeyError" || /ReservedHotkeyError|reserved/i.test(String(err?.message || err));
+        shellBadge.textContent = isReserved ? "Cmd+Q Refused Safely" : "Error";
+        shellBadge.className = isReserved ? "badge ok" : "badge err";
+        shellOut.textContent = `Reserved OS hotkey boundary refused Cmd+Q:\n${fmtErr(err)}`;
+        document.getElementById("dx-desc").value = "os-desktop-shell refused reserved Cmd+Q global hotkey with ReservedHotkeyError";
+        document.getElementById("dx-category").value = "privacy-security";
+        document.getElementById("dx-status").value = "reproduced";
+        document.getElementById("dx-notes").value = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-notify-post").addEventListener("click", async () => {
+      const silent = currentPresenceState === "dnd" || currentPresenceState === "locked";
+      try {
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "postNativeNotification",
+          {
+            title: "Desk Hub Status",
+            body: silent ? "Delivered silently while OS Focus/DND is active." : "Workstation continuity check complete.",
+            urgency: "normal",
+            silent,
+          },
+          window.api?.desktopShell?.postNativeNotification
+            ? () =>
+                window.api.desktopShell.postNativeNotification({
+                  title: "Desk Hub Status",
+                  body: silent ? "Delivered silently while OS Focus/DND is active." : "Workstation continuity check complete.",
+                  urgency: "normal",
+                  silent,
+                })
+            : null,
+        );
+        shellBadge.textContent = silent ? "Notification (silent)" : "Notification Posted";
+        shellBadge.className = "badge ok";
+        shellOut.textContent = fmtJson(res);
+      } catch (err) {
+        shellOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-shell-state").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-desktop-shell",
+          "getShellState",
+          {},
+          window.api?.desktopShell?.getShellState ? () => window.api.desktopShell.getShellState() : null,
+        );
+        shellOut.textContent = fmtJson(res);
+      } catch (err) {
+        shellOut.textContent = fmtErr(err);
+      }
+    });
+
+    // 4. Continuity & Coarse Network
+    const netStatusEl = document.getElementById("net-status");
+    const netIfaceEl = document.getElementById("net-iface");
+    const contOut = document.getElementById("cont-out");
+    const concealedInput = document.getElementById("concealed-input");
+
+    document.getElementById("btn-net-read").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-continuity-network",
+          "readNetworkPath",
+          { mode: "native" },
+          window.api?.continuityNetwork?.readNetworkPath
+            ? () => window.api.continuityNetwork.readNetworkPath({ mode: "native" })
+            : null,
+        );
+        netStatusEl.textContent = res?.status || "--";
+        netIfaceEl.textContent = `${res?.interfaceClass || "--"}${res?.isExpensive ? " (expensive)" : ""}${res?.isConstrained ? " (constrained)" : ""}`;
+        contOut.textContent = fmtJson(res);
+      } catch (err) {
+        contOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-handoff").addEventListener("click", async () => {
+      const payload = {
+        activityType: "dev.specruntime.desk-hub",
+        title: "Continue Desk Hub Session",
+        webpageUrl: location.href,
+      };
+      try {
+        const res = await invokeTransport(
+          "os-continuity-network",
+          "createHandoffActivity",
+          payload,
+          window.api?.continuityNetwork?.createHandoffActivity
+            ? () => window.api.continuityNetwork.createHandoffActivity(payload)
+            : null,
+        );
+        contOut.textContent = fmtJson(res);
+        broadcastEvent("handoff", `activityId=${res?.activityId || "created"}`);
+      } catch (err) {
+        contOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-concealed-copy").addEventListener("click", async () => {
+      const text = concealedInput.value || "desk-secret-token";
+      try {
+        const res = await invokeTransport(
+          "os-continuity-network",
+          "copyConcealedClipboard",
+          { text, userActivation: true, ttlMs: 30000 },
+          window.api?.continuityNetwork?.copyConcealedClipboard
+            ? () => window.api.continuityNetwork.copyConcealedClipboard({ text, userActivation: true, ttlMs: 30000 })
+            : null,
+        );
+        contOut.textContent = fmtJson(res);
+      } catch (err) {
+        contOut.textContent = fmtErr(err);
+      }
+    });
+
+    // 5. Biometrics Attestation + Haptic Confirmation
+    const bioBadge = document.getElementById("bio-badge");
+    const bioChallenge = document.getElementById("bio-challenge");
+    const bioOut = document.getElementById("bio-out");
+
+    document.getElementById("btn-bio-caps").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-biometrics-attest",
+          "getCapabilities",
+          {},
+          window.api?.biometricsAttest?.getCapabilities ? () => window.api.biometricsAttest.getCapabilities() : null,
+        );
+        bioOut.textContent = fmtJson(res);
+      } catch (err) {
+        bioOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-bio-sign").addEventListener("click", async () => {
+      const challenge = bioChallenge.value.trim() || `desk-${Date.now()}`;
+      bioBadge.textContent = "Verifying...";
+      bioBadge.className = "badge warn";
+      try {
+        const res = await invokeTransport(
+          "os-biometrics-attest",
+          "verifyAndSign",
+          { challenge, origin: location.origin, userActivation: true },
+          window.api?.biometricsAttest?.verifyAndSign
+            ? () => window.api.biometricsAttest.verifyAndSign({ challenge, origin: location.origin, userActivation: true })
+            : null,
+        );
+        let hapticAck = "skipped";
+        try {
+          await invokeTransport(
+            "macos-haptics",
+            "perform",
+            { pattern: "alignment", userActivation: true },
+            window.api?.haptics?.pulse ? () => window.api.haptics.pulse("alignment") : null,
+          );
+          hapticAck = "alignment pulse delivered";
+        } catch (hErr) {
+          hapticAck = `haptic notice: ${fmtErr(hErr)}`;
+        }
+        bioBadge.textContent = `Verified (${res?.algorithm || "ES256"})`;
+        bioBadge.className = "badge ok";
+        bioOut.textContent = fmtJson({ attestation: res, hapticAck });
+      } catch (err) {
+        bioBadge.textContent = err?.code || "Error";
+        bioBadge.className = "badge err";
+        bioOut.textContent = fmtErr(err);
+      }
+    });
+
+    // 6. Hardware Security Devices (Safe Op vs flashFirmware Refusal)
+    const secBadge = document.getElementById("sec-badge");
+    const secOut = document.getElementById("sec-out");
+    let firstSecurityDeviceId = "fido2-usb-01";
+
+    document.getElementById("btn-sec-list").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-security-devices",
+          "listSecurityDevices",
+          {},
+          window.api?.securityDevices?.listSecurityDevices ? () => window.api.securityDevices.listSecurityDevices() : null,
+        );
+        const list = Array.isArray(res) ? res : Array.isArray(res?.devices) ? res.devices : [];
+        if (list[0]?.id) firstSecurityDeviceId = list[0].id;
+        secBadge.textContent = `${list.length} device(s)`;
+        secBadge.className = "badge ok";
+        secOut.textContent = fmtJson(res);
+      } catch (err) {
+        secBadge.textContent = "Error";
+        secBadge.className = "badge err";
+        secOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-sec-safe").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-security-devices",
+          "requestSafeOperation",
+          { deviceId: firstSecurityDeviceId, operation: "verifyPresence", userActivation: true },
+          window.api?.securityDevices?.requestSafeOperation
+            ? () =>
+                window.api.securityDevices.requestSafeOperation({
+                  deviceId: firstSecurityDeviceId,
+                  operation: "verifyPresence",
+                  userActivation: true,
+                })
+            : null,
+        );
+        secBadge.textContent = "Safe Op Allowed";
+        secBadge.className = "badge ok";
+        secOut.textContent = fmtJson(res);
+      } catch (err) {
+        secBadge.textContent = err?.code || "Error";
+        secBadge.className = "badge err";
+        secOut.textContent = fmtErr(err);
+      }
+    });
+
+    document.getElementById("btn-sec-refuse").addEventListener("click", async () => {
+      try {
+        const res = await invokeTransport(
+          "os-security-devices",
+          "requestSafeOperation",
+          { deviceId: firstSecurityDeviceId, operation: "flashFirmware", userActivation: true },
+          window.api?.securityDevices?.requestSafeOperation
+            ? () =>
+                window.api.securityDevices.requestSafeOperation({
+                  deviceId: firstSecurityDeviceId,
+                  operation: "flashFirmware",
+                  userActivation: true,
+                })
+            : null,
+        );
+        secBadge.textContent = "Unexpected Allow";
+        secBadge.className = "badge err";
+        secOut.textContent = fmtJson(res);
+      } catch (err) {
+        const isRefused = err?.code === "OperationRefused" || /OperationRefused|blocked|refused|flashFirmware/i.test(String(err?.message || err));
+        secBadge.textContent = isRefused ? "flashFirmware Refused" : "Error";
+        secBadge.className = isRefused ? "badge ok" : "badge err";
+        secOut.textContent = `Security device boundary refused flashFirmware cleanly:\n${fmtErr(err)}`;
+        document.getElementById("dx-desc").value = "os-security-devices refused blocked flashFirmware operation with OperationRefused";
+        document.getElementById("dx-category").value = "privacy-security";
+        document.getElementById("dx-status").value = "reproduced";
+        document.getElementById("dx-notes").value = fmtErr(err);
+      }
+    });
+
+    // Embedded DX Friction Reporter
+    const dxDesc = document.getElementById("dx-desc");
+    const dxCategory = document.getElementById("dx-category");
+    const dxStatus = document.getElementById("dx-status");
+    const dxNotes = document.getElementById("dx-notes");
+    const dxSubmit = document.getElementById("dx-submit");
+    const dxFeedback = document.getElementById("dx-feedback");
+    const dxStatusBadge = document.getElementById("dx-status-badge");
+    const dxRecentList = document.getElementById("dx-recent-list");
+
+    function renderFrictionList(items) {
+      if (!Array.isArray(items) || !items.length) {
+        dxRecentList.replaceChildren(el("div", { className: "muted" }, "No friction items recorded for this packet yet."));
+        return;
+      }
+      dxRecentList.replaceChildren(
+        ...items.slice(-8).reverse().map((item) =>
+          el(
+            "div",
+            { className: "desk-log-row" },
+            `${item.id || "FRIC"} [${item.sourceClass === "hypothesis/question" ? "hypothesis" : item.reproductionOutcome || item.testResult || "observed"}] (${item.category || "unknown"}) — ${item.summary || item.actual || ""}`,
+          ),
+        ),
+      );
+    }
+
+    async function loadExistingFriction() {
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}`);
+        if (!res.ok) {
+          renderFrictionList([]);
+          return;
+        }
+        const data = await res.json();
+        renderFrictionList((data.packet || data)?.friction || []);
+      } catch {
+        renderFrictionList([]);
+      }
+    }
+
+    dxSubmit.addEventListener("click", async () => {
+      const cleanDesc = String(dxDesc.value || "").trim();
+      if (!cleanDesc) {
+        dxFeedback.textContent = "Enter an API friction description before submitting.";
+        return;
+      }
+      const status = dxStatus.value;
+      const isHyp = status === "hypothesis";
+      const payload = isHyp
+        ? {
+            sourceClass: "hypothesis/question",
+            summary: cleanDesc,
+            question: cleanDesc,
+            category: dxCategory.value,
+            actual: String(dxNotes.value || "").trim() || cleanDesc,
+            step: "app-desk-control-testbed",
+            environment: "browser-demo",
+            featureName: "Continuity & Desk Hub",
+            mount: "window.api.desktopShell",
+          }
+        : {
+            sourceClass: "external-report",
+            reproductionOutcome: status,
+            summary: cleanDesc,
+            category: dxCategory.value,
+            actual: String(dxNotes.value || "").trim() || cleanDesc,
+            step: "app-desk-control-testbed",
+            environment: "browser-demo",
+            featureName: "Continuity & Desk Hub",
+            mount: "window.api.desktopShell",
+          };
+
+      dxStatusBadge.textContent = "Submitting...";
+      dxStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch(`/api/devrel-packets/${encodeURIComponent(SLUG)}/friction`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+        const item = data.item || data.recordedItem || {};
+        dxStatusBadge.textContent = `Logged ${item.id || "OK"}`;
+        dxStatusBadge.className = "badge ok";
+        dxFeedback.textContent = `Recorded ${item.id || "friction item"} to packet '${SLUG}'.`;
+        dxDesc.value = "";
+        dxNotes.value = "";
+        if (data.packet?.friction) renderFrictionList(data.packet.friction);
+        else await loadExistingFriction();
+      } catch (err) {
+        dxStatusBadge.textContent = "Submit Failed";
+        dxStatusBadge.className = "badge err";
+        dxFeedback.textContent = fmtErr(err);
+      }
+    });
+
+    loadExistingFriction();
+  </script>
+</body>
+</html>

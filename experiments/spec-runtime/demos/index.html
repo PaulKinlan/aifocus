@@ -6,70 +6,156 @@
   <title>Runtime Capability Synthesis Workbench</title>
   <link rel="stylesheet" href="/shared.css">
 </head>
-<body>
-  <header class="nav">
-    <strong>spec-runtime</strong>
-    <a href="/">Overview</a>
-    <a href="/heart-rate.html">Heart Rate (BLE)</a>
-    <a href="/haptics.html">Haptics (Taptic)</a>
-    <a href="/thermal.html">Thermal & Battery</a>
-    <a href="/ambient-light.html">Ambient Light (SRI)</a>
-    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
-    <a href="/window-api.html">window.api.*</a>
-    <a href="/compare-formats.html">Compare Formats</a>
-  </header>
-  <main>
-    <h1>Runtime Capability Synthesis Workbench</h1>
-    <p class="muted">Live Interceptium / CDP harness testing runtime WebIDL and protocol synthesis from inert HTML specs over narrow, audited host hardware transports.</p>
+<body data-page="/">
+  <div class="wb-shell">
+    <aside class="wb-sidebar" id="wb-sidebar" aria-label="Workbench navigation"></aside>
+    <div class="wb-body">
+      <header class="wb-topbar" id="wb-topbar"></header>
+      <div class="wb-stage">
+        <main class="wb-main">
+          <h1>Runtime Capability Synthesis Workbench</h1>
+          <p class="lead">Live Interceptium / CDP harness evaluating runtime WebIDL and protocol synthesis from inert HTML declarations and dynamic <code>Proxy</code> traps over narrow, audited host hardware transports.</p>
 
-    <div class="grid">
-      <section class="card">
-        <h2>1. BLE GATT Heart Rate</h2>
-        <p class="muted">Synthesizes <code>navigator.heartRate</code> and Bluetooth SIG <code>0x2A37</code> binary parsing on the fly over a consented CoreBluetooth / simulator byte pipe.</p>
-        <p><a href="/heart-rate.html">WebIDL Demo</a> | <a href="/heart-rate-prose.html">Prose Demo</a> | <a href="/heart-rate-proxy.html">Zero-Spec Proxy</a></p>
-      </section>
+          <div class="grid">
+            <section class="card">
+              <h2>WebIDL API Studio</h2>
+              <p class="muted">Draft custom WebIDL interfaces, bind them to audited host transports or browser-only logic, persist specs to disk, verify in <code>node:vm</code>, and invoke them live on <code>navigator.*</code> or <code>window.*</code>.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/idl-studio.html" data-wb-nav="true">Open WebIDL Studio</a>
+              </div>
+            </section>
 
-      <section class="card">
-        <h2>2. macOS Taptic Haptics</h2>
-        <p class="muted">Synthesizes <code>navigator.haptics</code> backed by <code>NSHapticFeedbackManager</code>, enforcing transient user activation and a 20 Hz per-origin cooldown.</p>
-        <p><a href="/haptics.html">WebIDL Demo</a> | <a href="/haptics-proxy.html">Zero-Spec Proxy</a></p>
-      </section>
+            <section class="card">
+              <h2>Spec Engineering Labs</h2>
+              <p class="muted">Run hardware trace record/replay and fault injection, differential WPT interop detection, ergonomics A/B bake-offs, security boundary audits, engine graduation scaffolds, and Origin Trial / Worker / Custom Element checks.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/spec-labs.html" data-wb-nav="true">Open Spec Labs</a>
+              </div>
+            </section>
 
-      <section class="card">
-        <h2>3. Thermal & Battery State</h2>
-        <p class="muted">Synthesizes <code>navigator.thermal</code> from live macOS <code>ProcessInfo.thermalState</code> and <code>pmset -g batt</code> telemetry to throttle a Canvas workload.</p>
-        <p><a href="/thermal.html">WebIDL Demo</a> | <a href="/thermal-proxy.html">Zero-Spec Proxy</a></p>
-      </section>
+            <section class="card">
+              <h2>Primitives &amp; Canvas Lab</h2>
+              <p class="muted">Prototype CSS Paint Worklets, <code>CSS.highlights</code>, HTML-in-Canvas (<code>canvas-slot</code>, <code>dom-lens</code>, <code>physical-ui</code>), and five zero-OS-bridge software primitives (<code>Signals</code>, <code>TaskPool</code>, <code>DOM Parts</code>, <code>Local DP</code>, <code>WebMCP</code>).</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/primitive-lab.html" data-wb-nav="true">Open Primitives &amp; Canvas Lab</a>
+              </div>
+            </section>
 
-      <section class="card">
-        <h2>4. Quantized Ambient Light</h2>
-        <p class="muted">Loads an external <code>&lt;link rel="capability-spec" integrity="sha384-..."&gt;</code> pinned by SRI digest and exposes host-quantized lux buckets.</p>
-        <p><a href="/ambient-light.html">SRI Spec Demo</a> | <a href="/ambient-light-proxy.html">Zero-Spec Proxy</a></p>
-      </section>
+            <section class="card">
+              <h2>OS &amp; App-Layer Capabilities</h2>
+              <p class="muted">Test all 14 cross-OS and platform-specialist transports (#5–#18): accelerator budgets, presence, display, audio, mDNS, App Intents, biometrics, desktop shell, security keys, local AI/vision, workspace files, continuity, plus Windows (<code>win-shell-npu</code>) and Linux (<code>linux-portal-pipewire</code>) specialists.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/os-capabilities.html" data-wb-nav="true">Open OS Capabilities</a>
+              </div>
+            </section>
+          </div>
 
-      <section class="card">
-        <h2>5. W3C Compute Pressure (Lazy Proxy)</h2>
-        <p class="muted">Uses <code>&lt;link rel="spec"&gt;</code> + a lightweight <code>new Proxy()</code> at <code>window.PressureObserver</code>; fetches and synthesizes the spec only on first invocation.</p>
-        <p><a href="/compute-pressure.html">Open Compute Pressure Demo</a></p>
-      </section>
+          <h2>Real-World Multi-API Apps</h2>
+          <div class="grid">
+            <section class="card">
+              <h3>Workout Coach</h3>
+              <p class="muted">Combines BLE heart rate streaming, thermal workload throttling, audio head-pose/mute cues, and user-activated Taptic cadence alerts.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/app-workout.html" data-wb-nav="true">Open Workout Coach</a>
+              </div>
+            </section>
 
-      <section class="card">
-        <h2>6. Zero-Spec Discovery (<code>window.api.*</code>)</h2>
-        <p class="muted">Recursive <code>new Proxy()</code> intercepts arbitrary calls on <code>window.api.*</code>, plans host transport bindings on the fly, and refuses unsupported hardware.</p>
-        <p><a href="/window-api.html">Open window.api.* Playground</a></p>
-      </section>
+            <section class="card">
+              <h3>Focus Reader</h3>
+              <p class="muted">Adapts reading typography and pause states across SRI-verified ambient light buckets, OS Focus/DND presence, HDR display geometry, and Handoff continuity.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/app-reader.html" data-wb-nav="true">Open Focus Reader</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h3>Local AI Studio</h3>
+              <p class="muted">Pairs unified memory accelerator budgets with thermal safeguards, on-device NLP/OCR vision helpers, and jailed Finder workspace files.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/app-ai-studio.html" data-wb-nav="true">Open Local AI Studio</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h3>Desk Hub</h3>
+              <p class="muted">Exercises desktop shell progress/hotkeys/notifications, Touch ID P-256 attestation, allowlisted hardware security operations, redacted mDNS, and App Intents.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/app-desk-control.html" data-wb-nav="true">Open Desk Hub</a>
+              </div>
+            </section>
+          </div>
+
+          <h2>Core Hardware &amp; Proxy Demos</h2>
+          <div class="grid">
+            <section class="card">
+              <h2>1. BLE GATT Heart Rate</h2>
+              <p class="muted">Synthesizes <code>navigator.heartRate</code> and Bluetooth SIG <code>0x2A37</code> binary packet decoding over a consented CoreBluetooth or simulator byte pipe.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/heart-rate.html" data-wb-nav="true">WebIDL Spec</a>
+                <a class="pill-link" href="/heart-rate-prose.html" data-wb-nav="true">Prose Spec</a>
+                <a class="pill-link" href="/heart-rate-proxy.html" data-wb-nav="true">Zero-Spec Proxy</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>2. macOS Taptic Haptics</h2>
+              <p class="muted">Synthesizes <code>navigator.haptics</code> backed by <code>NSHapticFeedbackManager</code>, enforcing transient user activation and a 20 Hz per-origin cooldown.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/haptics.html" data-wb-nav="true">WebIDL Spec</a>
+                <a class="pill-link" href="/haptics-proxy.html" data-wb-nav="true">Zero-Spec Proxy</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>3. Thermal &amp; Battery State</h2>
+              <p class="muted">Synthesizes <code>navigator.thermal</code> from live macOS <code>ProcessInfo.thermalState</code> and <code>pmset -g batt</code> telemetry to throttle a Canvas workload.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/thermal.html" data-wb-nav="true">WebIDL Spec</a>
+                <a class="pill-link" href="/thermal-proxy.html" data-wb-nav="true">Zero-Spec Proxy</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>4. Quantized Ambient Light</h2>
+              <p class="muted">Loads an external <code>&lt;link rel="capability-spec" integrity="sha384-..."&gt;</code> pinned by SRI digest and exposes host-quantized lux buckets.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/ambient-light.html" data-wb-nav="true">SRI Spec</a>
+                <a class="pill-link" href="/ambient-light-proxy.html" data-wb-nav="true">Zero-Spec Proxy</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>5. W3C Compute Pressure</h2>
+              <p class="muted">Uses <code>&lt;link rel="spec"&gt;</code> with a lightweight <code>new Proxy()</code> at <code>window.PressureObserver</code>; fetches and synthesizes the spec only on first invocation.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/compute-pressure.html" data-wb-nav="true">Open Lazy Proxy Demo</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2>6. Zero-Spec Discovery (<code>window.api.*</code>)</h2>
+              <p class="muted">Recursive <code>new Proxy()</code> intercepts arbitrary calls on <code>window.api.*</code>, plans host transport bindings on the fly, and refuses unsupported hardware.</p>
+              <div class="card-links">
+                <a class="pill-link primary-pill" href="/window-api.html" data-wb-nav="true">Open window.api.* Playground</a>
+              </div>
+            </section>
+          </div>
+
+          <section class="card">
+            <h2>Format &amp; Provenance Comparison</h2>
+            <p class="muted">Compare inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code>, natural-language <code>data-format="prose"</code>, and SRI-pinned external <code>&lt;link rel="capability-spec"&gt;</code> manifests side by side.</p>
+            <div class="card-links">
+              <a class="pill-link primary-pill" href="/compare-formats.html" data-wb-nav="true">Inspect Format Metrics &amp; Provenance</a>
+            </div>
+          </section>
+        </main>
+        <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
+      </div>
     </div>
-
-    <section class="card">
-      <h2>Format & Provenance Comparison</h2>
-      <p class="muted">Compare inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code>, natural-language <code>data-format="prose"</code>, and SRI-pinned external <code>&lt;link rel="capability-spec"&gt;</code> manifests side by side.</p>
-      <p><a href="/compare-formats.html">Inspect Format Metrics & Provenance</a></p>
-    </section>
-  </main>
+  </div>
   <script type="module">
-    import { mountModelSwitcher, mountSourceInspector } from "/provenance-panel.js";
-    mountModelSwitcher();
-    mountSourceInspector();
+    import { mountWorkbench } from "/workbench.js";
+    mountWorkbench({ activePage: "/" });
   </script>
 </body>
 </html>

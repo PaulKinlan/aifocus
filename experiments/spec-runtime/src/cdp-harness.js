@@ -2,8 +2,19 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
+import { DEFAULT_ARTIFACTS_DIR } from "./cache.js";
+import {
+  DEFAULT_SAVED_IDL_DIR,
+  listEnabledSavedIdlInjections,
+  listSavedIdlSpecs,
+  saveIdlSpec,
+  synthesizeCustomIdl,
+  validateIdlSpecInput,
+} from "./idl-studio.js";
 import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "./pipeline.js";
 import { buildWindowApiProxyScript } from "./proxy-shells.js";
+import { injectSynthesizedShims } from "./spec-parser.js";
+import { buildOriginTrialBundle, evaluateCustomResponseHeaders } from "./surface-synthesizer.js";
 
 const DEFAULT_ALLOWED_SPEC_HOSTS = new Set([
   "w3c.github.io",
@@ -122,6 +133,16 @@ const CLIENT_RPC_SHIM = `(() => {
         window.__specHostRpc(JSON.stringify({ kind: "discover-api", id, request }));
       }),
   });
+
+  Object.defineProperty(window, "__specRuntimeSynthesizeIdl", {
+    configurable: true,
+    value: (payload) =>
+      new Promise((resolve, reject) => {
+        const id = nextId++;
+        pending.set(id, { resolve, reject });
+        window.__specHostRpc(JSON.stringify({ kind: "synthesize-idl", id, payload }));
+      }),
+  });
 })();`;
 
 const CLIENT_BOOTSTRAP_SCRIPT = `${CLIENT_RPC_SHIM}\n${buildWindowApiProxyScript()}`;
@@ -132,6 +153,10 @@ export async function launchSpecBrowser({
   router,
   llmOptions = {},
   useCache = true,
+  cacheDir = DEFAULT_ARTIFACTS_DIR,
+  savedIdlDir = DEFAULT_SAVED_IDL_DIR,
+  autoGrantPermissions = false,
+  getOriginTrialConfig = null,
   allowRemoteSpecs = false,
   getRuntimeConfig = null,
   activityBus = null,
@@ -148,6 +173,14 @@ export async function launchSpecBrowser({
       useCache: cfg.useCache ?? useCache,
     };
   };
+  const currentOriginTrial = () => {
+    if (typeof getOriginTrialConfig !== "function") return null;
+    try {
+      return getOriginTrialConfig() || null;
+    } catch {
+      return null;
+    }
+  };
   const executablePath = findChromeExecutable();
   if (!executablePath) {
     throw new Error("Could not locate Chrome or Chromium executable. Set CHROME_PATH=/path/to/Chrome.");
@@ -163,6 +196,35 @@ export async function launchSpecBrowser({
     args: ["--no-first-run", "--no-default-browser-check"],
   });
 
+  const grantOriginBrowserPermissions = async (targetOrigin) => {
+    if (!targetOrigin) return;
+    try {
+      const ctx = browser.defaultBrowserContext();
+      await ctx.overridePermissions(targetOrigin, ["sensors", "notifications", "clipboard-read", "clipboard-write"]);
+    } catch {}
+    try {
+      const browserClient = await browser.target().createCDPSession();
+      try {
+        await browserClient.send("Browser.grantPermissions", {
+          origin: targetOrigin,
+          permissions: ["sensors", "notifications", "clipboardReadWrite", "clipboardSanitizedWrite"],
+        });
+      } finally {
+        try {
+          await browserClient.detach();
+        } catch {}
+      }
+    } catch {}
+  };
+
+  if (autoGrantPermissions || router?.autoConsent) {
+    await grantOriginBrowserPermissions(origin);
+    const ot = currentOriginTrial();
+    if (ot?.targetOrigin && ot.targetOrigin !== origin) {
+      await grantOriginBrowserPermissions(ot.targetOrigin);
+    }
+  }
+
   const attachedPages = new WeakSet();
 
   async function attachPage(page) {
@@ -172,26 +234,52 @@ export async function launchSpecBrowser({
     const client = await page.createCDPSession();
     const contexts = new Map();
     const pageSubIds = new Set();
+    let lastKnownOrigin = origin;
 
     await client.send("Runtime.enable");
     await client.send("Page.enable");
     await client.send("Runtime.addBinding", { name: "__specHostRpc" });
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: CLIENT_BOOTSTRAP_SCRIPT });
-    await client.send("Fetch.enable", {
-      patterns: [{ urlPattern: `${origin}/*`, requestStage: "Response" }],
-    });
+    const fetchPatterns = [{ urlPattern: `${origin}/*`, resourceType: "Document", requestStage: "Response" }];
+    const otInit = currentOriginTrial();
+    if (otInit?.targetOrigin && otInit.targetOrigin !== origin) {
+      fetchPatterns.push({
+        urlPattern: `${otInit.targetOrigin}/*`,
+        resourceType: "Document",
+        requestStage: "Response",
+      });
+    }
+    await client.send("Fetch.enable", { patterns: fetchPatterns });
 
     client.on("Runtime.executionContextCreated", ({ context }) => {
-      if (context?.id) contexts.set(context.id, context.origin || "");
+      if (context?.id) {
+        const ctxOrigin = context.origin || "";
+        contexts.set(context.id, ctxOrigin);
+        if (ctxOrigin && ctxOrigin !== "null") lastKnownOrigin = ctxOrigin;
+      }
     });
     client.on("Runtime.executionContextDestroyed", ({ executionContextId }) => {
+      const ctxOrigin = contexts.get(executionContextId) || lastKnownOrigin;
       contexts.delete(executionContextId);
+      const subPrefix = `${executionContextId}:`;
+      for (const id of [...pageSubIds]) {
+        if (id.startsWith(subPrefix)) {
+          router.unsubscribe(id);
+          pageSubIds.delete(id);
+        }
+      }
+      if (ctxOrigin) router.cancelPendingConsent(ctxOrigin);
     });
     client.on("Runtime.executionContextsCleared", () => {
+      const clearedOrigins = new Set([...contexts.values()].filter((o) => o && o !== "null"));
+      if (lastKnownOrigin) clearedOrigins.add(lastKnownOrigin);
       contexts.clear();
-      for (const id of pageSubIds) {
+      for (const id of [...pageSubIds]) {
         router.unsubscribe(id);
         pageSubIds.delete(id);
+      }
+      for (const orig of clearedOrigins) {
+        router.cancelPendingConsent(orig);
       }
     });
 
@@ -258,6 +346,7 @@ export async function launchSpecBrowser({
             router,
             llmOptions: cfg.llmOptions,
             useCache: cfg.useCache,
+            cacheDir,
             activityBus,
           });
           await client.send("Runtime.evaluate", {
@@ -292,6 +381,7 @@ export async function launchSpecBrowser({
             router,
             llmOptions: cfg.llmOptions,
             useCache: cfg.useCache,
+            cacheDir,
             activityBus,
           });
           if (res.status === "materialized") {
@@ -327,6 +417,65 @@ export async function launchSpecBrowser({
             errorCode: err?.code || "Error",
           });
         }
+      } else if (msg.kind === "synthesize-idl") {
+        try {
+          const cleanOrigin = router.assertOriginAllowed(callerOrigin);
+          const cfg = currentConfig();
+          const validated = validateIdlSpecInput(msg.payload, router.listTransports());
+          const saved = saveIdlSpec(validated, savedIdlDir);
+          const res = await synthesizeCustomIdl(saved, {
+            router,
+            llmOptions: cfg.llmOptions,
+            useCache: cfg.useCache,
+            cacheDir,
+            savedIdlDir,
+            activityBus,
+          });
+          await client.send("Runtime.evaluate", {
+            expression: res.code,
+            executionContextId,
+          });
+          const provenanceJson = JSON.stringify(res.provenance);
+          const mountJson = JSON.stringify(res.spec.mount);
+          await client.send("Runtime.evaluate", {
+            expression: `(() => {
+              if (!Array.isArray(navigator.__specProvenance)) {
+                Object.defineProperty(navigator, "__specProvenance", { value: [], configurable: true });
+              }
+              navigator.__specProvenance.push(${provenanceJson});
+              window.dispatchEvent(new CustomEvent("spec-materialized", {
+                detail: { mount: ${mountJson}, provenance: ${provenanceJson}, source: "idl-studio" },
+              }));
+            })();`,
+            executionContextId,
+          });
+          if (onProvenance) onProvenance(cleanOrigin, res.provenance);
+          if (!activityBus) {
+            onLog(
+              `[spec-runtime] idl-studio ${res.spec.mount} (${res.provenance.transport}) -> ${res.provenance.provider}/${res.provenance.model} cached=${res.cached} (${res.provenance.resolveMs}ms)`,
+            );
+          }
+          await deliver(executionContextId, {
+            kind: "res",
+            id: msg.id,
+            result: {
+              spec: res.spec,
+              code: res.code,
+              provenance: res.provenance,
+              verification: res.verification,
+              resolvedTransports: res.resolvedTransports,
+              idlContract: res.idlContract,
+              cached: res.cached,
+            },
+          });
+        } catch (err) {
+          await deliver(executionContextId, {
+            kind: "res",
+            id: msg.id,
+            error: String(err?.message || err),
+            errorCode: err?.code || "Error",
+          });
+        }
       }
     });
 
@@ -352,6 +501,7 @@ export async function launchSpecBrowser({
           router,
           llmOptions: cfg.llmOptions,
           useCache: cfg.useCache,
+          cacheDir,
           activityBus,
         });
 
@@ -364,12 +514,61 @@ export async function launchSpecBrowser({
           }
         }
 
+        let finalHtml = out.html;
+        let reqUrlObj = null;
+        try {
+          reqUrlObj = new URL(request.url);
+        } catch {}
+        const reqPathname = reqUrlObj?.pathname || "";
+        const otActive = currentOriginTrial();
+        const isOriginTrialTarget = Boolean(
+          otActive?.targetOrigin && reqUrlObj && reqUrlObj.origin === otActive.targetOrigin && reqUrlObj.origin !== origin,
+        );
+
+        if (isOriginTrialTarget) {
+          const headerEval = evaluateCustomResponseHeaders(responseHeaders, otActive.headerRules || []);
+          const enabledSpecs = listSavedIdlSpecs(savedIdlDir).filter((s) => s.enabled !== false);
+          const bundle = buildOriginTrialBundle({
+            targetOrigin: otActive.targetOrigin,
+            savedSpecs: enabledSpecs,
+            overrideSnippet: otActive.overrideSnippet || "",
+          });
+          const otScript = [
+            `window.__specHeaderPolicy = ${JSON.stringify(headerEval)};`,
+            bundle.script,
+          ]
+            .join("\n")
+            .replace(/<\/script/gi, "<\\/script");
+          const otTag = `\n<script data-spec-origin-trial="true">\n${otScript}\n</script>\n`;
+          const headClose = finalHtml.search(/<\/head>/i);
+          finalHtml = headClose >= 0 ? finalHtml.slice(0, headClose) + otTag + finalHtml.slice(headClose) : otTag + finalHtml;
+          if (!activityBus) {
+            onLog(`[spec-runtime] origin-trial injected ${bundle.specCount} specs into ${request.url}`);
+          }
+        } else if (reqPathname !== "/loading.html") {
+          const pageMounts = new Set(out.artifacts.map((a) => a.mount));
+          const globalInjections = listEnabledSavedIdlInjections(savedIdlDir).filter(
+            (item) => !pageMounts.has(item.spec.mount),
+          );
+          if (globalInjections.length) {
+            finalHtml = injectSynthesizedShims(finalHtml, globalInjections);
+            for (const item of globalInjections) {
+              if (onProvenance) onProvenance(request.url, item.provenance);
+              if (!activityBus) {
+                onLog(
+                  `[spec-runtime] global-idl ${item.spec.mount} (${item.provenance.transport}) -> ${item.provenance.provider}/${item.provenance.model}`,
+                );
+              }
+            }
+          }
+        }
+
         const headers = responseHeaders.filter((h) => h.name.toLowerCase() !== "content-length");
         await client.send("Fetch.fulfillRequest", {
           requestId,
           responseCode: responseStatusCode,
           responseHeaders: headers,
-          body: Buffer.from(out.html, "utf8").toString("base64"),
+          body: Buffer.from(finalHtml, "utf8").toString("base64"),
         });
       } catch (err) {
         onLog(`[spec-runtime] intercept error on ${request.url}: ${err?.message || err}`);
@@ -380,8 +579,9 @@ export async function launchSpecBrowser({
     });
 
     page.on("close", () => {
-      for (const id of pageSubIds) router.unsubscribe(id);
+      for (const id of [...pageSubIds]) router.unsubscribe(id);
       pageSubIds.clear();
+      if (lastKnownOrigin) router.cancelPendingConsent(lastKnownOrigin);
     });
   }
 
@@ -400,6 +600,13 @@ export async function launchSpecBrowser({
   const INSTANT_PATHS = new Set([
     "/",
     "/index.html",
+    "/about.html",
+    "/idl-studio.html",
+    "/spec-labs.html",
+    "/os-capabilities.html",
+    "/primitive-lab.html",
+    "/app-ai-studio.html",
+    "/app-desk-control.html",
     "/window-api.html",
     "/compute-pressure.html",
     "/compare-formats.html",
@@ -409,9 +616,10 @@ export async function launchSpecBrowser({
     "/thermal-proxy.html",
     "/ambient-light-proxy.html",
   ]);
-  const initialNavUrl = !INSTANT_PATHS.has(targetUrl.pathname)
-    ? `${origin}/loading.html?target=${encodeURIComponent(targetUrl.pathname + targetUrl.search)}`
-    : startUrl;
+  const initialNavUrl =
+    targetUrl.origin === origin && !INSTANT_PATHS.has(targetUrl.pathname)
+      ? `${origin}/loading.html?target=${encodeURIComponent(targetUrl.pathname + targetUrl.search)}`
+      : startUrl;
   await mainPage.goto(initialNavUrl, { waitUntil: "domcontentloaded" });
 
   return {
