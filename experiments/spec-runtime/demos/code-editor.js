@@ -219,10 +219,12 @@ export function enhanceCodeEditor(
   stage.append(highlightPre, textarea);
   editorBody.append(gutter, stage);
   wrap.append(toolbar, editorBody);
+  wrap.hidden = Boolean(textarea.hidden);
 
   let renderedText = "";
   let renderedLang = "";
   let renderedLineCount = 0;
+  let pendingSync = false;
 
   function updateCursor() {
     const val = textarea.value || "";
@@ -275,7 +277,12 @@ export function enhanceCodeEditor(
       },
       set(next) {
         protoDesc.set.call(this, next);
-        sync();
+        if (wrap.hidden || textarea.hidden) {
+          pendingSync = true;
+        } else {
+          pendingSync = false;
+          sync();
+        }
       },
     });
   }
@@ -285,7 +292,10 @@ export function enhanceCodeEditor(
     const nextHidden = Boolean(textarea.hidden);
     if (wrap.hidden !== nextHidden) {
       wrap.hidden = nextHidden;
-      if (!nextHidden) sync();
+    }
+    if (!nextHidden && (pendingSync || renderedText !== (textarea.value || "") || currentLang !== renderedLang)) {
+      pendingSync = false;
+      sync();
     }
   });
   hiddenObserver.observe(textarea, { attributes: true, attributeFilter: ["hidden"] });
@@ -384,7 +394,11 @@ export function enhanceCodeEditor(
     btnExpand.setAttribute("aria-pressed", String(expanded));
   });
 
-  sync();
+  if (wrap.hidden || textarea.hidden) {
+    pendingSync = true;
+  } else {
+    sync();
+  }
 
   return {
     wrap,
@@ -392,7 +406,12 @@ export function enhanceCodeEditor(
     setLanguage(nextLang) {
       currentLang = normalizeLang(nextLang);
       langBadge.textContent = LANG_LABELS[currentLang] || currentLang.toUpperCase();
-      sync();
+      if (wrap.hidden || textarea.hidden) {
+        pendingSync = true;
+      } else {
+        pendingSync = false;
+        sync();
+      }
     },
     focus() {
       textarea.focus();

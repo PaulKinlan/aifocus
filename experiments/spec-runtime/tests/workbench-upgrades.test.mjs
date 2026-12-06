@@ -5,11 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
+import { buildIdePreviewSrcdoc } from "../demos/ide-runtime.js";
 import { fetchSpecForCdp, patchCspHeadersForInjectedScripts } from "../src/cdp-harness.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
 import { FORBIDDEN_DOM_SINK_RE } from "../src/ide-builder.js";
 import { materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
+import { buildWindowApiProxyScript } from "../src/proxy-shells.js";
 import { STANDALONE_APPS_DIR, startStandaloneServer } from "../src/standalone-server.js";
 import { TransportRouter } from "../src/transports/index.js";
 
@@ -397,4 +400,110 @@ test("Standalone Apps static origin serves all 5 decoupled apps, verifies SRI, a
     await started.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("Preview srcdoc iframe shares parent window.api proxy across runs without re-discovering, and UI perf/selection fixes hold", async () => {
+  const parentEvents = [];
+  const postedMessages = [];
+  let discoverCalls = 0;
+
+  const parentWin = {
+    location: { href: "http://127.0.0.1:50000/window-api.html" },
+    navigator: {},
+    dispatchEvent(ev) {
+      parentEvents.push({ type: ev.type, detail: ev.detail });
+    },
+    addEventListener() {},
+    postMessage(msg) {
+      postedMessages.push(msg);
+    },
+    CustomEvent: class CustomEvent {
+      constructor(type, opts) {
+        this.type = type;
+        this.detail = opts?.detail;
+      }
+    },
+  };
+  parentWin.window = parentWin;
+  parentWin.parent = parentWin;
+  parentWin.top = parentWin;
+  parentWin.__specRuntimeCall = async () => ({ thermalState: "nominal", batteryPercent: 80 });
+  parentWin.__specRuntimeDiscoverApi = async (req) => {
+    discoverCalls += 1;
+    parentWin.__specInstalledApis[req.path] = async () => parentWin.__specRuntimeCall("macos-thermal", "readSnapshot", {});
+    return {
+      status: "materialized",
+      plan: { status: "matched", matchedTransports: ["macos-thermal"] },
+      provenance: { cached: false, synthesisMs: 1 },
+      code: "",
+    };
+  };
+
+  const proxyBootstrap = buildWindowApiProxyScript();
+  vm.runInNewContext(proxyBootstrap, parentWin);
+
+  async function runSrcdocIframe(runId) {
+    const iframeWin = {
+      location: { href: "about:srcdoc" },
+      navigator: {},
+      console: { log() {}, info() {}, warn() {}, error() {} },
+      performance: { now: () => 500 },
+      setTimeout,
+      clearTimeout,
+      dispatchEvent() {},
+      addEventListener() {},
+      CustomEvent: parentWin.CustomEvent,
+    };
+    iframeWin.window = iframeWin;
+    iframeWin.parent = parentWin;
+    iframeWin.top = parentWin;
+
+    // Simulate CDP Page.addScriptToEvaluateOnNewDocument running in the srcdoc iframe
+    vm.runInNewContext(proxyBootstrap, iframeWin);
+    assert.equal(iframeWin.api, parentWin.api, "srcdoc iframe must reuse parentWin.api");
+
+    const srcdoc = buildIdePreviewSrcdoc({
+      html: '<div id="app"></div>',
+      css: "",
+      js: 'const summary = await window.api.system.getThermalSummary();\nconsole.log("Thermal:", summary.thermalState);\nreturn summary;',
+      autoProxy: true,
+      runId,
+      channel: "wb-ide",
+    });
+    const scriptMatches = [...srcdoc.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+    assert.ok(scriptMatches.length >= 1);
+    await vm.runInNewContext(scriptMatches[scriptMatches.length - 1][1], iframeWin);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+
+  await runSrcdocIframe(1);
+  await runSrcdocIframe(2);
+
+  assert.equal(discoverCalls, 1, "discover-api must execute once across repeated srcdoc runs");
+  assert.equal(parentEvents.filter((e) => e.type === "api-discovered").length, 1);
+  assert.equal(parentEvents.filter((e) => e.type === "api-called").length, 2);
+
+  for (const runId of [1, 2]) {
+    const forRun = postedMessages.filter((m) => m.channel === "wb-ide" && m.runId === runId);
+    assert.ok(forRun.some((m) => m.type === "started"), `run ${runId} missing started`);
+    assert.ok(forRun.some((m) => m.type === "console" && /Thermal: nominal/.test(m.text)), `run ${runId} missing console`);
+    const doneMsg = forRun.find((m) => m.type === "done");
+    assert.ok(doneMsg && doneMsg.hasReturn && doneMsg.returnText.includes('"thermalState": "nominal"'), `run ${runId} missing done return`);
+  }
+
+  const sharedCss = fs.readFileSync(path.join(DEMOS_DIR, "shared.css"), "utf8");
+  assert.match(sharedCss, /\.wb-ce-stage\s*>\s*pre\.wb-ce-highlight\s*\{[^}]*user-select:\s*none/s);
+  assert.match(sharedCss, /\.wb-timer-badge\s*\{[^}]*flex-shrink:\s*0/s);
+  assert.match(sharedCss, /\.prim-bp-grid\s*\{[^}]*min-height:\s*11\.5rem/s);
+
+  const synthSrc = fs.readFileSync(path.join(ROOT_DIR, "src/surface-synthesizer.js"), "utf8");
+  assert.ok(synthSrc.includes("scheduleRelayout()"));
+  assert.ok(synthSrc.includes("requestAnimationFrame(() => { this._raf = 0; this.relayout(); })"));
+
+  const codeEditorJs = fs.readFileSync(path.join(DEMOS_DIR, "code-editor.js"), "utf8");
+  assert.ok(codeEditorJs.includes("pendingSync"));
+
+  const cdpHarnessJs = fs.readFileSync(path.join(ROOT_DIR, "src/cdp-harness.js"), "utf8");
+  assert.ok(cdpHarnessJs.includes("isMainDefault"));
+  assert.ok(cdpHarnessJs.includes("about:srcdoc"));
 });

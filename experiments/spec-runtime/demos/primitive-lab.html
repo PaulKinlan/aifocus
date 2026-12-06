@@ -449,6 +449,8 @@
       }
     });
 
+    let previewRaf = 0;
+
     function loadPrimitiveIntoWorkbench(prim, { run = true } = {}) {
       if (!prim) return;
       activePrimitive = prim;
@@ -464,7 +466,13 @@
       for (const card of bpGridEl.querySelectorAll(".prim-bp-card")) {
         card.classList.toggle("is-selected", card.dataset.bpId === prim.id);
       }
-      if (run) runPrimitivePreview();
+      if (run) {
+        if (previewRaf) cancelAnimationFrame(previewRaf);
+        previewRaf = requestAnimationFrame(() => {
+          previewRaf = 0;
+          runPrimitivePreview();
+        });
+      }
     }
 
     function renderBlueprintsForTrack() {

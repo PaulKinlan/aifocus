@@ -193,6 +193,26 @@ export function buildWindowApiProxyScript() {
   return `(() => {
   if (window.api && window.api.__isDynamicApiProxy) return;
 
+  try {
+    if (
+      typeof location === "object" &&
+      location &&
+      location.href === "about:srcdoc" &&
+      window !== window.top &&
+      window.parent &&
+      window.parent.api &&
+      window.parent.api.__isDynamicApiProxy
+    ) {
+      Object.defineProperty(window, "api", {
+        value: window.parent.api,
+        configurable: true,
+        writable: true,
+        enumerable: true,
+      });
+      return;
+    }
+  } catch {}
+
   if (!window.__specInstalledApis || typeof window.__specInstalledApis !== "object") {
     Object.defineProperty(window, "__specInstalledApis", {
       value: Object.create(null),
@@ -457,6 +477,7 @@ export function buildWindowApiProxyScript() {
   Object.defineProperty(window, "api", {
     value: makeNode([]),
     configurable: true,
+    writable: true,
     enumerable: true,
   });
 })();`;

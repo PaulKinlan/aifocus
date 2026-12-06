@@ -203,6 +203,36 @@ export function findChromeExecutable() {
 
 const CLIENT_RPC_SHIM = `(() => {
   if (window.__specRuntimeCall) return;
+
+  try {
+    if (
+      typeof location === "object" &&
+      location &&
+      location.href === "about:srcdoc" &&
+      window !== window.top &&
+      window.parent &&
+      typeof window.parent.__specRuntimeCall === "function"
+    ) {
+      for (const key of [
+        "__specRuntimeCall",
+        "__specRuntimeSubscribe",
+        "__specRuntimeMaterialize",
+        "__specRuntimeDiscoverApi",
+        "__specRuntimeSynthesizeIdl",
+        "__specMaterializedTargets",
+      ]) {
+        if (window.parent[key] !== undefined) {
+          Object.defineProperty(window, key, {
+            value: window.parent[key],
+            configurable: true,
+            writable: true,
+          });
+        }
+      }
+      return;
+    }
+  } catch {}
+
   let nextId = 1;
   const pending = new Map();
   const subs = new Map();
@@ -211,11 +241,13 @@ const CLIENT_RPC_SHIM = `(() => {
     Object.defineProperty(window, "__specMaterializedTargets", {
       value: Object.create(null),
       configurable: true,
+      writable: true,
     });
   }
 
   Object.defineProperty(window, "__specHostDeliver", {
     configurable: true,
+    writable: true,
     value: (msg) => {
       if (!msg || typeof msg !== "object") return;
       if (msg.kind === "res") {
@@ -240,6 +272,7 @@ const CLIENT_RPC_SHIM = `(() => {
 
   Object.defineProperty(window, "__specRuntimeCall", {
     configurable: true,
+    writable: true,
     value: (transport, method, params = {}) =>
       new Promise((resolve, reject) => {
         const id = nextId++;
@@ -250,6 +283,7 @@ const CLIENT_RPC_SHIM = `(() => {
 
   Object.defineProperty(window, "__specRuntimeSubscribe", {
     configurable: true,
+    writable: true,
     value: (transport, method, params = {}, onEvent) => {
       const subId = "sub-" + nextId++;
       subs.set(subId, onEvent);
@@ -263,6 +297,7 @@ const CLIENT_RPC_SHIM = `(() => {
 
   Object.defineProperty(window, "__specRuntimeMaterialize", {
     configurable: true,
+    writable: true,
     value: (specMeta, trigger = {}) =>
       new Promise((resolve, reject) => {
         const id = nextId++;
@@ -273,6 +308,7 @@ const CLIENT_RPC_SHIM = `(() => {
 
   Object.defineProperty(window, "__specRuntimeDiscoverApi", {
     configurable: true,
+    writable: true,
     value: (request) =>
       new Promise((resolve, reject) => {
         const id = nextId++;
@@ -283,6 +319,7 @@ const CLIENT_RPC_SHIM = `(() => {
 
   Object.defineProperty(window, "__specRuntimeSynthesizeIdl", {
     configurable: true,
+    writable: true,
     value: (payload) =>
       new Promise((resolve, reject) => {
         const id = nextId++;
@@ -397,11 +434,14 @@ export async function launchSpecBrowser({
 
     const client = await page.createCDPSession();
     const contexts = new Map();
+    const contextMeta = new Map();
     const pageSubIds = new Set();
     let lastKnownOrigin = origin;
 
     await client.send("Runtime.enable");
     await client.send("Page.enable");
+    const frameTree = await client.send("Page.getFrameTree").catch(() => null);
+    const mainFrameId = frameTree?.frameTree?.frame?.id || null;
     await client.send("Runtime.addBinding", { name: "__specHostRpc" });
     await client.send("Page.addScriptToEvaluateOnNewDocument", { source: CLIENT_BOOTSTRAP_SCRIPT });
     const fetchPatterns = getInterceptableOrigins().map((orig) => ({
@@ -414,13 +454,20 @@ export async function launchSpecBrowser({
     client.on("Runtime.executionContextCreated", ({ context }) => {
       if (context?.id) {
         const ctxOrigin = context.origin || "";
+        const isMainDefault = Boolean(
+          context?.auxData?.isDefault &&
+          (!mainFrameId || !context?.auxData?.frameId || context.auxData.frameId === mainFrameId),
+        );
         contexts.set(context.id, ctxOrigin);
-        if (ctxOrigin && ctxOrigin !== "null") lastKnownOrigin = ctxOrigin;
+        contextMeta.set(context.id, { origin: ctxOrigin, isMainDefault });
+        if (ctxOrigin && ctxOrigin !== "null" && isMainDefault) lastKnownOrigin = ctxOrigin;
       }
     });
     client.on("Runtime.executionContextDestroyed", ({ executionContextId }) => {
-      const ctxOrigin = contexts.get(executionContextId) || lastKnownOrigin;
+      const meta = contextMeta.get(executionContextId);
+      const ctxOrigin = meta?.origin || contexts.get(executionContextId) || lastKnownOrigin;
       contexts.delete(executionContextId);
+      contextMeta.delete(executionContextId);
       const subPrefix = `${executionContextId}:`;
       for (const id of [...pageSubIds]) {
         if (id.startsWith(subPrefix)) {
@@ -428,12 +475,13 @@ export async function launchSpecBrowser({
           pageSubIds.delete(id);
         }
       }
-      if (ctxOrigin) router.cancelPendingConsent(ctxOrigin);
+      if (ctxOrigin && meta?.isMainDefault) router.cancelPendingConsent(ctxOrigin);
     });
     client.on("Runtime.executionContextsCleared", () => {
       const clearedOrigins = new Set([...contexts.values()].filter((o) => o && o !== "null"));
       if (lastKnownOrigin) clearedOrigins.add(lastKnownOrigin);
       contexts.clear();
+      contextMeta.clear();
       for (const id of [...pageSubIds]) {
         router.unsubscribe(id);
         pageSubIds.delete(id);
@@ -443,14 +491,39 @@ export async function launchSpecBrowser({
       }
     });
 
+    const evalInContext = async (expression, executionContextId) => {
+      const evalRes = await client.send("Runtime.evaluate", {
+        expression,
+        executionContextId,
+      });
+      if (evalRes?.exceptionDetails) {
+        const detail =
+          evalRes.exceptionDetails.exception?.description ||
+          evalRes.exceptionDetails.text ||
+          "Runtime.evaluate failed";
+        throw new Error(detail);
+      }
+      return evalRes;
+    };
+
     const deliver = async (executionContextId, payload) => {
       try {
-        await client.send("Runtime.evaluate", {
+        const evalRes = await client.send("Runtime.evaluate", {
           expression: `window.__specHostDeliver(${JSON.stringify(payload)})`,
           executionContextId,
         });
-      } catch {
-        // Execution context closed before delivery.
+        if (evalRes?.exceptionDetails) {
+          const detail =
+            evalRes.exceptionDetails.exception?.description ||
+            evalRes.exceptionDetails.text ||
+            "Delivery exception";
+          onLog(`[spec-runtime] host deliver error: ${detail}`);
+        }
+      } catch (err) {
+        const msgText = String(err?.message || "");
+        if (!/Cannot find context|Target closed|Session closed/i.test(msgText)) {
+          onLog(`[spec-runtime] host deliver failed: ${msgText}`);
+        }
       }
     };
 
@@ -515,10 +588,7 @@ export async function launchSpecBrowser({
             cacheDir,
             activityBus,
           });
-          await client.send("Runtime.evaluate", {
-            expression: res.code,
-            executionContextId,
-          });
+          await evalInContext(res.code, executionContextId);
           if (onProvenance) onProvenance(cleanOrigin, res.provenance);
           if (!activityBus) {
             onLog(
@@ -551,10 +621,7 @@ export async function launchSpecBrowser({
             activityBus,
           });
           if (res.status === "materialized") {
-            await client.send("Runtime.evaluate", {
-              expression: res.code,
-              executionContextId,
-            });
+            await evalInContext(res.code, executionContextId);
             if (onProvenance) onProvenance(cleanOrigin, res.provenance);
             if (!activityBus) {
               onLog(
@@ -597,14 +664,10 @@ export async function launchSpecBrowser({
             savedIdlDir,
             activityBus,
           });
-          await client.send("Runtime.evaluate", {
-            expression: res.code,
-            executionContextId,
-          });
+          await evalInContext(res.code, executionContextId);
           const provenanceJson = JSON.stringify(res.provenance);
           const mountJson = JSON.stringify(res.spec.mount);
-          await client.send("Runtime.evaluate", {
-            expression: `(() => {
+          await evalInContext(`(() => {
               if (!Array.isArray(navigator.__specProvenance)) {
                 Object.defineProperty(navigator, "__specProvenance", { value: [], configurable: true });
               }
@@ -612,9 +675,7 @@ export async function launchSpecBrowser({
               window.dispatchEvent(new CustomEvent("spec-materialized", {
                 detail: { mount: ${mountJson}, provenance: ${provenanceJson}, source: "idl-studio" },
               }));
-            })();`,
-            executionContextId,
-          });
+            })();`, executionContextId);
           if (onProvenance) onProvenance(cleanOrigin, res.provenance);
           if (!activityBus) {
             onLog(

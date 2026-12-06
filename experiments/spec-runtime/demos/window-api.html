@@ -71,6 +71,10 @@
                 </label>
 
                 <textarea id="scratchpad" class="ide-textarea" spellcheck="false" aria-label="JavaScript editor">const summary = await window.api.system.getThermalSummary();
+const statusEl = document.getElementById("status");
+if (statusEl) {
+  statusEl.textContent = `Thermal: ${summary.thermalState} · Battery: ${summary.batteryPercent ?? "--"}% (${summary.powerSource || "unknown"})`;
+}
 console.log("Thermal summary:", summary);
 return summary;</textarea>
                 <textarea id="ide-html-editor" class="ide-textarea" spellcheck="false" hidden aria-label="HTML editor">&lt;div id="app" style="padding:12px;font-family:system-ui,sans-serif"&gt;
@@ -235,7 +239,7 @@ return summary;</textarea>
     }
 
     const PRESETS = {
-      thermal: `const res = await window.api.system.getThermalSummary();\nconsole.log("Thermal:", res);\nreturn res;`,
+      thermal: `const res = await window.api.system.getThermalSummary();\nconst statusEl = document.getElementById("status");\nif (statusEl) statusEl.textContent = \`Thermal: \${res.thermalState} · Battery: \${res.batteryPercent ?? "--"}% (\${res.powerSource || "unknown"})\`;\nconsole.log("Thermal:", res);\nreturn res;`,
       haptics: `const res = await window.api.trackpad.tap("alignment");\nconsole.log("Haptics:", res);\nreturn res;`,
       light: `const res = await window.api.room.getLightingRecommendation();\nconsole.log("Ambient light:", res);\nreturn res;`,
       ble: `const readings = [];\nreturn await window.api.fitness.watchHeartRate({ mode: "simulator" }, (reading) => {\n  readings.push(reading);\n  console.log("HR reading:", reading.bpm, "BPM");\n});`,
@@ -293,6 +297,9 @@ return summary;</textarea>
       lastDiscoveredPath = d.path || lastDiscoveredPath;
       planView.textContent = JSON.stringify(d.plan || { error: d.error }, null, 2);
       if (d.code) codeView.textContent = d.code;
+      if (execStatus.textContent === "Running..." && d.path) {
+        resultView.textContent = `Discovered window.api.${d.path} — executing call...`;
+      }
       refreshRegistryTable();
     });
     window.addEventListener("api-called", refreshRegistryTable);
@@ -301,6 +308,7 @@ return summary;</textarea>
     if (typeof window.__specRuntimeCall !== "function") {
       Object.defineProperty(window, "__specRuntimeCall", {
         configurable: true,
+        writable: true,
         value: (t, m, p) => callHostTransport(t, m, p),
       });
     }
@@ -314,7 +322,10 @@ return summary;</textarea>
       const msg = ev.data;
       if (!msg || msg.channel !== "wb-ide" || msg.runId !== runSeq) return;
 
-      if (msg.type === "console") {
+      if (msg.type === "started") {
+        execStatus.textContent = "Running...";
+        execStatus.className = "badge warn";
+      } else if (msg.type === "console") {
         const prefix = msg.level === "log" ? "" : `[${msg.level}] `;
         consoleLines.push(`${prefix}${msg.text}`);
         resultView.textContent = consoleLines.join("\n");
