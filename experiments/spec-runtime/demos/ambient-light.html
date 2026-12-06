@@ -26,7 +26,7 @@
   </header>
   <main>
     <h1>Quantized Ambient Light (<code>navigator.ambientLight</code>)</h1>
-    <p class="muted">Declared via an external <code>&lt;link rel="capability-spec" href="/specs/ambient-light.spec" integrity="sha384-..."&gt;</code> instead of an inline block. The runtime verifies the SHA-384 digest before synthesis or cache reuse, while the host transport quantizes macOS <code>ioreg</code> lux into 5 coarse buckets so uncoarsened sensor bits never reach JavaScript.</p>
+    <p class="muted">Declared via an external <code>&lt;link rel="capability-spec" href="/specs/ambient-light.spec" integrity="sha384-..."&gt;</code> instead of an inline block. The runtime verifies the SHA-384 digest before synthesis or cache reuse, while the host transport quantizes macOS <code>ioreg</code> lux into 5 coarse buckets so uncoarsened sensor bits never reach JavaScript. Compare with <a href="/ambient-light-proxy.html">Zero-Spec Proxy version (<code>window.api.ambientLight</code>)</a>.</p>
 
     <div class="row">
       <button type="button" class="primary" id="btn-read">Read Quantized Bucket</button>

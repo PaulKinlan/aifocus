@@ -79,12 +79,12 @@ The runnable prototype in [`../../experiments/spec-runtime/`](../../experiments/
 
 | Demo & Mount | Underlying Host Transport | Hardware Boundary Tested | Declaration Format Demonstrated |
 | --- | --- | --- | --- |
-| **BLE GATT Heart Rate Monitor** (`navigator.heartRate`) | `ble-gatt`: CoreBluetooth helper (`180D`/`2A37`) + deterministic raw SIG `0x2A37` binary packet simulator | Runtime generation of binary GATT `DataView` protocol parsers (flags bit 0 `uint8`/`uint16` BPM, contact bits `1..2`, RR-intervals bit 4 in `1/1024s` units) + `AbortSignal` teardown without browser `WebBluetooth` | WebIDL + Assertions (`demos/heart-rate.html`) vs. Natural-Language Prose (`demos/heart-rate-prose.html`) |
-| **macOS Taptic Engine** (`navigator.haptics`) | `macos-haptics`: Compiled Swift `NSHapticFeedbackManager` helper + `userActivation` + `50ms` rate limit | Tactile physical verification directly on MacBook trackpads where desktop Chromium `navigator.vibrate()` is a no-op; tests transient user activation and abuse rate caps | Inline `<script type="text/spec" data-format="webidl">` (`demos/haptics.html`) |
-| **System Thermal & Battery Telemetry** (`navigator.thermal`) | `macos-thermal`: `Foundation.ProcessInfo.processInfo.thermalState` + `pmset -g batt` | Adaptive canvas workload scaling particle count and frame budget in response to live host thermal pressure (`nominal`, `fair`, `serious`, `critical`) and battery state | Inline `<script type="text/spec" data-format="webidl">` (`demos/thermal.html`) |
-| **Quantized Ambient Light** (`navigator.ambientLight`) | `macos-ambient-light`: `ioreg` ambient lux & display brightness quantized at the host boundary to 5 buckets (`5`, `30`, `180`, `650`, `2500` lux) | Enforcing anti-fingerprinting privacy quantization *inside* the host transport rather than asking untrusted page scripts to behave honestly | External SRI-pinned `<link rel="capability-spec" integrity="sha384-...">` (`demos/ambient-light.html` + `demos/specs/ambient-light.spec`) |
+| **BLE GATT Heart Rate Monitor** (`navigator.heartRate` / `window.api.heartRate`) | `ble-gatt`: CoreBluetooth helper (`180D`/`2A37`) + deterministic raw SIG `0x2A37` binary packet simulator | Runtime generation of binary GATT `DataView` protocol parsers (flags bit 0 `uint8`/`uint16` BPM, contact bits `1..2`, RR-intervals bit 4 in `1/1024s` units) + `AbortSignal` teardown without browser `WebBluetooth` | WebIDL (`demos/heart-rate.html`) vs. Prose (`demos/heart-rate-prose.html`) vs. Zero-Spec Proxy (`demos/heart-rate-proxy.html`) |
+| **macOS Taptic Engine** (`navigator.haptics` / `window.api.haptics`) | `macos-haptics`: Compiled Swift `NSHapticFeedbackManager` helper + `userActivation` + `50ms` rate limit | Tactile physical verification directly on MacBook trackpads where desktop Chromium `navigator.vibrate()` is a no-op; tests transient user activation and abuse rate caps | Inline WebIDL (`demos/haptics.html`) vs. Zero-Spec Proxy (`demos/haptics-proxy.html`) |
+| **System Thermal & Battery Telemetry** (`navigator.thermal` / `window.api.thermal`) | `macos-thermal`: `Foundation.ProcessInfo.processInfo.thermalState` + `pmset -g batt` | Adaptive canvas workload scaling particle count and frame budget in response to live host thermal pressure (`nominal`, `fair`, `serious`, `critical`) and battery state | Inline WebIDL (`demos/thermal.html`) vs. Zero-Spec Proxy (`demos/thermal-proxy.html`) |
+| **Quantized Ambient Light** (`navigator.ambientLight` / `window.api.ambientLight`) | `macos-ambient-light`: `ioreg` ambient lux & display brightness quantized at the host boundary to 5 buckets (`5`, `30`, `180`, `650`, `2500` lux) | Enforcing anti-fingerprinting privacy quantization *inside* the host transport rather than asking untrusted page scripts to behave honestly | External SRI-pinned `<link rel="capability-spec" integrity="sha384-...">` (`demos/ambient-light.html`) vs. Zero-Spec Proxy (`demos/ambient-light-proxy.html`) |
 | **W3C Compute Pressure** (`window.PressureObserver`) | `macos-thermal`: `ProcessInfo.thermalState` subscription (`nominal`..`critical`) | Deferred synthesis via JavaScript [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) (`construct`/`get` traps) that fetches and compiles the spec only when `observe("cpu")` runs | Lazy `<link rel="spec" data-mount="window.PressureObserver">` (`demos/compute-pressure.html` + `demos/specs/w3c-compute-pressure.spec.md`) |
-| **Dynamic Discovery Playground** (`window.api.*`) | All 4 transports (`macos-thermal`, `macos-haptics`, `macos-ambient-light`, `ble-gatt`) plus multi-transport composition & explicit refusal | Mapping unannounced `window.api.<domain>.<method>(...)` calls onto allowlisted host transports, refusing unbridged requests (`CapabilityUnavailableError`), and exporting a frozen `<script type="text/spec">` | Zero-declaration recursive `new Proxy()` (`demos/window-api.html`) |
+| **Dynamic Discovery Playground** (`window.api.*`) | All 4 transports (`macos-thermal`, `macos-haptics`, `macos-ambient-light`, `ble-gatt`) plus multi-transport composition & explicit refusal | Automatically scraping surrounding page `<script>` context at unannounced `window.api.*` call sites to infer API shapes onto allowlisted host transports, refusing unbridged calls (`CapabilityUnavailableError`), and exporting frozen `<script type="text/spec">` blocks | Zero-declaration recursive `new Proxy()` (`demos/window-api.html`) |
 
 ### Measuring Format Tradeoffs (`compare-formats.html`)
 Comparing `heart-rate.html` (`data-format="webidl"`), `heart-rate-prose.html` (`data-format="prose"`), and `ambient-light.html` (`<link rel="capability-spec" integrity="sha384-...">`) over `/api/provenance` captures:
@@ -99,6 +99,7 @@ Comparing `heart-rate.html` (`data-format="webidl"`), `heart-rate-prose.html` (`
 All executable code lives self-contained under [`../../experiments/spec-runtime/`](../../experiments/spec-runtime/README.md) with isolated dependencies on **Vercel AI SDK 7** (`ai@^7.0.173`, `@ai-sdk/*@^4.0`) and **zero** edits to the root Hugo site `package.json`:
 
 - **Frontier defaults & Google Interactions API:** Defaults to `gemini-4-hydrogen` via `@ai-sdk/google` `.interactions(...)` (`--google-api=generateContent` overrides), `claude-sonnet-5-5` / `claude-opus-5-5`, `gpt-6.1-sol` / `gpt-6-astra`, `openai/gpt-oss-120b`, or `qwen3-coder:latest` on Ollama — plus deterministic offline `--mock`.
+- **Real-time streaming & visibility:** Uses AI SDK 7 `streamText()` piped through a shared Activity Event Bus ([`src/activity-bus.js`](../../experiments/spec-runtime/src/activity-bus.js)) to both a live CLI tree/spinner reporter ([`src/cli-reporter.js`](../../experiments/spec-runtime/src/cli-reporter.js), supporting `--stream-code`) and an in-browser **Live Activity HUD** over Server-Sent Events (`/api/events`), including a cold-start [`demos/loading.html`](../../experiments/spec-runtime/demos/loading.html) progress screen and out-of-band terminal consent notifications.
 - **Live model switching & source transparency:** Every demo page mounts a live **Synthesis Model Switcher** (`/api/config`) and a tabbed **Show Experiment Code** inspector (`/api/demo-source`) revealing the declarative `<script type="text/spec">` / `<link rel="spec">` input, unmodified page author script, synthesized output, and pre-audited host transport contract.
 
 ```text
@@ -106,19 +107,21 @@ experiments/spec-runtime/
 ├── package.json
 ├── README.md
 ├── helpers/                     # Fixed-argv macOS Swift helpers (CoreBluetooth, AppKit haptics, ProcessInfo thermal)
-├── demos/                       # Interactive demo pages + W3C/SRI specs + live model switcher & source inspector
+├── demos/                       # Interactive demo pages + W3C/SRI specs + live Activity HUD, model switcher & source inspector
 └── src/
+    ├── activity-bus.js          # Shared event bus tracking synthesis jobs, reasoning/code deltas, verification & consent
+    ├── cli-reporter.js          # Terminal spinner, stage tree, and optional --stream-code output
     ├── build-helpers.js         # Compiles Swift helpers into .cache/bin/ on macOS
     ├── cache.js                 # Content-addressed artifact store (.cache/artifacts/)
     ├── spec-parser.js           # parse5 spec extraction, HTML spec digestion, SRI verification & <head> injection
     ├── proxy-shells.js          # Lazy <link rel="spec"> Proxy shell and recursive window.api.* Proxy generator
-    ├── api-discovery.js         # Binding Planner + synthesizer mapping dynamic calls to audited transports
+    ├── api-discovery.js         # Binding Planner + streaming synthesizer mapping dynamic calls to audited transports
     ├── verifier.js              # Isolated node:vm WebIDL, Compute Pressure & Binding Plan security verifier
-    ├── llm-bridge.js            # Vercel AI SDK 7 provider router, 2026 model catalog/aliases, Interactions API
+    ├── llm-bridge.js            # Vercel AI SDK 7 streamText() provider router, 2026 model catalog/aliases, Interactions API
     ├── pipeline.js              # Eager, lazy Proxy, and dynamic API discovery orchestration
     ├── cdp-harness.js           # Chrome for Testing + CDP Fetch.enable + Runtime.addBinding + Runtime.evaluate
-    ├── demo-server.js           # HTTP server for demos, /specs/, /api/provenance, /api/config, and /api/demo-source
-    ├── cli.js                   # Runner (--mock, --provider, --model, --google-api, --list-models, --demo, --auto-consent, --allow-remote-specs)
+    ├── demo-server.js           # HTTP/SSE server for demos, /specs/, /api/events, /api/activity, /api/config, /api/demo-source
+    ├── cli.js                   # Runner (--mock, --provider, --model, --google-api, --stream-code, --list-models, --demo, --auto-consent, --allow-remote-specs)
     └── transports/              # Pre-audited ble-gatt, macos-haptics, macos-thermal, macos-ambient-light
 ```
 

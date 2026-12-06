@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BLE GATT Heart Rate Monitor (Zero-Spec window.api Proxy)</title>
+  <link rel="stylesheet" href="/shared.css">
+</head>
+<body>
+  <header class="nav">
+    <strong>spec-runtime</strong>
+    <a href="/">Overview</a>
+    <a href="/heart-rate.html">Heart Rate</a>
+    <a href="/haptics.html">Haptics</a>
+    <a href="/thermal.html">Thermal</a>
+    <a href="/ambient-light.html">Ambient Light</a>
+    <a href="/compute-pressure.html">Compute Pressure (Proxy)</a>
+    <a href="/window-api.html">window.api.*</a>
+    <a href="/compare-formats.html">Compare</a>
+  </header>
+  <main>
+    <h1>BLE GATT Heart Rate Monitor (Zero-Spec <code>window.api.heartRate</code> Proxy)</h1>
+    <p class="muted">Zero <code>&lt;script type="text/spec"&gt;</code> and zero WebIDL declarations. The recursive <code>window.api.*</code> <code>new Proxy()</code> scrapes the call site and surrounding <code>&lt;script&gt;</code> context on first click, matches the <code>ble-gatt</code> host transport, synthesizes the SIG <code>0x2A37</code> binary decoder at runtime, verifies it in <code>node:vm</code>, and runs it live. Compare with <a href="/heart-rate.html">WebIDL Spec version</a> or <a href="/heart-rate-prose.html">Prose version</a>.</p>
+
+    <div class="row">
+      <label>Mode
+        <select id="ble-mode">
+          <option value="simulator">Raw 0x2A37 Packet Simulator</option>
+          <option value="native">Live macOS CoreBluetooth Helper</option>
+        </select>
+      </label>
+      <button type="button" class="primary" id="btn-start">Start Stream</button>
+      <button type="button" id="btn-stop" disabled>Stop Stream</button>
+      <button type="button" id="btn-scan">Scan Devices</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="muted">Heart Rate</div>
+        <div class="metric" id="bpm-val">-- BPM</div>
+        <div class="muted" id="device-meta">Idle — click Start Stream or Scan Devices to synthesize API</div>
+      </div>
+      <div class="card">
+        <div class="muted">Sensor Contact</div>
+        <div class="metric" id="contact-val">--</div>
+        <div class="muted" id="rr-val">RR-interval: --</div>
+      </div>
+    </div>
+
+    <canvas class="chart" id="hr-canvas" width="840" height="200" aria-label="Heart rate waveform chart"></canvas>
+
+    <h2>Raw GATT <code>0x2A37</code> Packets</h2>
+    <pre id="raw-log">Waiting for packets...</pre>
+
+    <section id="provenance-panel"></section>
+  </main>
+  <script type="module">
+    import { mountProvenancePanel } from "/provenance-panel.js";
+    mountProvenancePanel();
+
+    const modeSelect = document.getElementById("ble-mode");
+    const btnStart = document.getElementById("btn-start");
+    const btnStop = document.getElementById("btn-stop");
+    const btnScan = document.getElementById("btn-scan");
+    const bpmEl = document.getElementById("bpm-val");
+    const contactEl = document.getElementById("contact-val");
+    const rrEl = document.getElementById("rr-val");
+    const metaEl = document.getElementById("device-meta");
+    const rawLog = document.getElementById("raw-log");
+    const canvas = document.getElementById("hr-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const samples = [];
+    const packets = [];
+    let ac = null;
+    let streamHandle = null;
+
+    function drawWaveform() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (samples.length < 2) return;
+      ctx.strokeStyle = "#0b6bcb";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      samples.forEach((v, i) => {
+        const x = (i / Math.max(1, samples.length - 1)) * (w - 20) + 10;
+        const norm = Math.max(0, Math.min(1, (v - 45) / 135));
+        const y = h - 18 - norm * (h - 36);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function onReading(d) {
+      if (!d) return;
+      bpmEl.textContent = `${d.bpm} BPM`;
+      contactEl.textContent = d.sensorContact === null || d.sensorContact === undefined ? "N/A" : d.sensorContact ? "Detected" : "Lost";
+      rrEl.textContent = d.rrIntervals?.length ? `RR-interval: ${d.rrIntervals.map((n) => n.toFixed(1) + " ms").join(", ")}` : "RR-interval: none";
+      metaEl.textContent = `Source: ${d.deviceName || "BLE"} (${d.zone || "live"})`;
+
+      samples.push(d.bpm);
+      if (samples.length > 40) samples.shift();
+      drawWaveform();
+
+      const hex = (d.rawBytes || []).map((b) => "0x" + b.toString(16).padStart(2, "0")).join(" ");
+      packets.unshift(`${new Date(d.ts || Date.now()).toISOString().slice(11, 19)}  [${hex}]  ->  bpm=${d.bpm}`);
+      if (packets.length > 8) packets.pop();
+      rawLog.textContent = packets.join("\n");
+    }
+
+    if (!window.api) {
+      metaEl.textContent = "window.api Proxy missing (run inside spec-runtime CDP proxy)";
+      btnStart.disabled = true;
+      btnScan.disabled = true;
+    }
+
+    btnStart.addEventListener("click", async () => {
+      ac = new AbortController();
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      metaEl.textContent = "Discovering & subscribing to window.api.heartRate.start()...";
+      try {
+        streamHandle = await window.api.heartRate.start({ mode: modeSelect.value, signal: ac.signal }, onReading);
+      } catch (err) {
+        metaEl.textContent = `Failed: ${err.message}`;
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+      }
+    });
+
+    btnStop.addEventListener("click", () => {
+      ac?.abort();
+      streamHandle?.stop?.();
+      streamHandle = null;
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      metaEl.textContent = "Stopped";
+    });
+
+    btnScan.addEventListener("click", async () => {
+      metaEl.textContent = "Discovering & scanning via window.api.heartRate.listDevices()...";
+      try {
+        const res = await window.api.heartRate.listDevices({ mode: modeSelect.value });
+        metaEl.textContent = `State=${res.state}, devices=${(res.devices || []).map((d) => d.name).join(", ") || "none"}`;
+      } catch (err) {
+        metaEl.textContent = `Scan failed: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

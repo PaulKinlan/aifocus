@@ -15,6 +15,370 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+const STAGE_TO_STEP = {
+  parse: 0,
+  "cache-check": 1,
+  "cache-hit": 1,
+  plan: 1,
+  "llm-connect": 2,
+  reasoning: 2,
+  streaming: 2,
+  verify: 3,
+  install: 4,
+  complete: 4,
+  refused: 4,
+  error: 3,
+};
+
+const STEP_LABELS = [
+  "1. Parse / Intercept",
+  "2. Cache / Plan",
+  "3. Stream LLM",
+  "4. Verify (node:vm)",
+  "5. Install / Bind",
+];
+
+function fmtElapsed(ms) {
+  return `${(Math.max(0, Number(ms) || 0) / 1000).toFixed(1)}s`;
+}
+
+export function mountActivityHud({ expandedByDefault = false, container = null, onConnected = null } = {}) {
+  if (document.querySelector("[data-spec-activity-hud]")) return null;
+
+  const anchorAfter = document.querySelector("[data-spec-model-bar]") || document.querySelector("header.nav");
+  const targetHost = container ? document.querySelector(container) : null;
+  if (!targetHost && !anchorAfter) return null;
+
+  let expanded = Boolean(expandedByDefault);
+  const hud = el("section", { className: "activity-hud", "data-spec-activity-hud": "true" });
+
+  const statusBadge = el("span", { className: "badge" }, "Live Stream: connecting...");
+  const jobTitle = el("span", { className: "muted" }, "Idle");
+  const timerBadge = el("span", { className: "badge", hidden: true }, "0.0s");
+  const statsBadge = el("span", { className: "badge", hidden: true }, "");
+  const toggleBtn = el("button", { type: "button" }, expanded ? "Hide Stream" : "Show Stream");
+
+  const headRow = el("div", { className: "activity-hud-head" },
+    el("strong", {}, "Runtime Activity"),
+    statusBadge,
+    jobTitle,
+    timerBadge,
+    statsBadge,
+    el("span", { style: "flex:1 1 auto" }),
+    toggleBtn,
+  );
+
+  const consentBanner = el("div", { className: "consent-banner", hidden: true });
+  const bodyWrap = el("div", { hidden: !expanded });
+  const stepsRow = el("div", { className: "pipeline-steps" });
+  const stepMessage = el("p", { className: "muted" }, "Waiting for Interceptium synthesis, Proxy traps, or window.api.* calls...");
+  const planBanner = el("p", { className: "muted", hidden: true });
+  const reasoningStrip = el("div", { className: "reasoning-strip", hidden: true });
+  const streamMeta = el("div", { className: "row", hidden: true });
+  const streamPane = el("pre", { className: "stream-pane", hidden: true });
+  const verifyList = el("ul", { hidden: true });
+  const recentFeed = el("div", { className: "activity-feed", hidden: true });
+
+  bodyWrap.replaceChildren(
+    stepsRow,
+    stepMessage,
+    planBanner,
+    reasoningStrip,
+    streamMeta,
+    streamPane,
+    verifyList,
+    recentFeed,
+  );
+  hud.replaceChildren(headRow, consentBanner, bodyWrap);
+
+  if (targetHost) {
+    targetHost.replaceChildren(hud);
+  } else {
+    anchorAfter.insertAdjacentElement("afterend", hud);
+  }
+
+  toggleBtn.addEventListener("click", () => {
+    expanded = !expanded;
+    bodyWrap.hidden = !expanded;
+    toggleBtn.textContent = expanded ? "Hide Stream" : "Show Stream";
+  });
+
+  function expandHud() {
+    if (!expanded) {
+      expanded = true;
+      bodyWrap.hidden = false;
+      toggleBtn.textContent = "Hide Stream";
+    }
+  }
+
+  const jobsById = new Map();
+  let jobOrder = [];
+  let selectedJobId = null;
+  let pendingConsents = [];
+  let timerHandle = null;
+
+  function upsertJob(job) {
+    if (!job?.jobId) return null;
+    const prev = jobsById.get(job.jobId) || {};
+    const merged = { ...prev, ...job };
+    jobsById.set(job.jobId, merged);
+    jobOrder = [job.jobId, ...jobOrder.filter((id) => id !== job.jobId)].slice(0, 12);
+    return merged;
+  }
+
+  function currentJob() {
+    for (const id of jobOrder) {
+      const j = jobsById.get(id);
+      if (j?.status === "running") return j;
+    }
+    if (selectedJobId && jobsById.has(selectedJobId)) return jobsById.get(selectedJobId);
+    return jobOrder.length ? jobsById.get(jobOrder[0]) : null;
+  }
+
+  function syncTimer() {
+    const running = jobOrder.some((id) => jobsById.get(id)?.status === "running");
+    if (running && !timerHandle) {
+      timerHandle = setInterval(() => {
+        const j = currentJob();
+        if (j?.status === "running" && j.startedAt) {
+          timerBadge.textContent = fmtElapsed(Date.now() - j.startedAt);
+        }
+      }, 100);
+    } else if (!running && timerHandle) {
+      clearInterval(timerHandle);
+      timerHandle = null;
+    }
+  }
+
+  function render() {
+    const job = currentJob();
+    const running = job?.status === "running";
+    hud.classList.toggle("is-active", Boolean(running));
+
+    if (pendingConsents.length) {
+      expandHud();
+      const first = pendingConsents[0];
+      consentBanner.hidden = false;
+      consentBanner.textContent = `Host consent required in CLI terminal: Allow ${first.origin} to use '${first.transport}'? Answer [y/N] in the terminal (or run with --auto-consent).`;
+    } else {
+      consentBanner.hidden = true;
+    }
+
+    if (!job) {
+      statusBadge.textContent = "Live Stream: connected";
+      statusBadge.className = "badge ok";
+      jobTitle.textContent = "Idle — trigger a demo or window.api.* call";
+      timerBadge.hidden = true;
+      statsBadge.hidden = true;
+      return;
+    }
+
+    if (running) {
+      statusBadge.textContent = `Stage: ${job.stage}`;
+      statusBadge.className = "badge warn";
+      timerBadge.textContent = fmtElapsed(Date.now() - (job.startedAt || Date.now()));
+    } else if (job.status === "error") {
+      statusBadge.textContent = "Failed";
+      statusBadge.className = "badge err";
+      timerBadge.textContent = fmtElapsed(job.durationMs);
+    } else if (job.status === "refused") {
+      statusBadge.textContent = "Refused (Safe Boundary)";
+      statusBadge.className = "badge warn";
+      timerBadge.textContent = fmtElapsed(job.durationMs);
+    } else {
+      statusBadge.textContent = job.cached ? "Cached Ready" : "Ready";
+      statusBadge.className = "badge ok";
+      timerBadge.textContent = fmtElapsed(job.durationMs);
+    }
+
+    const apiNote = job.googleApi ? ` (${job.googleApi})` : "";
+    jobTitle.textContent = `${job.mount || job.kind} <- ${job.provider}/${job.model}${apiNote}`;
+    timerBadge.hidden = false;
+
+    const lineCount = job.code ? job.code.split(/\r?\n/).length : 0;
+    if (job.codeChars > 0 || job.reasoningChars > 0) {
+      const parts = [];
+      if (job.reasoningChars > 0) parts.push(`reason ${job.reasoningChars}ch`);
+      if (job.codeChars > 0) parts.push(`code ${job.codeChars}ch / ${lineCount}L`);
+      if (job.attempt > 1) parts.push(`attempt ${job.attempt}/${job.maxAttempts || 3}`);
+      statsBadge.textContent = parts.join(" · ");
+      statsBadge.hidden = false;
+    } else {
+      statsBadge.hidden = true;
+    }
+
+    const activeIdx = STAGE_TO_STEP[job.stage] ?? 0;
+    stepsRow.replaceChildren(
+      ...STEP_LABELS.map((label, idx) => {
+        let cls = "step-pill";
+        if (job.status === "error" && idx === activeIdx) cls += " is-error";
+        else if (running && idx === activeIdx) cls += " is-active";
+        else if (!running || idx < activeIdx || idx === activeIdx) cls += " is-done";
+        return el("span", { className: cls }, label);
+      }),
+    );
+
+    stepMessage.textContent = job.message || "";
+
+    if (job.plan) {
+      const transports = job.plan.matchedTransports?.length ? job.plan.matchedTransports.join(" + ") : job.plan.status;
+      planBanner.hidden = false;
+      planBanner.textContent = `Binding Plan: [${transports}] — ${job.plan.rationale || ""}`;
+    } else {
+      planBanner.hidden = true;
+    }
+
+    if (job.reasoningChars > 0) {
+      reasoningStrip.hidden = false;
+      reasoningStrip.textContent = `Model Reasoning (${job.reasoningChars} chars):\n${job.reasoningTail || "..."}`;
+      reasoningStrip.scrollTop = reasoningStrip.scrollHeight;
+    } else {
+      reasoningStrip.hidden = true;
+    }
+
+    if (job.code) {
+      streamMeta.hidden = false;
+      streamMeta.replaceChildren(
+        el("strong", {}, running ? "Streaming Generated JavaScript:" : "Generated JavaScript:"),
+        el("span", { className: "muted" }, `${lineCount} lines, ${job.codeChars} chars`),
+      );
+      streamPane.hidden = false;
+      streamPane.textContent = job.code;
+      if (running) streamPane.scrollTop = streamPane.scrollHeight;
+    } else {
+      streamMeta.hidden = true;
+      streamPane.hidden = true;
+    }
+
+    if (job.verification?.assertions?.length) {
+      verifyList.hidden = false;
+      verifyList.replaceChildren(
+        ...job.verification.assertions.map((a) =>
+          el("li", {}, `${a.ok ? "[PASS]" : "[FAIL]"} ${a.name}${a.error ? `: ${a.error}` : ""}`),
+        ),
+      );
+    } else {
+      verifyList.hidden = true;
+    }
+
+    if (jobOrder.length > 1) {
+      recentFeed.hidden = false;
+      recentFeed.replaceChildren(
+        el("span", { className: "muted" }, "Recent:"),
+        ...jobOrder.slice(0, 6).map((id) => {
+          const item = jobsById.get(id);
+          const btn = el("button", {
+            type: "button",
+            className: `activity-chip${job.jobId === id ? " active" : ""}`,
+          }, `${item?.mount || item?.kind || id} (${item?.cached ? "cached" : item?.status})`);
+          btn.addEventListener("click", () => {
+            selectedJobId = id;
+            render();
+          });
+          return btn;
+        }),
+      );
+    } else {
+      recentFeed.hidden = true;
+    }
+
+    syncTimer();
+  }
+
+  let es = null;
+  try {
+    es = new EventSource("/api/events");
+    let openedOnce = false;
+    es.addEventListener("open", () => {
+      if (!openedOnce) {
+        openedOnce = true;
+        onConnected?.();
+      }
+    });
+    es.addEventListener("snapshot", (ev) => {
+      try {
+        const snap = JSON.parse(ev.data);
+        pendingConsents = Array.isArray(snap.pendingConsents) ? snap.pendingConsents : [];
+        const ordered = [...(snap.recentJobs || [])].reverse();
+        for (const j of ordered) upsertJob(j);
+        for (const j of snap.activeJobs || []) upsertJob(j);
+        render();
+      } catch {}
+    });
+    es.addEventListener("activity", (ev) => {
+      try {
+        const evt = JSON.parse(ev.data);
+        if (evt.type === "job:start" && evt.job) {
+          upsertJob(evt.job);
+          selectedJobId = evt.job.jobId;
+          if (evt.job.kind !== "lazy-proxy-shell") expandHud();
+        } else if (evt.type === "job:stage") {
+          const j = jobsById.get(evt.jobId);
+          if (j) {
+            j.stage = evt.stage;
+            j.message = evt.message;
+            if (evt.stage === "llm-connect" || evt.stage === "streaming") expandHud();
+          }
+        } else if (evt.type === "job:attempt") {
+          const j = jobsById.get(evt.jobId);
+          if (j) {
+            j.attempt = evt.attempt;
+            j.maxAttempts = evt.maxAttempts;
+            j.code = "";
+            j.codeChars = 0;
+          }
+        } else if (evt.type === "job:plan") {
+          const j = jobsById.get(evt.jobId);
+          if (j) j.plan = evt.plan;
+        } else if (evt.type === "job:reasoning-delta") {
+          const j = jobsById.get(evt.jobId);
+          if (j) {
+            j.reasoningChars = evt.totalChars;
+            j.reasoningTail = evt.tail || `${j.reasoningTail || ""}${evt.delta}`.slice(-1500);
+          }
+        } else if (evt.type === "job:code-delta") {
+          const j = jobsById.get(evt.jobId);
+          if (j) {
+            j.codeChars = evt.totalChars;
+            j.code = `${j.code || ""}${evt.delta}`.slice(0, 65536);
+            expandHud();
+          }
+        } else if (evt.type === "job:verify") {
+          const j = jobsById.get(evt.jobId);
+          if (j) j.verification = evt.verification;
+        } else if (evt.type === "job:complete") {
+          const j = jobsById.get(evt.jobId);
+          if (j) {
+            j.status = evt.status;
+            j.stage = evt.status;
+            j.cached = Boolean(evt.cached);
+            j.durationMs = evt.durationMs;
+            if (evt.code) j.code = evt.code;
+            if (evt.verification) j.verification = evt.verification;
+            if (evt.error) j.message = evt.error;
+          }
+        } else if (evt.type === "transport:event") {
+          pendingConsents = Array.isArray(evt.pendingConsents) ? evt.pendingConsents : pendingConsents;
+        }
+        render();
+      } catch {}
+    });
+    es.addEventListener("error", () => {
+      if (!openedOnce) {
+        onConnected?.();
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      es?.close();
+      if (timerHandle) clearInterval(timerHandle);
+    }, { once: true });
+  } catch {
+    onConnected?.();
+  }
+
+  return { hud };
+}
+
 export async function mountModelSwitcher() {
   if (document.querySelector("[data-spec-model-bar]")) return;
   const nav = document.querySelector("header.nav");
@@ -58,11 +422,12 @@ export async function mountModelSwitcher() {
   bar.replaceChildren(headerRow, controlsRow);
   nav.insertAdjacentElement("afterend", bar);
 
-  const toggleSourceDrawerVisibility = () => {
+  mountActivityHud();
+
+  setTimeout(() => {
     const drawer = document.getElementById("experiment-source-drawer");
     if (drawer) btnShowCode.hidden = false;
-  };
-  setTimeout(toggleSourceDrawerVisibility, 0);
+  }, 0);
 
   btnShowCode.addEventListener("click", () => {
     const drawer = document.getElementById("experiment-source-drawer");

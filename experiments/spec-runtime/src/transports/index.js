@@ -17,11 +17,17 @@ export class TransportRouter {
     allowedOrigins = [],
     autoConsent = false,
     confirmConsent = null,
+    onActivity = null,
+    beforePrompt = null,
+    afterPrompt = null,
   } = {}) {
     this.transports = new Map(transports.map((t) => [t.name, t]));
     this.allowedOrigins = new Set(allowedOrigins.map((o) => new URL(o).origin));
     this.autoConsent = autoConsent;
     this.confirmConsent = confirmConsent;
+    this.onActivity = onActivity;
+    this.beforePrompt = beforePrompt;
+    this.afterPrompt = afterPrompt;
     this.grants = new Map(); // `${origin}::${transport}` -> { grantedAt, revoked }
     this.pendingPrompts = new Map();
     this.auditLog = [];
@@ -86,23 +92,31 @@ export class TransportRouter {
     if (!this.pendingPrompts.has(key)) {
       const promptWork = (async () => {
         let allowed = false;
-        if (typeof this.confirmConsent === "function") {
-          allowed = Boolean(await this.confirmConsent({ origin, transport: transportName }));
-        } else if (process.stdin.isTTY) {
-          const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-          try {
-            const ans = await rl.question(`\n[spec-runtime consent] Allow origin ${origin} to use host transport '${transportName}'? [y/N] `);
-            allowed = /^y(es)?$/i.test(ans.trim());
-          } finally {
-            rl.close();
+        this.onActivity?.({ kind: "consent-prompt", origin, transport: transportName });
+        this.beforePrompt?.({ origin, transport: transportName });
+        try {
+          if (typeof this.confirmConsent === "function") {
+            allowed = Boolean(await this.confirmConsent({ origin, transport: transportName }));
+          } else if (process.stdin.isTTY) {
+            const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+            try {
+              const ans = await rl.question(`\n[spec-runtime consent] Allow origin ${origin} to use host transport '${transportName}'? [y/N] `);
+              allowed = /^y(es)?$/i.test(ans.trim());
+            } finally {
+              rl.close();
+            }
           }
+        } finally {
+          this.afterPrompt?.({ origin, transport: transportName });
         }
         if (!allowed) {
+          this.onActivity?.({ kind: "consent-denied", origin, transport: transportName });
           const err = new Error(`ConsentDenied: user refused ${transportName} for ${origin}`);
           err.code = "ConsentDenied";
           throw err;
         }
         this.grants.set(key, { granted: true, grantedAt: Date.now(), revoked: false });
+        this.onActivity?.({ kind: "consent-granted", origin, transport: transportName });
         return true;
       })().finally(() => {
         this.pendingPrompts.delete(key);
@@ -140,9 +154,11 @@ export class TransportRouter {
       await this.requireConsent(cleanOrigin, transportName);
       const result = await transport.call(method, params, { origin: cleanOrigin });
       this.#audit({ origin: cleanOrigin, transport: transportName, method, ok: true });
+      this.onActivity?.({ kind: "rpc-call", origin: cleanOrigin, transport: transportName, method, ok: true });
       return result;
     } catch (err) {
       this.#audit({ origin: cleanOrigin, transport: transportName, method, ok: false, error: err?.code || err?.message });
+      this.onActivity?.({ kind: "rpc-error", origin: cleanOrigin, transport: transportName, method, ok: false, error: err?.code || err?.message });
       throw err;
     }
   }
@@ -153,17 +169,24 @@ export class TransportRouter {
     if (!transport || typeof transport.subscribe !== "function") {
       throw new Error(`Transport '${transportName}' does not support subscriptions`);
     }
-    await this.requireConsent(cleanOrigin, transportName);
-    const controller = new AbortController();
-    const stopInner = transport.subscribe(method, params, emit, controller.signal);
-    const stop = () => {
-      if (!controller.signal.aborted) controller.abort();
-      if (typeof stopInner === "function") stopInner();
-      this.activeSubscriptions.delete(subId);
-    };
-    this.activeSubscriptions.set(subId, { origin: cleanOrigin, transport: transportName, stop });
-    this.#audit({ origin: cleanOrigin, transport: transportName, method: `subscribe:${method}`, ok: true });
-    return stop;
+    try {
+      await this.requireConsent(cleanOrigin, transportName);
+      const controller = new AbortController();
+      const stopInner = transport.subscribe(method, params, emit, controller.signal);
+      const stop = () => {
+        if (!controller.signal.aborted) controller.abort();
+        if (typeof stopInner === "function") stopInner();
+        this.activeSubscriptions.delete(subId);
+      };
+      this.activeSubscriptions.set(subId, { origin: cleanOrigin, transport: transportName, stop });
+      this.#audit({ origin: cleanOrigin, transport: transportName, method: `subscribe:${method}`, ok: true });
+      this.onActivity?.({ kind: "subscribe", origin: cleanOrigin, transport: transportName, method, ok: true });
+      return stop;
+    } catch (err) {
+      this.#audit({ origin: cleanOrigin, transport: transportName, method: `subscribe:${method}`, ok: false, error: err?.code || err?.message });
+      this.onActivity?.({ kind: "rpc-error", origin: cleanOrigin, transport: transportName, method, ok: false, error: err?.code || err?.message });
+      throw err;
+    }
   }
 
   unsubscribe(subId) {

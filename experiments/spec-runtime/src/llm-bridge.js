@@ -1,9 +1,43 @@
-import { generateText } from "ai";
+import { streamText } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import { createOpenAI } from "@ai-sdk/openai";
 import { verifySynthesizedShim } from "./verifier.js";
+
+export async function streamModelText({
+  model,
+  instructions,
+  messages,
+  prompt,
+  onReasoningDelta,
+  onTextDelta,
+}) {
+  const result = streamText({
+    model,
+    instructions,
+    ...(messages ? { messages } : { prompt }),
+  });
+
+  let fullText = "";
+  for await (const part of result.fullStream) {
+    if (part.type === "reasoning-delta") {
+      onReasoningDelta?.(part.text || "");
+    } else if (part.type === "text-delta") {
+      const chunk = part.text || "";
+      if (chunk) {
+        fullText += chunk;
+        onTextDelta?.(chunk);
+      }
+    } else if (part.type === "error") {
+      throw part.error instanceof Error ? part.error : new Error(String(part.error));
+    }
+  }
+  if (!fullText) {
+    fullText = await result.text;
+  }
+  return fullText;
+}
 
 export const MODEL_CATALOG = {
   google: {
@@ -575,7 +609,7 @@ function buildSystemPrompt(spec, transportSchema) {
   ].join("\n");
 }
 
-export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env = process.env } = {}) {
+export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env = process.env, job = null } = {}) {
   const start = Date.now();
   const providerInfo = resolveProvider(env, llmOptions);
   const transportSchema = router.getTransportSchema(spec.transport);
@@ -584,8 +618,13 @@ export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env =
   }
 
   if (providerInfo.provider === "mock") {
+    job?.stage("llm-connect", `Synthesizing ${spec.mount} with offline deterministic mock`);
     const code = synthesizeMock(spec);
+    job?.stage("streaming", `Streaming deterministic shim for ${spec.mount}`);
+    job?.codeDelta(code, 1);
+    job?.stage("verify", `Verifying ${spec.mount} inside isolated node:vm sandbox`);
     const verification = await verifySynthesizedShim(spec, code);
+    job?.verify(verification, 1);
     if (!verification.ok) {
       throw new Error(`Mock synthesizer verification failed for ${spec.mount}: ${verification.error}`);
     }
@@ -611,14 +650,38 @@ export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env =
   let lastVerification = null;
   let lastCode = "";
   const maxAttempts = 3;
+  const apiTag = providerInfo.googleApi ? ` (${providerInfo.googleApi})` : "";
+
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const res = await generateText({
+    if (attempt > 1) job?.resetAttempt(attempt, maxAttempts);
+    job?.stage("llm-connect", `Connecting to ${providerInfo.provider}/${providerInfo.model}${apiTag} (attempt ${attempt}/${maxAttempts})`);
+
+    let seenReasoning = false;
+    let seenText = false;
+    const raw = await streamModelText({
       model,
       instructions,
       messages,
+      onReasoningDelta: (chunk) => {
+        if (!seenReasoning && chunk) {
+          seenReasoning = true;
+          job?.stage("reasoning", `${providerInfo.model} reasoning...`);
+        }
+        job?.reasoningDelta(chunk, attempt);
+      },
+      onTextDelta: (chunk) => {
+        if (!seenText && chunk) {
+          seenText = true;
+          job?.stage("streaming", `Streaming JavaScript from ${providerInfo.model}...`);
+        }
+        job?.codeDelta(chunk, attempt);
+      },
     });
-    lastCode = stripCodeFences(res.text);
+
+    lastCode = stripCodeFences(raw);
+    job?.stage("verify", `Verifying ${spec.mount} in isolated node:vm (attempt ${attempt}/${maxAttempts})`);
     lastVerification = await verifySynthesizedShim(spec, lastCode);
+    job?.verify(lastVerification, attempt);
     if (lastVerification.ok) {
       return {
         code: lastCode,

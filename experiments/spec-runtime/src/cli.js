@@ -1,5 +1,7 @@
+import { createActivityBus } from "./activity-bus.js";
 import { buildAllHelpers } from "./build-helpers.js";
 import { launchSpecBrowser } from "./cdp-harness.js";
+import { attachCliReporter } from "./cli-reporter.js";
 import { startDemoServer } from "./demo-server.js";
 import { detectAvailableProviders, MODEL_CATALOG, resolveProvider } from "./llm-bridge.js";
 import { TransportRouter } from "./transports/index.js";
@@ -12,6 +14,7 @@ function parseArgs(argv) {
     noBrowser: false,
     allowRemoteSpecs: false,
     listModels: false,
+    streamCode: false,
     provider: undefined,
     model: undefined,
     googleApi: undefined,
@@ -25,6 +28,7 @@ function parseArgs(argv) {
     else if (arg === "--no-browser") opts.noBrowser = true;
     else if (arg === "--allow-remote-specs") opts.allowRemoteSpecs = true;
     else if (arg === "--list-models") opts.listModels = true;
+    else if (arg === "--stream-code") opts.streamCode = true;
     else if (arg.startsWith("--provider=")) opts.provider = arg.slice("--provider=".length);
     else if (arg.startsWith("--model=")) opts.model = arg.slice("--model=".length);
     else if (arg.startsWith("--google-api=")) opts.googleApi = arg.slice("--google-api=".length);
@@ -93,19 +97,26 @@ async function main() {
     console.log(h.ok ? `[spec-runtime] helper ${h.name} ready` : `[spec-runtime] helper ${h.name}: ${h.reason}`);
   }
 
+  const activityBus = createActivityBus();
+  const reporter = attachCliReporter(activityBus, { streamCode: opts.streamCode });
+
   const runtimeLog = [];
-  const provisionalRouter = new TransportRouter({ autoConsent: opts.autoConsent });
+  const router = new TransportRouter({
+    autoConsent: opts.autoConsent,
+    onActivity: (evt) => activityBus.recordTransportEvent(evt),
+    beforePrompt: () => reporter.pause(),
+    afterPrompt: () => reporter.resume(),
+  });
   const { server, origin } = await startDemoServer({
     port: opts.port,
     runtimeLog,
     runtimeConfig,
-    router: provisionalRouter,
+    router,
+    activityBus,
   });
   const demoPath = opts.demo === "index" ? "/" : `/${opts.demo}.html`;
   const startUrl = `${origin}${demoPath}`;
   console.log(`[spec-runtime] Demo server listening on ${origin}`);
-
-  const router = provisionalRouter;
   router.allowedOrigins = new Set([new URL(origin).origin]);
 
   if (opts.noBrowser) {
@@ -121,10 +132,12 @@ async function main() {
     useCache: state.useCache,
     allowRemoteSpecs: opts.allowRemoteSpecs,
     getRuntimeConfig: () => runtimeConfig.get(),
+    activityBus,
     onProvenance: (url, art) => runtimeLog.push({ url, ...art }),
   });
 
   const shutdown = async () => {
+    reporter.stop();
     await launched.cleanup();
     server.close();
     process.exit(0);
@@ -132,6 +145,7 @@ async function main() {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
   launched.browser.on("disconnected", () => {
+    reporter.stop();
     router.closeAll();
     server.close();
     process.exit(0);

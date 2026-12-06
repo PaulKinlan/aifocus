@@ -3,6 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "parse5";
+import { createActivityBus } from "./activity-bus.js";
 import { DEFAULT_ARTIFACTS_DIR, listCachedArtifacts } from "./cache.js";
 import { detectAvailableProviders, MODEL_CATALOG, resolveProvider } from "./llm-bridge.js";
 import { TransportRouter } from "./transports/index.js";
@@ -192,10 +193,52 @@ export function createDemoServer({
   runtimeLog = [],
   runtimeConfig = createDefaultRuntimeConfig(),
   router = new TransportRouter(),
+  activityBus = createActivityBus(),
 } = {}) {
+  const sseClients = new Set();
+
   const server = http.createServer(async (req, res) => {
     const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
     const pathname = reqUrl.pathname;
+
+    if (pathname === "/api/activity") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ok: true, ...activityBus.getSnapshot() }, null, 2));
+      return;
+    }
+
+    if (pathname === "/api/events") {
+      res.writeHead(200, {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        connection: "keep-alive",
+      });
+      res.flushHeaders?.();
+      const sendEvent = (eventName, payload) => {
+        if (res.writableEnded || res.destroyed) return;
+        res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+      };
+      sendEvent("snapshot", activityBus.getSnapshot());
+      const unsub = activityBus.subscribe((evt) => sendEvent("activity", evt));
+      const pingTimer = setInterval(() => {
+        if (!res.writableEnded && !res.destroyed) res.write(": ping\n\n");
+      }, 15_000);
+      pingTimer.unref?.();
+
+      const clientEntry = {
+        close() {
+          clearInterval(pingTimer);
+          unsub();
+          sseClients.delete(clientEntry);
+          if (!res.writableEnded) {
+            try { res.end(); } catch {}
+          }
+        },
+      };
+      sseClients.add(clientEntry);
+      req.on("close", () => clientEntry.close());
+      return;
+    }
 
     if (pathname === "/api/config") {
       if (req.method === "POST") {
@@ -320,6 +363,11 @@ export function createDemoServer({
       "cache-control": "no-store",
     });
     fs.createReadStream(resolved).pipe(res);
+  });
+
+  server.on("close", () => {
+    for (const c of [...sseClients]) c.close();
+    sseClients.clear();
   });
 
   return server;

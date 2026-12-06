@@ -2,7 +2,7 @@
 
 A local, runnable prototype implementing [06-runtime-capability-synthesis.md](../../docs/dev-trials/06-runtime-capability-synthesis.md) and [browserless.md](../../content/posts/browserless.md), powered by **Vercel AI SDK 7 (`ai@^7.0.173`, `@ai-sdk/*@^4.0`)**.
 
-Pages declare missing capabilities using inert `<script type="text/spec">` blocks, SRI-pinned `<link rel="capability-spec" integrity="sha384-...">`, lazy `<link rel="spec" data-mount="window.PressureObserver">`, or zero-declaration calls to `window.api.*`. An Interceptium-style CDP proxy (`Fetch.enable` response hook + `Runtime.addBinding` + `Runtime.evaluate`) either synthesizes specs up front or mounts lightweight JavaScript `Proxy` shells that materialize and `node:vm`-verify bindings only when invoked. Every demo page includes an interactive **Synthesis Model Switcher** (`/api/config`) and a **Show Experiment Code** inspector (`/api/demo-source`) showing the declarative spec, page author script, synthesized JS, host transport contract, and raw HTML.
+Pages declare missing capabilities using inert `<script type="text/spec">` blocks, SRI-pinned `<link rel="capability-spec" integrity="sha384-...">`, lazy `<link rel="spec" data-mount="window.PressureObserver">`, or zero-declaration calls to `window.api.*`. An Interceptium-style CDP proxy (`Fetch.enable` response hook + `Runtime.addBinding` + `Runtime.evaluate`) streams synthesis stages, reasoning deltas, and generated JS via Vercel AI SDK 7 `streamText()` to both the CLI terminal and an in-browser **Live Activity HUD** (`/api/events` SSE), alongside an interactive **Synthesis Model Switcher** (`/api/config`) and **Show Experiment Code** inspector (`/api/demo-source`).
 
 ## Quickstart
 
@@ -18,10 +18,12 @@ node src/cli.js --list-models
 # Launch all demos interactively in Chrome with offline deterministic synthesis
 npm run start:mock
 
-# Or auto-consent host transports for rapid exploration
+# Stream raw generated JavaScript tokens directly to the terminal as the model writes them
+GEMINI_API_KEY=... node src/cli.js --stream-code --auto-consent --demo=heart-rate
+
+# Or use lazy/dynamic Proxy demos and switch models live in the browser bar
 node src/cli.js --mock --auto-consent --demo=compute-pressure
 node src/cli.js --mock --auto-consent --demo=window-api
-node src/cli.js --mock --auto-consent --demo=heart-rate
 
 # Use frontier models (defaults to gemini-4-hydrogen via Google Interactions API)
 GEMINI_API_KEY=... node src/cli.js --allow-remote-specs --demo=compute-pressure
@@ -46,12 +48,11 @@ Set `--provider=<name>`, `--model=<alias-or-id>` (or `SPEC_LLM_PROVIDER` / `SPEC
 
 ## Demos Included
 
-- `/` (`index.html`): Dashboard linking all 6 hardware & Proxy demos + live model switcher + experiment source inspector
-- `/heart-rate.html`: BLE GATT Heart Rate Monitor (`navigator.heartRate`, CoreBluetooth + raw `0x2A37` binary simulator, WebIDL + assertions)
-- `/heart-rate-prose.html`: Same heart-rate capability declared via pure prose (`data-format="prose"`)
-- `/haptics.html`: macOS Force Touch Taptic Engine (`navigator.haptics`, `userActivation` + 20 Hz cooldown)
-- `/thermal.html`: macOS Thermal Pressure & Battery Telemetry (`navigator.thermal`, adaptive canvas workload)
-- `/ambient-light.html`: Host-quantized Ambient Light (`navigator.ambientLight`, loaded via `<link rel="capability-spec" integrity="sha384-...">`)
+- `/` (`index.html`): Dashboard linking all Spec and Zero-Spec Proxy counterparts + live Activity HUD + model switcher + source inspector
+- `/heart-rate.html` & `/heart-rate-proxy.html`: BLE GATT Heart Rate Monitor (`navigator.heartRate` WebIDL vs. zero-spec `window.api.heartRate` Proxy, plus `/heart-rate-prose.html`)
+- `/haptics.html` & `/haptics-proxy.html`: macOS Force Touch Taptic Engine (`navigator.haptics` WebIDL vs. zero-spec `window.api.haptics` Proxy)
+- `/thermal.html` & `/thermal-proxy.html`: macOS Thermal Pressure & Battery Telemetry (`navigator.thermal` WebIDL vs. zero-spec `window.api.thermal` Proxy)
+- `/ambient-light.html` & `/ambient-light-proxy.html`: Host-quantized Ambient Light (SRI-pinned `<link rel="capability-spec" integrity="sha384-...">` vs. zero-spec `window.api.ambientLight` Proxy)
 - `/compute-pressure.html`: W3C Compute Pressure Level 1 (`window.PressureObserver`) via lazy `<link rel="spec">` + `new Proxy()` trap materialization
-- `/window-api.html`: Zero-spec dynamic discovery playground over recursive `window.api.*` `new Proxy()`, multi-transport planning, capability refusal, and spec export
+- `/window-api.html`: Free-form zero-spec discovery playground over recursive `window.api.*` `new Proxy()`, multi-transport planning, capability refusal, and spec export
 - `/compare-formats.html`: Side-by-side latency, SRI provenance, and assertion verification comparison over `/api/provenance`

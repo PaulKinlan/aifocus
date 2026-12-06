@@ -3,13 +3,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
+import { PassThrough } from "node:stream";
 import test from "node:test";
 import { promisify } from "node:util";
 import vm from "node:vm";
 
+import { createActivityBus } from "../src/activity-bus.js";
 import { planApiBindingMock } from "../src/api-discovery.js";
 import { buildAllHelpers } from "../src/build-helpers.js";
 import { clearCachedArtifacts, getCachedArtifact, listCachedArtifacts, putCachedArtifact } from "../src/cache.js";
+import { attachCliReporter } from "../src/cli-reporter.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
 import { createModelInstance, MODEL_CATALOG, resolveProvider, synthesizeAndVerify, synthesizeMock } from "../src/llm-bridge.js";
 import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
@@ -845,12 +848,287 @@ test("verifyDiscoveredApi enforces Binding Plan transport allowlist and demo-ser
   const cacheDir = makeTempCacheDir();
   const { server, origin } = await startDemoServer({ cacheDir, port: 0 });
   try {
-    for (const p of ["/compute-pressure.html", "/window-api.html", "/specs/w3c-compute-pressure.spec.md"]) {
+    for (const p of ["/compute-pressure.html", "/window-api.html", "/loading.html", "/specs/w3c-compute-pressure.spec.md"]) {
       const r = await fetch(`${origin}${p}`);
       assert.equal(r.status, 200, `Expected 200 for ${p}`);
     }
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("activity-bus, cli-reporter, TransportRouter activity hooks, and SSE /api/events work end-to-end", async () => {
+  const activityBus = createActivityBus();
+  const out = new PassThrough();
+  const chunks = [];
+  out.on("data", (d) => chunks.push(d.toString("utf8")));
+  const reporter = attachCliReporter(activityBus, { stream: out, streamCode: true, isTTY: false });
+
+  // Verify job lifecycle + consent tracking
+  const job = activityBus.createJob({ kind: "eager-spec", mount: "navigator.thermal", transport: "macos-thermal", provider: "google", model: "gemini-4-hydrogen" });
+  job.stage("llm-connect", "Connecting...");
+  job.reasoningDelta("Thinking about WebIDL...", 1);
+  job.codeDelta("(() => { return 1; })();", 1);
+  job.verify({ ok: true, passed: 2, failed: 0, assertions: [] }, 1);
+  job.complete({ status: "complete", cached: false });
+
+  let prompted = 0;
+  let resumed = 0;
+  const router = new TransportRouter({
+    allowedOrigins: ["http://127.0.0.1:9999"],
+    confirmConsent: async () => true,
+    onActivity: (evt) => activityBus.recordTransportEvent(evt),
+    beforePrompt: () => {
+      prompted += 1;
+      reporter.pause();
+    },
+    afterPrompt: () => {
+      resumed += 1;
+      reporter.resume();
+    },
+  });
+  await router.call("http://127.0.0.1:9999", "macos-thermal", "readSnapshot", {});
+  assert.equal(prompted, 1);
+  assert.equal(resumed, 1);
+
+  const outputText = chunks.join("");
+  assert.match(outputText, /navigator\.thermal/);
+  assert.match(outputText, /--- streaming js ---/);
+  assert.match(outputText, /\[consent needed\]/);
+  assert.match(outputText, /\[consent granted\]/);
+
+  // Verify /api/activity and /api/events SSE stream
+  const cacheDir = makeTempCacheDir();
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0, activityBus, router });
+  const abortController = new AbortController();
+  try {
+    const actRes = await fetch(`${origin}/api/activity`);
+    assert.equal(actRes.status, 200);
+    const actBody = await actRes.json();
+    assert.equal(actBody.ok, true);
+    assert.equal(actBody.recentJobs[0].mount, "navigator.thermal");
+
+    const sseRes = await fetch(`${origin}/api/events`, { signal: abortController.signal });
+    assert.equal(sseRes.status, 200);
+    assert.match(sseRes.headers.get("content-type") || "", /text\/event-stream/);
+    const reader = sseRes.body.getReader();
+    const dec = new TextDecoder();
+    const firstChunk = dec.decode((await reader.read()).value);
+    assert.match(firstChunk, /event: snapshot/);
+
+    // Trigger live pipeline activity and confirm it arrives over SSE
+    const hapticsHtml = fs.readFileSync(path.join(DEMOS_DIR, "haptics.html"), "utf8");
+    await processHtmlDocument({
+      html: hapticsHtml,
+      url: `${origin}/haptics.html`,
+      router,
+      llmOptions: { mock: true },
+      cacheDir,
+      activityBus,
+    });
+
+    let liveSeen = "";
+    for (let i = 0; i < 6; i += 1) {
+      const next = await reader.read();
+      if (next.done) break;
+      liveSeen += dec.decode(next.value);
+      if (liveSeen.includes("navigator.haptics")) break;
+    }
+    assert.match(liveSeen, /event: activity/);
+    assert.match(liveSeen, /navigator\.haptics/);
+    abortController.abort();
+  } finally {
+    abortController.abort();
+    reporter.stop();
+    router.closeAll();
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+});
+
+test("Equivalent zero-spec Proxy demos deduplicate discovery, scrape <script> callers, run all 4 hardware shapes, and serve cleanly", async () => {
+  const cacheDir = makeTempCacheDir();
+  const router = new TransportRouter({ allowedOrigins: ["http://127.0.0.1"], autoConsent: true });
+  try {
+    const activeSubs = new Map();
+    let subSeq = 0;
+    const discoverRequests = [];
+
+    class MockCustomEvent extends Event {
+      constructor(type, init = {}) {
+        super(type, init);
+        this.detail = init?.detail ?? null;
+      }
+    }
+
+    const fakeAuthorScript = {
+      type: "module",
+      dataset: {},
+      textContent: `
+        function onReading(d) {
+          bpmEl.textContent = d.bpm;
+          hex = d.rawBytes;
+        }
+        await window.api.heartRate.start({ mode: "simulator" }, onReading);
+      `,
+    };
+
+    const sandbox = {
+      navigator: { userActivation: { isActive: true } },
+      document: {
+        querySelectorAll: (sel) => (sel === "script" ? [fakeAuthorScript] : []),
+      },
+      EventTarget,
+      Event,
+      CustomEvent: MockCustomEvent,
+      AbortController,
+      AbortSignal,
+      DataView,
+      Uint8Array,
+      ArrayBuffer,
+      DOMException,
+      Error,
+      TypeError,
+      performance: { now: () => Date.now() },
+      setTimeout,
+      clearTimeout,
+      dispatchEvent: () => true,
+      __specRuntimeCall: (t, m, p) => router.call("http://127.0.0.1", t, m, p),
+      __specRuntimeSubscribe: (t, m, p, onEvent) => {
+        const sid = `proxy-sub-${++subSeq}`;
+        activeSubs.set(sid, true);
+        router.subscribe("http://127.0.0.1", sid, t, m, p, onEvent);
+        return () => {
+          activeSubs.delete(sid);
+          router.unsubscribe(sid);
+        };
+      },
+      __specRuntimeDiscoverApi: async (request) => {
+        discoverRequests.push(request);
+        const res = await discoverAndMaterializeApi({
+          request,
+          router,
+          llmOptions: { mock: true },
+          cacheDir,
+        });
+        if (res.status === "materialized") {
+          vm.runInContext(res.code, ctx);
+        }
+        return {
+          status: res.status,
+          plan: res.plan,
+          provenance: res.provenance,
+          code: res.code || null,
+          error: res.error || null,
+        };
+      },
+    };
+    sandbox.window = sandbox;
+    sandbox.self = sandbox;
+    sandbox.globalThis = sandbox;
+    const ctx = vm.createContext(sandbox);
+
+    vm.runInContext(buildWindowApiProxyScript(), ctx);
+
+    // 1. Concurrent cold calls to window.api.haptics.pulse must trigger discovery only ONCE.
+    const burst = await vm.runInContext(
+      `Promise.allSettled([
+        window.api.haptics.pulse("generic"),
+        window.api.haptics.pulse("generic"),
+        window.api.haptics.pulse("generic"),
+      ])`,
+      ctx,
+    );
+    const pulseDiscoveries = discoverRequests.filter((r) => r.path === "haptics.pulse");
+    assert.equal(pulseDiscoveries.length, 1);
+    assert.equal(burst[0].status, "fulfilled");
+    assert.equal(burst[1].status, "rejected");
+
+    await new Promise((r) => setTimeout(r, 65));
+    const seqRes = await vm.runInContext(`window.api.haptics.playPattern(["alignment", "generic"], 60)`, ctx);
+    assert.equal(seqRes.ok, true);
+    assert.equal(seqRes.count, 2);
+
+    // 2. Heart rate Proxy automatically scrapes caller <script> context and returns rawBytes.
+    const hrDevices = await vm.runInContext(`window.api.heartRate.listDevices({ mode: "simulator" })`, ctx);
+    assert.equal(hrDevices.mode, "simulator");
+    const hrSeen = [];
+    sandbox._hrOnReading = (r) => hrSeen.push(r);
+    const hrAc = new AbortController();
+    sandbox._hrAc = hrAc;
+    const hrHandle = await vm.runInContext(
+      `window.api.heartRate.start({ mode: "simulator", signal: window._hrAc.signal }, window._hrOnReading)`,
+      ctx,
+    );
+    const hrReq = discoverRequests.find((r) => r.path === "heartRate.start");
+    assert.match(hrReq?.callerContext || "", /d\.rawBytes/);
+    await new Promise((r) => setTimeout(r, 90));
+    hrAc.abort();
+    hrHandle.stop();
+    assert.ok(hrSeen.length >= 1);
+    assert.ok(Array.isArray(hrSeen[0].rawBytes));
+    assert.equal(activeSubs.size, 0);
+
+    // 3. Thermal Proxy equivalent (window.api.thermal.*)
+    const thermSnap = await vm.runInContext(`window.api.thermal.read()`, ctx);
+    assert.ok(["nominal", "fair", "serious", "critical"].includes(thermSnap.thermalState));
+    const thermSeen = [];
+    sandbox._thermCb = (s) => thermSeen.push(s);
+    const thermAc = new AbortController();
+    sandbox._thermAc = thermAc;
+    const thermWatch = await vm.runInContext(
+      `window.api.thermal.watch({ intervalMs: 1000, signal: window._thermAc.signal }, window._thermCb)`,
+      ctx,
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    thermAc.abort();
+    thermWatch.stop();
+    assert.ok(thermSeen.length >= 1);
+    assert.equal(activeSubs.size, 0);
+
+    // 4. Ambient Light Proxy equivalent (window.api.ambientLight.*)
+    const lightSnap = await vm.runInContext(`window.api.ambientLight.read()`, ctx);
+    assert.equal(lightSnap.quantized, true);
+    assert.ok([5, 30, 180, 650, 2500].includes(lightSnap.illuminance));
+    const lightSeen = [];
+    sandbox._lightCb = (r) => lightSeen.push(r);
+    const lightAc = new AbortController();
+    sandbox._lightAc = lightAc;
+    const lightWatch = await vm.runInContext(
+      `window.api.ambientLight.start({ intervalMs: 1000, signal: window._lightAc.signal }, window._lightCb)`,
+      ctx,
+    );
+    await new Promise((r) => setTimeout(r, 30));
+    lightAc.abort();
+    lightWatch.stop();
+    assert.ok(lightSeen.length >= 1);
+    assert.equal(activeSubs.size, 0);
+  } finally {
+    router.closeAll();
+    fs.rmSync(cacheDir, { recursive: true, force: true });
+  }
+
+  // Verify demo-server serves all 4 *-proxy.html pages and /api/demo-source confirms 0 spec blocks.
+  const srvCache = makeTempCacheDir();
+  const { server, origin } = await startDemoServer({ cacheDir: srvCache, port: 0 });
+  try {
+    for (const p of ["/heart-rate-proxy.html", "/haptics-proxy.html", "/thermal-proxy.html", "/ambient-light-proxy.html"]) {
+      const pageRes = await fetch(`${origin}${p}`);
+      assert.equal(pageRes.status, 200, `Expected 200 for ${p}`);
+      const pageHtml = await pageRes.text();
+      assert.doesNotMatch(pageHtml, /<script\b[^>]*type=["']text\/spec["']/i, `${p} must not declare inline text/spec`);
+      const parsed = await extractCapabilitySpecs(pageHtml, { baseUrl: `${origin}${p}` });
+      assert.equal(parsed.length, 0, `${p} must extract 0 declarative specs`);
+
+      const srcRes = await fetch(`${origin}/api/demo-source?page=${encodeURIComponent(p)}`);
+      assert.equal(srcRes.status, 200);
+      const srcJson = await srcRes.json();
+      assert.equal(srcJson.specDeclarations.length, 0);
+      assert.ok(srcJson.authorScripts.length >= 1);
+    }
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(srvCache, { recursive: true, force: true });
   }
 });

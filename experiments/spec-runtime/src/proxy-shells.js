@@ -201,6 +201,7 @@ export function buildWindowApiProxyScript() {
   }
 
   const registry = new Map();
+  const inFlight = new Map();
   const events = [];
   let callerContextHint = "";
 
@@ -216,6 +217,7 @@ export function buildWindowApiProxyScript() {
       const v = obj[k];
       if (typeof v === "string") out[k] = v.slice(0, 60);
       else if (typeof v === "number" || typeof v === "boolean" || v === null) out[k] = v;
+      else if (typeof AbortSignal !== "undefined" && v instanceof AbortSignal) out[k] = "[AbortSignal]";
       else if (Array.isArray(v)) out[k] = "[array:" + v.length + "]";
       else if (typeof v === "object") out[k] = "[object]";
     }
@@ -244,8 +246,26 @@ export function buildWindowApiProxyScript() {
     return { kind: typeof val };
   }
 
-  function extractCallerSnippet() {
+  function extractCallerSnippet(dotPath) {
     try {
+      if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+        const scripts = [...document.querySelectorAll("script")];
+        const needleFull = "window.api." + dotPath;
+        const needleLeaf = dotPath.includes(".") ? "." + dotPath.split(".").slice(-1)[0] + "(" : dotPath;
+        for (const s of scripts) {
+          if (s.type === "text/spec" || s.dataset?.specMount || s.dataset?.specProvenance) continue;
+          const txt = String(s.textContent || "");
+          if (!txt.includes("window.api.")) continue;
+          let idx = txt.indexOf(needleFull);
+          if (idx < 0) idx = txt.indexOf(needleLeaf);
+          if (idx >= 0) {
+            if (txt.length <= 2800) return txt.trim();
+            const start = Math.max(0, idx - 800);
+            const end = Math.min(txt.length, idx + 1800);
+            return txt.slice(start, end).trim();
+          }
+        }
+      }
       const lines = String(new Error().stack || "").split("\\n").slice(1, 6);
       return lines.map((l) => l.trim()).filter(Boolean).join(" | ").slice(0, 280);
     } catch {
@@ -322,23 +342,22 @@ export function buildWindowApiProxyScript() {
           return Promise.reject(new TypeError("Call a nested property on window.api.*, for example window.api.system.getThermalSummary()"));
         }
         const hadUserActivation = Boolean(navigator.userActivation?.isActive);
-        const callerContext = callerContextHint || extractCallerSnippet();
+        const callerContext = callerContextHint || extractCallerSnippet(dotPath);
         if (callerContextHint) {
           Promise.resolve().then(() => { callerContextHint = ""; });
         }
 
         return (async () => {
-          const existing = registry.get(dotPath);
-          if (existing) {
-            existing.callCount += 1;
-            const t0 = performance?.now ? performance.now() : Date.now();
+          async function invokeMaterialized(entry) {
+            entry.callCount += 1;
+            const t0 = typeof performance !== "undefined" && performance?.now ? performance.now() : Date.now();
             window.__specCapturedUserActivation = hadUserActivation;
             try {
-              const value = await existing.fn(...rawArgs);
-              const durationMs = Math.max(0, Math.round((performance?.now ? performance.now() : Date.now()) - t0));
+              const value = await entry.fn(...rawArgs);
+              const durationMs = Math.max(0, Math.round((typeof performance !== "undefined" && performance?.now ? performance.now() : Date.now()) - t0));
               pushEvent({ path: dotPath, status: "cached-in-page", durationMs });
               window.dispatchEvent(new CustomEvent("api-called", {
-                detail: { path: dotPath, cachedInPage: true, durationMs, callCount: existing.callCount },
+                detail: { path: dotPath, cachedInPage: true, durationMs, callCount: entry.callCount },
               }));
               return value;
             } finally {
@@ -346,74 +365,89 @@ export function buildWindowApiProxyScript() {
             }
           }
 
+          if (!registry.has(dotPath) && inFlight.has(dotPath)) {
+            await inFlight.get(dotPath).catch(() => {});
+          }
+
+          const existing = registry.get(dotPath);
+          if (existing) {
+            return invokeMaterialized(existing);
+          }
+
           if (typeof window.__specRuntimeDiscoverApi !== "function") {
             throw new Error("window.__specRuntimeDiscoverApi bridge is not connected");
           }
 
-          const request = {
-            path: dotPath,
-            segments: [...segments],
-            argShapes: rawArgs.map(describeArg),
-            callerContext,
-            hadUserActivation,
-          };
-
-          const res = await window.__specRuntimeDiscoverApi(request);
-          if (!res || res.status === "unsupported") {
-            const msg = res?.error || ("Capability unavailable: " + dotPath);
-            pushEvent({ path: dotPath, status: "unsupported", error: msg, plan: res?.plan || null });
-            window.dispatchEvent(new CustomEvent("api-discovered", {
-              detail: { path: dotPath, status: "unsupported", plan: res?.plan || null, error: msg },
-            }));
-            const err = new Error(msg);
-            err.name = "CapabilityUnavailableError";
-            err.plan = res?.plan || null;
-            throw err;
-          }
-
-          const fn = window.__specInstalledApis[dotPath];
-          if (typeof fn !== "function") {
-            throw new Error("Synthesized API did not register window.__specInstalledApis['" + dotPath + "']");
-          }
-
-          registry.set(dotPath, {
-            fn,
-            plan: res.plan,
-            provenance: res.provenance,
-            code: res.code,
-            callCount: 1,
-          });
-
-          if (!Array.isArray(navigator.__specProvenance)) {
-            Object.defineProperty(navigator, "__specProvenance", { value: [], configurable: true });
-          }
-          if (res.provenance) {
-            navigator.__specProvenance.push(res.provenance);
-          }
-
-          pushEvent({
-            path: dotPath,
-            status: "materialized",
-            matchedTransports: res.plan?.matchedTransports || [],
-            cachedOnDisk: Boolean(res.provenance?.cached),
-            synthesisMs: res.provenance?.synthesisMs ?? 0,
-          });
-
-          window.dispatchEvent(new CustomEvent("api-discovered", {
-            detail: {
+          const discoverPromise = (async () => {
+            const request = {
               path: dotPath,
-              status: "materialized",
+              segments: [...segments],
+              argShapes: rawArgs.map(describeArg),
+              callerContext,
+              hadUserActivation,
+            };
+
+            const res = await window.__specRuntimeDiscoverApi(request);
+            if (!res || res.status === "unsupported") {
+              const msg = res?.error || ("Capability unavailable: " + dotPath);
+              pushEvent({ path: dotPath, status: "unsupported", error: msg, plan: res?.plan || null });
+              window.dispatchEvent(new CustomEvent("api-discovered", {
+                detail: { path: dotPath, status: "unsupported", plan: res?.plan || null, error: msg },
+              }));
+              const err = new Error(msg);
+              err.name = "CapabilityUnavailableError";
+              err.plan = res?.plan || null;
+              throw err;
+            }
+
+            const fn = window.__specInstalledApis[dotPath];
+            if (typeof fn !== "function") {
+              throw new Error("Synthesized API did not register window.__specInstalledApis['" + dotPath + "']");
+            }
+
+            const entry = {
+              fn,
               plan: res.plan,
               provenance: res.provenance,
               code: res.code,
-            },
-          }));
+              callCount: 0,
+            };
+            registry.set(dotPath, entry);
 
-          window.__specCapturedUserActivation = hadUserActivation;
+            if (!Array.isArray(navigator.__specProvenance)) {
+              Object.defineProperty(navigator, "__specProvenance", { value: [], configurable: true });
+            }
+            if (res.provenance) {
+              navigator.__specProvenance.push(res.provenance);
+            }
+
+            pushEvent({
+              path: dotPath,
+              status: "materialized",
+              matchedTransports: res.plan?.matchedTransports || [],
+              cachedOnDisk: Boolean(res.provenance?.cached),
+              synthesisMs: res.provenance?.synthesisMs ?? 0,
+            });
+
+            window.dispatchEvent(new CustomEvent("api-discovered", {
+              detail: {
+                path: dotPath,
+                status: "materialized",
+                plan: res.plan,
+                provenance: res.provenance,
+                code: res.code,
+              },
+            }));
+
+            return entry;
+          })();
+
+          inFlight.set(dotPath, discoverPromise);
           try {
-            return await fn(...rawArgs);
+            const entry = await discoverPromise;
+            return await invokeMaterialized(entry);
           } finally {
-            window.__specCapturedUserActivation = false;
+            inFlight.delete(dotPath);
           }
         })();
       },

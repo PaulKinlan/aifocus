@@ -134,6 +134,7 @@ export async function launchSpecBrowser({
   useCache = true,
   allowRemoteSpecs = false,
   getRuntimeConfig = null,
+  activityBus = null,
   onProvenance,
   onLog = console.log,
 } = {}) {
@@ -257,15 +258,18 @@ export async function launchSpecBrowser({
             router,
             llmOptions: cfg.llmOptions,
             useCache: cfg.useCache,
+            activityBus,
           });
           await client.send("Runtime.evaluate", {
             expression: res.code,
             executionContextId,
           });
           if (onProvenance) onProvenance(cleanOrigin, res.provenance);
-          onLog(
-            `[spec-runtime] lazy-materialize ${res.provenance.mount} (${res.provenance.transport}) -> ${res.provenance.provider}/${res.provenance.model} cached=${res.cached} (${res.provenance.resolveMs}ms)`,
-          );
+          if (!activityBus) {
+            onLog(
+              `[spec-runtime] lazy-materialize ${res.provenance.mount} (${res.provenance.transport}) -> ${res.provenance.provider}/${res.provenance.model} cached=${res.cached} (${res.provenance.resolveMs}ms)`,
+            );
+          }
           await deliver(executionContextId, {
             kind: "res",
             id: msg.id,
@@ -288,6 +292,7 @@ export async function launchSpecBrowser({
             router,
             llmOptions: cfg.llmOptions,
             useCache: cfg.useCache,
+            activityBus,
           });
           if (res.status === "materialized") {
             await client.send("Runtime.evaluate", {
@@ -295,10 +300,12 @@ export async function launchSpecBrowser({
               executionContextId,
             });
             if (onProvenance) onProvenance(cleanOrigin, res.provenance);
-            onLog(
-              `[spec-runtime] discover window.api.${msg.request?.path} -> [${res.plan.matchedTransports.join("+") || "pure-js"}] (${res.provenance.provider}/${res.provenance.model}, cached=${res.cached}, ${res.provenance.resolveMs}ms)`,
-            );
-          } else {
+            if (!activityBus) {
+              onLog(
+                `[spec-runtime] discover window.api.${msg.request?.path} -> [${res.plan.matchedTransports.join("+") || "pure-js"}] (${res.provenance.provider}/${res.provenance.model}, cached=${res.cached}, ${res.provenance.resolveMs}ms)`,
+              );
+            }
+          } else if (!activityBus) {
             onLog(`[spec-runtime] discover refused window.api.${msg.request?.path}: ${res.error}`);
           }
           await deliver(executionContextId, {
@@ -345,13 +352,16 @@ export async function launchSpecBrowser({
           router,
           llmOptions: cfg.llmOptions,
           useCache: cfg.useCache,
+          activityBus,
         });
 
         for (const art of out.artifacts) {
           if (onProvenance) onProvenance(request.url, art);
-          onLog(
-            `[spec-runtime] ${art.mount} (${art.transport}/${art.format}) -> ${art.provider}/${art.model} cached=${art.cached} assertions=${art.verification?.passed || 0} (${art.resolveMs}ms)`,
-          );
+          if (!activityBus) {
+            onLog(
+              `[spec-runtime] ${art.mount} (${art.transport}/${art.format}) -> ${art.provider}/${art.model} cached=${art.cached} assertions=${art.verification?.passed || 0} (${art.resolveMs}ms)`,
+            );
+          }
         }
 
         const headers = responseHeaders.filter((h) => h.name.toLowerCase() !== "content-length");
@@ -386,7 +396,23 @@ export async function launchSpecBrowser({
   const pages = await browser.pages();
   const mainPage = pages[0] || (await browser.newPage());
   await attachPage(mainPage);
-  await mainPage.goto(startUrl, { waitUntil: "domcontentloaded" });
+  const targetUrl = new URL(startUrl, origin);
+  const INSTANT_PATHS = new Set([
+    "/",
+    "/index.html",
+    "/window-api.html",
+    "/compute-pressure.html",
+    "/compare-formats.html",
+    "/loading.html",
+    "/heart-rate-proxy.html",
+    "/haptics-proxy.html",
+    "/thermal-proxy.html",
+    "/ambient-light-proxy.html",
+  ]);
+  const initialNavUrl = !INSTANT_PATHS.has(targetUrl.pathname)
+    ? `${origin}/loading.html?target=${encodeURIComponent(targetUrl.pathname + targetUrl.search)}`
+    : startUrl;
+  await mainPage.goto(initialNavUrl, { waitUntil: "domcontentloaded" });
 
   return {
     browser,

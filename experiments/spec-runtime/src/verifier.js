@@ -283,7 +283,17 @@ function buildMockArgsForShapes(argShapes = []) {
         break;
       case "object": {
         const obj = { ...(shape.sample && typeof shape.sample === "object" ? shape.sample : {}) };
+        for (const [k, v] of Object.entries(obj)) {
+          if (v === "[object]" || v === "[AbortSignal]" || (typeof v === "string" && /^\[array:\d+\]$/.test(v))) {
+            delete obj[k];
+          }
+        }
         if (shape.keys?.includes("mode") && !obj.mode) obj.mode = "simulator";
+        if (shape.keys?.includes("signal") || shape.sample?.signal === "[AbortSignal]") {
+          const ac = new AbortController();
+          abortControllers.push(ac);
+          obj.signal = ac.signal;
+        }
         args.push(obj);
         break;
       }

@@ -1,5 +1,4 @@
-import { generateText } from "ai";
-import { createModelInstance, resolveProvider, stripCodeFences } from "./llm-bridge.js";
+import { createModelInstance, resolveProvider, streamModelText, stripCodeFences } from "./llm-bridge.js";
 import { verifyDiscoveredApi } from "./verifier.js";
 
 const UNSUPPORTED_TOKENS_RE = /\b(usb|hid|serial|camera|webcam|microphone|mic|audio|filesystem|fs|shell|exec|spawn|process|socket|tcp|udp|midi|nfc|flash|firmware|keychain|clipboard|screencapture)\b/i;
@@ -61,11 +60,11 @@ export function planApiBindingMock(request, availableTransports = []) {
     };
   }
 
-  const wantsThermal = /\b(thermal|battery|power|cpu|pressure|fan|throttl|temp|workload)\b/i.test(combined);
-  const wantsLight = /\b(light|lux|bright|ambient|room|illumina|theme|contrast|dark)\b/i.test(combined);
-  const wantsCompositeEnv = /\b(environment|comfort|device profile|health check|system profile|overview)\b/i.test(combined);
-  const wantsHaptics = /\b(haptic|trackpad|tap|vibrate|buzz|taptic|feedback|doubletap|pulse)\b/i.test(combined);
-  const wantsBle = /\b(heart|bpm|ble|gatt|fitness|coros|workout|sensor|rr)\b/i.test(combined);
+  const wantsThermal = /\b(thermals?|battery|batteries|power|cpu|pressure|fan|throttl\w*|temp|temperatures?|workload)\b/i.test(combined);
+  const wantsLight = /\b(lights?|lighting|lux|bright\w*|ambient|room|illumina\w*|theme|contrast|dark)\b/i.test(combined);
+  const wantsCompositeEnv = /\b(environment\w*|comfort|device profile|health check|system profile|overview)\b/i.test(combined);
+  const wantsHaptics = /\b(haptics?|trackpad|taps?|vibrat\w*|buzz\w*|taptic|feedback|doubletap|pulses?|detent)\b/i.test(combined);
+  const wantsBle = /\b(hearts?|heart\s*rate|bpm|ble|gatt|fitness|coros|workout|sensors?|rr)\b/i.test(combined);
 
   if ((wantsThermal && wantsLight) || wantsCompositeEnv) {
     const transports = ["macos-thermal", "macos-ambient-light"].filter((t) => availableNames.has(t));
@@ -180,10 +179,15 @@ export function synthesizeDiscoveredApiMock(request, plan) {
     const userActivation = Boolean(window.__specCapturedUserActivation || navigator.userActivation?.isActive);
     const first = args[0];
     if (Array.isArray(first)) {
+      const waitMs = Math.max(55, Number(args[1]) || 80);
+      const opts = args[2] && typeof args[2] === "object" ? args[2] : {};
+      if (opts.signal?.aborted) throw new DOMException("Aborted", "AbortError");
       const results = [];
       for (let i = 0; i < first.length; i += 1) {
+        if (opts.signal?.aborted) break;
         const p = VALID.has(first[i]) ? first[i] : "generic";
-        if (i > 0) await new Promise((r) => setTimeout(r, 60));
+        if (i > 0) await new Promise((r) => setTimeout(r, waitMs));
+        if (opts.signal?.aborted) break;
         results.push(await window.__specRuntimeCall("macos-haptics", "perform", { pattern: p, userActivation }));
       }
       return { ok: true, count: results.length, results, ts: Date.now() };
@@ -217,7 +221,15 @@ export function synthesizeDiscoveredApiMock(request, plan) {
       }
     }
     const zone = bpm < 110 ? "easy" : bpm < 140 ? "aerobic" : bpm < 165 ? "threshold" : "max";
-    return { bpm, sensorContact, rrIntervals, zone, deviceName: deviceName || "HR Sensor", ts: Date.now() };
+    return {
+      bpm,
+      sensorContact,
+      rrIntervals,
+      rawBytes: Array.from(u8),
+      zone,
+      deviceName: deviceName || "HR Sensor",
+      ts: Date.now(),
+    };
   }
 
   const wantsList = /\\b(list|scan|devices)\\b/i.test(${JSON.stringify(splitIdentifierWords(request.path))});
@@ -244,7 +256,9 @@ export function synthesizeDiscoveredApiMock(request, plan) {
         active = false;
         try { unsub(); } catch {}
       };
-      signal?.addEventListener("abort", stop, { once: true });
+      if (signal && typeof signal.addEventListener === "function") {
+        signal.addEventListener("abort", stop, { once: true });
+      }
       return { ok: true, mode, stop };
     }
 
@@ -295,7 +309,9 @@ export function synthesizeDiscoveredApiMock(request, plan) {
         active = false;
         try { unsub(); } catch {}
       };
-      signal?.addEventListener("abort", stop, { once: true });
+      if (signal && typeof signal.addEventListener === "function") {
+        signal.addEventListener("abort", stop, { once: true });
+      }
       return { ok: true, stop };
     }
 
@@ -334,7 +350,9 @@ export function synthesizeDiscoveredApiMock(request, plan) {
         active = false;
         try { unsub(); } catch {}
       };
-      signal?.addEventListener("abort", stop, { once: true });
+      if (signal && typeof signal.addEventListener === "function") {
+        signal.addEventListener("abort", stop, { once: true });
+      }
       return { ok: true, stop };
     }
     const snap = await window.__specRuntimeCall("macos-ambient-light", "readQuantized", {});
@@ -363,14 +381,17 @@ function parseJsonObject(raw) {
   return JSON.parse(clean);
 }
 
-export async function discoverApi({ request, router, llmOptions = {}, env = process.env } = {}) {
+export async function discoverApi({ request, router, llmOptions = {}, env = process.env, job = null } = {}) {
   const start = Date.now();
   const providerInfo = resolveProvider(env, llmOptions);
   const availableTransports = router.listTransportSchemas();
 
   if (providerInfo.provider === "mock") {
+    job?.stage("plan", `Planning host transport bindings for window.api.${request.path}`);
     const plan = planApiBindingMock(request, availableTransports);
+    job?.plan(plan);
     if (plan.status === "unsupported") {
+      job?.stage("refused", plan.rationale);
       return {
         status: "unsupported",
         plan,
@@ -382,8 +403,12 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
       };
     }
 
+    job?.stage("streaming", `Streaming deterministic binding for window.api.${request.path}`);
     const code = synthesizeDiscoveredApiMock(request, plan);
+    job?.codeDelta(code, 1);
+    job?.stage("verify", `Verifying Binding Plan & sandbox execution for window.api.${request.path}`);
     const verification = await verifyDiscoveredApi(request, plan, code);
+    job?.verify(verification, 1);
     if (!verification.ok) {
       throw new Error(`Mock API discovery verification failed for ${request.path}: ${verification.error}`);
     }
@@ -404,7 +429,11 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
     .map((t) => `- ${t.name} (v${t.schemaVersion}): ${t.description}\n  Schema: ${t.schemaText}`)
     .join("\n");
 
-  const planRes = await generateText({
+  const apiTag = providerInfo.googleApi ? ` (${providerInfo.googleApi})` : "";
+  job?.stage("plan", `Planning host bindings for window.api.${request.path} via ${providerInfo.provider}/${providerInfo.model}${apiTag}...`);
+
+  let seenPlanReasoning = false;
+  const planText = await streamModelText({
     model,
     instructions: [
       "You are the Binding Planner for an Interceptium capability runtime.",
@@ -417,9 +446,16 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
       transportCatalog,
     ].join("\n"),
     prompt: JSON.stringify(request, null, 2),
+    onReasoningDelta: (chunk) => {
+      if (!seenPlanReasoning && chunk) {
+        seenPlanReasoning = true;
+        job?.stage("reasoning", `${providerInfo.model} planning bindings...`);
+      }
+      job?.reasoningDelta(chunk, 1);
+    },
   });
 
-  const plan = parseJsonObject(planRes.text);
+  const plan = parseJsonObject(planText);
   const validNames = new Set(router.listTransports());
   plan.matchedTransports = Array.isArray(plan.matchedTransports) ? plan.matchedTransports : [];
   for (const name of plan.matchedTransports) {
@@ -427,12 +463,15 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
       throw new Error(`Binding planner referenced unknown transport '${name}'`);
     }
   }
+  job?.plan(plan);
 
   if (plan.status === "unsupported") {
+    const errMsg = plan.rationale || `Capability '${request.path}' cannot be satisfied by available host transports.`;
+    job?.stage("refused", errMsg);
     return {
       status: "unsupported",
       plan,
-      error: plan.rationale || `Capability '${request.path}' cannot be satisfied by available host transports.`,
+      error: errMsg,
       provider: providerInfo.provider,
       model: providerInfo.model,
       attempts: 1,
@@ -460,6 +499,9 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
     "2. Only invoke transports in plan.matchedTransports via window.__specRuntimeCall / window.__specRuntimeSubscribe.",
     "3. For macos-haptics, read Boolean(window.__specCapturedUserActivation || navigator.userActivation?.isActive) as userActivation.",
     "4. If any arg is a callback function and the transport streams events, return { stop } and honor AbortSignal.",
+    "5. Inspect request.callerContext carefully (which includes the page author <script> around the call site): match every property name, callback parameter shape, options property, AbortSignal, and return value expected by the caller.",
+    "6. For ble-gatt readings, include rawBytes: Array.from(u8) alongside bpm, sensorContact, rrIntervals, and deviceName.",
+    "7. For macos-haptics sequences where args[0] is an array of patterns, delay Math.max(55, Number(args[1]) || 80) ms between pulses and honor options?.signal AbortSignal.",
     "",
     "Approved Transport Schemas:",
     matchedSchemas || "(none - pure JavaScript only)",
@@ -469,9 +511,35 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
   let lastVerification = null;
   const maxAttempts = 3;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const res = await generateText({ model, instructions: synthInstructions, messages });
-    lastCode = stripCodeFences(res.text);
+    if (attempt > 1) job?.resetAttempt(attempt, maxAttempts);
+    job?.stage("llm-connect", `Synthesizing window.api.${request.path} via ${providerInfo.provider}/${providerInfo.model}${apiTag} (attempt ${attempt}/${maxAttempts})`);
+
+    let seenReasoning = false;
+    let seenText = false;
+    const raw = await streamModelText({
+      model,
+      instructions: synthInstructions,
+      messages,
+      onReasoningDelta: (chunk) => {
+        if (!seenReasoning && chunk) {
+          seenReasoning = true;
+          job?.stage("reasoning", `${providerInfo.model} reasoning...`);
+        }
+        job?.reasoningDelta(chunk, attempt);
+      },
+      onTextDelta: (chunk) => {
+        if (!seenText && chunk) {
+          seenText = true;
+          job?.stage("streaming", `Streaming window.api.${request.path} JS from ${providerInfo.model}...`);
+        }
+        job?.codeDelta(chunk, attempt);
+      },
+    });
+
+    lastCode = stripCodeFences(raw);
+    job?.stage("verify", `Verifying window.api.${request.path} in node:vm (attempt ${attempt}/${maxAttempts})`);
     lastVerification = await verifyDiscoveredApi(request, plan, lastCode);
+    job?.verify(lastVerification, attempt);
     if (lastVerification.ok) {
       return {
         status: "materialized",
