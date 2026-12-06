@@ -92,9 +92,22 @@
                 <div class="studio-meta-grid">
                   <label class="studio-field">
                     Execution Runtime
-                    <select id="hf-runtime-mode">
-                      <option value="simulated">Simulated Instant Prototype (no model download)</option>
-                      <option value="transformers-js">Live @huggingface/transformers (WebGPU/WASM + fallback)</option>
+                    <select id="hf-runtime-mode" aria-label="Execution Runtime">
+                      <button type="button"><selectedcontent></selectedcontent></button>
+                      <option value="simulated" aria-label="Simulated Instant Prototype — offline mock outputs, no model download">
+                        <span class="wb-opt-body">
+                          <span class="wb-opt-main"><span class="wb-opt-title">Simulated Instant Prototype</span><span class="wb-opt-tag wb-opt-tag-ok">Instant</span></span>
+                          <span class="wb-opt-sep" aria-hidden="true"> — </span>
+                          <span class="wb-opt-desc">Deterministic offline responses with zero model download</span>
+                        </span>
+                      </option>
+                      <option value="transformers-js" aria-label="Live @huggingface/transformers — WebGPU/WASM execution with fallback">
+                        <span class="wb-opt-body">
+                          <span class="wb-opt-main"><span class="wb-opt-title">Live @huggingface/transformers</span><span class="wb-opt-tag">WebGPU / WASM</span></span>
+                          <span class="wb-opt-sep" aria-hidden="true"> — </span>
+                          <span class="wb-opt-desc">Loads on-device ONNX weights in-browser with simulated fallback</span>
+                        </span>
+                      </option>
                     </select>
                   </label>
                   <label class="studio-field">

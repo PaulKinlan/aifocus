@@ -26,6 +26,36 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+const SUPPORTS_BASE_SELECT =
+  typeof CSS !== "undefined" &&
+  typeof CSS.supports === "function" &&
+  CSS.supports("appearance", "base-select");
+
+function makeSelectTrigger() {
+  return el("button", { type: "button" }, el("selectedcontent", {}));
+}
+
+function makeRichSelectOption({ value, title, desc = "", badge = "", badgeKind = "", mono = false }) {
+  const ariaLabel = [title, badge, desc].filter(Boolean).join(" — ");
+  const mainNodes = [el("span", { className: mono ? "wb-opt-title wb-opt-mono" : "wb-opt-title" }, title)];
+  if (badge) {
+    const cls = badgeKind === "ok"
+      ? "wb-opt-tag wb-opt-tag-ok"
+      : badgeKind === "warn"
+        ? "wb-opt-tag wb-opt-tag-warn"
+        : "wb-opt-tag";
+    mainNodes.push(el("span", { className: cls }, badge));
+  }
+  const bodyNodes = [el("span", { className: "wb-opt-main" }, ...mainNodes)];
+  if (desc) {
+    bodyNodes.push(
+      el("span", { className: "wb-opt-sep", "aria-hidden": "true" }, " — "),
+      el("span", { className: "wb-opt-desc" }, desc),
+    );
+  }
+  return el("option", { value, "aria-label": ariaLabel }, el("span", { className: "wb-opt-body" }, ...bodyNodes));
+}
+
 function svgIcon(paths, { viewBox = "0 0 20 20", size = 15, strokeWidth = 1.75 } = {}) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", viewBox);
@@ -901,8 +931,20 @@ export function mountWorkbench(options = {}) {
   const googleApiSel = el(
     "select",
     { title: "Google API endpoint" },
-    el("option", { value: "interactions" }, "Google Interactions API"),
-    el("option", { value: "generateContent" }, "Google generateContent API"),
+    ...(SUPPORTS_BASE_SELECT ? [makeSelectTrigger()] : []),
+    makeRichSelectOption({
+      value: "interactions",
+      title: "Google Interactions API",
+      badge: "Default",
+      badgeKind: "ok",
+      desc: "Default stateful @ai-sdk/google interactions endpoint",
+    }),
+    makeRichSelectOption({
+      value: "generateContent",
+      title: "Google generateContent API",
+      badge: "REST",
+      desc: "Standard unary generateContent fallback endpoint",
+    }),
   );
   const googleApiField = el("label", { className: "wb-field", hidden: true }, "Google API", googleApiSel);
   const cacheChk = el("input", { type: "checkbox", checked: true });
@@ -2162,11 +2204,23 @@ export function mountWorkbench(options = {}) {
   function populateModels(provider, selectedModel) {
     const entry = configData?.catalog?.[provider];
     const models = entry?.models || [];
+    const prefix = SUPPORTS_BASE_SELECT ? [makeSelectTrigger()] : [];
     modelSel.replaceChildren(
+      ...prefix,
       ...models.map((m) =>
-        el("option", { value: m.id }, `${m.id}${m.alias ? ` (${m.alias})` : ""}`),
+        makeRichSelectOption({
+          value: m.id,
+          title: m.id,
+          badge: m.alias || "",
+          desc: m.label || m.description || (m.alias ? `Alias: ${m.alias}` : ""),
+          mono: true,
+        }),
       ),
-      el("option", { value: "__custom__" }, "Custom model ID..."),
+      makeRichSelectOption({
+        value: "__custom__",
+        title: "Custom model ID...",
+        desc: "Enter any provider-specific model identifier",
+      }),
     );
     const known = models.some((m) => m.id === selectedModel);
     if (known) {
@@ -2199,12 +2253,25 @@ export function mountWorkbench(options = {}) {
       configData = await res.json();
       const { catalog = {}, envProviders = {}, resolved = {}, current = {} } = configData;
 
+      const providerPrefix = SUPPORTS_BASE_SELECT ? [makeSelectTrigger()] : [];
       providerSel.replaceChildren(
+        ...providerPrefix,
         ...Object.entries(catalog).map(([key, cfg]) => {
-          const keyNote = cfg.envKeys?.length
-            ? (envProviders[key] ? " (key set)" : " (no key)")
-            : "";
-          return el("option", { value: key }, `${key}${keyNote}`);
+          const needsKey = Boolean(cfg.envKeys?.length);
+          const hasKey = needsKey && Boolean(envProviders[key]);
+          const badge = !needsKey ? "Offline" : hasKey ? "Key set" : "No key";
+          const badgeKind = !needsKey || hasKey ? "ok" : "warn";
+          const desc = needsKey
+            ? `Env: ${cfg.envKeys.join(" / ")}`
+            : "Deterministic offline synthesizer (zero API calls)";
+          return makeRichSelectOption({
+            value: key,
+            title: key,
+            badge,
+            badgeKind,
+            desc,
+            mono: true,
+          });
         }),
       );
 

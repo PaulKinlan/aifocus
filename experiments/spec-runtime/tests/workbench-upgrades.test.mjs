@@ -195,8 +195,27 @@ test("/haptics.html declares WebIDL spec, api-playground.js exposes Declared Spe
     "accent-color:",
     "position-area: block-end",
     ".wb-main.wb-main-ide",
+    "appearance: base-select",
+    "::picker(select)",
+    "::picker-icon",
+    "option::checkmark",
+    "@starting-style",
+    "prefers-reduced-motion",
+    "--picker-bg",
+    "selectedcontent",
   ]) {
     assert.ok(sharedCss.includes(cssMarker), `shared.css missing marker '${cssMarker}'`);
+  }
+
+  for (const richSelectFile of ["idl-studio.html", "build.html", "workbench.js", "hf-api-studio.html"]) {
+    const content = fs.readFileSync(path.join(DEMOS_DIR, richSelectFile), "utf8");
+    assert.ok(content.includes("selectedcontent"), `${richSelectFile} must include selectedcontent rich trigger`);
+  }
+
+  for (const standaloneSelectApp of ["pulse-cadence/index.html", "quiet-breath/index.html"]) {
+    const content = fs.readFileSync(path.join(STANDALONE_APPS_DIR, standaloneSelectApp), "utf8");
+    assert.ok(content.includes("appearance: base-select"), `${standaloneSelectApp} missing appearance: base-select`);
+    assert.ok(content.includes("::picker(select)"), `${standaloneSelectApp} missing ::picker(select)`);
   }
 });
 

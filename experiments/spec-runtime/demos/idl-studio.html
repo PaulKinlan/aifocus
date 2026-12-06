@@ -26,8 +26,21 @@
             <div class="studio-ide-cluster">
               <input type="text" id="spec-mount" class="studio-inline-input" placeholder="navigator.myApi" aria-label="Mount target" spellcheck="false" autocomplete="off">
               <select id="spec-transport" class="studio-inline-select" aria-label="Host transport">
-                <option value="auto">auto (match from WebIDL)</option>
-                <option value="pure-js">pure-js (browser only)</option>
+                <button type="button"><selectedcontent></selectedcontent></button>
+                <option value="auto" aria-label="auto — match host transport from WebIDL">
+                  <span class="wb-opt-body">
+                    <span class="wb-opt-main"><span class="wb-opt-title wb-opt-mono">auto</span><span class="wb-opt-tag">Auto</span></span>
+                    <span class="wb-opt-sep" aria-hidden="true"> — </span>
+                    <span class="wb-opt-desc">Match host transport automatically from WebIDL contract</span>
+                  </span>
+                </option>
+                <option value="pure-js" aria-label="pure-js — browser only, no host RPC">
+                  <span class="wb-opt-body">
+                    <span class="wb-opt-main"><span class="wb-opt-title wb-opt-mono">pure-js</span><span class="wb-opt-tag">Sandbox</span></span>
+                    <span class="wb-opt-sep" aria-hidden="true"> — </span>
+                    <span class="wb-opt-desc">Browser-only primitive with no Node host RPC</span>
+                  </span>
+                </option>
               </select>
               <button type="button" class="primary wb-btn-sm" id="btn-save-synth" title="Save &amp; Synthesize (Cmd/Ctrl+S)">Synthesize</button>
               <button type="button" class="wb-btn-sm" id="btn-run-test" title="Run JS Scratchpad (Cmd/Ctrl+Enter)">Run JS Test</button>
@@ -1050,13 +1063,56 @@
       tplFilterInput.addEventListener("input", renderTemplates);
     }
 
+    const SUPPORTS_BASE_SELECT =
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("appearance", "base-select");
+
+    function makeRichSelectOption({ value, title, desc = "", badge = "", badgeKind = "", mono = false }) {
+      const ariaLabel = [title, badge, desc].filter(Boolean).join(" — ");
+      const mainNodes = [el("span", { className: mono ? "wb-opt-title wb-opt-mono" : "wb-opt-title" }, title)];
+      if (badge) {
+        const cls = badgeKind === "ok" ? "wb-opt-tag wb-opt-tag-ok" : badgeKind === "warn" ? "wb-opt-tag wb-opt-tag-warn" : "wb-opt-tag";
+        mainNodes.push(el("span", { className: cls }, badge));
+      }
+      const bodyNodes = [el("span", { className: "wb-opt-main" }, ...mainNodes)];
+      if (desc) {
+        bodyNodes.push(
+          el("span", { className: "wb-opt-sep", "aria-hidden": "true" }, " — "),
+          el("span", { className: "wb-opt-desc" }, desc),
+        );
+      }
+      return el("option", { value, "aria-label": ariaLabel }, el("span", { className: "wb-opt-body" }, ...bodyNodes));
+    }
+
     function renderTransports() {
       const currentVal = transportSel.value || "auto";
+      const prefix = SUPPORTS_BASE_SELECT ? [el("button", { type: "button" }, el("selectedcontent", {}))] : [];
       transportSel.replaceChildren(
-        el("option", { value: "auto" }, "auto (match from WebIDL)"),
-        el("option", { value: "pure-js" }, "pure-js (browser only, no host RPC)"),
+        ...prefix,
+        makeRichSelectOption({
+          value: "auto",
+          title: "auto",
+          badge: "Auto",
+          desc: "Match host transport automatically from WebIDL contract",
+          mono: true,
+        }),
+        makeRichSelectOption({
+          value: "pure-js",
+          title: "pure-js",
+          badge: "Sandbox",
+          desc: "Browser-only primitive with no Node host RPC",
+          mono: true,
+        }),
         ...availableTransports.map((t) =>
-          el("option", { value: t.name }, `${t.name}${t.runtimeSynthesized ? " [Runtime]" : ""} — ${t.description || "host transport"}`),
+          makeRichSelectOption({
+            value: t.name,
+            title: t.name,
+            badge: t.runtimeSynthesized ? "Runtime" : `v${t.schemaVersion || 1}`,
+            badgeKind: t.runtimeSynthesized ? "ok" : "",
+            desc: t.description || "Host capability transport",
+            mono: true,
+          }),
         ),
       );
       if ([...transportSel.options].some((o) => o.value === currentVal)) {

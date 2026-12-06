@@ -426,9 +426,35 @@ export function buildIdePreviewSrcdoc({
     "})();",
   ].join("\n");
 
+  const previewSelectBaseCss = [
+    ":root { color-scheme: light dark; }",
+    "select { font: inherit; padding: 0.42rem 0.72rem; border-radius: 6px; border: 1px solid #9ca3af; background: #ffffff; color: #171614; cursor: pointer; }",
+    "select option { background: #ffffff; color: #171614; }",
+    "@media (prefers-color-scheme: dark) {",
+    "  select { background: #1e232b; color: #eceef2; border-color: #3d4452; }",
+    "  select option { background: #22262e; color: #eceef2; }",
+    "}",
+    "@supports (appearance: base-select) {",
+    "  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) { appearance: base-select; }",
+    "  select:not([multiple]):not([size]) { display: inline-flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.15rem; }",
+    "  select:not([multiple]):not([size])::picker(select) { background: #ffffff; color: #171614; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.35rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16); min-width: max(anchor-size(width), 12rem); max-height: 18rem; overflow-y: auto; }",
+    "  select:not([multiple]):not([size]) option { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.65rem; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }",
+    "  select:not([multiple]):not([size]) option:hover { background: #f1f5f9; }",
+    "  select:not([multiple]):not([size]) option:checked { background: rgba(15, 92, 192, 0.12); font-weight: 600; }",
+    "  select:not([multiple]):not([size]) option::checkmark { order: 1; margin-inline-start: auto; color: #0f5cc0; font-weight: 700; }",
+    "  @media (prefers-color-scheme: dark) {",
+    "    select:not([multiple]):not([size])::picker(select) { background: #22262e; color: #eceef2; border-color: #3d4452; }",
+    "    select:not([multiple]):not([size]) option:hover { background: #2c313c; }",
+    "    select:not([multiple]):not([size]) option:checked { background: rgba(77, 156, 255, 0.18); }",
+    "    select:not([multiple]):not([size]) option::checkmark { color: #4d9cff; }",
+    "  }",
+    "}",
+  ].join("\n");
+
   return [
     "<!doctype html>",
     '<html lang="en"><head><meta charset="utf-8">',
+    `<style>${previewSelectBaseCss}</style>`,
     `<style>${safeCss}</style>`,
     "</head><body>",
     html || "",

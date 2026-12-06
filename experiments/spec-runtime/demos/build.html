@@ -64,8 +64,21 @@
                 <label class="inline" style="font-size:0.84rem">
                   <span>Transport:</span>
                   <select id="build-transport-pref" aria-label="Preferred host transport">
-                    <option value="auto">auto (match from description)</option>
-                    <option value="pure-js">pure-js (browser only)</option>
+                    <button type="button"><selectedcontent></selectedcontent></button>
+                    <option value="auto" aria-label="auto — match from description">
+                      <span class="wb-opt-body">
+                        <span class="wb-opt-main"><span class="wb-opt-title wb-opt-mono">auto</span><span class="wb-opt-tag">Auto</span></span>
+                        <span class="wb-opt-sep" aria-hidden="true"> — </span>
+                        <span class="wb-opt-desc">Match host transport automatically from prompt</span>
+                      </span>
+                    </option>
+                    <option value="pure-js" aria-label="pure-js — browser only">
+                      <span class="wb-opt-body">
+                        <span class="wb-opt-main"><span class="wb-opt-title wb-opt-mono">pure-js</span><span class="wb-opt-tag">Sandbox</span></span>
+                        <span class="wb-opt-sep" aria-hidden="true"> — </span>
+                        <span class="wb-opt-desc">Browser-only primitive with no Node host RPC</span>
+                      </span>
+                    </option>
                   </select>
                 </label>
                 <label class="inline" style="font-size:0.84rem">
@@ -793,6 +806,28 @@
       });
     }
 
+    const SUPPORTS_BASE_SELECT =
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("appearance", "base-select");
+
+    function makeRichSelectOption({ value, title, desc = "", badge = "", badgeKind = "", mono = false }) {
+      const ariaLabel = [title, badge, desc].filter(Boolean).join(" — ");
+      const mainNodes = [el("span", { className: mono ? "wb-opt-title wb-opt-mono" : "wb-opt-title" }, title)];
+      if (badge) {
+        const cls = badgeKind === "ok" ? "wb-opt-tag wb-opt-tag-ok" : badgeKind === "warn" ? "wb-opt-tag wb-opt-tag-warn" : "wb-opt-tag";
+        mainNodes.push(el("span", { className: cls }, badge));
+      }
+      const bodyNodes = [el("span", { className: "wb-opt-main" }, ...mainNodes)];
+      if (desc) {
+        bodyNodes.push(
+          el("span", { className: "wb-opt-sep", "aria-hidden": "true" }, " — "),
+          el("span", { className: "wb-opt-desc" }, desc),
+        );
+      }
+      return el("option", { value, "aria-label": ariaLabel }, el("span", { className: "wb-opt-body" }, ...bodyNodes));
+    }
+
     async function loadTransportOptions() {
       try {
         const res = await fetch("/api/transports", { cache: "no-store" });
@@ -800,10 +835,33 @@
         const data = await res.json();
         const prev = transportSel.value;
         const list = Array.isArray(data.transports) ? data.transports : [];
+        const prefix = SUPPORTS_BASE_SELECT ? [el("button", { type: "button" }, el("selectedcontent", {}))] : [];
         transportSel.replaceChildren(
-          el("option", { value: "auto" }, "auto (match from description)"),
-          el("option", { value: "pure-js" }, "pure-js (browser only)"),
-          ...list.map((t) => el("option", { value: t.name }, `${t.name}${t.runtimeSynthesized ? " [Runtime]" : ""}`)),
+          ...prefix,
+          makeRichSelectOption({
+            value: "auto",
+            title: "auto",
+            badge: "Auto",
+            desc: "Match host transport automatically from prompt",
+            mono: true,
+          }),
+          makeRichSelectOption({
+            value: "pure-js",
+            title: "pure-js",
+            badge: "Sandbox",
+            desc: "Browser-only primitive with no Node host RPC",
+            mono: true,
+          }),
+          ...list.map((t) =>
+            makeRichSelectOption({
+              value: t.name,
+              title: t.name,
+              badge: t.runtimeSynthesized ? "Runtime" : `v${t.schemaVersion || 1}`,
+              badgeKind: t.runtimeSynthesized ? "ok" : "",
+              desc: t.description || "Host capability transport",
+              mono: true,
+            }),
+          ),
         );
         if (prev && [...transportSel.options].some((o) => o.value === prev)) {
           transportSel.value = prev;

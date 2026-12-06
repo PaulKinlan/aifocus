@@ -1,9 +1,11 @@
 :root {
   color-scheme: light dark;
+  interpolate-size: allow-keywords;
   --bg: #f7f5f0;
   --sidebar-bg: #efeae1;
   --surface: #ffffff;
   --surface-subtle: #f3efe7;
+  --picker-bg: #ffffff;
   --line: #ddd6ca;
   --line-strong: #c8bfb0;
   --fg: #171614;
@@ -48,6 +50,7 @@
     --sidebar-bg: #17191c;
     --surface: #1c1f24;
     --surface-subtle: #23272e;
+    --picker-bg: #22262e;
     --line: #2c313a;
     --line-strong: #3d4452;
     --fg: #eceef2;
@@ -82,6 +85,7 @@
   --sidebar-bg: #17191c;
   --surface: #1c1f24;
   --surface-subtle: #23272e;
+  --picker-bg: #22262e;
   --line: #2c313a;
   --line-strong: #3d4452;
   --fg: #eceef2;
@@ -1114,6 +1118,8 @@ pre code {
 button,
 select,
 input[type="text"],
+input[type="search"],
+input[type="number"],
 textarea {
   font: inherit;
   font-size: 0.87rem;
@@ -1123,13 +1129,38 @@ textarea {
   background: var(--surface);
   color: var(--fg);
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+select {
+  border-color: var(--line-strong);
+  min-height: 2.25rem;
+  line-height: 1.35;
+  font-weight: 500;
+  color-scheme: inherit;
+}
+
+select option {
+  background-color: var(--picker-bg);
+  color: var(--fg);
+}
+
+select optgroup {
+  background-color: var(--surface-subtle);
+  color: var(--muted);
+  font-weight: 600;
 }
 
 button:hover:not(:disabled),
 select:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--surface-subtle);
+}
+
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
 }
 
 button.primary {
@@ -1144,14 +1175,309 @@ button.primary:hover:not(:disabled) {
   border-color: var(--accent-hover);
 }
 
-button:disabled {
-  opacity: 0.52;
+button:disabled,
+select:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="search"],
+input[type="number"] {
   cursor: text;
+}
+
+input[type="text"] {
   min-width: 14rem;
+}
+
+/* Hide custom inner button in non-supporting browsers; override inside @supports */
+select:not([multiple]):not([size]) > button {
+  display: none;
+}
+
+.wb-opt-sep {
+  display: inline;
+  color: var(--muted);
+}
+
+.wb-opt-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.35;
+  background: var(--code-bg);
+  color: var(--muted);
+  border: 1px solid var(--code-border);
+  white-space: nowrap;
+}
+
+.wb-opt-tag-ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: rgba(21, 122, 67, 0.25);
+}
+
+.wb-opt-tag-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: rgba(166, 82, 7, 0.25);
+}
+
+/* Customizable <select> (Baseline: Chrome/Edge 135+, Safari 27+) */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]):not([size]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    min-height: 2.25rem;
+    min-width: 9rem;
+    max-width: 100%;
+    padding: 0.44rem 0.72rem 0.44rem 0.82rem;
+    background: var(--surface);
+    color: var(--fg);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  select:not([multiple]):not([size]):hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--surface-subtle);
+  }
+
+  select:not([multiple]):not([size]):open {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  select:not([multiple]):not([size]) > button,
+  select:not([multiple]):not([size]) > button:hover:not(:disabled) {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: inherit;
+    font: inherit;
+    cursor: inherit;
+  }
+
+  select:not([multiple]):not([size]) selectedcontent {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  select:not([multiple]):not([size]) selectedcontent .wb-opt-body {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  select:not([multiple]):not([size]) selectedcontent .wb-opt-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  select:not([multiple]):not([size]) selectedcontent .wb-opt-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  select:not([multiple]):not([size]) selectedcontent .wb-opt-desc,
+  select:not([multiple]):not([size]) selectedcontent .wb-opt-sep {
+    display: none;
+  }
+
+  select:not([multiple]):not([size])::picker-icon {
+    color: var(--muted);
+    font-size: 0.78em;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding-inline-start: 0.25rem;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms ease;
+  }
+
+  select:not([multiple]):not([size]):open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  select:not([multiple]):not([size])::picker(select) {
+    background: var(--picker-bg);
+    color: var(--fg);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 0.38rem;
+    margin-block: 0.3rem;
+    min-width: max(anchor-size(width), 15.5rem);
+    max-width: min(32rem, calc(100vw - 24px));
+    width: max-content;
+    max-height: min(23rem, 58dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+    transition:
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete,
+      opacity 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  select:not([multiple]):not([size]):open::picker(select) {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    select:not([multiple]):not([size]):open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+    }
+  }
+
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.52rem 0.68rem;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--fg);
+    font-size: 0.87rem;
+    font-weight: 450;
+    line-height: 1.4;
+    white-space: normal;
+    text-wrap: pretty;
+    cursor: pointer;
+    transition: background-color 100ms ease, color 100ms ease;
+  }
+
+  select:not([multiple]):not([size]) option + option {
+    margin-top: 2px;
+  }
+
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: var(--surface-subtle);
+    color: var(--fg);
+    outline: none;
+  }
+
+  select:not([multiple]):not([size]) option:checked {
+    background: var(--accent-soft);
+    color: var(--fg);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    padding-inline-start: 0.5rem;
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+    line-height: 1.4;
+  }
+
+  select:not([multiple]):not([size]) optgroup {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.45rem 0.68rem 0.2rem;
+    background: transparent;
+  }
+
+  select:not([multiple]):not([size]) hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 0.3rem 0.25rem;
+  }
+
+  .wb-opt-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .wb-opt-main {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .wb-opt-title {
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .wb-opt-mono {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+  }
+
+  .wb-opt-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 400;
+    line-height: 1.38;
+  }
+
+  .wb-opt-sep {
+    display: none;
+  }
+
+  .studio-inline-select::picker(select),
+  #build-transport-pref::picker(select) {
+    min-width: max(anchor-size(width), 22rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select:not([multiple]):not([size])::picker(select),
+    select:not([multiple]):not([size])::picker-icon {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
 }
 
 input[type="range"],
@@ -2968,6 +3294,11 @@ pre.code-block {
   font-size: 0.94rem;
 }
 
+.hero-idea-row select {
+  flex: 0 1 15.5rem;
+  min-width: 11.5rem;
+}
+
 .hero-mode-radios {
   display: flex;
   flex-wrap: wrap;
@@ -3903,6 +4234,11 @@ pre.code-block {
   border-radius: var(--radius-sm);
 }
 
+#build-transport-pref {
+  min-width: 14.5rem;
+  max-width: 18.5rem;
+}
+
 /* ==========================================================================
    IDE-First WebIDL API Studio Layout (/idl-studio.html)
    ========================================================================== */
@@ -3950,9 +4286,12 @@ pre.code-block {
 }
 
 .studio-inline-select {
-  max-width: 13.5rem;
-  padding: 0.28rem 0.5rem;
-  font-size: 0.79rem;
+  width: 15.5rem;
+  min-width: 12rem;
+  max-width: 17.5rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.82rem;
 }
 
 .studio-menu-popover[popover] {

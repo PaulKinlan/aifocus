@@ -26,8 +26,10 @@ can measure heart-rate recovery between breath cycles.
   </script>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f5f2eb;
       --card: #fffdf8;
+      --picker-bg: #fffdf8;
       --sage: #2f5d50;
       --sage-soft: #e2ede8;
       --ink: #222624;
@@ -118,6 +120,91 @@ can measure heart-rate recovery between breath cycles.
       background: var(--card);
       color: var(--ink);
       cursor: pointer;
+    }
+    select option {
+      background: var(--picker-bg);
+      color: var(--ink);
+    }
+    @supports (appearance: base-select) {
+      select, select::picker(select) {
+        appearance: base-select;
+      }
+      select {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        min-height: 2.35rem;
+        transition: border-color 140ms ease, background-color 140ms ease;
+      }
+      select:hover:not(:disabled),
+      select:open {
+        border-color: var(--sage);
+        background: var(--sage-soft);
+      }
+      select::picker-icon {
+        color: var(--sage);
+        font-size: 0.78em;
+        transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      select:open::picker-icon {
+        transform: rotate(180deg);
+      }
+      select::picker(select) {
+        background: var(--picker-bg);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0.4rem;
+        margin-block: 0.35rem;
+        min-width: max(anchor-size(width), 16rem);
+        box-shadow: 0 12px 28px rgba(34, 38, 36, 0.14);
+        opacity: 0;
+        transform: translateY(-4px);
+        transition:
+          display 150ms allow-discrete,
+          overlay 150ms allow-discrete,
+          opacity 150ms ease,
+          transform 150ms ease;
+      }
+      select:open::picker(select) {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      @starting-style {
+        select:open::picker(select) {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+      select option {
+        padding: 0.55rem 0.75rem;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      select option:hover {
+        background: var(--sage-soft);
+      }
+      select option:checked {
+        background: var(--sage-soft);
+        color: var(--sage);
+        font-weight: 600;
+      }
+      select option::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--sage);
+        font-weight: 700;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        select::picker(select),
+        select::picker-icon {
+          transition: none !important;
+          transform: none !important;
+        }
+      }
     }
     button.primary { background: var(--sage); border-color: var(--sage); color: #ffffff; font-weight: 600; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }

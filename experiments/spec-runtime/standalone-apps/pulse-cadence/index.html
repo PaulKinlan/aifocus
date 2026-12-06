@@ -57,9 +57,11 @@ interface SystemThermal : EventTarget {
   </script>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #080b10;
       --panel: #101621;
       --panel-2: #161f2e;
+      --picker-bg: #111827;
       --line: #233047;
       --ink: #ecf2ff;
       --muted: #8fa3c7;
@@ -134,6 +136,92 @@ interface SystemThermal : EventTarget {
       background: var(--panel-2);
       color: var(--ink);
       padding: 0.5rem 0.85rem;
+    }
+    select option {
+      background: var(--picker-bg);
+      color: var(--ink);
+    }
+    @supports (appearance: base-select) {
+      select, select::picker(select) {
+        appearance: base-select;
+      }
+      select {
+        display: inline-flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.55rem;
+        min-height: 2.3rem;
+        cursor: pointer;
+        transition: border-color 140ms ease, background-color 140ms ease;
+      }
+      select:hover:not(:disabled),
+      select:open {
+        border-color: var(--cyan);
+        background: #1b283d;
+      }
+      select::picker-icon {
+        color: var(--cyan);
+        font-size: 0.78em;
+        transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      select:open::picker-icon {
+        transform: rotate(180deg);
+      }
+      select::picker(select) {
+        background: var(--picker-bg);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.35rem;
+        margin-block: 0.3rem;
+        min-width: max(anchor-size(width), 14rem);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transform: translateY(-4px);
+        transition:
+          display 150ms allow-discrete,
+          overlay 150ms allow-discrete,
+          opacity 150ms ease,
+          transform 150ms ease;
+      }
+      select:open::picker(select) {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      @starting-style {
+        select:open::picker(select) {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+      select option {
+        padding: 0.5rem 0.7rem;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      select option:hover {
+        background: #1c2940;
+      }
+      select option:checked {
+        background: rgba(34, 211, 238, 0.16);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      select option::checkmark {
+        order: 1;
+        margin-inline-start: auto;
+        color: var(--cyan);
+        font-weight: 700;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        select::picker(select),
+        select::picker-icon {
+          transition: none !important;
+          transform: none !important;
+        }
+      }
     }
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--red); border-color: var(--red); color: #ffffff; }
