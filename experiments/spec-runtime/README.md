@@ -20,8 +20,14 @@ npm install
 npm run build-helpers
 npm test
 
-# List supported providers, frontier 2026 defaults, curated models, and aliases
+# Show full CLI usage, options, and detailed topic guides (models, demos, transports, host-synthesis, security, origin-trial, environment, examples, all)
+node src/cli.js --help
+node src/cli.js --help host-synthesis
+
+# List supported providers, curated models, aliases, demo slugs, and transports
 node src/cli.js --list-models
+node src/cli.js --list-demos
+node src/cli.js --list-transports
 
 # Launch all demos interactively in Chrome with offline deterministic synthesis
 npm run start:mock

@@ -1,6 +1,15 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createActivityBus } from "./activity-bus.js";
 import { buildAllHelpers } from "./build-helpers.js";
 import { launchSpecBrowser } from "./cdp-harness.js";
+import {
+  formatDemoList,
+  formatMainHelp,
+  formatTopicHelp,
+  formatTransportList,
+  HELP_TOPICS,
+} from "./cli-help.js";
 import { attachCliReporter } from "./cli-reporter.js";
 import { createDefaultOriginTrialConfig, startDemoServer } from "./demo-server.js";
 import { DEFAULT_RUNTIME_TRANSPORTS_DIR } from "./host-primitives.js";
@@ -14,10 +23,19 @@ import { detectAvailableProviders, MODEL_CATALOG, resolveProvider } from "./llm-
 import { validateTargetOrigin } from "./surface-synthesizer.js";
 import { TransportRouter } from "./transports/index.js";
 
-function parseArgs(argv) {
-  const autoGrantEnv = process.env.SPEC_AUTO_GRANT === "1";
-  const allowHostEnv = process.env.SPEC_ALLOW_HOST_SYNTHESIS === "1";
+function normalizeGoogleApiOption(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (s === "interactions") return "interactions";
+  if (s === "generatecontent" || s === "generate-content") return "generateContent";
+  return null;
+}
+
+export function parseArgs(argv, env = process.env) {
+  const autoGrantEnv = env.SPEC_AUTO_GRANT === "1";
+  const allowHostEnv = env.SPEC_ALLOW_HOST_SYNTHESIS === "1";
   const opts = {
+    help: false,
+    helpTopic: null,
     mock: false,
     useCache: true,
     autoConsent: autoGrantEnv,
@@ -26,6 +44,8 @@ function parseArgs(argv) {
     noBrowser: false,
     allowRemoteSpecs: false,
     listModels: false,
+    listDemos: false,
+    listTransports: false,
     streamCode: false,
     provider: undefined,
     model: undefined,
@@ -34,8 +54,55 @@ function parseArgs(argv) {
     demo: "index",
     targetUrl: undefined,
     allowOrigins: [],
+    errors: [],
   };
-  for (const arg of argv) {
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = String(argv[i]);
+
+    const takeValue = (flagName) => {
+      if (arg.startsWith(`${flagName}=`)) {
+        const val = arg.slice(flagName.length + 1);
+        if (!val) {
+          opts.errors.push(`Missing value for ${flagName}=`);
+          return { ok: false, value: "" };
+        }
+        return { ok: true, value: val };
+      }
+      if (arg === flagName) {
+        const next = i + 1 < argv.length ? String(argv[i + 1]) : "";
+        if (!next || next.startsWith("-")) {
+          opts.errors.push(`Missing value for ${flagName}`);
+          return { ok: false, value: "" };
+        }
+        i += 1;
+        return { ok: true, value: next };
+      }
+      return null;
+    };
+
+    if (arg === "--help" || arg === "-h" || (i === 0 && arg === "help")) {
+      opts.help = true;
+      const next = i + 1 < argv.length ? String(argv[i + 1]) : "";
+      if (next && !next.startsWith("-") && !opts.helpTopic) {
+        opts.helpTopic = next;
+        i += 1;
+      }
+      continue;
+    }
+
+    if (arg.startsWith("--help=") || arg.startsWith("-h=")) {
+      const prefixLen = arg.startsWith("--help=") ? "--help=".length : "-h=".length;
+      const topic = arg.slice(prefixLen).trim();
+      if (!topic) {
+        opts.errors.push(`Missing topic after ${arg}`);
+      } else {
+        opts.help = true;
+        opts.helpTopic = topic;
+      }
+      continue;
+    }
+
     if (arg === "--mock") opts.mock = true;
     else if (arg === "--no-cache") opts.useCache = false;
     else if (arg === "--auto-consent") opts.autoConsent = true;
@@ -46,15 +113,75 @@ function parseArgs(argv) {
     else if (arg === "--no-browser") opts.noBrowser = true;
     else if (arg === "--allow-remote-specs") opts.allowRemoteSpecs = true;
     else if (arg === "--list-models") opts.listModels = true;
+    else if (arg === "--list-demos") opts.listDemos = true;
+    else if (arg === "--list-transports") opts.listTransports = true;
     else if (arg === "--stream-code") opts.streamCode = true;
-    else if (arg.startsWith("--provider=")) opts.provider = arg.slice("--provider=".length);
-    else if (arg.startsWith("--model=")) opts.model = arg.slice("--model=".length);
-    else if (arg.startsWith("--google-api=")) opts.googleApi = arg.slice("--google-api=".length);
-    else if (arg.startsWith("--port=")) opts.port = Number(arg.slice("--port=".length)) || 0;
-    else if (arg.startsWith("--demo=")) opts.demo = arg.slice("--demo=".length).replace(/[^a-z0-9-]/gi, "");
-    else if (arg.startsWith("--target-url=")) opts.targetUrl = arg.slice("--target-url=".length);
-    else if (arg.startsWith("--allow-origin=")) opts.allowOrigins.push(arg.slice("--allow-origin=".length));
+    else {
+      const providerVal = takeValue("--provider");
+      if (providerVal) {
+        if (providerVal.ok) opts.provider = providerVal.value;
+        continue;
+      }
+      const modelVal = takeValue("--model");
+      if (modelVal) {
+        if (modelVal.ok) opts.model = modelVal.value;
+        continue;
+      }
+      const googleApiVal = takeValue("--google-api");
+      if (googleApiVal) {
+        if (googleApiVal.ok) {
+          const normalized = normalizeGoogleApiOption(googleApiVal.value);
+          if (!normalized) {
+            opts.errors.push(`Invalid --google-api value '${googleApiVal.value}': expected 'interactions' or 'generateContent'`);
+          } else {
+            opts.googleApi = normalized;
+          }
+        }
+        continue;
+      }
+      const portVal = takeValue("--port");
+      if (portVal) {
+        if (portVal.ok) {
+          const num = Number(portVal.value);
+          if (!Number.isInteger(num) || num < 0 || num > 65535) {
+            opts.errors.push(`Invalid --port value '${portVal.value}': expected integer 0..65535`);
+          } else {
+            opts.port = num;
+          }
+        }
+        continue;
+      }
+      const demoVal = takeValue("--demo");
+      if (demoVal) {
+        if (demoVal.ok) {
+          const clean = demoVal.value.replace(/^\//, "").replace(/\.html$/i, "").replace(/[^a-z0-9-]/gi, "");
+          if (!clean) {
+            opts.errors.push(`Invalid --demo value '${demoVal.value}': expected a demo slug (see --list-demos)`);
+          } else {
+            opts.demo = clean;
+          }
+        }
+        continue;
+      }
+      const targetUrlVal = takeValue("--target-url");
+      if (targetUrlVal) {
+        if (targetUrlVal.ok) opts.targetUrl = targetUrlVal.value;
+        continue;
+      }
+      const allowOriginVal = takeValue("--allow-origin");
+      if (allowOriginVal) {
+        if (allowOriginVal.ok) opts.allowOrigins.push(allowOriginVal.value);
+        continue;
+      }
+
+      if (arg.startsWith("-")) {
+        opts.errors.push(`Unknown option: ${arg}`);
+      } else {
+        opts.errors.push(`Unexpected argument: ${arg}`);
+      }
+    }
   }
+
   return opts;
 }
 
@@ -78,10 +205,43 @@ function printModelCatalog() {
   console.log("Pass any arbitrary model ID with --model=<model-id> or switch live inside the browser.");
 }
 
-async function main() {
-  const opts = parseArgs(process.argv.slice(2));
+export async function main() {
+  const opts = parseArgs(process.argv.slice(2), process.env);
+
+  if (opts.help) {
+    if (opts.helpTopic) {
+      const topicText = formatTopicHelp(opts.helpTopic, { env: process.env });
+      if (!topicText) {
+        process.stderr.write(
+          `Unknown help topic: ${opts.helpTopic}\nAvailable topics: ${HELP_TOPICS.map((t) => t.name).join(", ")}, all\nRun 'node src/cli.js --help' for the full overview.\n`,
+        );
+        process.exit(2);
+      }
+      console.log(topicText);
+      return;
+    }
+    console.log(formatMainHelp({ env: process.env }));
+    return;
+  }
+
+  if (opts.errors.length > 0) {
+    for (const msg of opts.errors) {
+      process.stderr.write(`Error: ${msg}\n`);
+    }
+    process.stderr.write("Run 'node src/cli.js --help' to see available options and topics.\n");
+    process.exit(2);
+  }
+
   if (opts.listModels) {
     printModelCatalog();
+    return;
+  }
+  if (opts.listDemos) {
+    console.log(formatDemoList());
+    return;
+  }
+  if (opts.listTransports) {
+    console.log(formatTransportList());
     return;
   }
 
@@ -225,7 +385,12 @@ async function main() {
   });
 }
 
-main().catch((err) => {
-  console.error("[spec-runtime] fatal:", err);
-  process.exit(1);
-});
+const isMainModule = Boolean(process.argv[1])
+  && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMainModule) {
+  main().catch((err) => {
+    console.error("[spec-runtime] fatal:", err);
+    process.exit(1);
+  });
+}
