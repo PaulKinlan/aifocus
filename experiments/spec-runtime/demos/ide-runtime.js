@@ -1,0 +1,404 @@
+// Shared Live IDE preview bridge and HTTP fallback for window.api.*
+
+export function escapeTagClose(str, tag) {
+  return String(str || "").replace(new RegExp(`<\\/${tag}`, "gi"), `<\\/${tag}`);
+}
+
+export function ensureHttpWindowApiFallback() {
+  if (typeof window !== "object" || !window) return;
+  if (window.api && window.api.__isDynamicApiProxy) return;
+
+  if (!window.__specInstalledApis || typeof window.__specInstalledApis !== "object") {
+    Object.defineProperty(window, "__specInstalledApis", {
+      value: Object.create(null),
+      configurable: true,
+    });
+  }
+
+  const registry = new Map();
+  const inFlight = new Map();
+  const events = [];
+  let callerContextHint = "";
+
+  function pushEvent(evt) {
+    events.push({ ts: Date.now(), ...evt });
+    if (events.length > 100) events.shift();
+  }
+
+  function safeCloneSample(obj, depth = 0) {
+    if (depth > 1 || !obj || typeof obj !== "object") return undefined;
+    const out = {};
+    for (const k of Object.keys(obj).slice(0, 8)) {
+      const v = obj[k];
+      if (typeof v === "string") out[k] = v.slice(0, 60);
+      else if (typeof v === "number" || typeof v === "boolean" || v === null) out[k] = v;
+      else if (typeof AbortSignal !== "undefined" && v instanceof AbortSignal) out[k] = "[AbortSignal]";
+      else if (Array.isArray(v)) out[k] = `[array:${v.length}]`;
+      else if (typeof v === "object") out[k] = "[object]";
+    }
+    return out;
+  }
+
+  function describeArg(val) {
+    if (val === null) return { kind: "null" };
+    if (val === undefined) return { kind: "undefined" };
+    if (typeof val === "boolean") return { kind: "boolean", sample: val };
+    if (typeof val === "number") return { kind: "number", sample: val };
+    if (typeof val === "string") return { kind: "string", sample: val.slice(0, 80) };
+    if (typeof val === "function") return { kind: "function", name: val.name || "anonymous", arity: val.length };
+    if (typeof AbortSignal !== "undefined" && val instanceof AbortSignal) {
+      return { kind: "AbortSignal", aborted: Boolean(val.aborted) };
+    }
+    if (ArrayBuffer.isView(val) || val instanceof ArrayBuffer) {
+      return { kind: "BufferSource", byteLength: val.byteLength };
+    }
+    if (Array.isArray(val)) {
+      return { kind: "array", length: val.length, sample: val.slice(0, 5).map((item) => typeof item) };
+    }
+    if (typeof val === "object") {
+      return { kind: "object", keys: Object.keys(val).slice(0, 12), sample: safeCloneSample(val, 0) };
+    }
+    return { kind: typeof val };
+  }
+
+  async function evaluateCode(code) {
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    await new AsyncFunction(code)();
+  }
+
+  function exportSpecBlock(dotPath) {
+    const entry = registry.get(dotPath);
+    if (!entry) return null;
+    const leaf = String(dotPath).split(".").pop() || "capability";
+    const transport = entry.plan?.matchedTransports?.[0] || "pure-js";
+    const idl = entry.plan?.inferredWebIdl || `interface Dynamic${leaf} { Promise<object> invoke(); };`;
+    const openTag = "<" + 'script type="text/spec"';
+    const closeTag = "</" + "script>";
+    return [
+      openTag,
+      `        data-mount="navigator.${leaf}"`,
+      `        data-transport="${transport}"`,
+      '        data-format="webidl">',
+      idl.trim(),
+      closeTag,
+    ].join("\n");
+  }
+
+  const rootHelpers = {
+    __isDynamicApiProxy: true,
+    __setCallerContext(snippet) {
+      callerContextHint = String(snippet || "").slice(0, 2000);
+    },
+    __inspect() {
+      const materialized = [];
+      for (const [dotPath, entry] of registry.entries()) {
+        materialized.push({
+          path: dotPath,
+          callCount: entry.callCount,
+          plan: entry.plan,
+          provenance: entry.provenance,
+          code: entry.code,
+        });
+      }
+      return { materialized, events: [...events] };
+    },
+    __reset(dotPath) {
+      if (dotPath) {
+        registry.delete(dotPath);
+        delete window.__specInstalledApis[dotPath];
+        return 1;
+      }
+      const n = registry.size;
+      for (const k of registry.keys()) {
+        delete window.__specInstalledApis[k];
+      }
+      registry.clear();
+      return n;
+    },
+    __exportSpec: exportSpecBlock,
+  };
+
+  function makeNode(segments) {
+    const target = function __DynamicHttpApiTarget() {};
+    return new Proxy(target, {
+      get(_t, prop) {
+        if (prop === "then" || prop === "catch" || prop === "finally") return undefined;
+        if (prop === Symbol.toStringTag) return "DynamicApiProxy";
+        if (typeof prop === "symbol") return undefined;
+        const name = String(prop);
+        if (segments.length === 0 && Object.prototype.hasOwnProperty.call(rootHelpers, name)) {
+          return rootHelpers[name];
+        }
+        return makeNode([...segments, name]);
+      },
+      apply(_t, _thisArg, rawArgs) {
+        const dotPath = segments.join(".");
+        if (!dotPath) {
+          return Promise.reject(
+            new TypeError("Call a nested property on window.api.*, for example window.api.system.getThermalSummary()"),
+          );
+        }
+        const hadUserActivation = Boolean(navigator.userActivation?.isActive || window.__specCapturedUserActivation);
+        const callerContext = callerContextHint || "";
+
+        return (async () => {
+          async function invokeMaterialized(entry) {
+            entry.callCount += 1;
+            const t0 = typeof performance !== "undefined" && performance?.now ? performance.now() : Date.now();
+            window.__specCapturedUserActivation = hadUserActivation;
+            try {
+              const value = await entry.fn(...rawArgs);
+              const durationMs = Math.max(
+                0,
+                Math.round((typeof performance !== "undefined" && performance?.now ? performance.now() : Date.now()) - t0),
+              );
+              pushEvent({ path: dotPath, status: "cached-in-page", durationMs });
+              window.dispatchEvent(
+                new CustomEvent("api-called", {
+                  detail: { path: dotPath, cachedInPage: true, durationMs, callCount: entry.callCount },
+                }),
+              );
+              return value;
+            } finally {
+              window.__specCapturedUserActivation = false;
+            }
+          }
+
+          if (!registry.has(dotPath) && inFlight.has(dotPath)) {
+            await inFlight.get(dotPath).catch(() => {});
+          }
+
+          const existing = registry.get(dotPath);
+          if (existing) {
+            return invokeMaterialized(existing);
+          }
+
+          const discoverPromise = (async () => {
+            const request = {
+              path: dotPath,
+              segments: [...segments],
+              argShapes: rawArgs.map(describeArg),
+              callerContext,
+              hadUserActivation,
+            };
+
+            const httpRes = await fetch("/api/discover-api", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ request }),
+            });
+            const res = await httpRes.json();
+            if (!httpRes.ok || !res.ok || res.status === "unsupported") {
+              const msg = res?.error || `Capability unavailable: ${dotPath}`;
+              pushEvent({ path: dotPath, status: "unsupported", error: msg, plan: res?.plan || null });
+              window.dispatchEvent(
+                new CustomEvent("api-discovered", {
+                  detail: { path: dotPath, status: "unsupported", plan: res?.plan || null, error: msg },
+                }),
+              );
+              const err = new Error(msg);
+              err.name = "CapabilityUnavailableError";
+              err.plan = res?.plan || null;
+              throw err;
+            }
+
+            if (res.code) {
+              await evaluateCode(res.code);
+            }
+
+            const fn = window.__specInstalledApis[dotPath];
+            if (typeof fn !== "function") {
+              throw new Error(`Synthesized API did not register window.__specInstalledApis['${dotPath}']`);
+            }
+
+            const entry = {
+              fn,
+              plan: res.plan,
+              provenance: res.provenance,
+              code: res.code,
+              callCount: 0,
+            };
+            registry.set(dotPath, entry);
+
+            if (!Array.isArray(navigator.__specProvenance)) {
+              Object.defineProperty(navigator, "__specProvenance", { value: [], configurable: true });
+            }
+            if (res.provenance) {
+              navigator.__specProvenance.push(res.provenance);
+            }
+
+            pushEvent({
+              path: dotPath,
+              status: "materialized",
+              matchedTransports: res.plan?.matchedTransports || [],
+              cachedOnDisk: Boolean(res.provenance?.cached),
+              synthesisMs: res.provenance?.synthesisMs ?? 0,
+            });
+
+            window.dispatchEvent(
+              new CustomEvent("api-discovered", {
+                detail: {
+                  path: dotPath,
+                  status: "materialized",
+                  plan: res.plan,
+                  provenance: res.provenance,
+                  code: res.code,
+                },
+              }),
+            );
+
+            return entry;
+          })();
+
+          inFlight.set(dotPath, discoverPromise);
+          try {
+            const entry = await discoverPromise;
+            return await invokeMaterialized(entry);
+          } finally {
+            inFlight.delete(dotPath);
+          }
+        })();
+      },
+    });
+  }
+
+  Object.defineProperty(window, "api", {
+    value: makeNode([]),
+    configurable: true,
+    enumerable: true,
+  });
+}
+
+export function buildIdePreviewSrcdoc({
+  html = "",
+  css = "",
+  js = "",
+  autoProxy = true,
+  runId = 1,
+  mountPath = "",
+  channel = "wb-ide",
+} = {}) {
+  const safeCss = escapeTagClose(css, "style");
+  const safeJs = JSON.stringify(js || "");
+  const safeChannel = JSON.stringify(String(channel || "wb-ide"));
+  const safeMountPath = JSON.stringify(String(mountPath || ""));
+  const openScript = "<" + "script>";
+  const closeScript = "</" + "script>";
+
+  const bridgeCode = [
+    "(async () => {",
+    `  const RUN_ID = ${Number(runId)};`,
+    `  const CHANNEL = ${safeChannel};`,
+    `  const AUTO_PROXY = ${Boolean(autoProxy)};`,
+    `  const MOUNT_PATH = ${safeMountPath};`,
+    "  const post = (payload) => {",
+    "    try {",
+    "      window.parent.postMessage({ channel: CHANNEL, runId: RUN_ID, ...payload }, '*');",
+    "    } catch {}",
+    "  };",
+    "  const fmt = (v) => {",
+    "    if (typeof v === 'string') return v;",
+    "    try {",
+    "      return JSON.stringify(v, (_k, val) => (typeof val === 'function' ? '[Function]' : val), 2);",
+    "    } catch {",
+    "      return String(v);",
+    "    }",
+    "  };",
+    "  for (const level of ['log', 'info', 'warn', 'error']) {",
+    "    const orig = console[level].bind(console);",
+    "    console[level] = (...args) => {",
+    "      orig(...args);",
+    "      post({ type: 'console', level, text: args.map(fmt).join(' ') });",
+    "    };",
+    "  }",
+    "  let parentWin = null;",
+    "  let parentNav = null;",
+    "  try {",
+    "    parentWin = window.parent;",
+    "    parentNav = window.parent?.navigator || null;",
+    "    if (parentWin?.api) window.api = parentWin.api;",
+    "    if (parentWin?.__specRuntimeCall) window.__specRuntimeCall = parentWin.__specRuntimeCall;",
+    "    if (parentWin?.__specRuntimeSubscribe) window.__specRuntimeSubscribe = parentWin.__specRuntimeSubscribe;",
+    "    if (MOUNT_PATH && MOUNT_PATH.startsWith('window.') && parentWin) {",
+    "      const topProp = MOUNT_PATH.slice('window.'.length).split('.')[0];",
+    "      if (topProp && !(topProp in window) && parentWin[topProp] !== undefined) {",
+    "        try { window[topProp] = parentWin[topProp]; } catch {}",
+    "      }",
+    "    }",
+    "  } catch {}",
+    "  let activationTimer = null;",
+    "  const markParentActivation = () => {",
+    "    try {",
+    "      if (!parentWin) return;",
+    "      parentWin.__specCapturedUserActivation = true;",
+    "      if (activationTimer) clearTimeout(activationTimer);",
+    "      activationTimer = setTimeout(() => {",
+    "        try { parentWin.__specCapturedUserActivation = false; } catch {}",
+    "      }, 1500);",
+    "    } catch {}",
+    "  };",
+    "  for (const evtName of ['pointerdown', 'click', 'keydown']) {",
+    "    window.addEventListener(evtName, markParentActivation, { capture: true, passive: true });",
+    "  }",
+    "  const shouldSkipBind = (val, prop) => {",
+    "    if (typeof val !== 'function') return true;",
+    "    if (prop === 'api') return true;",
+    "    if (val.__isDynamicApiProxy || val.__isLazySpecProxy) return true;",
+    "    if (typeof prop === 'string' && /^[A-Z]/.test(prop)) return true;",
+    "    try {",
+    "      if (val.prototype && Object.getOwnPropertyNames(val.prototype).length > 1) return true;",
+    "    } catch {}",
+    "    return false;",
+    "  };",
+    "  const makeSafeProxy = (targetObj, parentTarget, enableAutoProxy) => new Proxy(targetObj, {",
+    "    get(t, prop) {",
+    "      if (typeof prop === 'symbol') return Reflect.get(t, prop, t);",
+    "      if (prop in t) {",
+    "        const val = Reflect.get(t, prop, t);",
+    "        return shouldSkipBind(val, prop) ? val : val.bind(t);",
+    "      }",
+    "      if (parentTarget && prop in parentTarget) {",
+    "        const pval = Reflect.get(parentTarget, prop, parentTarget);",
+    "        return shouldSkipBind(pval, prop) ? pval : pval.bind(parentTarget);",
+    "      }",
+    "      if (enableAutoProxy && window.api && typeof prop === 'string' && !prop.startsWith('__')) {",
+    "        return window.api[prop];",
+    "      }",
+    "      return undefined;",
+    "    },",
+    "  });",
+    "  const proxiedWindow = makeSafeProxy(window, parentWin, AUTO_PROXY);",
+    "  const proxiedNavigator = makeSafeProxy(navigator, parentNav, AUTO_PROXY);",
+    "  window.addEventListener('error', (ev) => {",
+    "    const err = ev?.error;",
+    "    post({ type: 'error', name: err?.name || 'Error', message: err?.message || ev?.message || 'Runtime error', plan: err?.plan || null, path: err?.path || null });",
+    "  });",
+    "  window.addEventListener('unhandledrejection', (ev) => {",
+    "    const err = ev?.reason;",
+    "    post({ type: 'error', name: err?.name || 'UnhandledRejection', message: err?.message || String(err || 'Unhandled promise rejection'), plan: err?.plan || null, path: err?.path || null });",
+    "  });",
+    "  try {",
+    `    const userCode = ${safeJs};`,
+    "    if (window.api?.__setCallerContext) window.api.__setCallerContext(userCode);",
+    "    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;",
+    "    const fn = new AsyncFunction('window', 'navigator', 'api', 'callHost', userCode);",
+    "    const out = await fn(proxiedWindow, proxiedNavigator, window.api, window.__specRuntimeCall);",
+    "    post({ type: 'done', hasReturn: out !== undefined, returnText: out !== undefined ? fmt(out) : '' });",
+    "  } catch (err) {",
+    "    post({ type: 'error', name: err?.name || 'Error', message: err?.message || String(err), plan: err?.plan || null, path: err?.path || null });",
+    "  }",
+    "})();",
+  ].join("\n");
+
+  return [
+    "<!doctype html>",
+    '<html lang="en"><head><meta charset="utf-8">',
+    `<style>${safeCss}</style>`,
+    "</head><body>",
+    html || "",
+    openScript,
+    bridgeCode,
+    closeScript,
+    "</body></html>",
+  ].join("\n");
+}

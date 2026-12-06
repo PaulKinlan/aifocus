@@ -53,7 +53,7 @@ import {
 } from "./idl-studio.js";
 import { runDifferentialInterop } from "./interop-lab.js";
 import { detectAvailableProviders, MODEL_CATALOG, resolveProvider } from "./llm-bridge.js";
-import { computeEagerArtifactKey } from "./pipeline.js";
+import { computeEagerArtifactKey, discoverAndMaterializeApi } from "./pipeline.js";
 import { runBoundaryAudit } from "./security-fuzzer.js";
 import { crystallizeDesirePaths, generateEngineScaffolds } from "./spec-graduation.js";
 import { extractCapabilitySpecs } from "./spec-parser.js";
@@ -698,6 +698,7 @@ export function createDemoServer({
         const result = await generateIdeDemo({
           prompt: body?.prompt || "",
           apiStyle: body?.apiStyle || "proxy",
+          specContext: body?.specContext || null,
           router,
           llmOptions: cfg,
         });
@@ -705,6 +706,45 @@ export function createDemoServer({
       } catch (err) {
         const code = err?.code || err?.name || "Error";
         const status = code === "InvalidIdeDemo" || code === "ForbiddenDomSink" || err instanceof TypeError ? 400 : 500;
+        sendJson(res, status, { ok: false, error: String(err?.message || err), code });
+      }
+      return;
+    }
+
+    if (pathname === "/api/discover-api") {
+      if (req.method !== "POST") {
+        sendJson(res, 405, { ok: false, error: "Method not allowed" });
+        return;
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 1024 * 1024);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: String(err?.message || err), code: "InvalidJson" });
+        return;
+      }
+      try {
+        const cfg = runtimeConfig.get();
+        const reqPayload = body?.request && typeof body.request === "object" ? body.request : body;
+        const resMat = await discoverAndMaterializeApi({
+          request: reqPayload,
+          router,
+          llmOptions: cfg,
+          useCache: cfg.useCache,
+          cacheDir,
+          activityBus,
+        });
+        sendJson(res, 200, {
+          ok: true,
+          status: resMat.status,
+          plan: resMat.plan,
+          provenance: resMat.provenance,
+          code: resMat.code || null,
+          error: resMat.error || null,
+        });
+      } catch (err) {
+        const code = err?.code || err?.name || "Error";
+        const status = code === "InvalidDiscoveryRequest" || err instanceof TypeError ? 400 : 500;
         sendJson(res, status, { ok: false, error: String(err?.message || err), code });
       }
       return;

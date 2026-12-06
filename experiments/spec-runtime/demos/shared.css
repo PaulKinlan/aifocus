@@ -102,6 +102,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -2374,6 +2378,10 @@ pre.code-block {
   border-radius: var(--radius-sm);
   background: var(--warn-soft);
   font-size: 0.8rem;
+}
+
+.os-consent-inline[hidden] {
+  display: none;
 }
 
 /* Visual "See It Working" Stages */

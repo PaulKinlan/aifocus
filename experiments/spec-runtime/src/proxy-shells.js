@@ -341,7 +341,7 @@ export function buildWindowApiProxyScript() {
         if (!dotPath) {
           return Promise.reject(new TypeError("Call a nested property on window.api.*, for example window.api.system.getThermalSummary()"));
         }
-        const hadUserActivation = Boolean(navigator.userActivation?.isActive);
+        const hadUserActivation = Boolean(navigator.userActivation?.isActive || window.__specCapturedUserActivation);
         const callerContext = callerContextHint || extractCallerSnippet(dotPath);
         if (callerContextHint) {
           Promise.resolve().then(() => { callerContextHint = ""; });

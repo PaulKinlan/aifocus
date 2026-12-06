@@ -23,7 +23,7 @@
               <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
               <span class="studio-step" id="step-2-pill">2. Synthesize &amp; Mount API</span>
               <span class="wb-flow-arrow" aria-hidden="true">-&gt;</span>
-              <span class="studio-step" id="step-3-pill">3. Run JS Scratchpad</span>
+              <span class="studio-step" id="step-3-pill">3. Interactive Demo &amp; Scratchpad</span>
             </div>
             <span class="badge warn" id="studio-mount-badge">Not yet mounted</span>
           </div>
@@ -196,6 +196,64 @@
             </div>
           </div>
 
+          <!-- Interactive WebIDL Live Demo IDE -->
+          <section class="ide-shell" id="idl-ide-shell" aria-label="Interactive WebIDL Live Demo IDE" style="margin-top:1.25rem">
+            <div class="ide-gen-bar">
+              <div class="studio-section-head">
+                <div>
+                  <h2 class="studio-section-title">Interactive Live Demo IDE (Runs Against Mounted WebIDL API)</h2>
+                  <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem">Auto-generates or customizes a live HTML/CSS/JS interactive app calling the mounted <code>navigator.*</code> / <code>window.*</code> WebIDL API above.</p>
+                </div>
+                <span class="badge" id="idl-ide-status">Ready</span>
+              </div>
+              <div class="hero-idea-row">
+                <input type="text" id="idl-ide-prompt" placeholder="Optional: describe a custom interactive demo for this WebIDL API, or leave blank to auto-generate..." aria-label="Interactive WebIDL demo prompt">
+                <button type="button" class="primary" id="btn-idl-ide-generate">Generate Demo for API</button>
+              </div>
+              <div class="row" style="margin:0;justify-content:space-between">
+                <label class="wb-check-row" style="font-size:0.82rem">
+                  <input type="checkbox" id="idl-ide-auto-gen" checked>
+                  <span>Auto-generate &amp; run interactive demo after Save &amp; Synthesize</span>
+                </label>
+                <div class="studio-actions">
+                  <button type="button" class="wb-btn-sm" id="btn-idl-ide-save">Save to IDE Demos</button>
+                  <button type="button" class="wb-btn-sm" id="btn-idl-ide-export">Export Standalone .html</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ide-grid">
+              <section class="ide-pane">
+                <div class="ide-editor-tabs">
+                  <div class="tab-row" style="margin:0" role="tablist">
+                    <button type="button" class="tab-btn active" role="tab" data-idl-ide-tab="js" aria-selected="true">JS</button>
+                    <button type="button" class="tab-btn" role="tab" data-idl-ide-tab="html" aria-selected="false">HTML</button>
+                    <button type="button" class="tab-btn" role="tab" data-idl-ide-tab="css" aria-selected="false">CSS</button>
+                  </div>
+                  <div class="studio-actions">
+                    <button type="button" class="primary wb-btn-sm" id="btn-idl-ide-run">Run Demo (Cmd/Ctrl+Enter)</button>
+                    <button type="button" class="wb-btn-sm" id="btn-idl-ide-reset">Reset to Auto-Demo</button>
+                  </div>
+                </div>
+                <textarea id="idl-ide-js" class="ide-textarea" spellcheck="false" aria-label="WebIDL demo JavaScript">// Click Generate Demo for API or Save & Synthesize to generate an interactive app for this WebIDL contract.</textarea>
+                <textarea id="idl-ide-html" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo HTML">&lt;main style="padding:14px;font-family:system-ui,sans-serif"&gt;
+  &lt;h3 style="margin:0 0 8px"&gt;WebIDL Interactive Demo Preview&lt;/h3&gt;
+  &lt;p style="margin:0;opacity:0.75"&gt;Click Save &amp;amp; Synthesize or Generate Demo for API to build and launch a live UI for your WebIDL spec.&lt;/p&gt;
+&lt;/main&gt;</textarea>
+                <textarea id="idl-ide-css" class="ide-textarea" spellcheck="false" hidden aria-label="WebIDL demo CSS">body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }</textarea>
+              </section>
+
+              <section class="ide-pane">
+                <div class="studio-section-head">
+                  <h2 class="studio-section-title">Live Interactive Demo Preview &amp; Console</h2>
+                </div>
+                <iframe id="idl-ide-preview" class="ide-preview-frame" title="WebIDL live demo preview"></iframe>
+                <div class="muted">Captured Demo Console &amp; Return Output</div>
+                <pre id="idl-ide-console" class="ide-console">Click Save &amp; Synthesize (with Auto-generate checked) or Generate Demo for API to launch an interactive preview here.</pre>
+              </section>
+            </div>
+          </section>
+
           <section id="provenance-panel"></section>
         </main>
         <aside class="wb-inspector" id="wb-inspector" aria-label="Runtime inspector" hidden></aside>
@@ -205,6 +263,7 @@
 
   <script type="module">
     import { callHostTransport } from "/api-playground.js";
+    import { buildIdePreviewSrcdoc } from "/ide-runtime.js";
     import { mountProvenancePanel } from "/provenance-panel.js";
     mountProvenancePanel();
 
@@ -308,6 +367,7 @@
     let lastIdlContract = null;
     let lastMountedFingerprint = "";
     let previewMode = "js";
+    let idlIdeNeedsGen = true;
     let eventCleanup = null;
     const eventLines = [];
 
@@ -727,6 +787,29 @@
       if (liveTarget.ok) attachLiveEventListeners(liveTarget.value, mountInput.value.trim());
       else detachEventListeners();
       renderApiSurface();
+
+      idlIdeNeedsGen = true;
+      const ideStatusEl = document.getElementById("idl-ide-status");
+      const ideConsoleEl = document.getElementById("idl-ide-console");
+      const ideJsEl = document.getElementById("idl-ide-js");
+      const ideHtmlEl = document.getElementById("idl-ide-html");
+      const ideCssEl = document.getElementById("idl-ide-css");
+      if (ideStatusEl) {
+        ideStatusEl.textContent = rec?.mount ? `Ready for ${rec.mount}` : "Ready";
+        ideStatusEl.className = "badge";
+      }
+      if (ideJsEl) {
+        ideJsEl.value = `// Click Save & Synthesize, Generate Demo for API, or Run Demo to launch an interactive demo for ${rec?.mount || "this API"}.`;
+      }
+      if (ideHtmlEl) {
+        ideHtmlEl.value = `<main style="padding:14px;font-family:system-ui,sans-serif">\n  <h3 style="margin:0 0 8px">${rec?.title || rec?.mount || "WebIDL Interactive Demo"}</h3>\n  <p style="margin:0;opacity:0.75">Ready to generate an interactive app against ${rec?.mount || "mounted WebIDL API"}.</p>\n</main>`;
+      }
+      if (ideCssEl) {
+        ideCssEl.value = 'body { margin: 0; font-family: system-ui, -apple-system, sans-serif; }';
+      }
+      if (ideConsoleEl) {
+        ideConsoleEl.textContent = `Loaded '${rec?.slug || rec?.mount || "spec"}' — click Save & Synthesize (auto-generates) or Generate Demo for API.`;
+      }
     }
 
     function seedFromIdea(ideaText, mode) {
@@ -1005,6 +1088,13 @@
         const live = resolveMountTarget(mountInput.value);
         if (live.ok) attachLiveEventListeners(live.value, mountInput.value.trim());
         renderApiSurface();
+        if (ok && idlIdeAutoGenChk.checked) {
+          await generateDemoForCurrentSpec({
+            customPrompt: idlIdePromptInput.value.trim(),
+            ensureMounted: false,
+            autoRun: true,
+          });
+        }
         return ok;
       } catch (err) {
         setStatus("Synthesis failed", "err");
@@ -1335,6 +1425,253 @@
     });
 
     window.addEventListener("pagehide", detachEventListeners, { once: true });
+
+    // =========================================================================
+    // Interactive WebIDL Live Demo IDE
+    // =========================================================================
+
+    const idlIdePromptInput = document.getElementById("idl-ide-prompt");
+    const btnIdlIdeGenerate = document.getElementById("btn-idl-ide-generate");
+    const idlIdeAutoGenChk = document.getElementById("idl-ide-auto-gen");
+    const btnIdlIdeSave = document.getElementById("btn-idl-ide-save");
+    const btnIdlIdeExport = document.getElementById("btn-idl-ide-export");
+    const btnIdlIdeRun = document.getElementById("btn-idl-ide-run");
+    const btnIdlIdeReset = document.getElementById("btn-idl-ide-reset");
+    const idlIdeStatusBadge = document.getElementById("idl-ide-status");
+    const idlIdeJsEditor = document.getElementById("idl-ide-js");
+    const idlIdeHtmlEditor = document.getElementById("idl-ide-html");
+    const idlIdeCssEditor = document.getElementById("idl-ide-css");
+    const idlIdePreview = document.getElementById("idl-ide-preview");
+    const idlIdeConsole = document.getElementById("idl-ide-console");
+
+    const idlIdeTabBtns = [...document.querySelectorAll("[data-idl-ide-tab]")];
+    const idlIdeEditorMap = { js: idlIdeJsEditor, html: idlIdeHtmlEditor, css: idlIdeCssEditor };
+    let idlIdeRunSeq = 0;
+    let idlIdeRunStart = 0;
+    let idlIdeLogs = [];
+    let idlIdeSpecHtml = "";
+
+    function setIdlIdeTab(tab) {
+      for (const b of idlIdeTabBtns) {
+        const on = b.dataset.idlIdeTab === tab;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      }
+      for (const [k, area] of Object.entries(idlIdeEditorMap)) {
+        area.hidden = k !== tab;
+      }
+    }
+    for (const b of idlIdeTabBtns) {
+      b.addEventListener("click", () => setIdlIdeTab(b.dataset.idlIdeTab));
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (ev.source !== idlIdePreview.contentWindow) return;
+      const msg = ev.data;
+      if (!msg || msg.channel !== "wb-idl-ide" || msg.runId !== idlIdeRunSeq) return;
+
+      if (msg.type === "console") {
+        const prefix = msg.level === "log" ? "" : `[${msg.level}] `;
+        idlIdeLogs.push(`${prefix}${msg.text}`);
+        idlIdeConsole.textContent = idlIdeLogs.join("\n");
+      } else if (msg.type === "done") {
+        const elapsed = Math.round(performance.now() - idlIdeRunStart);
+        idlIdeStatusBadge.textContent = `Live (${elapsed}ms)`;
+        idlIdeStatusBadge.className = "badge ok";
+        const parts = [`// Preview loaded in ${elapsed}ms`];
+        if (idlIdeLogs.length) parts.push("--- console ---", ...idlIdeLogs);
+        if (msg.hasReturn) parts.push("--- return ---", msg.returnText);
+        else if (!idlIdeLogs.length) parts.push("(interactive preview ready — click controls inside the preview frame)");
+        idlIdeConsole.textContent = parts.join("\n");
+        step3Pill.className = "studio-step is-done";
+        renderApiSurface();
+      } else if (msg.type === "error") {
+        const elapsed = Math.round(performance.now() - idlIdeRunStart);
+        idlIdeStatusBadge.textContent = `${msg.name || "Error"} (${elapsed}ms)`;
+        idlIdeStatusBadge.className = "badge err";
+        const parts = [`// Failed in ${elapsed}ms`];
+        if (idlIdeLogs.length) parts.push("--- console ---", ...idlIdeLogs);
+        parts.push(`${msg.name || "Error"}: ${msg.message}`);
+        idlIdeConsole.textContent = parts.join("\n");
+      }
+    });
+
+    async function runIdlIdePreview({ ensureMounted = true } = {}) {
+      if (ensureMounted) {
+        const ready = await ensureMountedBeforeExecute();
+        if (!ready) {
+          idlIdeStatusBadge.textContent = "Synthesis failed";
+          idlIdeStatusBadge.className = "badge err";
+          return;
+        }
+      }
+      if (idlIdeNeedsGen) {
+        await generateDemoForCurrentSpec({
+          customPrompt: idlIdePromptInput.value.trim(),
+          ensureMounted: false,
+          autoRun: false,
+        });
+      }
+      idlIdeRunSeq += 1;
+      idlIdeLogs = [];
+      idlIdeRunStart = performance.now();
+      idlIdeStatusBadge.textContent = "Running...";
+      idlIdeStatusBadge.className = "badge warn";
+      idlIdeConsole.textContent = `Running interactive demo against ${mountInput.value.trim() || "WebIDL API"}...`;
+
+      if (navigator.userActivation?.isActive) {
+        window.__specCapturedUserActivation = true;
+        setTimeout(() => { window.__specCapturedUserActivation = false; }, 1500);
+      }
+
+      idlIdePreview.srcdoc = buildIdePreviewSrcdoc({
+        html: idlIdeHtmlEditor.value,
+        css: idlIdeCssEditor.value,
+        js: idlIdeJsEditor.value,
+        autoProxy: false,
+        runId: idlIdeRunSeq,
+        mountPath: mountInput.value.trim(),
+        channel: "wb-idl-ide",
+      });
+    }
+
+    async function generateDemoForCurrentSpec({ customPrompt = "", ensureMounted = true, autoRun = true } = {}) {
+      const specPayload = collectFormPayload();
+      if (!specPayload.idl?.trim() && !specPayload.mount?.trim()) {
+        idlIdeStatusBadge.textContent = "Need WebIDL";
+        idlIdeStatusBadge.className = "badge warn";
+        return;
+      }
+      if (ensureMounted) {
+        const ready = await ensureMountedBeforeExecute();
+        if (!ready) return;
+      }
+      const origText = btnIdlIdeGenerate.textContent;
+      const t0 = performance.now();
+      btnIdlIdeGenerate.disabled = true;
+      btnIdlIdeGenerate.classList.add("btn-busy");
+      const timer = setInterval(() => {
+        btnIdlIdeGenerate.textContent = `Generating... ${((performance.now() - t0) / 1000).toFixed(1)}s`;
+      }, 100);
+      idlIdeStatusBadge.textContent = "Generating demo...";
+      idlIdeStatusBadge.className = "badge warn";
+      try {
+        const res = await fetch("/api/ide-generate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            prompt: customPrompt,
+            apiStyle: "spec",
+            specContext: specPayload,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const demo = data.demo || {};
+        idlIdeSpecHtml = demo.specHtml || buildExportSnippet(specPayload);
+        idlIdeHtmlEditor.value = demo.html || "";
+        idlIdeCssEditor.value = demo.css || "";
+        idlIdeJsEditor.value = demo.js || "";
+        idlIdeNeedsGen = false;
+        idlIdeStatusBadge.textContent = `Generated (${data.provider || "mock"})`;
+        idlIdeStatusBadge.className = "badge ok";
+        if (autoRun) {
+          await runIdlIdePreview({ ensureMounted: false });
+        }
+      } catch (err) {
+        idlIdeStatusBadge.textContent = "Generate failed";
+        idlIdeStatusBadge.className = "badge err";
+        idlIdeConsole.textContent = `Demo generation error: ${err?.message || err}`;
+      } finally {
+        clearInterval(timer);
+        btnIdlIdeGenerate.disabled = false;
+        btnIdlIdeGenerate.classList.remove("btn-busy");
+        btnIdlIdeGenerate.textContent = origText;
+      }
+    }
+
+    btnIdlIdeGenerate.addEventListener("click", () => {
+      generateDemoForCurrentSpec({ customPrompt: idlIdePromptInput.value.trim(), ensureMounted: true, autoRun: true });
+    });
+    btnIdlIdeReset.addEventListener("click", () => {
+      generateDemoForCurrentSpec({ customPrompt: "", ensureMounted: true, autoRun: true });
+    });
+    btnIdlIdeRun.addEventListener("click", () => runIdlIdePreview({ ensureMounted: true }));
+
+    for (const area of [idlIdeJsEditor, idlIdeHtmlEditor, idlIdeCssEditor]) {
+      area.addEventListener("input", () => {
+        idlIdeNeedsGen = false;
+      });
+      area.addEventListener("keydown", (ev) => {
+        if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+          ev.preventDefault();
+          runIdlIdePreview({ ensureMounted: true });
+        }
+      });
+    }
+
+    btnIdlIdeSave.addEventListener("click", async () => {
+      const specPayload = collectFormPayload();
+      const baseSlug = (specPayload.slug || "custom-idl").replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "custom-idl";
+      const demoId = `${baseSlug}-demo`.slice(0, 60);
+      try {
+        const res = await fetch("/api/ide-demos", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            id: demoId,
+            title: `${specPayload.title || baseSlug} Interactive Demo`,
+            description: specPayload.notes || `Interactive WebIDL demo for ${specPayload.mount}`,
+            apiStyle: "spec",
+            specHtml: idlIdeSpecHtml || buildExportSnippet(specPayload),
+            html: idlIdeHtmlEditor.value,
+            css: idlIdeCssEditor.value,
+            js: idlIdeJsEditor.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        idlIdeStatusBadge.textContent = `Saved '${data.demo?.id || demoId}'`;
+        idlIdeStatusBadge.className = "badge ok";
+      } catch (err) {
+        idlIdeStatusBadge.textContent = "Save failed";
+        idlIdeStatusBadge.className = "badge err";
+        idlIdeConsole.textContent = `Save error: ${err.message}`;
+      }
+    });
+
+    btnIdlIdeExport.addEventListener("click", async () => {
+      const specPayload = collectFormPayload();
+      const baseSlug = (specPayload.slug || "custom-idl").replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "custom-idl";
+      const demoId = `${baseSlug}-demo`.slice(0, 60);
+      try {
+        const res = await fetch("/api/ide-export", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            id: demoId,
+            title: `${specPayload.title || baseSlug} Interactive Demo`,
+            apiStyle: "spec",
+            specHtml: idlIdeSpecHtml || buildExportSnippet(specPayload),
+            html: idlIdeHtmlEditor.value,
+            css: idlIdeCssEditor.value,
+            js: idlIdeJsEditor.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const blobUrl = URL.createObjectURL(new Blob([data.html], { type: "text/html;charset=utf-8" }));
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = data.filename || `${demoId}.html`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        idlIdeStatusBadge.textContent = `Exported ${a.download}`;
+        idlIdeStatusBadge.className = "badge ok";
+      } catch (err) {
+        idlIdeConsole.textContent = `Export error: ${err.message}`;
+      }
+    });
 
     const queryParams = new URLSearchParams(location.search);
     loadHostBuilderTemplates();

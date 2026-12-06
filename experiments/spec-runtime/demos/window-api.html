@@ -146,7 +146,9 @@ return summary;</textarea>
 
   <script type="module">
     import { callHostTransport } from "/api-playground.js";
+    import { buildIdePreviewSrcdoc, ensureHttpWindowApiFallback } from "/ide-runtime.js";
     import { mountProvenancePanel } from "/provenance-panel.js";
+    ensureHttpWindowApiFallback();
     mountProvenancePanel();
 
     function el(tag, props = {}, ...children) {
@@ -330,75 +332,6 @@ return summary;</textarea>
       }
     });
 
-    function escapeTagClose(str, tag) {
-      return String(str || "").replace(new RegExp(`<\\/${tag}`, "gi"), `<\\/${tag}`);
-    }
-
-    function buildPreviewSrcdoc({ html, css, js, autoProxy, runId }) {
-      const safeCss = escapeTagClose(css, "style");
-      const safeJs = JSON.stringify(js || "");
-      const openScript = "<" + "script>";
-      const closeScript = "</" + "script>";
-      const bridgeCode = [
-        "(async () => {",
-        `  const RUN_ID = ${Number(runId)};`,
-        `  const AUTO_PROXY = ${Boolean(autoProxy)};`,
-        '  const post = (payload) => { try { window.parent.postMessage({ channel: "wb-ide", runId: RUN_ID, ...payload }, "*"); } catch {} };',
-        '  const fmt = (v) => { if (typeof v === "string") return v; try { return JSON.stringify(v, (_k, val) => (typeof val === "function" ? "[Function]" : val), 2); } catch { return String(val); } };',
-        '  for (const level of ["log", "info", "warn", "error"]) {',
-        "    const orig = console[level].bind(console);",
-        "    console[level] = (...args) => {",
-        "      orig(...args);",
-        '      post({ type: "console", level, text: args.map(fmt).join(" ") });',
-        "    };",
-        "  }",
-        "  try {",
-        "    if (window.parent?.api) window.api = window.parent.api;",
-        "    if (window.parent?.__specRuntimeCall) window.__specRuntimeCall = window.parent.__specRuntimeCall;",
-        "    if (window.parent?.__specRuntimeSubscribe) window.__specRuntimeSubscribe = window.parent.__specRuntimeSubscribe;",
-        "  } catch {}",
-        "  const makeAutoProxy = (targetObj, rootName) => new Proxy(targetObj, {",
-        "    get(t, prop, receiver) {",
-        "      if (typeof prop === 'symbol' || prop in t) {",
-        "        const val = Reflect.get(t, prop, receiver);",
-        "        return typeof val === 'function' ? val.bind(t) : val;",
-        "      }",
-        "      if (AUTO_PROXY && window.api && typeof prop === 'string' && !prop.startsWith('__')) {",
-        "        return window.api[prop];",
-        "      }",
-        "      return undefined;",
-        "    },",
-        "  });",
-        "  const proxiedWindow = AUTO_PROXY ? makeAutoProxy(window, 'window') : window;",
-        "  const proxiedNavigator = AUTO_PROXY ? makeAutoProxy(navigator, 'navigator') : navigator;",
-        "  try {",
-        `    const userCode = ${safeJs};`,
-        "    if (window.api?.__setCallerContext) window.api.__setCallerContext(userCode);",
-        "    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;",
-        "    const fn = new AsyncFunction('window', 'navigator', 'api', 'callHost', userCode);",
-        "    const out = await fn(proxiedWindow, proxiedNavigator, window.api, window.__specRuntimeCall);",
-        '    post({ type: "done", hasReturn: out !== undefined, returnText: out !== undefined ? fmt(out) : "" });',
-        "  } catch (err) {",
-        '    post({ type: "error", name: err?.name || "Error", message: err?.message || String(err), plan: err?.plan || null, path: err?.path || null });',
-        "  } finally {",
-        "    if (window.api?.__setCallerContext) window.api.__setCallerContext('');",
-        "  }",
-        "})();",
-      ].join("\n");
-
-      return [
-        "<!doctype html>",
-        '<html lang="en"><head><meta charset="utf-8">',
-        `<style>${safeCss}</style>`,
-        "</head><body>",
-        html || "",
-        openScript,
-        bridgeCode,
-        closeScript,
-        "</body></html>",
-      ].join("\n");
-    }
-
     function runIdePreview() {
       runSeq += 1;
       consoleLines = [];
@@ -408,12 +341,18 @@ return summary;</textarea>
       execStatus.className = "badge warn";
       resultView.textContent = "Executing inside live preview iframe...";
 
-      previewFrame.srcdoc = buildPreviewSrcdoc({
+      if (navigator.userActivation?.isActive) {
+        window.__specCapturedUserActivation = true;
+        setTimeout(() => { window.__specCapturedUserActivation = false; }, 1500);
+      }
+
+      previewFrame.srcdoc = buildIdePreviewSrcdoc({
         html: htmlEditor.value,
         css: cssEditor.value,
         js: scratchpad.value,
         autoProxy: autoProxyChk.checked,
         runId: runSeq,
+        channel: "wb-ide",
       });
     }
 
