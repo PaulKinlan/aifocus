@@ -291,7 +291,7 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
 
   const statusBadge = el("span", { className: "badge" }, "Live Stream: connecting...");
   const jobTitle = el("span", { className: "muted" }, "Idle");
-  const timerBadge = el("span", { className: "badge", hidden: true }, "0.0s");
+  const timerBadge = el("span", { className: "badge wb-timer-badge", hidden: true }, "0.0s");
   const statsBadge = el("span", { className: "badge", hidden: true }, "");
 
   const headRow = el("div", { className: "activity-hud-head" },
@@ -914,8 +914,15 @@ export function mountWorkbench(options = {}) {
 
   // Inspector Toggle Buttons
   const streamToggleDot = el("span", { className: "wb-dot", hidden: true });
-  const streamToggleText = el("span", {}, "Live Stream");
-  const btnToggleStream = el("button", { type: "button", className: "wb-insp-btn" }, streamToggleDot, streamToggleText);
+  const streamToggleLabel = el("span", { className: "wb-insp-stream-label" }, "Live Stream");
+  const streamToggleTimer = el("span", { className: "wb-insp-stream-timer", hidden: true }, "");
+  const btnToggleStream = el(
+    "button",
+    { type: "button", className: "wb-insp-btn wb-insp-stream-btn" },
+    streamToggleDot,
+    streamToggleLabel,
+    streamToggleTimer,
+  );
   const btnToggleCode = el("button", { type: "button", className: "wb-insp-btn" }, "Code");
   const provCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
   const btnToggleProv = el("button", { type: "button", className: "wb-insp-btn" }, "Provenance", provCountBadge);
@@ -1899,18 +1906,25 @@ export function mountWorkbench(options = {}) {
     if (hasConsent) {
       streamToggleDot.hidden = false;
       streamToggleDot.className = "wb-dot warn";
-      streamToggleText.textContent = "Consent Needed";
+      streamToggleLabel.textContent = "Consent Needed";
+      streamToggleTimer.hidden = true;
+      streamToggleTimer.textContent = "";
       btnToggleStream.classList.add("is-live");
+      btnToggleStream.classList.remove("has-timer");
     } else if (running) {
       streamToggleDot.hidden = false;
       streamToggleDot.className = "wb-dot warn";
-      streamToggleText.textContent = `${job.stage} · ${fmtElapsed(Date.now() - (job.startedAt || Date.now()))}`;
-      btnToggleStream.classList.add("is-live");
+      streamToggleLabel.textContent = String(job.stage || "running");
+      streamToggleTimer.hidden = false;
+      streamToggleTimer.textContent = fmtElapsed(Date.now() - (job.startedAt || Date.now()));
+      btnToggleStream.classList.add("is-live", "has-timer");
     } else {
       streamToggleDot.hidden = !streamState.connected;
       streamToggleDot.className = "wb-dot ok";
-      streamToggleText.textContent = "Live Stream";
-      btnToggleStream.classList.remove("is-live");
+      streamToggleLabel.textContent = "Live Stream";
+      streamToggleTimer.hidden = true;
+      streamToggleTimer.textContent = "";
+      btnToggleStream.classList.remove("is-live", "has-timer");
     }
   }
 

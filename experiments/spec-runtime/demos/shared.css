@@ -673,6 +673,43 @@ a:hover {
   color: var(--warn);
 }
 
+.wb-insp-stream-btn {
+  width: 11.75rem;
+  flex: 0 0 11.75rem;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-insp-stream-btn.has-timer {
+  justify-content: flex-start;
+}
+
+.wb-insp-stream-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-insp-stream-timer {
+  margin-left: auto;
+  flex-shrink: 0;
+  min-width: 5.2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.wb-insp-stream-timer[hidden] {
+  display: none;
+}
+
+.wb-timer-badge {
+  font-variant-numeric: tabular-nums;
+  min-width: 5.5ch;
+  text-align: center;
+}
+
 .wb-insp-count {
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
@@ -1891,6 +1928,7 @@ pre.code-block {
 .wb-status-desc {
   color: var(--muted);
   font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .wb-status-right {
@@ -2246,6 +2284,13 @@ pre.code-block {
   .wb-status-strip,
   .wb-consent-bar {
     padding: 8px 14px;
+  }
+}
+
+@media (max-width: 540px) {
+  .wb-insp-stream-btn {
+    width: 9.75rem;
+    flex: 0 0 9.75rem;
   }
 }
 
