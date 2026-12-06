@@ -5,32 +5,170 @@ import { createGroq } from "@ai-sdk/groq";
 import { createOpenAI } from "@ai-sdk/openai";
 import { verifySynthesizedShim } from "./verifier.js";
 
-export function resolveProvider(env = process.env, opts = {}) {
-  const requested = String(opts.provider || env.SPEC_LLM_PROVIDER || "").trim().toLowerCase();
-  if (opts.mock === true || requested === "mock") {
-    return { provider: "mock", model: opts.model || "deterministic-mock-v1" };
+export const MODEL_CATALOG = {
+  google: {
+    label: "Google Gemini",
+    defaultModel: "gemini-4-hydrogen",
+    defaultGoogleApi: "interactions",
+    envKeys: ["GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"],
+    models: [
+      { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen (Default: fast coding & agentic)", alias: "hydrogen" },
+      { id: "gemini-4-carbon", label: "Gemini 4 Carbon (Frontier reasoning & architecture)", alias: "carbon" },
+      { id: "gemini-4-argon", label: "Gemini 4 Argon (Heavy coding & formal logic)", alias: "argon" },
+      { id: "gemini-4-neon", label: "Gemini 4 Neon (Deep long-spec analysis)", alias: "neon" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash (Speed-first workhorse)", alias: "3.8-flash" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (Ultra-low latency & free tier)", alias: "flash-lite" },
+    ],
+  },
+  anthropic: {
+    label: "Anthropic Claude",
+    defaultModel: "claude-sonnet-5-5",
+    envKeys: ["ANTHROPIC_API_KEY"],
+    models: [
+      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 (Default: fast coding)", alias: "sonnet" },
+      { id: "claude-opus-5-5", label: "Claude Opus 5.5 (Frontier coding & agents)", alias: "opus" },
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2 (Long-horizon reasoning)", alias: "fable" },
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 (Low-latency utility)", alias: "haiku" },
+    ],
+  },
+  openai: {
+    label: "OpenAI",
+    defaultModel: "gpt-6.1-sol",
+    envKeys: ["OPENAI_API_KEY"],
+    models: [
+      { id: "gpt-6.1-sol", label: "GPT-6.1 Sol (Default: balanced coding & agents)", alias: "sol" },
+      { id: "gpt-6-astra", label: "GPT-6 Astra (Frontier reasoning & code)", alias: "astra" },
+      { id: "gpt-6.1-terra", label: "GPT-6.1 Terra (Fast general & computer use)", alias: "terra" },
+      { id: "gpt-6-luna", label: "GPT-6 Luna (High-throughput / low cost)", alias: "luna" },
+      { id: "gpt-6-sol", label: "GPT-6 Sol (Previous Sol snapshot)", alias: "gpt-6-sol" },
+    ],
+  },
+  groq: {
+    label: "Groq",
+    defaultModel: "openai/gpt-oss-120b",
+    envKeys: ["GROQ_API_KEY"],
+    models: [
+      { id: "openai/gpt-oss-120b", label: "GPT-OSS 120B (Default: frontier open-weight)", alias: "gpt-oss-120b" },
+      { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B (~1000 tok/s structured code)", alias: "gpt-oss-20b" },
+      { id: "qwen/qwen3-32b", label: "Qwen 3 32B", alias: "qwen3-32b" },
+      { id: "meta-llama/llama-4-maverick-17b-128e-instruct", label: "Llama 4 Maverick 17B", alias: "llama-4-maverick" },
+      { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B Versatile", alias: "llama-3.3-70b" },
+    ],
+  },
+  ollama: {
+    label: "Ollama (Local)",
+    defaultModel: "qwen3-coder:latest",
+    envKeys: ["OLLAMA_BASE_URL"],
+    models: [
+      { id: "qwen3-coder:latest", label: "Qwen3 Coder (Default local coder)", alias: "qwen3-coder" },
+      { id: "qwen2.5-coder:14b", label: "Qwen2.5 Coder 14B" },
+      { id: "deepseek-r1:14b", label: "DeepSeek R1 14B" },
+    ],
+  },
+  mock: {
+    label: "Offline Deterministic Mock",
+    defaultModel: "deterministic-mock-v1",
+    envKeys: [],
+    models: [
+      { id: "deterministic-mock-v1", label: "Deterministic Spec Verifier Synthesizer", alias: "mock" },
+    ],
+  },
+};
+
+export const MODEL_ALIASES = Object.freeze(
+  Object.entries(MODEL_CATALOG).reduce((acc, [provider, cfg]) => {
+    for (const m of cfg.models) {
+      if (m.alias) acc[m.alias.toLowerCase()] = { provider, model: m.id };
+    }
+    return acc;
+  }, {}),
+);
+
+export function detectAvailableProviders(env = process.env) {
+  return {
+    google: Boolean(env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY),
+    anthropic: Boolean(env.ANTHROPIC_API_KEY),
+    openai: Boolean(env.OPENAI_API_KEY),
+    groq: Boolean(env.GROQ_API_KEY),
+    ollama: Boolean(env.OLLAMA_BASE_URL),
+    mock: true,
+  };
+}
+
+function inferProviderFromModelId(modelId) {
+  const m = String(modelId || "").toLowerCase();
+  if (!m) return null;
+  if (m.startsWith("gemini-")) return "google";
+  if (m.startsWith("claude-")) return "anthropic";
+  if (m.startsWith("openai/gpt-oss") || m.startsWith("llama-") || m.startsWith("meta-llama/") || m.startsWith("qwen/")) {
+    return "groq";
   }
-  const pick = (provider, defaultModel) => ({ provider, model: opts.model || env.SPEC_LLM_MODEL || defaultModel });
+  if (m.startsWith("gpt-6") || m.startsWith("gpt-5") || m.startsWith("gpt-4") || m.startsWith("o3") || m.startsWith("o4")) {
+    return "openai";
+  }
+  if (m === "deterministic-mock-v1") return "mock";
+  return null;
+}
 
-  if (requested === "google" || requested === "gemini") return pick("google", "gemini-2.5-flash");
-  if (requested === "groq") return pick("groq", "llama-3.3-70b-versatile");
-  if (requested === "anthropic") return pick("anthropic", "claude-sonnet-4-20250514");
-  if (requested === "openai") return pick("openai", "gpt-4.1-mini");
-  if (requested === "ollama") return pick("ollama", "qwen2.5-coder:14b");
+function normalizeProviderName(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s) return "";
+  if (s === "gemini") return "google";
+  return Object.prototype.hasOwnProperty.call(MODEL_CATALOG, s) ? s : "";
+}
 
-  if (env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY) return pick("google", "gemini-2.5-flash");
-  if (env.GROQ_API_KEY) return pick("groq", "llama-3.3-70b-versatile");
-  if (env.ANTHROPIC_API_KEY) return pick("anthropic", "claude-sonnet-4-20250514");
-  if (env.OPENAI_API_KEY) return pick("openai", "gpt-4.1-mini");
-  if (env.OLLAMA_BASE_URL) return pick("ollama", "qwen2.5-coder:14b");
-  return { provider: "mock", model: "deterministic-mock-v1" };
+function resolveGoogleApiMode(opts = {}, env = process.env) {
+  const raw = String(opts.googleApi || env.SPEC_GOOGLE_API || "interactions").trim().toLowerCase();
+  return raw === "generatecontent" || raw === "generate-content" ? "generateContent" : "interactions";
+}
+
+export function resolveProvider(env = process.env, opts = {}) {
+  let requestedProvider = normalizeProviderName(opts.provider || env.SPEC_LLM_PROVIDER || "");
+  let requestedModel = String(opts.model || env.SPEC_LLM_MODEL || "").trim();
+
+  if (opts.mock === true || requestedProvider === "mock" || requestedModel.toLowerCase() === "mock") {
+    return { provider: "mock", model: MODEL_CATALOG.mock.defaultModel, googleApi: null };
+  }
+
+  if (requestedModel) {
+    const aliasHit = MODEL_ALIASES[requestedModel.toLowerCase()];
+    if (aliasHit) {
+      requestedModel = aliasHit.model;
+      if (!requestedProvider) requestedProvider = aliasHit.provider;
+    } else if (!requestedProvider) {
+      requestedProvider = inferProviderFromModelId(requestedModel) || "";
+    }
+  }
+
+  let provider = requestedProvider;
+  if (!provider) {
+    if (env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY) provider = "google";
+    else if (env.ANTHROPIC_API_KEY) provider = "anthropic";
+    else if (env.OPENAI_API_KEY) provider = "openai";
+    else if (env.GROQ_API_KEY) provider = "groq";
+    else if (env.OLLAMA_BASE_URL) provider = "ollama";
+    else provider = "mock";
+  }
+
+  if (provider === "mock") {
+    return { provider: "mock", model: MODEL_CATALOG.mock.defaultModel, googleApi: null };
+  }
+
+  const catalogEntry = MODEL_CATALOG[provider];
+  const model = requestedModel || catalogEntry.defaultModel;
+  const googleApi = provider === "google" ? resolveGoogleApiMode(opts, env) : null;
+  return { provider, model, googleApi };
 }
 
 export function createModelInstance(config, env = process.env) {
   switch (config.provider) {
     case "google": {
       const apiKey = env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY;
-      return createGoogleGenerativeAI({ apiKey })(config.model);
+      const google = createGoogleGenerativeAI({ apiKey });
+      if (config.googleApi !== "generateContent" && typeof google.interactions === "function") {
+        return google.interactions(config.model);
+      }
+      return google(config.model);
     }
     case "groq":
       return createGroq({ apiKey: env.GROQ_API_KEY })(config.model);
@@ -40,7 +178,8 @@ export function createModelInstance(config, env = process.env) {
       return createOpenAI({ apiKey: env.OPENAI_API_KEY })(config.model);
     case "ollama": {
       const baseURL = String(env.OLLAMA_BASE_URL || "http://127.0.0.1:11434/v1").replace(/\/+$/, "");
-      return createOpenAI({ baseURL, apiKey: env.OLLAMA_API_KEY || "ollama" })(config.model);
+      const ollama = createOpenAI({ baseURL, apiKey: env.OLLAMA_API_KEY || "ollama" });
+      return typeof ollama.chat === "function" ? ollama.chat(config.model) : ollama(config.model);
     }
     default:
       throw new Error(`Unsupported LLM provider: ${config.provider}`);
@@ -461,7 +600,7 @@ export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env =
   }
 
   const model = createModelInstance(providerInfo, env);
-  const system = buildSystemPrompt(spec, transportSchema);
+  const instructions = buildSystemPrompt(spec, transportSchema);
   const messages = [
     {
       role: "user",
@@ -475,9 +614,8 @@ export async function synthesizeAndVerify(spec, { router, llmOptions = {}, env =
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const res = await generateText({
       model,
-      system,
+      instructions,
       messages,
-      temperature: 0.1,
     });
     lastCode = stripCodeFences(res.text);
     lastVerification = await verifySynthesizedShim(spec, lastCode);

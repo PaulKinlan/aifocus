@@ -133,9 +133,20 @@ export async function launchSpecBrowser({
   llmOptions = {},
   useCache = true,
   allowRemoteSpecs = false,
+  getRuntimeConfig = null,
   onProvenance,
   onLog = console.log,
 } = {}) {
+  const currentConfig = () => {
+    if (typeof getRuntimeConfig !== "function") {
+      return { llmOptions, useCache };
+    }
+    const cfg = getRuntimeConfig() || {};
+    return {
+      llmOptions: cfg.llmOptions || cfg,
+      useCache: cfg.useCache ?? useCache,
+    };
+  };
   const executablePath = findChromeExecutable();
   if (!executablePath) {
     throw new Error("Could not locate Chrome or Chromium executable. Set CHROME_PATH=/path/to/Chrome.");
@@ -238,13 +249,14 @@ export async function launchSpecBrowser({
       } else if (msg.kind === "materialize-spec") {
         try {
           const cleanOrigin = router.assertOriginAllowed(callerOrigin);
+          const cfg = currentConfig();
           const res = await materializeLazySpec({
             specMeta: msg.specMeta,
             trigger: msg.trigger || {},
             fetchSpec: (specUrl) => fetchSpecForCdp(specUrl, origin, allowRemoteSpecs),
             router,
-            llmOptions,
-            useCache,
+            llmOptions: cfg.llmOptions,
+            useCache: cfg.useCache,
           });
           await client.send("Runtime.evaluate", {
             expression: res.code,
@@ -270,11 +282,12 @@ export async function launchSpecBrowser({
       } else if (msg.kind === "discover-api") {
         try {
           const cleanOrigin = router.assertOriginAllowed(callerOrigin);
+          const cfg = currentConfig();
           const res = await discoverAndMaterializeApi({
             request: msg.request,
             router,
-            llmOptions,
-            useCache,
+            llmOptions: cfg.llmOptions,
+            useCache: cfg.useCache,
           });
           if (res.status === "materialized") {
             await client.send("Runtime.evaluate", {
@@ -324,13 +337,14 @@ export async function launchSpecBrowser({
           ? Buffer.from(bodyRes.body, "base64").toString("utf8")
           : bodyRes.body;
 
+        const cfg = currentConfig();
         const out = await processHtmlDocument({
           html: rawHtml,
           url: request.url,
           fetchSpec: (specUrl) => fetchSpecForCdp(specUrl, origin, allowRemoteSpecs),
           router,
-          llmOptions,
-          useCache,
+          llmOptions: cfg.llmOptions,
+          useCache: cfg.useCache,
         });
 
         for (const art of out.artifacts) {

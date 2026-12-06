@@ -68,7 +68,7 @@ p { margin: .5rem 0; }
   font-variant-numeric: tabular-nums;
 }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .75rem 0; }
-button, select, input[type="range"], textarea {
+button, select, input[type="range"], input[type="text"], textarea {
   font: inherit;
   padding: .45rem .85rem;
   border: 1px solid var(--line);
@@ -76,6 +76,10 @@ button, select, input[type="range"], textarea {
   background: var(--bg);
   color: var(--fg);
   cursor: pointer;
+}
+input[type="text"] {
+  cursor: text;
+  min-width: 14rem;
 }
 textarea {
   width: 100%;
@@ -132,3 +136,43 @@ canvas.chart {
 .badge.ok { border-color: var(--ok); color: var(--ok); }
 .badge.warn { border-color: var(--warn); color: var(--warn); }
 .badge.err { border-color: #dc2626; color: #dc2626; }
+.model-bar {
+  max-width: 56rem;
+  margin: 0 auto 1rem;
+  padding: .75rem 1rem;
+}
+.model-bar .row {
+  margin: .35rem 0 0;
+  gap: .5rem;
+}
+.model-bar select, .model-bar input[type="text"], .model-bar button {
+  padding: .3rem .65rem;
+  font-size: .86rem;
+}
+.tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin: .75rem 0;
+}
+.tab-btn {
+  padding: .32rem .7rem;
+  font-size: .85rem;
+}
+.tab-btn.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.source-drawer {
+  margin: 1.25rem 0;
+}
+.source-drawer > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+pre.code-block {
+  max-height: 24rem;
+  white-space: pre;
+  overflow: auto;
+}

@@ -2,14 +2,16 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFile } from "node:child_process";
 import test from "node:test";
+import { promisify } from "node:util";
 import vm from "node:vm";
 
 import { planApiBindingMock } from "../src/api-discovery.js";
 import { buildAllHelpers } from "../src/build-helpers.js";
 import { clearCachedArtifacts, getCachedArtifact, listCachedArtifacts, putCachedArtifact } from "../src/cache.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
-import { resolveProvider, synthesizeAndVerify, synthesizeMock } from "../src/llm-bridge.js";
+import { createModelInstance, MODEL_CATALOG, resolveProvider, synthesizeAndVerify, synthesizeMock } from "../src/llm-bridge.js";
 import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
 import { buildWindowApiProxyScript } from "../src/proxy-shells.js";
 import { extractCapabilitySpecs, extractSpecDigestFromHtml, injectSynthesizedShims, sha256Hex, verifySriIntegrity } from "../src/spec-parser.js";
@@ -318,14 +320,96 @@ test("TransportRouter enforces origin allowlist, interactive consent, revocation
   router.closeAll();
 });
 
-test("resolveProvider selects expected provider precedence and mock fallback", () => {
-  assert.deepEqual(resolveProvider({}, {}), { provider: "mock", model: "deterministic-mock-v1" });
-  assert.deepEqual(resolveProvider({ GEMINI_API_KEY: "k", OPENAI_API_KEY: "o" }, {}), { provider: "google", model: "gemini-2.5-flash" });
-  assert.deepEqual(resolveProvider({ GROQ_API_KEY: "g" }, {}), { provider: "groq", model: "llama-3.3-70b-versatile" });
-  assert.deepEqual(resolveProvider({ ANTHROPIC_API_KEY: "a" }, {}), { provider: "anthropic", model: "claude-sonnet-4-20250514" });
-  assert.deepEqual(resolveProvider({ OPENAI_API_KEY: "o" }, {}), { provider: "openai", model: "gpt-4.1-mini" });
-  assert.deepEqual(resolveProvider({ OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1" }, {}), { provider: "ollama", model: "qwen2.5-coder:14b" });
-  assert.deepEqual(resolveProvider({ GEMINI_API_KEY: "k" }, { mock: true }), { provider: "mock", model: "deterministic-mock-v1" });
+const execFileAsync = promisify(execFile);
+
+test("resolveProvider selects frontier 2026 defaults, aliases, prefixes, googleApi, and mock fallback", () => {
+  assert.deepEqual(resolveProvider({}, {}), { provider: "mock", model: "deterministic-mock-v1", googleApi: null });
+  assert.deepEqual(resolveProvider({ GEMINI_API_KEY: "k", OPENAI_API_KEY: "o" }, {}), {
+    provider: "google",
+    model: "gemini-4-hydrogen",
+    googleApi: "interactions",
+  });
+  assert.deepEqual(resolveProvider({ ANTHROPIC_API_KEY: "a" }, {}), {
+    provider: "anthropic",
+    model: "claude-sonnet-5-5",
+    googleApi: null,
+  });
+  assert.deepEqual(resolveProvider({ OPENAI_API_KEY: "o" }, {}), {
+    provider: "openai",
+    model: "gpt-6.1-sol",
+    googleApi: null,
+  });
+  assert.deepEqual(resolveProvider({ GROQ_API_KEY: "g" }, {}), {
+    provider: "groq",
+    model: "openai/gpt-oss-120b",
+    googleApi: null,
+  });
+  assert.deepEqual(resolveProvider({ OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1" }, {}), {
+    provider: "ollama",
+    model: "qwen3-coder:latest",
+    googleApi: null,
+  });
+
+  // Short model aliases infer provider and canonical model ID
+  assert.deepEqual(resolveProvider({}, { model: "carbon" }), {
+    provider: "google",
+    model: "gemini-4-carbon",
+    googleApi: "interactions",
+  });
+  assert.deepEqual(resolveProvider({}, { model: "opus" }), {
+    provider: "anthropic",
+    model: "claude-opus-5-5",
+    googleApi: null,
+  });
+  assert.deepEqual(resolveProvider({}, { model: "astra" }), {
+    provider: "openai",
+    model: "gpt-6-astra",
+    googleApi: null,
+  });
+
+  // Prefix inference & custom arbitrary model strings + generateContent override
+  assert.deepEqual(resolveProvider({}, { model: "gemini-4-neon", googleApi: "generateContent" }), {
+    provider: "google",
+    model: "gemini-4-neon",
+    googleApi: "generateContent",
+  });
+  assert.deepEqual(resolveProvider({}, { model: "claude-fable-5-2" }), {
+    provider: "anthropic",
+    model: "claude-fable-5-2",
+    googleApi: null,
+  });
+  assert.deepEqual(resolveProvider({}, { provider: "google", model: "gemini-custom-preview" }), {
+    provider: "google",
+    model: "gemini-custom-preview",
+    googleApi: "interactions",
+  });
+
+  assert.deepEqual(resolveProvider({ GEMINI_API_KEY: "k" }, { mock: true }), {
+    provider: "mock",
+    model: "deterministic-mock-v1",
+    googleApi: null,
+  });
+});
+
+test("createModelInstance builds AI SDK 7 / provider v4 models cleanly across all providers", () => {
+  const fakeEnv = {
+    GEMINI_API_KEY: "test-gemini",
+    ANTHROPIC_API_KEY: "test-anthropic",
+    OPENAI_API_KEY: "test-openai",
+    GROQ_API_KEY: "test-groq",
+    OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1",
+  };
+  const googleInter = createModelInstance({ provider: "google", model: "gemini-4-hydrogen", googleApi: "interactions" }, fakeEnv);
+  assert.equal(googleInter.modelId, "gemini-4-hydrogen");
+
+  const googleGen = createModelInstance({ provider: "google", model: "gemini-3.5-flash-lite", googleApi: "generateContent" }, fakeEnv);
+  assert.equal(googleGen.modelId, "gemini-3.5-flash-lite");
+
+  assert.equal(createModelInstance({ provider: "anthropic", model: "claude-sonnet-5-5" }, fakeEnv).modelId, "claude-sonnet-5-5");
+  assert.equal(createModelInstance({ provider: "openai", model: "gpt-6.1-sol" }, fakeEnv).modelId, "gpt-6.1-sol");
+  assert.equal(createModelInstance({ provider: "groq", model: "openai/gpt-oss-120b" }, fakeEnv).modelId, "openai/gpt-oss-120b");
+  assert.equal(createModelInstance({ provider: "ollama", model: "qwen3-coder:latest" }, fakeEnv).modelId, "qwen3-coder:latest");
+  assert.ok(MODEL_CATALOG.google.models.some((m) => m.id === "gemini-4-hydrogen"));
 });
 
 test("verifier rejects broken shims and passes synthesizeAndVerify in mock mode", async () => {
@@ -341,9 +425,19 @@ test("verifier rejects broken shims and passes synthesizeAndVerify in mock mode"
   assert.equal(synth.verification.ok, true);
 });
 
-test("demo-server serves demo pages, external spec, and /api/provenance", async () => {
+test("demo-server serves demo pages, external spec, /api/provenance, /api/config, and /api/demo-source", async () => {
   const cacheDir = makeTempCacheDir();
-  const { server, origin } = await startDemoServer({ cacheDir, port: 0, runtimeLog: [{ event: "test" }] });
+  const state = { provider: "mock", model: undefined, googleApi: undefined, mock: true, useCache: true };
+  const runtimeConfig = {
+    get: () => ({ ...state }),
+    update: (patch) => Object.assign(state, patch),
+  };
+  const { server, origin } = await startDemoServer({
+    cacheDir,
+    port: 0,
+    runtimeLog: [{ event: "test" }],
+    runtimeConfig,
+  });
   try {
     const idx = await fetch(`${origin}/`);
     assert.equal(idx.status, 200);
@@ -362,12 +456,65 @@ test("demo-server serves demo pages, external spec, and /api/provenance", async 
     assert.equal(body.ok, true);
     assert.equal(body.recentEvents.length, 1);
 
+    // /api/config GET & POST (never leaks secret env keys)
+    const cfgRes = await fetch(`${origin}/api/config`);
+    assert.equal(cfgRes.status, 200);
+    const cfgBody = await cfgRes.json();
+    assert.equal(cfgBody.ok, true);
+    assert.equal(typeof cfgBody.envProviders.google, "boolean");
+    assert.ok(cfgBody.catalog.google.defaultModel === "gemini-4-hydrogen");
+
+    const updRes = await fetch(`${origin}/api/config`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ provider: "google", model: "gemini-4-carbon", googleApi: "generateContent", useCache: false }),
+    });
+    assert.equal(updRes.status, 200);
+    const updBody = await updRes.json();
+    assert.equal(updBody.resolved.provider, "google");
+    assert.equal(updBody.resolved.model, "gemini-4-carbon");
+    assert.equal(updBody.resolved.googleApi, "generateContent");
+    assert.equal(state.useCache, false);
+
+    const badCfg = await fetch(`${origin}/api/config`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ provider: "unknown-vendor" }),
+    });
+    assert.equal(badCfg.status, 400);
+
+    // /api/demo-source extracts specs, linked .spec files, author scripts, and host transport schemas
+    for (const p of ["/heart-rate.html", "/ambient-light.html", "/compute-pressure.html", "/window-api.html"]) {
+      const srcRes = await fetch(`${origin}/api/demo-source?page=${encodeURIComponent(p)}`);
+      assert.equal(srcRes.status, 200, `Expected 200 for /api/demo-source?page=${p}`);
+      const srcBody = await srcRes.json();
+      assert.equal(srcBody.ok, true);
+      assert.ok(srcBody.rawHtml.length > 100);
+      assert.ok(Array.isArray(srcBody.transportSchemas) && srcBody.transportSchemas.length >= 1);
+      if (p === "/compute-pressure.html") {
+        assert.match(srcBody.specDeclarations[0]?.content || "", /interface PressureObserver/);
+      }
+    }
+
+    const travSrc = await fetch(`${origin}/api/demo-source?page=/../package.json`);
+    assert.equal(travSrc.status, 404);
+
     const miss = await fetch(`${origin}/../package.json`);
     assert.equal(miss.status, 404);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(cacheDir, { recursive: true, force: true });
   }
+});
+
+test("cli --list-models exits cleanly and lists latest models and aliases", async () => {
+  const { stdout } = await execFileAsync(process.execPath, ["src/cli.js", "--list-models"], {
+    cwd: path.resolve(DEMOS_DIR, ".."),
+  });
+  assert.match(stdout, /gemini-4-hydrogen/);
+  assert.match(stdout, /--model=hydrogen/);
+  assert.match(stdout, /claude-sonnet-5-5/);
+  assert.match(stdout, /gpt-6\.1-sol/);
 });
 
 test("sha256Hex and injectSynthesizedShims fallback insertion work without offset", () => {

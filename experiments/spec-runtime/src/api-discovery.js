@@ -406,8 +406,7 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
 
   const planRes = await generateText({
     model,
-    temperature: 0,
-    system: [
+    instructions: [
       "You are the Binding Planner for an Interceptium capability runtime.",
       "Given an unknown window.api.* call site, decide which pre-audited host transports (if any) can safely satisfy it.",
       "ONLY select transport names from the catalog below. NEVER invent new host transport names.",
@@ -453,7 +452,7 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
       content: JSON.stringify({ request, plan }, null, 2),
     },
   ];
-  const systemSynth = [
+  const synthInstructions = [
     "You synthesize one browser JavaScript function inside an IIFE for window.__specInstalledApis.",
     `Register the function via: window.__specInstalledApis[${JSON.stringify(request.path)}] = async function(...args) { ... };`,
     "Rules:",
@@ -470,7 +469,7 @@ export async function discoverApi({ request, router, llmOptions = {}, env = proc
   let lastVerification = null;
   const maxAttempts = 3;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const res = await generateText({ model, system: systemSynth, messages, temperature: 0.1 });
+    const res = await generateText({ model, instructions: synthInstructions, messages });
     lastCode = stripCodeFences(res.text);
     lastVerification = await verifyDiscoveredApi(request, plan, lastCode);
     if (lastVerification.ok) {

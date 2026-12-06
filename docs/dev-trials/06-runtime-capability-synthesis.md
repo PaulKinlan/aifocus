@@ -96,14 +96,17 @@ Comparing `heart-rate.html` (`data-format="webidl"`), `heart-rate-prose.html` (`
 
 ## 4. Prototype Implementation Layout
 
-All executable code lives self-contained under [`../../experiments/spec-runtime/`](../../experiments/spec-runtime/README.md) with isolated dependencies (zero edits to the root Hugo site `package.json`):
+All executable code lives self-contained under [`../../experiments/spec-runtime/`](../../experiments/spec-runtime/README.md) with isolated dependencies on **Vercel AI SDK 7** (`ai@^7.0.173`, `@ai-sdk/*@^4.0`) and **zero** edits to the root Hugo site `package.json`:
+
+- **Frontier defaults & Google Interactions API:** Defaults to `gemini-4-hydrogen` via `@ai-sdk/google` `.interactions(...)` (`--google-api=generateContent` overrides), `claude-sonnet-5-5` / `claude-opus-5-5`, `gpt-6.1-sol` / `gpt-6-astra`, `openai/gpt-oss-120b`, or `qwen3-coder:latest` on Ollama — plus deterministic offline `--mock`.
+- **Live model switching & source transparency:** Every demo page mounts a live **Synthesis Model Switcher** (`/api/config`) and a tabbed **Show Experiment Code** inspector (`/api/demo-source`) revealing the declarative `<script type="text/spec">` / `<link rel="spec">` input, unmodified page author script, synthesized output, and pre-audited host transport contract.
 
 ```text
 experiments/spec-runtime/
 ├── package.json
 ├── README.md
 ├── helpers/                     # Fixed-argv macOS Swift helpers (CoreBluetooth, AppKit haptics, ProcessInfo thermal)
-├── demos/                       # Six interactive demo pages + complex W3C spec & SRI-pinned .spec fixtures
+├── demos/                       # Interactive demo pages + W3C/SRI specs + live model switcher & source inspector
 └── src/
     ├── build-helpers.js         # Compiles Swift helpers into .cache/bin/ on macOS
     ├── cache.js                 # Content-addressed artifact store (.cache/artifacts/)
@@ -111,11 +114,11 @@ experiments/spec-runtime/
     ├── proxy-shells.js          # Lazy <link rel="spec"> Proxy shell and recursive window.api.* Proxy generator
     ├── api-discovery.js         # Binding Planner + synthesizer mapping dynamic calls to audited transports
     ├── verifier.js              # Isolated node:vm WebIDL, Compute Pressure & Binding Plan security verifier
-    ├── llm-bridge.js            # Vercel AI SDK provider router (Google, Groq, Anthropic, OpenAI, Ollama, Mock)
+    ├── llm-bridge.js            # Vercel AI SDK 7 provider router, 2026 model catalog/aliases, Interactions API
     ├── pipeline.js              # Eager, lazy Proxy, and dynamic API discovery orchestration
     ├── cdp-harness.js           # Chrome for Testing + CDP Fetch.enable + Runtime.addBinding + Runtime.evaluate
-    ├── demo-server.js           # Local HTTP server for demos, /specs/, and /api/provenance
-    ├── cli.js                   # Interactive runner (--mock, --provider, --demo, --auto-consent, --allow-remote-specs)
+    ├── demo-server.js           # HTTP server for demos, /specs/, /api/provenance, /api/config, and /api/demo-source
+    ├── cli.js                   # Runner (--mock, --provider, --model, --google-api, --list-models, --demo, --auto-consent, --allow-remote-specs)
     └── transports/              # Pre-audited ble-gatt, macos-haptics, macos-thermal, macos-ambient-light
 ```
 

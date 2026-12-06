@@ -66,5 +66,10 @@
       <p><a href="/compare-formats.html">Inspect Format Metrics & Provenance</a></p>
     </section>
   </main>
+  <script type="module">
+    import { mountModelSwitcher, mountSourceInspector } from "/provenance-panel.js";
+    mountModelSwitcher();
+    mountSourceInspector();
+  </script>
 </body>
 </html>

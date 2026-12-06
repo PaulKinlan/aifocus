@@ -43,6 +43,7 @@ export async function processHtmlDocument({
         integrity: spec.integrity,
         provider: providerInfo.provider,
         model: providerInfo.model,
+        googleApi: providerInfo.googleApi,
         attempts: 0,
         verification: null,
         synthesisMs: 0,
@@ -67,6 +68,7 @@ export async function processHtmlDocument({
         schemaVersion: transportSchema.schemaVersion,
         provider: providerInfo.provider,
         model: providerInfo.model,
+        googleApi: providerInfo.googleApi || null,
       }),
     );
 
@@ -87,6 +89,7 @@ export async function processHtmlDocument({
         integrity: spec.integrity,
         provider: synth.provider,
         model: synth.model,
+        googleApi: providerInfo.googleApi || null,
         attempts: synth.attempts,
         verification: synth.verification,
         synthesisMs: synth.synthesisMs,
@@ -109,6 +112,7 @@ export async function processHtmlDocument({
       integrity: cachedArtifact.integrity,
       provider: cachedArtifact.provider,
       model: cachedArtifact.model,
+      googleApi: cachedArtifact.googleApi ?? null,
       attempts: cachedArtifact.attempts,
       verification: cachedArtifact.verification,
       synthesisMs: cachedArtifact.synthesisMs,
@@ -195,6 +199,7 @@ export async function materializeLazySpec({
     schemaVersion: transportSchema.schemaVersion,
     provider: providerInfo.provider,
     model: providerInfo.model,
+    googleApi: providerInfo.googleApi || null,
   }));
 
   let cachedArtifact = useCache ? getCachedArtifact(artifactKey, cacheDir) : null;
@@ -214,6 +219,7 @@ export async function materializeLazySpec({
       integrity: spec.integrity,
       provider: synth.provider,
       model: synth.model,
+      googleApi: providerInfo.googleApi || null,
       attempts: synth.attempts,
       verification: synth.verification,
       synthesisMs: synth.synthesisMs,
@@ -238,6 +244,7 @@ export async function materializeLazySpec({
     integrity: cachedArtifact.integrity,
     provider: cachedArtifact.provider,
     model: cachedArtifact.model,
+    googleApi: cachedArtifact.googleApi ?? null,
     attempts: cachedArtifact.attempts,
     verification: cachedArtifact.verification,
     synthesisMs: cachedArtifact.synthesisMs,
@@ -278,6 +285,7 @@ export async function discoverAndMaterializeApi({
     transportVersions,
     provider: providerInfo.provider,
     model: providerInfo.model,
+    googleApi: providerInfo.googleApi || null,
   }));
 
   const cachedArtifact = useCache ? getCachedArtifact(artifactKey, cacheDir) : null;
@@ -299,6 +307,7 @@ export async function discoverAndMaterializeApi({
         plan: cachedArtifact.plan,
         provider: cachedArtifact.provider,
         model: cachedArtifact.model,
+        googleApi: cachedArtifact.googleApi ?? null,
         attempts: cachedArtifact.attempts,
         verification: cachedArtifact.verification,
         synthesisMs: cachedArtifact.synthesisMs,
@@ -340,6 +349,7 @@ export async function discoverAndMaterializeApi({
     plan: res.plan,
     provider: res.provider,
     model: res.model,
+    googleApi: providerInfo.googleApi || null,
     attempts: res.attempts,
     verification: res.verification,
     synthesisMs: res.synthesisMs,
@@ -364,6 +374,7 @@ export async function discoverAndMaterializeApi({
       plan: record.plan,
       provider: record.provider,
       model: record.model,
+      googleApi: record.googleApi,
       attempts: record.attempts,
       verification: record.verification,
       synthesisMs: record.synthesisMs,

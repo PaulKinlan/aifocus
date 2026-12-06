@@ -52,6 +52,9 @@
     <pre id="code-view">Select an artifact row above to inspect its verified browser JavaScript.</pre>
   </main>
   <script type="module">
+    import { mountModelSwitcher } from "/provenance-panel.js";
+    mountModelSwitcher();
+
     const tbody = document.getElementById("prov-rows");
     const codeView = document.getElementById("code-view");
 
@@ -89,7 +92,7 @@
           tr.append(
             mountCell,
             td(`${a.sourceKind} / ${a.format}${a.integrity ? " (SRI)" : ""}`),
-            td(`${a.provider}/${a.model} (tries: ${a.attempts})`),
+            td(`${a.provider}/${a.model}${a.googleApi ? ` (${a.googleApi})` : ""} (tries: ${a.attempts})`),
             td(`${a.verification?.passed ?? 0} pass / ${a.verification?.failed ?? 0} fail`),
             td(`${a.synthesisMs} ms`),
             td(a.specHash?.slice(0, 16) + "..."),
