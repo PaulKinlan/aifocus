@@ -218,6 +218,13 @@ export function resolveRoute(rawPath) {
   };
 }
 
+function navGroupKey(heading) {
+  return String(heading || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 function buildSidebarHtml(effectivePath, isLoadingPage) {
   const brandHtml =
     `<a href="/" class="wb-brand" data-wb-nav="true">` +
@@ -232,10 +239,6 @@ function buildSidebarHtml(effectivePath, isLoadingPage) {
         normalizePath(item.href) === effectivePath ||
         Boolean(item.variants?.some((v) => normalizePath(v.href) === effectivePath)),
     );
-    const defaultOpen =
-      groupContainsActive ||
-      (grp.heading === "Build New APIs" && (effectivePath === "/" || effectivePath === "/about.html"));
-
     const itemHtmlList = [];
     for (const item of grp.items) {
       const itemHref = normalizePath(item.href);
@@ -270,8 +273,10 @@ function buildSidebarHtml(effectivePath, isLoadingPage) {
     }
 
     if (grp.collapsible) {
+      const groupKey = navGroupKey(grp.heading);
+      const activeAttr = groupContainsActive ? ' data-nav-active="true"' : "";
       groupParts.push(
-        `<details class="wb-nav-details"${defaultOpen ? " open" : ""}>` +
+        `<details class="wb-nav-details" data-nav-group="${escapeHtml(groupKey)}"${activeAttr} open>` +
           `<summary>${escapeHtml(grp.heading)}</summary>` +
           `<div class="wb-nav-details-body">${itemHtmlList.join("")}</div>` +
           `</details>`,
@@ -300,7 +305,10 @@ function buildSidebarHtml(effectivePath, isLoadingPage) {
     `<div class="wb-theme-group" role="group" aria-label="Color theme">${themeBtns}</div>` +
     `</div></div>`;
 
-  return `${brandHtml}<nav class="wb-nav" aria-label="Workbench routes">${groupParts.join("")}</nav>${footerHtml}`;
+  const navRestoreScript =
+    '<script>(function(){try{var raw=localStorage.getItem("wb-nav-groups");if(!raw)return;var st=JSON.parse(raw);if(!st||typeof st!=="object")return;var nodes=document.querySelectorAll("#wb-sidebar details[data-nav-group]");for(var i=0;i<nodes.length;i++){var n=nodes[i];if(n.dataset.navActive==="true")continue;if(st[n.dataset.navGroup]===false)n.open=false;}}catch(e){}})();</script>';
+
+  return `${brandHtml}<nav class="wb-nav" aria-label="Workbench routes">${groupParts.join("")}</nav>${footerHtml}${navRestoreScript}`;
 }
 
 function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { modelLabel, modelTone, autoConsent, pendingCount, diagnosticsTotal }) {

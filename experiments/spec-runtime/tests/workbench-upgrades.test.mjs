@@ -157,6 +157,15 @@ test("HTTP endpoints & SSR integration: /api/surface-blueprints, /api/surface-de
       if (p === "/build.html") {
         assert.equal(/id="api-playground-mount"/.test(html), false, "/build.html must skip #api-playground-mount");
       }
+      if (p === "/build.html" || p === "/docs.html") {
+        for (const grpKey of ["build-new-apis", "reference-capabilities", "real-world-apps"]) {
+          assert.match(
+            html,
+            new RegExp(`<details class="wb-nav-details" data-nav-group="${grpKey}"[^>]*\\bopen\\b`),
+            `${p} must render collapsible nav group '${grpKey}' open by default`,
+          );
+        }
+      }
     }
   } finally {
     router.closeAll();
@@ -519,8 +528,15 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   assert.ok(ssrJs.includes("wb-sidebar-collapsed"));
   assert.ok(ssrJs.includes('dataset.sidebar="collapsed"'));
   assert.ok(ssrJs.includes('aria-controls="wb-sidebar"'));
+  assert.ok(ssrJs.includes("wb-nav-groups"));
+  assert.ok(ssrJs.includes("data-nav-group"));
 
   const workbenchJs = fs.readFileSync(path.join(DEMOS_DIR, "workbench.js"), "utf8");
   assert.ok(workbenchJs.includes("wb-sidebar-collapsed"));
   assert.ok(workbenchJs.includes("setSidebarCollapsed"));
+  assert.ok(workbenchJs.includes("wb-nav-groups"));
+  assert.ok(workbenchJs.includes("data-nav-group"));
+  assert.ok(workbenchJs.includes("readStoredNavGroups"));
+  assert.ok(workbenchJs.includes("writeStoredNavGroup"));
+  assert.equal(workbenchJs.includes('effectivePath === "/" || effectivePath === "/about.html"'), false);
 });

@@ -161,6 +161,35 @@ test("renderWorkbenchSsrHtml populates chrome, theme script, render expectation,
   assert.match(outLabsDevrel, /<button[^>]*data-lab-tab="devrel"[^>]*aria-selected="true">/);
   assert.match(outLabsDevrel, /<section[^>]*data-lab-panel="sim"[^>]*hidden>/);
   assert.ok(!/<section[^>]*data-lab-panel="devrel"[^>]*hidden>/.test(outLabsDevrel));
+
+  for (const openPage of [
+    { file: "build.html", path: "/build.html" },
+    { file: "docs.html", path: "/docs.html" },
+  ]) {
+    const rawPageHtml = fs.readFileSync(path.join(DEMOS_DIR, openPage.file), "utf8");
+    const outOpen = renderWorkbenchSsrHtml(rawPageHtml, { pathname: openPage.path });
+    for (const grpKey of ["build-new-apis", "reference-capabilities", "real-world-apps"]) {
+      assert.match(
+        outOpen,
+        new RegExp(`<details class="wb-nav-details" data-nav-group="${grpKey}"[^>]*\\bopen\\b`),
+        `${openPage.path} must render '${grpKey}' submenu open by default`,
+      );
+    }
+    const detailsMatches = [...outOpen.matchAll(/<details\b[^>]*class="wb-nav-details"[^>]*>/g)];
+    assert.equal(detailsMatches.length, 3);
+    assert.ok(
+      detailsMatches.every((m) => /\bopen\b/.test(m[0])),
+      `${openPage.path} must not omit open on any .wb-nav-details`,
+    );
+    assert.equal(/data-nav-active="true"/.test(outOpen), false, `${openPage.path} has no active collapsible group`);
+    assert.match(outOpen, /localStorage\.getItem\("wb-nav-groups"\)/);
+  }
+
+  assert.match(
+    outIdl,
+    /<details class="wb-nav-details" data-nav-group="build-new-apis" data-nav-active="true" open>/,
+  );
+  assert.match(outIdl, /localStorage\.getItem\("wb-nav-groups"\)/);
 });
 
 test("HTTP integration: /api/idl-draft -> /api/idl-specs synthesis, SSR pages, ETag 304 caching, and raw /api/demo-source", async () => {

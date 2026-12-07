@@ -3,6 +3,7 @@ import { installTelemetryObserver } from "/telemetry-observer.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const THEME_STORAGE_KEY = "wb-theme";
 const SIDEBAR_STORAGE_KEY = "wb-sidebar-collapsed";
+const NAV_GROUPS_STORAGE_KEY = "wb-nav-groups";
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -352,6 +353,33 @@ function applySidebarCollapsed(collapsed) {
 }
 
 applySidebarCollapsed(readStoredSidebarCollapsed());
+
+function navGroupKey(heading) {
+  return String(heading || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function readStoredNavGroups() {
+  try {
+    const raw = localStorage.getItem(NAV_GROUPS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredNavGroup(groupKey, isOpen) {
+  if (!groupKey) return;
+  try {
+    const next = readStoredNavGroups();
+    next[groupKey] = Boolean(isOpen);
+    localStorage.setItem(NAV_GROUPS_STORAGE_KEY, JSON.stringify(next));
+  } catch {}
+}
 
 const mediaDark = typeof window !== "undefined" && window.matchMedia
   ? window.matchMedia("(prefers-color-scheme: dark)")
@@ -713,6 +741,7 @@ export function mountWorkbench(options = {}) {
 
   const navEl = el("nav", { className: "wb-nav", "aria-label": "Workbench routes" });
   const sidebarLinkIndex = [];
+  const storedNavGroups = readStoredNavGroups();
 
   for (const grp of NAV_GROUPS) {
     const groupContainsActive = grp.items.some(
@@ -720,7 +749,6 @@ export function mountWorkbench(options = {}) {
         normalizePath(item.href) === effectivePath ||
         Boolean(item.variants?.some((v) => normalizePath(v.href) === effectivePath)),
     );
-    const defaultOpen = groupContainsActive || (grp.heading === "Build New APIs" && (effectivePath === "/" || effectivePath === "/about.html"));
 
     const itemsWrap = grp.collapsible
       ? el("div", { className: "wb-nav-details-body" })
@@ -788,8 +816,21 @@ export function mountWorkbench(options = {}) {
     }
 
     if (grp.collapsible) {
-      const details = el("details", { className: "wb-nav-details" }, el("summary", {}, grp.heading), itemsWrap);
-      if (defaultOpen) details.open = true;
+      const groupKey = navGroupKey(grp.heading);
+      const initialOpen = groupContainsActive || storedNavGroups[groupKey] !== false;
+      const detailsProps = {
+        className: "wb-nav-details",
+        "data-nav-group": groupKey,
+      };
+      if (groupContainsActive) detailsProps["data-nav-active"] = "true";
+      const details = el("details", detailsProps, el("summary", {}, grp.heading), itemsWrap);
+      if (initialOpen) details.open = true;
+      let lastCommittedOpen = initialOpen;
+      details.addEventListener("toggle", () => {
+        if (details.open === lastCommittedOpen) return;
+        lastCommittedOpen = details.open;
+        writeStoredNavGroup(groupKey, details.open);
+      });
       navEl.append(details);
     } else {
       navEl.append(itemsWrap);
