@@ -629,6 +629,7 @@ a:hover {
   max-width: 10.5rem;
   overflow: hidden;
   white-space: nowrap;
+  anchor-name: --wb-model-anchor;
 }
 
 .wb-model-trigger:hover {
@@ -661,9 +662,13 @@ a:hover {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 340px;
+  width: min(380px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  max-height: min(80dvh, 38rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
+  color: var(--fg);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
@@ -680,9 +685,25 @@ a:hover {
 
 .wb-popover-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.wb-popover-head > strong {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.wb-popover-head > .badge {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
 }
 
 .wb-field {
@@ -712,6 +733,7 @@ a:hover {
 
 .wb-popover-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
@@ -800,22 +822,32 @@ a:hover {
 }
 
 .wb-insp-count {
-  position: absolute;
-  top: -5px;
-  right: -4px;
-  min-width: 16px;
-  height: 16px;
-  line-height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2rem;
+  height: 1.15rem;
+  line-height: 1;
   text-align: center;
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  padding: 0 4px;
+  padding: 0 0.32rem;
   border-radius: 999px;
   background: var(--accent);
   color: #ffffff;
-  border: 1px solid var(--surface);
-  pointer-events: none;
+  border: 1px solid var(--accent);
+  flex-shrink: 0;
+}
+
+.wb-insp-count.is-zero {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.wb-insp-count[hidden] {
+  display: none;
 }
 
 /* ==========================================================================
@@ -855,8 +887,9 @@ a:hover {
   position: sticky;
   top: var(--topbar-h);
   height: calc(100vh - var(--topbar-h));
+  block-size: calc(100dvh - var(--topbar-h));
   overflow: hidden;
-  z-index: 25;
+  z-index: 15;
 }
 
 .wb-inspector[hidden] {
@@ -1245,6 +1278,7 @@ select:not([multiple]):not([size]) > button {
   color: var(--muted);
   border: 1px solid var(--code-border);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .wb-opt-tag-ok {
@@ -1334,11 +1368,14 @@ select:not([multiple]):not([size]) > button {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    flex-wrap: nowrap;
     min-width: 0;
     overflow: hidden;
   }
 
   select:not([multiple]):not([size]) selectedcontent .wb-opt-title {
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2254,9 +2291,20 @@ pre.code-block {
   background: var(--surface);
   color: var(--fg);
   cursor: pointer;
-  width: 7.9rem;
-  flex: 0 0 7.9rem;
+  width: 9.25rem;
+  flex: 0 0 9.25rem;
+  max-width: 9.25rem;
   overflow: hidden;
+  white-space: nowrap;
+  anchor-name: --wb-perm-anchor;
+}
+
+.wb-perm-trigger-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -2268,9 +2316,13 @@ pre.code-block {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 380px;
+  width: min(380px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  max-height: min(80dvh, 38rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
+  color: var(--fg);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
@@ -2283,6 +2335,39 @@ pre.code-block {
 
 .wb-perm-popover[hidden] {
   display: none;
+}
+
+.wb-model-popover[popover],
+.wb-perm-popover[popover] {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--topbar-h) + 8px);
+  right: 16px;
+  margin: 0;
+  display: none;
+}
+
+.wb-model-popover[popover]:is(:popover-open, .\:popover-open),
+.wb-perm-popover[popover]:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+@supports (position-area: block-end) {
+  .wb-model-popover[popover] {
+    position-anchor: --wb-model-anchor;
+    inset: auto;
+    margin: 8px 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-inline, flip-block;
+  }
+
+  .wb-perm-popover[popover] {
+    position-anchor: --wb-perm-anchor;
+    inset: auto;
+    margin: 8px 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-inline, flip-block;
+  }
 }
 
 .wb-perm-list {

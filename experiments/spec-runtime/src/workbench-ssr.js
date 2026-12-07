@@ -352,7 +352,7 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
   const permWrap =
     `<div class="wb-perm-wrap">` +
     `<button type="button" class="wb-perm-trigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Manage host transport permissions" title="Manage host transport permissions and auto-grant mode">` +
-    `<span class="${permDotClass}"></span><span>${escapeHtml(permLabel)}</span>${SVG_ICONS.chevron}` +
+    `<span class="${permDotClass}"></span><span class="wb-perm-trigger-text">${escapeHtml(permLabel)}</span>${SVG_ICONS.chevron}` +
     `</button>` +
     `</div>`;
 
@@ -364,7 +364,7 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
     `</button>` +
     `</div>`;
 
-  const diagHiddenAttr = diagnosticsTotal > 0 ? "" : " hidden";
+  const diagCountClass = diagnosticsTotal > 0 ? "wb-insp-count" : "wb-insp-count is-zero";
   const diagCountText = diagnosticsTotal > 0 ? String(diagnosticsTotal) : "0";
   const toggles =
     `<div class="wb-inspector-toggles" role="group" aria-label="Runtime inspector panels">` +
@@ -372,8 +372,8 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
     `<span class="wb-dot" hidden></span><span class="wb-insp-stream-label">Stream</span><span class="wb-insp-stream-timer" hidden></span>` +
     `</button>` +
     `<button type="button" class="wb-insp-btn" title="Declared Specs &amp; Source Code">Code</button>` +
-    `<button type="button" class="wb-insp-btn" title="Provenance &amp; Verification" aria-label="Provenance">Prov<span class="wb-insp-count" hidden>0</span></button>` +
-    `<button type="button" class="wb-insp-btn" title="Browser &amp; Transport Diagnostics" aria-label="Diagnostics">Diag<span class="wb-insp-count"${diagHiddenAttr}>${escapeHtml(diagCountText)}</span></button>` +
+    `<button type="button" class="wb-insp-btn" title="Provenance &amp; Verification" aria-label="Provenance">Prov<span class="wb-insp-count is-zero">0</span></button>` +
+    `<button type="button" class="wb-insp-btn" title="Browser &amp; Transport Diagnostics" aria-label="Diagnostics">Diag<span class="${diagCountClass}">${escapeHtml(diagCountText)}</span></button>` +
     `<button type="button" class="wb-insp-btn" title="AI Assist Copilot (Cmd/Ctrl+K)" aria-label="AI Assist">AI</button>` +
     `</div>`;
 

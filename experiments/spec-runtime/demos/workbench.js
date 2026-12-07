@@ -33,6 +33,9 @@ const SUPPORTS_BASE_SELECT =
   typeof CSS.supports === "function" &&
   CSS.supports("appearance", "base-select");
 
+const SUPPORTS_POPOVER =
+  typeof HTMLElement !== "undefined" && "popover" in HTMLElement.prototype;
+
 function makeSelectTrigger() {
   return el("button", { type: "button" }, el("selectedcontent", {}));
 }
@@ -942,12 +945,13 @@ export function mountWorkbench(options = {}) {
 
   // Permissions Pill + Popover
   const permDot = el("span", { className: `wb-dot ${ssrPermAuto ? "ok" : "accent"}` });
-  const permTriggerText = el("span", {}, ssrPermAuto ? "Perms: Auto" : "Perms: Prompt");
+  const permTriggerText = el("span", { className: "wb-perm-trigger-text" }, ssrPermAuto ? "Perms: Auto" : "Perms: Prompt");
   const permTriggerBtn = el(
     "button",
     {
       type: "button",
       className: "wb-perm-trigger",
+      ...(SUPPORTS_POPOVER ? { popovertarget: "wb-perm-popover" } : {}),
       "aria-haspopup": "dialog",
       "aria-expanded": "false",
       "aria-label": "Manage host transport permissions",
@@ -966,10 +970,11 @@ export function mountWorkbench(options = {}) {
   const permPopover = el(
     "div",
     {
+      id: "wb-perm-popover",
       className: "wb-perm-popover",
       role: "dialog",
       "aria-label": "Host transport permissions",
-      hidden: true,
+      ...(SUPPORTS_POPOVER ? { popover: "auto" } : { hidden: true }),
     },
     el("div", { className: "wb-popover-head" }, el("strong", {}, "Host Permissions"), permStatusBadge),
     permAutoLabel,
@@ -979,7 +984,18 @@ export function mountWorkbench(options = {}) {
   const permWrap = el("div", { className: "wb-perm-wrap" }, permTriggerBtn, permPopover);
 
   function setPermPopoverOpen(open) {
-    permPopoverOpen = Boolean(open);
+    const target = Boolean(open);
+    if (SUPPORTS_POPOVER) {
+      try {
+        const isOpen = permPopover.matches(":popover-open");
+        if (target && !isOpen) permPopover.showPopover();
+        else if (!target && isOpen) permPopover.hidePopover();
+      } catch {}
+      permPopoverOpen = permPopover.matches?.(":popover-open") ?? target;
+      permTriggerBtn.setAttribute("aria-expanded", String(permPopoverOpen));
+      return;
+    }
+    permPopoverOpen = target;
     permPopover.hidden = !permPopoverOpen;
     permTriggerBtn.setAttribute("aria-expanded", String(permPopoverOpen));
     if (permPopoverOpen) {
@@ -988,10 +1004,20 @@ export function mountWorkbench(options = {}) {
     }
   }
 
-  permTriggerBtn.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    setPermPopoverOpen(!permPopoverOpen);
-  });
+  if (SUPPORTS_POPOVER) {
+    permPopover.addEventListener("toggle", (ev) => {
+      permPopoverOpen = ev.newState === "open";
+      permTriggerBtn.setAttribute("aria-expanded", String(permPopoverOpen));
+      if (permPopoverOpen) {
+        refreshPermissions();
+      }
+    });
+  } else {
+    permTriggerBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setPermPopoverOpen(!permPopoverOpen);
+    });
+  }
 
   // Model Switcher Pill + Popover
   const modelDot = el("span", { className: ssrModelTone ? `wb-dot ${ssrModelTone}` : "wb-dot" });
@@ -1001,6 +1027,7 @@ export function mountWorkbench(options = {}) {
     {
       type: "button",
       className: "wb-model-trigger",
+      ...(SUPPORTS_POPOVER ? { popovertarget: "wb-model-popover" } : {}),
       "aria-haspopup": "dialog",
       "aria-expanded": "false",
       title: "Configure synthesis LLM provider and cache",
@@ -1046,11 +1073,12 @@ export function mountWorkbench(options = {}) {
   const modelPopover = el(
     "div",
     {
+      id: "wb-model-popover",
       className: "wb-model-popover",
       role: "dialog",
       "aria-label": "Synthesis model configuration",
       "data-spec-model-bar": "true",
-      hidden: true,
+      ...(SUPPORTS_POPOVER ? { popover: "auto" } : { hidden: true }),
     },
     el("div", { className: "wb-popover-head" }, el("strong", {}, "Synthesis Model"), modelStatusBadge),
     el("label", { className: "wb-field" }, "Provider", providerSel),
@@ -1063,7 +1091,18 @@ export function mountWorkbench(options = {}) {
   const modelWrap = el("div", { className: "wb-model-wrap" }, modelTriggerBtn, modelPopover);
 
   function setModelPopoverOpen(open) {
-    modelPopoverOpen = Boolean(open);
+    const target = Boolean(open);
+    if (SUPPORTS_POPOVER) {
+      try {
+        const isOpen = modelPopover.matches(":popover-open");
+        if (target && !isOpen) modelPopover.showPopover();
+        else if (!target && isOpen) modelPopover.hidePopover();
+      } catch {}
+      modelPopoverOpen = modelPopover.matches?.(":popover-open") ?? target;
+      modelTriggerBtn.setAttribute("aria-expanded", String(modelPopoverOpen));
+      return;
+    }
+    modelPopoverOpen = target;
     modelPopover.hidden = !modelPopoverOpen;
     modelTriggerBtn.setAttribute("aria-expanded", String(modelPopoverOpen));
     if (modelPopoverOpen && permPopoverOpen) {
@@ -1073,10 +1112,17 @@ export function mountWorkbench(options = {}) {
     }
   }
 
-  modelTriggerBtn.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    setModelPopoverOpen(!modelPopoverOpen);
-  });
+  if (SUPPORTS_POPOVER) {
+    modelPopover.addEventListener("toggle", (ev) => {
+      modelPopoverOpen = ev.newState === "open";
+      modelTriggerBtn.setAttribute("aria-expanded", String(modelPopoverOpen));
+    });
+  } else {
+    modelTriggerBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setModelPopoverOpen(!modelPopoverOpen);
+    });
+  }
 
   // Inspector Toggle Buttons
   const streamToggleDot = el("span", { className: "wb-dot", hidden: true });
@@ -1090,12 +1136,12 @@ export function mountWorkbench(options = {}) {
     streamToggleTimer,
   );
   const btnToggleCode = el("button", { type: "button", className: "wb-insp-btn", title: "Declared Specs & Source Code" }, "Code");
-  const provCountBadge = el("span", { className: "wb-insp-count", hidden: true }, "0");
+  const provCountBadge = el("span", { className: "wb-insp-count is-zero" }, "0");
   const btnToggleProv = el("button", { type: "button", className: "wb-insp-btn", title: "Provenance & Verification", "aria-label": "Provenance" }, "Prov", provCountBadge);
   const diagCountBadge = el(
     "span",
-    { className: "wb-insp-count", hidden: !(ssrDiagTotal > 0) },
-    ssrDiagTotal > 0 ? String(ssrDiagTotal) : "0",
+    { className: ssrDiagTotal > 0 ? "wb-insp-count" : "wb-insp-count is-zero" },
+    String(ssrDiagTotal),
   );
   const btnToggleDiag = el("button", { type: "button", className: "wb-insp-btn", title: "Browser & Transport Diagnostics", "aria-label": "Diagnostics" }, "Diag", diagCountBadge);
   const btnToggleAi = el("button", { type: "button", className: "wb-insp-btn", title: "AI Assist Copilot (Cmd/Ctrl+K)", "aria-label": "AI Assist" }, "AI");
@@ -1662,12 +1708,8 @@ export function mountWorkbench(options = {}) {
     provenanceSelector = selector;
     const entries = Array.isArray(navigator.__specProvenance) ? navigator.__specProvenance : [];
 
-    if (entries.length > 0) {
-      provCountBadge.textContent = String(entries.length);
-      provCountBadge.hidden = false;
-    } else {
-      provCountBadge.hidden = true;
-    }
+    provCountBadge.textContent = String(entries.length);
+    provCountBadge.className = entries.length > 0 ? "wb-insp-count" : "wb-insp-count is-zero";
 
     if (!entries.length) {
       provPanel.replaceChildren(
@@ -1754,13 +1796,8 @@ export function mountWorkbench(options = {}) {
   function updateDiagBadge(summary) {
     const s = summary || diagSnapshot.summary || {};
     const total = Number(s.total || 0);
-    if (total > 0) {
-      diagCountBadge.textContent = String(total);
-      diagCountBadge.hidden = false;
-      diagCountBadge.className = "wb-insp-count";
-    } else {
-      diagCountBadge.hidden = true;
-    }
+    diagCountBadge.textContent = String(total);
+    diagCountBadge.className = total > 0 ? "wb-insp-count" : "wb-insp-count is-zero";
   }
 
   async function refreshDiagnostics() {
@@ -2149,14 +2186,16 @@ export function mountWorkbench(options = {}) {
     if (inspectorOpen && window.innerWidth < 1280) closeInspector();
   });
 
-  document.addEventListener("click", (ev) => {
-    if (modelPopoverOpen && !modelWrap.contains(ev.target)) {
-      setModelPopoverOpen(false);
-    }
-    if (permPopoverOpen && !permWrap.contains(ev.target)) {
-      setPermPopoverOpen(false);
-    }
-  });
+  if (!SUPPORTS_POPOVER) {
+    document.addEventListener("click", (ev) => {
+      if (modelPopoverOpen && !modelWrap.contains(ev.target)) {
+        setModelPopoverOpen(false);
+      }
+      if (permPopoverOpen && !permWrap.contains(ev.target)) {
+        setPermPopoverOpen(false);
+      }
+    });
+  }
 
   document.addEventListener("keydown", (ev) => {
     if (ev.isComposing || ev.keyCode === 229) return;
@@ -2176,8 +2215,13 @@ export function mountWorkbench(options = {}) {
       return;
     }
     if (ev.key === "Escape") {
-      if (modelPopoverOpen) setModelPopoverOpen(false);
-      if (permPopoverOpen) setPermPopoverOpen(false);
+      if (modelPopoverOpen || permPopoverOpen) {
+        if (!SUPPORTS_POPOVER) {
+          if (modelPopoverOpen) setModelPopoverOpen(false);
+          if (permPopoverOpen) setPermPopoverOpen(false);
+        }
+        return;
+      }
       if (sidebarOpen) setSidebarOpen(false);
       if (inspectorOpen && window.innerWidth < 1280) closeInspector();
     }
@@ -2344,6 +2388,7 @@ export function mountWorkbench(options = {}) {
     const apiSuffix = resolved.googleApi ? ` (${resolved.googleApi})` : "";
     const cacheSuffix = useCache ? "" : " · no-cache";
     modelStatusBadge.textContent = `${resolved.provider}/${resolved.model}${apiSuffix}`;
+    modelStatusBadge.title = modelStatusBadge.textContent;
     modelStatusBadge.className = resolved.provider === "mock" ? "badge warn" : "badge ok";
     modelTriggerText.textContent = `${resolved.provider}/${resolved.model}`;
     modelTriggerBtn.title = `Active synthesis model: ${resolved.provider}/${resolved.model}${apiSuffix}${cacheSuffix}`;

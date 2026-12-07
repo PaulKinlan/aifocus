@@ -145,10 +145,11 @@ test("HTTP endpoints & SSR integration: /api/surface-blueprints, /api/surface-de
       assert.equal(pageRes.status, 200, `${p} returned HTTP ${pageRes.status}`);
       const html = await pageRes.text();
       assert.match(html, /Perms:/, `${p} missing compact Perms trigger`);
+      assert.match(html, /wb-perm-trigger-text/, `${p} missing wb-perm-trigger-text`);
       assert.match(html, />Stream</, `${p} missing compact Stream trigger`);
       assert.match(html, />Code</, `${p} missing Code trigger`);
-      assert.match(html, />Prov</, `${p} missing compact Prov trigger`);
-      assert.match(html, />Diag</, `${p} missing compact Diag trigger`);
+      assert.match(html, />Prov<span class="wb-insp-count/, `${p} missing inline Prov count pill`);
+      assert.match(html, />Diag<span class="wb-insp-count/, `${p} missing inline Diag count pill`);
       assert.match(html, />AI</, `${p} missing AI trigger`);
 
       if (["/haptics.html", "/haptics-proxy.html", "/thermal-proxy.html"].includes(p)) {
@@ -530,6 +531,9 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   assert.ok(ssrJs.includes('aria-controls="wb-sidebar"'));
   assert.ok(ssrJs.includes("wb-nav-groups"));
   assert.ok(ssrJs.includes("data-nav-group"));
+  assert.ok(ssrJs.includes("wb-perm-trigger-text"));
+  assert.match(ssrJs, />Prov<span class="wb-insp-count is-zero">0<\/span>/);
+  assert.equal(/<span class="wb-insp-count"[^>]*\bhidden\b/.test(ssrJs), false);
 
   const workbenchJs = fs.readFileSync(path.join(DEMOS_DIR, "workbench.js"), "utf8");
   assert.ok(workbenchJs.includes("wb-sidebar-collapsed"));
@@ -539,4 +543,27 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   assert.ok(workbenchJs.includes("readStoredNavGroups"));
   assert.ok(workbenchJs.includes("writeStoredNavGroup"));
   assert.equal(workbenchJs.includes('effectivePath === "/" || effectivePath === "/about.html"'), false);
+  assert.ok(workbenchJs.includes("SUPPORTS_POPOVER"));
+  assert.ok(workbenchJs.includes("popovertarget"));
+  assert.ok(workbenchJs.includes("wb-model-popover"));
+  assert.ok(workbenchJs.includes("wb-perm-popover"));
+  assert.ok(workbenchJs.includes("wb-perm-trigger-text"));
+  assert.ok(workbenchJs.includes("wb-insp-count is-zero"));
+
+  // Top-layer popovers, anchor positioning, non-overlapping header pills & help popover class
+  assert.match(sharedCss, /\.wb-model-popover\[popover\],\s*\.wb-perm-popover\[popover\]/s);
+  assert.match(sharedCss, /\.wb-model-popover\[popover\]:is\(:popover-open,\s*\.\\\:popover-open\)/);
+  assert.match(sharedCss, /position-anchor:\s*--wb-model-anchor/);
+  assert.match(sharedCss, /position-anchor:\s*--wb-perm-anchor/);
+  assert.match(sharedCss, /position-area:\s*block-end span-inline-start/);
+  assert.match(sharedCss, /\.wb-popover-head\s*\{[^}]*flex-wrap:\s*wrap/s);
+  assert.match(sharedCss, /\.wb-popover-head\s*>\s*\.badge\s*\{[^}]*text-overflow:\s*ellipsis/s);
+  assert.match(sharedCss, /\.wb-insp-count\s*\{[^}]*display:\s*inline-flex/s);
+  assert.equal(/\.wb-insp-count\s*\{[^}]*position:\s*absolute/s.test(sharedCss), false);
+  assert.ok(sharedCss.includes(".wb-insp-count.is-zero"));
+  assert.match(sharedCss, /\.wb-inspector\s*\{[^}]*z-index:\s*15/s);
+
+  const buildHtml = fs.readFileSync(path.join(DEMOS_DIR, "build.html"), "utf8");
+  assert.match(buildHtml, /class="wb-help-popover"\s+id="help-build-suite"/);
+  assert.equal(buildHtml.includes("studio-popover"), false);
 });
