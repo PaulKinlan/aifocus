@@ -8,6 +8,8 @@ const LANG_LABELS = {
   html: "HTML",
   css: "CSS",
   json: "JSON",
+  markdown: "Markdown",
+  text: "Prose",
 };
 
 const JS_KEYWORDS = new Set([
@@ -53,6 +55,8 @@ function normalizeLang(lang) {
   if (clean === "javascript" || clean === "mjs") return "js";
   if (clean === "idl") return "webidl";
   if (clean === "htm" || clean === "xml" || clean === "svg") return "html";
+  if (clean === "md" || clean === "spec" || clean === "markdown") return "markdown";
+  if (clean === "txt" || clean === "prose" || clean === "plain" || clean === "text") return "text";
   if (clean in LANG_LABELS) return clean;
   return "js";
 }
@@ -68,7 +72,7 @@ function makeTok(className, text) {
 function appendHighlightedTokens(frag, code, lang) {
   const text = String(code || "");
   if (!text) return;
-  if (text.length > 50000) {
+  if (lang === "text" || lang === "markdown" || text.length > 35000) {
     frag.append(document.createTextNode(text));
     return;
   }
@@ -136,6 +140,7 @@ export function enhanceCodeEditor(
     language = "js",
     minHeight = "14rem",
     label = "",
+    readOnly = false,
     onRun = null,
     onSave = null,
   } = {},
@@ -146,6 +151,9 @@ export function enhanceCodeEditor(
   textarea.dataset.wbCodeEnhanced = "true";
   if (!textarea.hasAttribute("spellcheck")) {
     textarea.spellcheck = false;
+  }
+  if (readOnly) {
+    textarea.readOnly = true;
   }
 
   let currentLang = normalizeLang(language);
@@ -257,9 +265,7 @@ export function enhanceCodeEditor(
       renderedLang = currentLang;
       const frag = document.createDocumentFragment();
       appendHighlightedTokens(frag, val, currentLang);
-      if (val.endsWith("\n") || val.length === 0) {
-        frag.append(document.createTextNode(" "));
-      }
+      frag.append(document.createTextNode(val.endsWith("\n") || val.length === 0 ? " \n" : "\n"));
       highlightPre.replaceChildren(frag);
     }
     updateCursor();
@@ -282,6 +288,9 @@ export function enhanceCodeEditor(
         } else {
           pendingSync = false;
           sync();
+          if (typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(syncScroll);
+          }
         }
       },
     });
@@ -296,6 +305,9 @@ export function enhanceCodeEditor(
     if (!nextHidden && (pendingSync || renderedText !== (textarea.value || "") || currentLang !== renderedLang)) {
       pendingSync = false;
       sync();
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(syncScroll);
+      }
     }
   });
   hiddenObserver.observe(textarea, { attributes: true, attributeFilter: ["hidden"] });
@@ -329,6 +341,7 @@ export function enhanceCodeEditor(
       onSave();
       return;
     }
+    if (textarea.readOnly) return;
     if (ev.key === "Tab") {
       ev.preventDefault();
       const val = textarea.value || "";

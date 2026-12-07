@@ -257,6 +257,7 @@ test("POST /api/discover-api and POST /api/ide-generate (specContext) work end-t
     cacheDir,
     router,
     allowHostSynthesis: false,
+    diagnosticsLogPath: null,
   });
   await fetch(`${origin}/api/config`, {
     method: "POST",

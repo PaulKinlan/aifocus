@@ -777,6 +777,7 @@ test("demo-server /api/idl-specs CRUD, synthesis, enabled toggle, validation/tra
     port: 0,
     router,
     runtimeConfig,
+    diagnosticsLogPath: null,
   });
   t.after(async () => {
     router.closeAll();

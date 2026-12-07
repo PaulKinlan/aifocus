@@ -60,6 +60,7 @@ test("GET/POST /api/permissions supports live pending consent resolution, auto-g
     savedIdlDir,
     tracesDir,
     port: 0,
+    diagnosticsLogPath: null,
     router,
     activityBus,
     runtimeConfig: createMockRuntimeConfig(),
@@ -184,6 +185,7 @@ test("GET/POST /api/transport-sim controls fault presets, trace record/replay/de
     savedIdlDir,
     tracesDir,
     port: 0,
+    diagnosticsLogPath: null,
     router,
     runtimeConfig: createMockRuntimeConfig(),
   });
@@ -292,6 +294,7 @@ test("Spec Labs HTTP endpoints: interop, bakeoff, audit, crystallize, graduate, 
     savedIdlDir,
     tracesDir,
     port: 0,
+    diagnosticsLogPath: null,
     router,
     runtimeConfig: createMockRuntimeConfig(),
   });
@@ -481,6 +484,7 @@ test("DevRel packets CRUD, friction SSE emission, DX check + review rehearsal, a
     tracesDir,
     devrelPacketsDir,
     port: 0,
+    diagnosticsLogPath: null,
     router,
     activityBus,
     runtimeConfig: createMockRuntimeConfig(),
@@ -672,6 +676,7 @@ test("GET /api/transports and POST /api/transport-call expose all 18 schemas and
     savedIdlDir,
     tracesDir,
     port: 0,
+    diagnosticsLogPath: null,
     router,
     runtimeConfig: createMockRuntimeConfig(),
   });
@@ -789,6 +794,7 @@ test("Wave 7B HTTP integration: /about.html, /api/host-transports/* lifecycle, a
     ideDemosDir,
     allowHostSynthesis: false,
     port: 0,
+    diagnosticsLogPath: null,
     router,
     runtimeConfig: createMockRuntimeConfig(),
   });

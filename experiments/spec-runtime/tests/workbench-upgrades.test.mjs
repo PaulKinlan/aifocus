@@ -566,4 +566,46 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   const buildHtml = fs.readFileSync(path.join(DEMOS_DIR, "build.html"), "utf8");
   assert.match(buildHtml, /class="wb-help-popover"\s+id="help-build-suite"/);
   assert.equal(buildHtml.includes("studio-popover"), false);
+  assert.match(buildHtml, /class="build-decl-bar"\s+id="build-decl-bar">/);
+  assert.ok(buildHtml.includes("build-seg-group"));
+  assert.ok(buildHtml.includes("btnCopyDecl.disabled"));
+
+  // Code editor overflow/scroll fix, missing studio/build classes, and diagnostics spacing
+  assert.match(sharedCss, /\.wb-ce-stage\s*>\s*pre\.wb-ce-highlight\s*\{[^}]*height:\s*100%[^}]*max-height:\s*none/s);
+  assert.match(sharedCss, /\.studio-tab\s*\{/);
+  assert.match(sharedCss, /\.row-between\s*\{/);
+  assert.match(sharedCss, /\.inline\s*\{/);
+  assert.match(sharedCss, /\.studio-progress-strip\s*\{/);
+  assert.match(sharedCss, /\.build-decl-bar\s*\{/);
+  assert.match(sharedCss, /\.wb-panel\s*\{[^}]*display:\s*flex[^}]*gap:\s*12px/s);
+  assert.match(sharedCss, /\.diag-list\s*\{[^}]*gap:\s*12px/s);
+  assert.match(sharedCss, /\.wb-ce-body\s*\{[^}]*overflow:\s*hidden/s);
+
+  assert.ok(codeEditorJs.includes("readOnly = false"));
+  assert.ok(codeEditorJs.includes('lang === "text" || lang === "markdown"'));
+  assert.ok(codeEditorJs.includes("requestAnimationFrame(syncScroll)"));
+
+  const telemetryJs = fs.readFileSync(path.join(DEMOS_DIR, "telemetry-observer.js"), "utf8");
+  assert.ok(telemetryJs.includes("LONG_RUNNING_LLM_API_RE"));
+  assert.ok(telemetryJs.includes("!isLongRunningLlmRoute && dur >= 2000"));
+  assert.ok(telemetryJs.includes("blockingDur < 50"));
+
+  const ideRuntimeJs = fs.readFileSync(path.join(DEMOS_DIR, "ide-runtime.js"), "utf8");
+  assert.ok(ideRuntimeJs.includes("initialRunSettledAt"));
+  assert.ok(ideRuntimeJs.includes("e.startTime > initialRunSettledAt + 600"));
+
+  // Topbar streamToggleDot non-hidden CLS fix & per-page CLS containment
+  assert.equal(ssrJs.includes('<span class="wb-dot" hidden>'), false);
+  assert.equal(workbenchJs.includes("streamToggleDot.hidden"), false);
+  assert.ok(sharedCss.includes("#prim-detect-bar"));
+  assert.ok(sharedCss.includes("#prim-proposed-syntax"));
+  assert.ok(sharedCss.includes(".compare-table-wrap"));
+  assert.ok(sharedCss.includes(".compare-table"));
+  assert.ok(sharedCss.includes("#hf-catalog-badge"));
+  assert.match(sharedCss, /\.hf-model-grid\s*\{[^}]*max-height:\s*22rem/s);
+
+  const compareFormatsHtml = fs.readFileSync(path.join(DEMOS_DIR, "compare-formats.html"), "utf8");
+  assert.ok(compareFormatsHtml.includes("compare-table-wrap"));
+  assert.ok(compareFormatsHtml.includes('class="compare-table"'));
+  assert.ok(compareFormatsHtml.includes("<colgroup>"));
 });

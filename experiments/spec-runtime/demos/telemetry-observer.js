@@ -1,5 +1,7 @@
 // Browser observability collector: ReportingObserver, PerformanceObserver, runtime errors, and iframe telemetry
 
+const LONG_RUNNING_LLM_API_RE = /^\/api\/(build-suite|ai-assist|ide-generate|idl-draft|idl-specs|discover-api|host-transports|surface-design|hf-models\/[^/]+\/design|labs\/)/;
+
 export function installTelemetryObserver({ onEvent = null } = {}) {
   if (typeof window !== "object" || !window) return null;
   if (window.__specTelemetryInstalled) return window.__specTelemetry || null;
@@ -180,17 +182,18 @@ export function installTelemetryObserver({ onEvent = null } = {}) {
 
     observeSafe("long-animation-frame", (entry) => {
       const dur = Number(entry.duration || 0);
-      if (dur < 50) return;
+      const blockingDur = Number(entry.blockingDuration || 0);
       const scripts = Array.isArray(entry.scripts)
         ? entry.scripts.map((s) => s.sourceURL || s.invoker || "script").slice(0, 4)
         : [];
+      if (blockingDur < 50 && !(dur >= 100 && scripts.length > 0) && dur < 150) return;
       enqueue({
         source: "PerformanceObserver",
         category: "long-animation-frame",
-        severity: dur >= 200 ? "error" : "warn",
+        severity: dur >= 200 || blockingDur >= 150 ? "error" : "warn",
         code: "LoAF",
         message: `Long animation frame ${Math.round(dur)}ms${scripts.length ? ` (${scripts.join(", ")})` : ""}`,
-        metric: { durationMs: Math.round(dur), blockingDurationMs: Math.round(entry.blockingDuration || 0) },
+        metric: { durationMs: Math.round(dur), blockingDurationMs: Math.round(blockingDur) },
         details: { scripts },
       });
     });
@@ -220,11 +223,12 @@ export function installTelemetryObserver({ onEvent = null } = {}) {
       if (u.pathname === "/api/diagnostics" || u.pathname.startsWith("/api/diagnostics/") || u.pathname === "/api/events") return;
       const status = Number(entry.responseStatus || 0);
       const dur = Number(entry.duration || 0);
-      if (status >= 400 || dur >= 2000) {
+      const isLongRunningLlmRoute = LONG_RUNNING_LLM_API_RE.test(u.pathname);
+      if (status >= 400 || (!isLongRunningLlmRoute && dur >= 2000)) {
         enqueue({
           source: "resource",
           category: "network",
-          severity: status >= 500 || status >= 400 ? "error" : "warn",
+          severity: status >= 400 ? "error" : "warn",
           code: status >= 400 ? `HTTP_${status}` : "SlowApiCall",
           message: `API ${u.pathname} returned status=${status || "n/a"} in ${Math.round(dur)}ms`,
           metric: { durationMs: Math.round(dur) },

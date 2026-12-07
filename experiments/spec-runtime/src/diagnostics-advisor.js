@@ -139,10 +139,18 @@ export function diagnoseDiagnosticEvent(rawEvent = {}, { router = null } = {}) {
       "Check sourceFile and lineNumber in the diagnostic payload to patch the offending template or shim.",
     );
   } else if (source === "resource" || (category === "network" && details?.status >= 400)) {
-    diagnosis = `Workbench HTTP API call failed or exceeded latency budget (${details?.url || page || "/api/*"}).`;
-    suggestedFixes.push(
-      "Verify that the Spec Runtime Node server is running and inspect /api/config or terminal logs for stack traces.",
-    );
+    const apiPath = details?.url || page || "/api/*";
+    if (code === "SlowApiCall" || (details?.status > 0 && details.status < 400)) {
+      diagnosis = `Workbench HTTP API call ${apiPath} completed slowly (HTTP ${details?.status || 200}${metric?.durationMs ? `, ${Math.round(metric.durationMs)}ms` : ""}).`;
+      suggestedFixes.push(
+        "LLM-backed synthesis routes naturally take several seconds; enable artifact disk caching in the topbar Model popover to reuse repeated results immediately.",
+      );
+    } else {
+      diagnosis = `Workbench HTTP API call failed (${apiPath}, HTTP ${details?.status || "error"}).`;
+      suggestedFixes.push(
+        "Verify that the Spec Runtime Node server is running and inspect /api/config or terminal logs for stack traces.",
+      );
+    }
   } else if (/TypeError|ReferenceError|SyntaxError/i.test(`${code} ${message}`) || mount || transport) {
     diagnosis = `Runtime JavaScript error while executing ${mount || transport || "page/API script"}: ${message}`;
     suggestedFixes.push(

@@ -411,11 +411,11 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
     timerBadge,
     statsBadge,
   );
-  const titleLine = el("div", { className: "muted" }, jobTitle);
+  const titleLine = el("div", { className: "muted wb-hud-title" }, jobTitle);
   const consentBanner = el("div", { className: "consent-banner", hidden: true });
   const stepsRow = el("div", { className: "pipeline-steps" });
-  const stepMessage = el("p", { className: "muted" }, "Waiting for Interceptium synthesis, Proxy traps, or window.api.* calls...");
-  const planBanner = el("div", { className: "wb-plan-box", hidden: true });
+  const stepMessage = el("p", { className: "muted wb-hud-msg" }, "Waiting for Interceptium synthesis, Proxy traps, or window.api.* calls...");
+  const planBanner = el("div", { className: "wb-plan-box" }, "Binding Plan: waiting for call...");
 
   const reasoningSummary = el("summary", {}, "Reasoning Trace");
   const reasoningStrip = el("div", { className: "reasoning-strip" });
@@ -424,11 +424,11 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
   const streamLabel = el("strong", {}, "Generated JavaScript");
   const streamCount = el("span", { className: "muted" }, "");
   const copyCodeBtn = el("button", { type: "button", className: "wb-btn-sm" }, "Copy");
-  const streamHeader = el("div", { className: "wb-stream-header", hidden: true },
+  const streamHeader = el("div", { className: "wb-stream-header" },
     el("span", {}, streamLabel, " ", streamCount),
     copyCodeBtn,
   );
-  const streamPane = el("pre", { className: "stream-pane", hidden: true });
+  const streamPane = el("pre", { className: "stream-pane" }, "// Waiting for synthesis stream...");
   const verifyList = el("ul", { className: "wb-verify-list", hidden: true });
   const recentFeed = el("div", { className: "activity-feed", hidden: true });
 
@@ -447,16 +447,16 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
   hud.replaceChildren(
     headRow,
     titleLine,
-    consentBanner,
     stepsRow,
     stepMessage,
     planBanner,
-    reasoningBox,
     streamHeader,
     streamPane,
+    rpcSection,
     verifyList,
     recentFeed,
-    rpcSection,
+    reasoningBox,
+    consentBanner,
   );
 
   copyCodeBtn.addEventListener("click", async () => {
@@ -516,14 +516,20 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
       statusBadge.textContent = state.connected ? "Live Stream: connected" : "Live Stream: connecting...";
       statusBadge.className = state.connected ? "badge ok" : "badge";
       jobTitle.textContent = "Idle — trigger a demo or window.api.* call";
+      titleLine.title = jobTitle.textContent;
       timerBadge.hidden = true;
       statsBadge.hidden = true;
-      stepsRow.replaceChildren();
+      stepsRow.replaceChildren(
+        ...STEP_LABELS.map((label) => el("span", { className: "step-pill" }, label)),
+      );
       stepMessage.textContent = "Waiting for Interceptium synthesis, Proxy traps, or window.api.* calls...";
-      planBanner.hidden = true;
+      planBanner.textContent = "Binding Plan: waiting for capability call or build...";
       reasoningBox.hidden = true;
-      streamHeader.hidden = true;
-      streamPane.hidden = true;
+      streamHeader.hidden = false;
+      streamLabel.textContent = "Generated JavaScript";
+      streamCount.textContent = "";
+      streamPane.hidden = false;
+      streamPane.textContent = "// Waiting for synthesis stream...";
       verifyList.hidden = true;
       recentFeed.hidden = true;
       return;
@@ -549,6 +555,7 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
 
     const apiNote = job.googleApi ? ` (${job.googleApi})` : "";
     jobTitle.textContent = `${job.mount || job.kind} <- ${job.provider}/${job.model}${apiNote}`;
+    titleLine.title = jobTitle.textContent;
     timerBadge.hidden = false;
 
     const lineCount = job.code ? job.code.split(/\r?\n/).length : 0;
@@ -574,14 +581,13 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
       }),
     );
 
-    stepMessage.textContent = job.message || "";
+    stepMessage.textContent = job.message || "Ready.";
 
     if (job.plan) {
       const transports = job.plan.matchedTransports?.length ? job.plan.matchedTransports.join(" + ") : job.plan.status;
-      planBanner.hidden = false;
       planBanner.textContent = `Binding Plan: [${transports}] — ${job.plan.rationale || ""}`;
     } else {
-      planBanner.hidden = true;
+      planBanner.textContent = "Binding Plan: planning transports...";
     }
 
     if (job.reasoningChars > 0) {
@@ -593,16 +599,16 @@ function createLiveStreamView({ compact = false, includeRpcTimeline = false } = 
       reasoningBox.hidden = true;
     }
 
+    streamHeader.hidden = false;
+    streamLabel.textContent = running ? "Streaming Generated JavaScript" : "Generated JavaScript";
+    streamPane.hidden = false;
     if (job.code) {
-      streamHeader.hidden = false;
-      streamLabel.textContent = running ? "Streaming Generated JavaScript" : "Generated JavaScript";
       streamCount.textContent = `(${lineCount} lines, ${job.codeChars} chars)`;
-      streamPane.hidden = false;
       streamPane.textContent = job.code;
       if (running) streamPane.scrollTop = streamPane.scrollHeight;
     } else {
-      streamHeader.hidden = true;
-      streamPane.hidden = true;
+      streamCount.textContent = "";
+      streamPane.textContent = running ? "// Streaming generated JavaScript..." : "// Waiting for synthesis stream...";
     }
 
     if (job.verification?.assertions?.length) {
@@ -1000,6 +1006,7 @@ export function mountWorkbench(options = {}) {
     permTriggerBtn.setAttribute("aria-expanded", String(permPopoverOpen));
     if (permPopoverOpen) {
       setModelPopoverOpen(false);
+      if (permListDirty && permSnapshot) renderPermList(permSnapshot);
       refreshPermissions();
     }
   }
@@ -1009,6 +1016,7 @@ export function mountWorkbench(options = {}) {
       permPopoverOpen = ev.newState === "open";
       permTriggerBtn.setAttribute("aria-expanded", String(permPopoverOpen));
       if (permPopoverOpen) {
+        if (permListDirty && permSnapshot) renderPermList(permSnapshot);
         refreshPermissions();
       }
     });
@@ -1125,7 +1133,7 @@ export function mountWorkbench(options = {}) {
   }
 
   // Inspector Toggle Buttons
-  const streamToggleDot = el("span", { className: "wb-dot", hidden: true });
+  const streamToggleDot = el("span", { className: "wb-dot ok" });
   const streamToggleLabel = el("span", { className: "wb-insp-stream-label" }, "Stream");
   const streamToggleTimer = el("span", { className: "wb-insp-stream-timer", hidden: true }, "");
   const btnToggleStream = el(
@@ -1290,6 +1298,7 @@ export function mountWorkbench(options = {}) {
   // =========================================================================
 
   let permSnapshot = null;
+  let permListDirty = true;
 
   async function postPermissionAction(payload) {
     try {
@@ -1308,27 +1317,20 @@ export function mountWorkbench(options = {}) {
     await refreshPermissions();
   }
 
-  function applyPermissionsSnapshot(snap) {
-    if (!snap) return;
-    permSnapshot = snap;
-    const autoOn = Boolean(snap.autoConsent);
-    permAutoChk.checked = autoOn;
-    permTriggerText.textContent = autoOn ? "Perms: Auto" : "Perms: Prompt";
-    permDot.className = `wb-dot ${autoOn ? "ok" : (snap.pending?.length ? "warn" : "accent")}`;
-    permStatusBadge.textContent = `${autoOn ? "Auto-Grant ON" : "Prompt"} (${(snap.transports || []).length})`;
-    permStatusBadge.className = autoOn ? "badge ok" : "badge warn";
-
+  function renderPermList(snap) {
+    permListDirty = false;
+    const autoOn = Boolean(snap?.autoConsent);
     const currentOrigin = location.origin;
     const grantMap = new Map();
-    for (const g of snap.grants || []) {
+    for (const g of snap?.grants || []) {
       const o = g.origin || "";
       const t = g.transport || "";
       if (!o || o === currentOrigin || o === "*") {
         grantMap.set(t, g.status || (g.revoked ? "revoked" : "granted"));
       }
     }
-    const pendingSet = new Set((snap.pending || []).map((p) => p.transport));
-    const transports = snap.transports || [];
+    const pendingSet = new Set((snap?.pending || []).map((p) => p.transport));
+    const transports = snap?.transports || [];
 
     if (!transports.length) {
       permListEl.replaceChildren(el("div", { className: "muted" }, "No host transports reported."));
@@ -1369,6 +1371,23 @@ export function mountWorkbench(options = {}) {
         );
       }),
     );
+  }
+
+  function applyPermissionsSnapshot(snap) {
+    if (!snap) return;
+    permSnapshot = snap;
+    const autoOn = Boolean(snap.autoConsent);
+    permAutoChk.checked = autoOn;
+    permTriggerText.textContent = autoOn ? "Perms: Auto" : "Perms: Prompt";
+    permDot.className = `wb-dot ${autoOn ? "ok" : (snap.pending?.length ? "warn" : "accent")}`;
+    permStatusBadge.textContent = `${autoOn ? "Auto-Grant ON" : "Prompt"} (${(snap.transports || []).length})`;
+    permStatusBadge.className = autoOn ? "badge ok" : "badge warn";
+
+    if (permPopoverOpen) {
+      renderPermList(snap);
+    } else {
+      permListDirty = true;
+    }
   }
 
   async function refreshPermissions() {
@@ -1857,10 +1876,17 @@ export function mountWorkbench(options = {}) {
     return out;
   }
 
+  let diagPanelDirty = true;
+
   function renderDiagnosticsPanel() {
     const s = diagSnapshot.summary || {};
     const events = diagSnapshot.events || [];
     updateDiagBadge(s);
+    if (!(inspectorOpen && activeInspectorTab === "diagnostics")) {
+      diagPanelDirty = true;
+      return;
+    }
+    diagPanelDirty = false;
 
     const summaryGrid = el(
       "div",
@@ -1891,8 +1917,8 @@ export function mountWorkbench(options = {}) {
 
     const toolbar = el(
       "div",
-      { className: "row", style: "margin:0 0 8px;justify-content:space-between" },
-      el("strong", { style: "font-size:0.82rem" }, "Observers & Self-Heal Advisor"),
+      { className: "diag-toolbar" },
+      el("strong", { style: "font-size:0.84rem" }, "Observers & Self-Heal Advisor"),
       el("div", { className: "studio-actions" }, btnFlush, btnCopyAll, btnClear),
     );
 
@@ -1957,24 +1983,25 @@ export function mountWorkbench(options = {}) {
           { className: "diag-card-head" },
           el(
             "div",
-            { className: "row", style: "margin:0;gap:5px" },
+            { className: "inline", style: "flex-wrap:wrap;gap:5px" },
             el("span", { className: sevBadgeCls }, d.code || d.category),
             el("span", { className: "badge" }, d.source),
+            d.page ? el("span", { className: "badge" }, d.page) : null,
             d.count > 1 ? el("span", { className: "badge" }, `x${d.count}`) : null,
           ),
-          el("span", { className: "muted", style: "font-size:0.72rem" }, fmtTime(d.lastSeenAt || d.ts)),
+          el("span", { className: "muted", style: "font-size:0.72rem;font-variant-numeric:tabular-nums" }, fmtTime(d.lastSeenAt || d.ts)),
         ),
-        el("div", { style: "font-weight:600;word-break:break-word" }, d.message),
-        el("div", { className: "muted", style: "font-size:0.77rem" }, d.diagnosis),
+        el("div", { className: "diag-card-msg" }, d.message),
+        el("div", { className: "diag-card-desc" }, d.diagnosis),
         d.suggestedFixes?.length
           ? el("ul", { className: "diag-fix-list" }, ...d.suggestedFixes.map((f) => el("li", {}, f)))
           : null,
-        el("div", { className: "studio-actions" }, askAiBtn, ...actionBtns),
+        el("div", { className: "diag-card-actions" }, askAiBtn, ...actionBtns),
         healOutPre,
       );
     });
 
-    diagPanel.replaceChildren(toolbar, summaryGrid, ...cards);
+    diagPanel.replaceChildren(toolbar, summaryGrid, el("div", { className: "diag-list" }, ...cards));
   }
 
   async function runAiAssistRequest({ task = aiTaskSel.value, prompt = aiPromptInput.value, diagnosticId = "", diagnostic = null } = {}) {
@@ -2145,6 +2172,7 @@ export function mountWorkbench(options = {}) {
       renderProvenance();
     }
     if (inspectorOpen && activeInspectorTab === "diagnostics") {
+      if (diagPanelDirty) renderDiagnosticsPanel();
       refreshDiagnostics();
     }
     syncScrim();
@@ -2486,10 +2514,20 @@ export function mountWorkbench(options = {}) {
     }
   }
 
+  function scheduleIdle(fn) {
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(() => fn(), { timeout: 250 });
+    } else {
+      setTimeout(fn, 80);
+    }
+  }
+
   btnApply.addEventListener("click", () => applyModelConfig({ reload: false }));
   btnReload.addEventListener("click", () => applyModelConfig({ reload: true }));
-  initModelConfig();
-  refreshPermissions();
+  scheduleIdle(() => {
+    initModelConfig();
+    refreshPermissions();
+  });
 
   // =========================================================================
   // 6. Live SSE Activity Stream (/api/events), Status Strip, Consent Banner
@@ -2621,7 +2659,6 @@ export function mountWorkbench(options = {}) {
     const hasConsent = streamState.pendingConsents.length > 0;
 
     if (hasConsent) {
-      streamToggleDot.hidden = false;
       streamToggleDot.className = "wb-dot warn";
       streamToggleLabel.textContent = "Consent!";
       streamToggleTimer.hidden = true;
@@ -2629,15 +2666,13 @@ export function mountWorkbench(options = {}) {
       btnToggleStream.classList.add("is-live");
       btnToggleStream.classList.remove("has-timer");
     } else if (running) {
-      streamToggleDot.hidden = false;
       streamToggleDot.className = "wb-dot warn";
       streamToggleLabel.textContent = String(job.stage || "running");
       streamToggleTimer.hidden = false;
       streamToggleTimer.textContent = fmtElapsed(Date.now() - (job.startedAt || Date.now()));
       btnToggleStream.classList.add("is-live", "has-timer");
     } else {
-      streamToggleDot.hidden = !streamState.connected;
-      streamToggleDot.className = "wb-dot ok";
+      streamToggleDot.className = streamState.connected ? "wb-dot ok" : "wb-dot";
       streamToggleLabel.textContent = "Stream";
       streamToggleTimer.hidden = true;
       streamToggleTimer.textContent = "";

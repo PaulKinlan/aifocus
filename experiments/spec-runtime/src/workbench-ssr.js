@@ -369,7 +369,7 @@ function buildTopbarInnerHtml(activeRoute, effectivePath, isLoadingPage, { model
   const toggles =
     `<div class="wb-inspector-toggles" role="group" aria-label="Runtime inspector panels">` +
     `<button type="button" class="wb-insp-btn wb-insp-stream-btn" title="Live Synthesis Stream" aria-label="Live Stream">` +
-    `<span class="wb-dot" hidden></span><span class="wb-insp-stream-label">Stream</span><span class="wb-insp-stream-timer" hidden></span>` +
+    `<span class="wb-dot ok"></span><span class="wb-insp-stream-label">Stream</span><span class="wb-insp-stream-timer" hidden></span>` +
     `</button>` +
     `<button type="button" class="wb-insp-btn" title="Declared Specs &amp; Source Code">Code</button>` +
     `<button type="button" class="wb-insp-btn" title="Provenance &amp; Verification" aria-label="Provenance">Prov<span class="wb-insp-count is-zero">0</span></button>` +

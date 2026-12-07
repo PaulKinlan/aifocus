@@ -172,6 +172,26 @@ test("diagnostics-advisor diagnoses observer/error events, persists JSONL, inges
     });
     assert.match(actDiag.diagnosis, /user activation/i);
 
+    const slowApiDiag = diagnoseDiagnosticEvent({
+      source: "resource",
+      category: "network",
+      code: "SlowApiCall",
+      message: "API /api/other returned status=200 in 2400ms",
+      metric: { durationMs: 2400 },
+      details: { url: "/api/other", status: 200 },
+    });
+    assert.match(slowApiDiag.diagnosis, /completed slowly/i);
+    assert.ok(slowApiDiag.suggestedFixes.some((f) => /disk caching/i.test(f)));
+
+    const errApiDiag = diagnoseDiagnosticEvent({
+      source: "resource",
+      category: "network",
+      code: "HTTP_500",
+      message: "API /api/config returned status=500 in 45ms",
+      details: { url: "/api/config", status: 500 },
+    });
+    assert.match(errApiDiag.diagnosis, /failed/i);
+
     const bus = createActivityBus();
     const router = new TransportRouter({ autoConsent: false });
     const store = createDiagnosticsStore({ logPath, router, activityBus: bus });

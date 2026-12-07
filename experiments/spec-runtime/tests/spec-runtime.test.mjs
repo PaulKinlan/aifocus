@@ -440,6 +440,7 @@ test("demo-server serves demo pages, external spec, /api/provenance, /api/config
     port: 0,
     runtimeLog: [{ event: "test" }],
     runtimeConfig,
+    diagnosticsLogPath: null,
   });
   try {
     const idx = await fetch(`${origin}/`);
@@ -846,7 +847,7 @@ test("verifyDiscoveredApi enforces Binding Plan transport allowlist and demo-ser
   assert.match(check.error, /Security invariant violation/);
 
   const cacheDir = makeTempCacheDir();
-  const { server, origin } = await startDemoServer({ cacheDir, port: 0 });
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0, diagnosticsLogPath: null });
   try {
     for (const p of ["/compute-pressure.html", "/window-api.html", "/loading.html", "/specs/w3c-compute-pressure.spec.md"]) {
       const r = await fetch(`${origin}${p}`);
@@ -900,7 +901,7 @@ test("activity-bus, cli-reporter, TransportRouter activity hooks, and SSE /api/e
 
   // Verify /api/activity and /api/events SSE stream
   const cacheDir = makeTempCacheDir();
-  const { server, origin } = await startDemoServer({ cacheDir, port: 0, activityBus, router });
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0, activityBus, router, diagnosticsLogPath: null });
   const abortController = new AbortController();
   try {
     const actRes = await fetch(`${origin}/api/activity`);
@@ -1111,7 +1112,7 @@ test("Equivalent zero-spec Proxy demos deduplicate discovery, scrape <script> ca
 
   // Verify demo-server serves all 4 *-proxy.html pages and /api/demo-source confirms 0 spec blocks.
   const srvCache = makeTempCacheDir();
-  const { server, origin } = await startDemoServer({ cacheDir: srvCache, port: 0 });
+  const { server, origin } = await startDemoServer({ cacheDir: srvCache, port: 0, diagnosticsLogPath: null });
   try {
     for (const p of ["/heart-rate-proxy.html", "/haptics-proxy.html", "/thermal-proxy.html", "/ambient-light-proxy.html"]) {
       const pageRes = await fetch(`${origin}${p}`);
@@ -1141,7 +1142,7 @@ test("GET /api/nav-status reports eager cache status, useCache overrides, lazy/p
     get: () => ({ ...state }),
     update: (patch) => Object.assign(state, patch),
   };
-  const { server, origin } = await startDemoServer({ cacheDir, port: 0, router, runtimeConfig });
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0, router, runtimeConfig, diagnosticsLogPath: null });
   try {
     // (a) Eager page (/heart-rate.html) before cache is populated
     const hrBeforeRes = await fetch(`${origin}/api/nav-status?page=/heart-rate.html`);
@@ -1244,7 +1245,7 @@ test("UI hygiene & static invariants across DEMOS_DIR", async () => {
 
   // (b) workbench.js and api-playground.js are served at HTTP 200 (application/javascript) and pass node --check
   const cacheDir = makeTempCacheDir();
-  const { server, origin } = await startDemoServer({ cacheDir, port: 0 });
+  const { server, origin } = await startDemoServer({ cacheDir, port: 0, diagnosticsLogPath: null });
   try {
     const wbRes = await fetch(`${origin}/workbench.js`);
     assert.equal(wbRes.status, 200, "Expected /workbench.js to be served at HTTP 200");

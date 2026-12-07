@@ -31,19 +31,29 @@
             <a class="pill-link" href="/window-api.html" data-wb-nav="true">window.api.*</a>
           </div>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Mount / Transport</th>
-                <th>Source &amp; Format</th>
-                <th>Provider / Model</th>
-                <th>Assertions</th>
-                <th>Synthesis Time</th>
-                <th>Spec / SRI Hash</th>
-              </tr>
-            </thead>
-            <tbody id="prov-rows"></tbody>
-          </table>
+          <div class="compare-table-wrap">
+            <table class="compare-table">
+              <colgroup>
+                <col style="width:22%">
+                <col style="width:18%">
+                <col style="width:22%">
+                <col style="width:13%">
+                <col style="width:11%">
+                <col style="width:14%">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Mount / Transport</th>
+                  <th>Source &amp; Format</th>
+                  <th>Provider / Model</th>
+                  <th>Assertions</th>
+                  <th>Synthesis Time</th>
+                  <th>Spec / SRI Hash</th>
+                </tr>
+              </thead>
+              <tbody id="prov-rows"><tr><td colspan="6" class="muted">Loading provenance artifacts...</td></tr></tbody>
+            </table>
+          </div>
 
           <h2>Synthesized Code Inspector</h2>
           <pre id="code-view">Select an artifact row above to inspect its verified browser JavaScript.</pre>
