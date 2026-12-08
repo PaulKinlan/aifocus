@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame Governor (External SRI Link) — Compute Pressure Particle Engine</title>
+  <link rel="capability-spec"
+        href="./specs/compute-pressure.spec"
+        integrity="sha384-2ygxys2Oe5dkmVKc9zgfltIh1HLB4UZAJ5YCuELdrQ9H6pcV0E732meTQJeS3ZQU"
+        data-mount="window.PressureObserver"
+        data-transport="macos-thermal"
+        data-format="webidl">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <a href="../">&lt;- Standalone Matrix Portal</a>
+        <h1>Frame Governor · Thermal-Scaled Particle Engine</h1>
+        <p class="sub">Method 3: External <code>&lt;link rel="capability-spec" integrity="sha384-..."&gt;</code> verified against <code>./specs/compute-pressure.spec</code>.</p>
+        <nav class="method-switcher" aria-label="Synthesis method variants">
+          <a class="method-pill" href="./webidl.html">1. Inline WebIDL</a>
+          <a class="method-pill" href="./prose.html">2. Inline Prose</a>
+          <a class="method-pill" href="./sri-link.html" aria-current="page">3. SRI &lt;link&gt;</a>
+          <a class="method-pill" href="./lazy-spec.html">4. Lazy &lt;link rel="spec"&gt;</a>
+          <a class="method-pill" href="./window-api.html">5. Zero-Spec window.api</a>
+        </nav>
+      </div>
+      <span class="badge" id="proxy-state">Checking window.PressureObserver...</span>
+    </header>
+
+    <div class="fallback-box" id="stock-banner" hidden>
+      <strong>Stock Browser Mode:</strong> External SRI capability links remain inert until intercepted via Spec Runtime CDP:<br>
+      <code id="cli-example">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/frame-governor/sri-link.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="primary" id="btn-observe">Observe CPU Pressure</button>
+      <button type="button" id="btn-records" disabled>takeRecords()</button>
+      <button type="button" id="btn-disconnect" disabled>Disconnect Observer</button>
+      <span style="flex:1"></span>
+      <span style="font-size:0.8rem;color:var(--muted)">Simulate Tier:</span>
+      <button type="button" data-tier="nominal">nominal</button>
+      <button type="button" data-tier="fair">fair</button>
+      <button type="button" data-tier="serious">serious</button>
+      <button type="button" data-tier="critical">critical</button>
+    </div>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Thermal Pressure State</div>
+        <div class="stat-val" id="s-pressure">nominal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Particles</div>
+        <div class="stat-val" id="s-particles">220</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Target Frame Budget</div>
+        <div class="stat-val" id="s-fps">60 fps</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Materialization Mode</div>
+        <div class="stat-val" id="s-lazy" style="font-size:1.05rem;padding-top:0.35rem">--</div>
+      </div>
+    </section>
+
+    <canvas id="frame-canvas" width="960" height="320"></canvas>
+    <pre id="log-out">SRI-verified window.PressureObserver mounted. Click "Observe CPU Pressure" to subscribe.</pre>
+  </div>
+
+  <script type="module">
+    import { initFrameGovernor } from "./app.js";
+    initFrameGovernor({ mode: "declarative", methodLabel: "sri" });
+  </script>
+</body>
+</html>

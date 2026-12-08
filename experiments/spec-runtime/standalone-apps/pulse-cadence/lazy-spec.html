@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pulse Cadence (Lazy Spec Link) — Heart Rate &amp; Haptic Pacing HUD</title>
+  <link rel="spec"
+        href="./specs/heart-rate.spec.md"
+        data-mount="navigator.heartRate"
+        data-transport="ble-gatt"
+        data-format="spec-doc">
+  <link rel="spec"
+        href="./specs/haptics.spec.md"
+        data-mount="navigator.haptics"
+        data-transport="macos-haptics"
+        data-format="spec-doc">
+  <link rel="spec"
+        href="./specs/thermal.spec.md"
+        data-mount="navigator.thermal"
+        data-transport="macos-thermal"
+        data-format="spec-doc">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <a class="back-link" href="../">&lt;- Standalone Matrix Portal</a>
+        <h1>Pulse Cadence · Athletic Telemetry HUD</h1>
+        <p class="sub">Method 4: Lazy <code>&lt;link rel="spec"&gt;</code> Proxy — 0ms load cost; materializes each capability on first call.</p>
+        <nav class="method-switcher" aria-label="Synthesis method variants">
+          <a class="method-pill" href="./webidl.html">1. Inline WebIDL</a>
+          <a class="method-pill" href="./prose.html">2. Inline Prose</a>
+          <a class="method-pill" href="./sri-link.html">3. SRI &lt;link&gt;</a>
+          <a class="method-pill" href="./lazy-spec.html" aria-current="page">4. Lazy &lt;link rel="spec"&gt;</a>
+          <a class="method-pill" href="./window-api.html">5. Zero-Spec window.api</a>
+        </nav>
+      </div>
+      <div class="badges">
+        <span class="badge" id="b-hr">navigator.heartRate</span>
+        <span class="badge" id="b-hap">navigator.haptics</span>
+        <span class="badge" id="b-thm">navigator.thermal</span>
+      </div>
+    </header>
+
+    <div class="notice" id="fallback-notice" hidden>
+      <strong>Unmounted in Stock Chrome:</strong> Lazy spec links remain inert without Spec Runtime CDP interception:<br>
+      <code id="fallback-cli">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/pulse-cadence/lazy-spec.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <section class="controls" aria-label="Session controls">
+      <div class="btn-row">
+        <button type="button" class="primary" id="btn-start">Start Workout Telemetry</button>
+        <button type="button" id="btn-stop" disabled>Stop Session</button>
+        <button type="button" id="btn-tap">Test Zone Haptic Tap</button>
+        <button type="button" id="btn-thermal">Poll Thermal</button>
+      </div>
+      <div class="btn-row">
+        <label style="font-size:0.84rem;color:var(--muted)">
+          Source:
+          <select id="sel-mode">
+            <option value="simulator">BLE Simulator (0x180D)</option>
+            <option value="native">CoreBluetooth Native</option>
+          </select>
+        </label>
+        <label style="font-size:0.84rem;color:var(--muted)">
+          Target Peak BPM:
+          <input type="number" id="inp-threshold" value="145" min="80" max="210" style="width:4.8rem">
+        </label>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Live physiological metrics">
+      <div class="card">
+        <div class="label">Heart Rate</div>
+        <div class="big-num bpm-color" id="val-bpm">-- BPM</div>
+        <div class="sub" id="val-contact">Sensor contact: --</div>
+      </div>
+      <div class="card">
+        <div class="label">Training Zone</div>
+        <div class="big-num zone-color" id="val-zone">Idle</div>
+        <div class="sub" id="val-rr">RR intervals: --</div>
+      </div>
+      <div class="card">
+        <div class="label">Thermal Pressure</div>
+        <div class="big-num" id="val-thermal">--</div>
+        <div class="sub" id="val-batt">Power: --</div>
+      </div>
+    </section>
+
+    <section class="chart-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="label">BPM Cadence History (Lazy Proxy Materialized on Demand)</span>
+        <span class="sub" id="val-device">Device: --</span>
+      </div>
+      <canvas id="bpm-chart" width="900" height="170"></canvas>
+    </section>
+
+    <section class="log-box">
+      <div class="label">Hardware Event Log</div>
+      <pre id="event-log">Lazy Proxy armed at 0ms. Click Start, Tap, or Poll Thermal to trigger on-demand synthesis...</pre>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initPulseCadence } from "./app.js";
+    initPulseCadence({ mode: "declarative" });
+  </script>
+</body>
+</html>

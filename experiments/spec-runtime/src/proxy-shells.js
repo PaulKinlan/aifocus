@@ -15,6 +15,7 @@ export function buildLazySpecProxyScript(specMeta, initialProvenance) {
   let materializingPromise = null;
   let backingImpl = null;
   const trapLog = [];
+  const pendingListeners = [];
 
   function recordTrap(trap, extra = {}) {
     trapLog.push({ ts: Date.now(), trap, materialized, ...extra });
@@ -62,6 +63,13 @@ export function buildLazySpecProxyScript(specMeta, initialProvenance) {
         targets[SPEC_META.mount] = impl;
         materialized = true;
         mountValue(globalThis, SPEC_META.mount, proxy);
+        if (pendingListeners.length && typeof backingImpl.addEventListener === "function") {
+          for (const entry of pendingListeners.splice(0, pendingListeners.length)) {
+            try {
+              backingImpl.addEventListener(entry.type, entry.listener, entry.options);
+            } catch {}
+          }
+        }
         if (!Array.isArray(navigator.__specProvenance)) {
           Object.defineProperty(navigator, "__specProvenance", { value: [], configurable: true });
         }
@@ -100,14 +108,59 @@ export function buildLazySpecProxyScript(specMeta, initialProvenance) {
       if (typeof prop === "symbol") return undefined;
 
       recordTrap("get", { prop: String(prop) });
+      if (prop === "addEventListener") {
+        if (backingImpl && typeof backingImpl.addEventListener === "function") {
+          return backingImpl.addEventListener.bind(backingImpl);
+        }
+        return (type, listener, options) => {
+          recordTrap("queue-listener", { type: String(type) });
+          if (backingImpl && typeof backingImpl.addEventListener === "function") {
+            return backingImpl.addEventListener(type, listener, options);
+          }
+          pendingListeners.push({ type, listener, options });
+        };
+      }
+      if (prop === "removeEventListener") {
+        if (backingImpl && typeof backingImpl.removeEventListener === "function") {
+          return backingImpl.removeEventListener.bind(backingImpl);
+        }
+        return (type, listener, options) => {
+          recordTrap("remove-listener", { type: String(type) });
+          if (backingImpl && typeof backingImpl.removeEventListener === "function") {
+            return backingImpl.removeEventListener(type, listener, options);
+          }
+          for (let i = pendingListeners.length - 1; i >= 0; i -= 1) {
+            if (pendingListeners[i].type === type && pendingListeners[i].listener === listener) {
+              pendingListeners.splice(i, 1);
+            }
+          }
+        };
+      }
+      if (prop === "stop") {
+        return (...args) => {
+          recordTrap("noop", { prop: "stop" });
+          if (backingImpl && typeof backingImpl.stop === "function") {
+            return backingImpl.stop(...args);
+          }
+        };
+      }
       if (backingImpl) {
         const val = Reflect.get(backingImpl, prop);
         return typeof val === "function" ? val.bind(backingImpl) : val;
       }
-      return async (...args) => {
-        const impl = await ensureMaterialized({ kind: "static-or-method", prop: String(prop), argCount: args.length });
-        const val = impl[prop];
-        return typeof val === "function" ? val.apply(impl, args) : val;
+      return (...args) => {
+        const hadUserActivation = Boolean(navigator.userActivation?.isActive || window.__specCapturedUserActivation);
+        return (async () => {
+          const impl = await ensureMaterialized({ kind: "static-or-method", prop: String(prop), argCount: args.length });
+          const val = impl[prop];
+          if (typeof val !== "function") return val;
+          window.__specCapturedUserActivation = hadUserActivation;
+          try {
+            return await val.apply(impl, args);
+          } finally {
+            window.__specCapturedUserActivation = false;
+          }
+        })();
       };
     },
 

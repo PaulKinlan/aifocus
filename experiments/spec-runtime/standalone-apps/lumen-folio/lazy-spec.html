@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumen Folio (Lazy Spec Link) — Optical Contrast Essay Reader</title>
+  <link rel="spec"
+        href="./specs/ambient-light.spec.md"
+        data-mount="navigator.ambientLight"
+        data-transport="macos-ambient-light"
+        data-format="spec-doc">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-bucket="indoor">
+  <div class="folio">
+    <div class="meta-bar">
+      <a href="../">&lt;- Standalone Matrix Portal</a>
+      <span class="sri-badge" id="sri-status">Method 4: Lazy &lt;link rel="spec"&gt;</span>
+    </div>
+
+    <nav class="method-switcher" aria-label="Synthesis method variants">
+      <a class="method-pill" href="./webidl.html">1. Inline WebIDL</a>
+      <a class="method-pill" href="./prose.html">2. Inline Prose</a>
+      <a class="method-pill" href="./sri-link.html">3. SRI &lt;link&gt;</a>
+      <a class="method-pill" href="./lazy-spec.html" aria-current="page">4. Lazy &lt;link rel="spec"&gt;</a>
+      <a class="method-pill" href="./window-api.html">5. Zero-Spec window.api</a>
+    </nav>
+
+    <div class="fallback-note" id="stock-notice" hidden>
+      <strong>Stock Browser Mode:</strong> Manual reading buckets work below. Launch Spec Runtime to arm the lazy <code>&lt;link rel="spec"&gt;</code> Proxy:<br>
+      <code id="cli-cmd">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/lumen-folio/lazy-spec.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <section class="toolbar" aria-label="Ambient contrast controls">
+      <div class="btn-row">
+        <button type="button" class="primary" id="btn-read">Read Quantized Bucket</button>
+        <button type="button" id="btn-watch">Watch Sensor Changes</button>
+        <button type="button" id="btn-stop" disabled>Stop Watch</button>
+        <span style="flex:1"></span>
+        <span style="font-size:0.8rem;color:var(--muted)">Manual Bucket:</span>
+        <button type="button" data-manual="dark">dark</button>
+        <button type="button" data-manual="dim">dim</button>
+        <button type="button" data-manual="indoor">indoor</button>
+        <button type="button" data-manual="bright">bright</button>
+        <button type="button" data-manual="sunlight">sunlight</button>
+      </div>
+      <div class="telemetry-strip">
+        <span id="t-mount">API: checking</span>
+        <span id="t-lux">Illuminance: -- lux</span>
+        <span id="t-bucket">Bucket: indoor</span>
+        <span id="t-bright">Brightness Step: --</span>
+      </div>
+    </section>
+
+    <article class="essay">
+      <h1>Quantizing Luminance Without Exposing Room Fingerprints</h1>
+      <div class="byline">Method 4: Lazy <code>&lt;link rel="spec" href="./specs/ambient-light.spec.md"&gt;</code> (0ms Load Cost)</div>
+
+      <p>Raw photometric streams give web pages sub-lux resolution that fluctuates with a ceiling fixture flicker or a person walking past a window. Across sessions, high-precision sensor bits can distinguish a room even after cookies are cleared.</p>
+
+      <blockquote>A capability spec can enforce privacy quantization before values ever cross the host boundary, surfacing only five semantic reading states: dark, dim, indoor, bright, and sunlight.</blockquote>
+
+      <p>Here the document loads in 0ms with a lightweight Proxy armed on <code>navigator.ambientLight</code>. Clicking <strong>Read Quantized Bucket</strong> or <strong>Watch Sensor Changes</strong> traps the method call, fetches <code>./specs/ambient-light.spec.md</code>, synthesizes the capability on demand, and replays queued listeners.</p>
+    </article>
+  </div>
+
+  <script type="module">
+    import { initLumenFolio } from "./app.js";
+    initLumenFolio({ mode: "declarative" });
+  </script>
+</body>
+</html>

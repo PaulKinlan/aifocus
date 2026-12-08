@@ -8,11 +8,12 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 import { buildIdePreviewSrcdoc } from "../demos/ide-runtime.js";
+import { planApiBindingMock } from "../src/api-discovery.js";
 import { fetchSpecForCdp, patchCspHeadersForInjectedScripts } from "../src/cdp-harness.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
 import { FORBIDDEN_DOM_SINK_RE } from "../src/ide-builder.js";
-import { materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
-import { buildWindowApiProxyScript } from "../src/proxy-shells.js";
+import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
+import { buildLazySpecProxyScript, buildWindowApiProxyScript } from "../src/proxy-shells.js";
 import { STANDALONE_APPS_DIR, startStandaloneServer } from "../src/standalone-server.js";
 import { TransportRouter } from "../src/transports/index.js";
 
@@ -225,7 +226,7 @@ test("/haptics.html declares WebIDL spec, api-playground.js exposes Declared Spe
     assert.ok(content.includes("selectedcontent"), `${richSelectFile} must include selectedcontent rich trigger`);
   }
 
-  for (const standaloneSelectApp of ["pulse-cadence/index.html", "quiet-breath/index.html"]) {
+  for (const standaloneSelectApp of ["pulse-cadence/style.css", "quiet-breath/style.css"]) {
     const content = fs.readFileSync(path.join(STANDALONE_APPS_DIR, standaloneSelectApp), "utf8");
     assert.ok(content.includes("appearance: base-select"), `${standaloneSelectApp} missing appearance: base-select`);
     assert.ok(content.includes("::picker(select)"), `${standaloneSelectApp} missing ::picker(select)`);
@@ -236,7 +237,7 @@ test("Zero forbidden DOM sinks across all demos/ and standalone-apps/ files", ()
   const demoFiles = collectFilesRecursive(DEMOS_DIR, [".html", ".js"]);
   const standaloneFiles = collectFilesRecursive(STANDALONE_APPS_DIR, [".html", ".js"]);
   assert.ok(demoFiles.length >= 27);
-  assert.ok(standaloneFiles.length >= 6);
+  assert.ok(standaloneFiles.length >= 36);
 
   for (const file of [...demoFiles, ...standaloneFiles]) {
     const content = fs.readFileSync(file, "utf8");
@@ -295,10 +296,58 @@ test("patchCspHeadersForInjectedScripts and fetchSpecForCdp handle strict extern
   }
 });
 
-test("Standalone Apps static origin serves all 5 decoupled apps, verifies SRI, and synthesizes via processHtmlDocument", async () => {
+test("Standalone Apps static origin serves full 5x5 matrix (25 variants + defaults), verifies SRI, lazy specs, and window.api endpoints", async () => {
   const started = await startStandaloneServer({ port: 0 });
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "standalone-synth-"));
   const router = new TransportRouter({ autoConsent: true });
+
+  const MATRIX_APPS = [
+    {
+      slug: "pulse-cadence",
+      expectedSpecs: 3,
+      windowApiCalls: [
+        { path: "heartRate.watch", segments: ["heartRate", "watch"], argShapes: [{ kind: "function" }, { kind: "object" }] },
+        { path: "haptics.pulse", segments: ["haptics", "pulse"], argShapes: [{ kind: "string" }] },
+        { path: "thermal.read", segments: ["thermal", "read"], argShapes: [] },
+      ],
+    },
+    {
+      slug: "quiet-breath",
+      expectedSpecs: 2,
+      windowApiCalls: [
+        { path: "haptics.pulse", segments: ["haptics", "pulse"], argShapes: [{ kind: "string" }] },
+        { path: "heartRate.watch", segments: ["heartRate", "watch"], argShapes: [{ kind: "function" }, { kind: "object" }] },
+      ],
+    },
+    {
+      slug: "lumen-folio",
+      expectedSpecs: 1,
+      windowApiCalls: [
+        { path: "ambientLight.read", segments: ["ambientLight", "read"], argShapes: [] },
+        { path: "ambientLight.watch", segments: ["ambientLight", "watch"], argShapes: [{ kind: "function" }, { kind: "object" }] },
+      ],
+    },
+    {
+      slug: "frame-governor",
+      expectedSpecs: 1,
+      windowApiCalls: [
+        { path: "computePressure.watch", segments: ["computePressure", "watch"], argShapes: [{ kind: "function" }, { kind: "object" }] },
+      ],
+    },
+    {
+      slug: "studio-deck",
+      expectedSpecs: 6,
+      windowApiCalls: [
+        { path: "accelerator.getHardwareSummary", segments: ["accelerator", "getHardwareSummary"], argShapes: [] },
+        { path: "thermal.read", segments: ["thermal", "read"], argShapes: [] },
+        { path: "presence.getSnapshot", segments: ["presence", "getSnapshot"], argShapes: [] },
+        { path: "localVision.analyzeText", segments: ["localVision", "analyzeText"], argShapes: [{ kind: "object" }] },
+        { path: "desktopShell.getEnvironment", segments: ["desktopShell", "getEnvironment"], argShapes: [] },
+        { path: "fileWorkspace.listFiles", segments: ["fileWorkspace", "listFiles"], argShapes: [] },
+      ],
+    },
+  ];
+  const METHODS = ["webidl.html", "prose.html", "sri-link.html", "lazy-spec.html", "window-api.html"];
 
   try {
     // Path traversal guard
@@ -306,27 +355,26 @@ test("Standalone Apps static origin serves all 5 decoupled apps, verifies SRI, a
     assert.equal(travRes.status, 404);
 
     // Zero workbench/API leakage across all standalone web app files
-    for (const file of collectFilesRecursive(STANDALONE_APPS_DIR, [".html", ".js", ".spec"])) {
+    for (const file of collectFilesRecursive(STANDALONE_APPS_DIR, [".html", ".js", ".css", ".spec", ".md"])) {
       const txt = fs.readFileSync(file, "utf8");
       assert.equal(/workbench\.js|shared\.css|provenance-panel\.js|\/api\//.test(txt), false, `Workbench/API leakage in ${file}`);
     }
 
-    // Verify SRI hash on lumen-folio/specs/ambient-light.spec (trimmed as extractCapabilitySpecs does) matches standalone lumen-folio/index.html
+    // Verify SRI hash on lumen-folio/specs/ambient-light.spec matches lumen-folio/index.html & sri-link.html
     const specText = fs.readFileSync(path.join(STANDALONE_APPS_DIR, "lumen-folio/specs/ambient-light.spec"), "utf8");
     const realIntegrity = `sha384-${crypto.createHash("sha384").update(specText.trim(), "utf8").digest("base64")}`;
     const lumenHtml = fs.readFileSync(path.join(STANDALONE_APPS_DIR, "lumen-folio/index.html"), "utf8");
     assert.ok(lumenHtml.includes(`integrity="${realIntegrity}"`), `lumen-folio/index.html missing exact integrity ${realIntegrity}`);
 
-    // Studio Deck must declare zero spec/link capability tags
-    const studioDeckRes = await fetch(`${started.origin}/studio-deck/`);
-    assert.equal(studioDeckRes.status, 200);
-    const studioDeckHtml = await studioDeckRes.text();
-    assert.equal(/<script[^>]*type=["']text\/spec["']|<link[^>]*rel=["'](?:capability-spec|spec)["']/i.test(studioDeckHtml), false);
-
-    // Portal serves cleanly
+    // Portal serves cleanly and links every 5x5 variant
     const portalRes = await fetch(`${started.origin}/`);
     assert.equal(portalRes.status, 200);
-    assert.match(await portalRes.text(), /pulse-cadence/);
+    const portalHtml = await portalRes.text();
+    for (const app of MATRIX_APPS) {
+      for (const method of METHODS) {
+        assert.ok(portalHtml.includes(`./${app.slug}/${method}`), `portal index.html missing link to ./${app.slug}/${method}`);
+      }
+    }
 
     const fetchSpec = (specUrl) =>
       fetchSpecForCdp(specUrl, {
@@ -335,80 +383,216 @@ test("Standalone Apps static origin serves all 5 decoupled apps, verifies SRI, a
         allowedOrigins: [started.origin],
       });
 
-    // 1. Pulse Cadence (Inline WebIDL: 3 specs)
-    const pulseHtml = await (await fetch(`${started.origin}/pulse-cadence/`)).text();
-    const pulseOut = await processHtmlDocument({
-      html: pulseHtml,
-      url: `${started.origin}/pulse-cadence/`,
-      fetchSpec,
-      router,
-      llmOptions: { mock: true },
-      useCache: false,
-      cacheDir: tmpDir,
-    });
-    assert.equal(pulseOut.artifacts.length, 3);
-    assert.match(pulseOut.html, /data-spec-mount="navigator\.heartRate"/);
+    for (const app of MATRIX_APPS) {
+      // Canonical entrypoint resolves HTTP 200
+      const canonRes = await fetch(`${started.origin}/${app.slug}/`);
+      assert.equal(canonRes.status, 200, `${app.slug}/ HTTP 200 required`);
 
-    // 2. Quiet Breath (Inline Prose: 2 specs)
-    const breathHtml = await (await fetch(`${started.origin}/quiet-breath/`)).text();
-    const breathOut = await processHtmlDocument({
-      html: breathHtml,
-      url: `${started.origin}/quiet-breath/`,
-      fetchSpec,
-      router,
-      llmOptions: { mock: true },
-      useCache: false,
-      cacheDir: tmpDir,
-    });
-    assert.equal(breathOut.artifacts.length, 2);
-    assert.match(breathOut.html, /data-spec-mount="navigator\.haptics"/);
+      for (const method of METHODS) {
+        const pageUrl = `${started.origin}/${app.slug}/${method}`;
+        const pageRes = await fetch(pageUrl);
+        assert.equal(pageRes.status, 200, `${pageUrl} must return 200`);
+        const html = await pageRes.text();
 
-    // 3. Lumen Folio (External SRI <link>)
-    const lumenFetchedHtml = await (await fetch(`${started.origin}/lumen-folio/`)).text();
-    const lumenOut = await processHtmlDocument({
-      html: lumenFetchedHtml,
-      url: `${started.origin}/lumen-folio/`,
-      fetchSpec,
-      router,
-      llmOptions: { mock: true },
-      useCache: false,
-      cacheDir: tmpDir,
-    });
-    assert.equal(lumenOut.artifacts.length, 1);
-    assert.equal(lumenOut.artifacts[0].mount, "navigator.ambientLight");
+        for (const navMethod of METHODS) {
+          assert.ok(html.includes(`./${navMethod}`), `${pageUrl} missing method switcher link to ./${navMethod}`);
+        }
 
-    // 4. Frame Governor (Lazy <link rel="spec"> + materializeLazySpec)
-    const frameHtml = await (await fetch(`${started.origin}/frame-governor/`)).text();
-    const frameOut = await processHtmlDocument({
-      html: frameHtml,
-      url: `${started.origin}/frame-governor/`,
-      fetchSpec,
-      router,
-      llmOptions: { mock: true },
-      useCache: false,
-      cacheDir: tmpDir,
-    });
-    assert.match(frameOut.html, /window\.PressureObserver|PressureObserver/);
-    const lazyRes = await materializeLazySpec({
-      specMeta: {
-        href: `${started.origin}/frame-governor/specs/compute-pressure.spec.md`,
-        mount: "window.PressureObserver",
-        transport: "macos-thermal",
-        format: "spec-doc",
-      },
-      trigger: { prop: "observe" },
-      fetchSpec,
-      router,
-      llmOptions: { mock: true },
-      useCache: false,
-      cacheDir: tmpDir,
-    });
-    assert.equal(lazyRes.provenance.mount, "window.PressureObserver");
-    assert.equal(lazyRes.provenance.verification.ok, true);
+        if (method === "webidl.html" || method === "prose.html" || method === "sri-link.html") {
+          const out = await processHtmlDocument({
+            html,
+            url: pageUrl,
+            fetchSpec,
+            router,
+            llmOptions: { mock: true },
+            useCache: false,
+            cacheDir: tmpDir,
+          });
+          assert.equal(out.artifacts.length, app.expectedSpecs, `${pageUrl} expected ${app.expectedSpecs} specs`);
+          for (const art of out.artifacts) {
+            assert.equal(art.verification?.ok, true, `${pageUrl} spec ${art.mount} verification failed`);
+          }
+        } else if (method === "lazy-spec.html") {
+          const lazyOut = await processHtmlDocument({
+            html,
+            url: pageUrl,
+            fetchSpec,
+            router,
+            llmOptions: { mock: true },
+            useCache: false,
+            cacheDir: tmpDir,
+          });
+          assert.equal(lazyOut.specs.length, app.expectedSpecs, `${pageUrl} expected ${app.expectedSpecs} lazy specs`);
+          for (const spec of lazyOut.specs) {
+            assert.equal(spec.mode, "lazy-proxy");
+            const mat = await materializeLazySpec({
+              specMeta: {
+                href: spec.href,
+                mount: spec.mount,
+                transport: spec.transport,
+                format: spec.format,
+              },
+              trigger: { prop: "call" },
+              fetchSpec,
+              router,
+              llmOptions: { mock: true },
+              useCache: false,
+              cacheDir: tmpDir,
+            });
+            assert.equal(mat.provenance.mount, spec.mount);
+            assert.equal(mat.provenance.verification?.ok, true, `${pageUrl} lazy ${spec.mount} failed verify`);
+          }
+        } else if (method === "window-api.html") {
+          assert.equal(
+            /<script[^>]*type=["']text\/spec["']|<link[^>]*rel=["'](?:capability-spec|spec)["']/i.test(html),
+            false,
+            `${pageUrl} must declare zero capability spec tags`,
+          );
+          const scriptMatches = [...html.matchAll(/<script[^>]*type=["']module["'][^>]*>([\s\S]*?)<\/script>/gi)];
+          const inlineScript = scriptMatches.map((m) => m[1]).join("\n");
+          for (const callSpec of app.windowApiCalls) {
+            const disc = await discoverAndMaterializeApi({
+              request: {
+                path: callSpec.path,
+                segments: callSpec.segments,
+                argShapes: callSpec.argShapes,
+                callerContext: inlineScript,
+                hadUserActivation: true,
+              },
+              router,
+              llmOptions: { mock: true },
+              useCache: false,
+              cacheDir: tmpDir,
+            });
+            assert.equal(disc.status, "materialized", `${pageUrl} window.api.${callSpec.path} status`);
+            assert.equal(disc.provenance?.verification?.ok, true, `${pageUrl} window.api.${callSpec.path} verification failed`);
+          }
+        }
+      }
+    }
   } finally {
     router.closeAll();
     await started.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("buildLazySpecProxyScript queues pre-materialization listeners, ignores stop() before mount, and preserves userActivation", async () => {
+  let materializeCalls = 0;
+  let capturedActivationAtCall = false;
+  const dispatchedEvents = [];
+
+  const scriptSrc = buildLazySpecProxyScript({
+    mount: "navigator.heartRate",
+    transport: "ble-gatt",
+    format: "spec-doc",
+    href: "http://127.0.0.1:4173/pulse-cadence/specs/heart-rate.spec.md",
+    specHash: "hash-lazy-test",
+    sourceKind: "external-spec-proxy",
+  }, null);
+
+  const ctx = {
+    navigator: { userActivation: { isActive: true } },
+    globalThis: null,
+    window: null,
+    CustomEvent: class CustomEvent {
+      constructor(type, init = {}) {
+        this.type = type;
+        this.detail = init.detail;
+      }
+    },
+    __specMaterializedTargets: {},
+    dispatchEvent(ev) {
+      dispatchedEvents.push(ev);
+    },
+    async __specRuntimeMaterialize() {
+      materializeCalls += 1;
+      // Flip transient userActivation to false before materialization completes, simulating async LLM latency.
+      ctx.navigator.userActivation.isActive = false;
+      const listeners = new Map();
+      const realImpl = {
+        addEventListener(type, fn) {
+          if (!listeners.has(type)) listeners.set(type, []);
+          listeners.get(type).push(fn);
+        },
+        removeEventListener(type, fn) {
+          const arr = listeners.get(type) || [];
+          const idx = arr.indexOf(fn);
+          if (idx >= 0) arr.splice(idx, 1);
+        },
+        async start() {
+          capturedActivationAtCall = Boolean(ctx.window.__specCapturedUserActivation);
+          for (const fn of listeners.get("reading") || []) {
+            fn({ detail: { bpm: 92 } });
+          }
+          return { ok: true };
+        },
+        stop() {
+          return "stopped";
+        },
+      };
+      ctx.navigator.heartRate = realImpl;
+      ctx.__specMaterializedTargets["navigator.heartRate"] = realImpl;
+      return { provenance: { mount: "navigator.heartRate", provider: "mock", cached: false } };
+    },
+  };
+  ctx.globalThis = ctx;
+  ctx.window = ctx;
+
+  vm.runInNewContext(scriptSrc, ctx);
+
+  // Calling stop() or addEventListener() before first operational call keeps the proxy lazy.
+  ctx.navigator.heartRate.stop();
+  const seenReadings = [];
+  ctx.navigator.heartRate.addEventListener("reading", (ev) => seenReadings.push(ev.detail.bpm));
+  assert.equal(materializeCalls, 0);
+  assert.equal(ctx.navigator.heartRate.__specState().materialized, false);
+
+  await ctx.navigator.heartRate.start({ mode: "simulator" });
+  assert.equal(materializeCalls, 1);
+  assert.deepEqual(seenReadings, [92]);
+  assert.equal(capturedActivationAtCall, true);
+  assert.equal(ctx.navigator.heartRate.stop(), "stopped");
+  assert.ok(dispatchedEvents.some((ev) => ev.type === "spec-materialized"));
+});
+
+test("planApiBindingMock resolves multi-capability window.api callerContext paths without cross-talk", () => {
+  const router = new TransportRouter({ autoConsent: true });
+  try {
+    const schemas = router.listTransportSchemas();
+    const mixedCallerContext = `
+      const watchHeartRate = (cb, opts) => window.api.heartRate.watch(cb, opts);
+      const pulseHaptics = (p) => window.api.haptics.pulse(p);
+      const readThermal = () => window.api.thermal.read();
+      const readLight = () => window.api.ambientLight.read();
+      const watchPressure = (cb, opts) => window.api.computePressure.watch(cb, opts);
+      const accel = () => window.api.accelerator.getHardwareSummary();
+      const presence = () => window.api.presence.getSnapshot();
+      const vision = (t) => window.api.localVision.analyzeText({ text: t });
+      const shell = () => window.api.desktopShell.getEnvironment();
+      const files = () => window.api.fileWorkspace.listFiles();
+    `;
+
+    const expected = [
+      ["heartRate.watch", "ble-gatt"],
+      ["haptics.pulse", "macos-haptics"],
+      ["thermal.read", "macos-thermal"],
+      ["ambientLight.read", "macos-ambient-light"],
+      ["computePressure.watch", "macos-thermal"],
+      ["accelerator.getHardwareSummary", "os-accelerator"],
+      ["presence.getSnapshot", "os-presence"],
+      ["localVision.analyzeText", "os-local-ai-vision"],
+      ["desktopShell.getEnvironment", "os-desktop-shell"],
+      ["fileWorkspace.listFiles", "os-file-workspace"],
+    ];
+
+    for (const [dotPath, transport] of expected) {
+      const plan = planApiBindingMock({ path: dotPath, callerContext: mixedCallerContext, argShapes: [] }, schemas);
+      assert.equal(plan.status, "matched", `${dotPath} should match`);
+      assert.deepEqual(plan.matchedTransports, [transport], `${dotPath} mapped to wrong transport`);
+    }
+  } finally {
+    router.closeAll();
   }
 });
 

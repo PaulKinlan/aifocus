@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio Deck (Zero-Spec window.api) — Workstation &amp; AI Cockpit</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="deck">
+    <header class="swiss-head">
+      <div>
+        <a href="../">&lt;- Standalone Matrix Portal</a>
+        <h1>Studio Deck · Zero-Spec <code>window.api.*</code> Cockpit</h1>
+        <p class="subtitle">Method 5: Zero declarative <code>&lt;script type="text/spec"&gt;</code> or <code>&lt;link&gt;</code> tags in HTML — unknown paths synthesize on first invocation.</p>
+        <nav class="method-switcher" aria-label="Synthesis method variants">
+          <a class="method-pill" href="./webidl.html">1. Inline WebIDL</a>
+          <a class="method-pill" href="./prose.html">2. Inline Prose</a>
+          <a class="method-pill" href="./sri-link.html">3. SRI &lt;link&gt;</a>
+          <a class="method-pill" href="./lazy-spec.html">4. Lazy &lt;link rel="spec"&gt;</a>
+          <a class="method-pill" href="./window-api.html" aria-current="page">5. Zero-Spec window.api</a>
+        </nav>
+      </div>
+      <span class="status-chip" id="proxy-chip">Checking window.api...</span>
+    </header>
+
+    <div class="stock-banner" id="stock-banner" hidden>
+      <strong>Stock Browser Mode:</strong> Because this page declares zero polyfills and no capability tags, <code>window.api</code> is <code>undefined</code> outside Spec Runtime CDP. Attach Spec Runtime with:<br>
+      <code id="cli-example">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/studio-deck/window-api.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <main class="grid">
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Compute &amp; Accelerators</h2>
+          <span class="ns-tag">window.api.accelerator</span>
+        </div>
+        <button type="button" data-call="accelerator">Probe CPU / GPU / NPU</button>
+        <pre class="out" id="out-accelerator">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Thermal &amp; Battery</h2>
+          <span class="ns-tag">window.api.thermal</span>
+        </div>
+        <button type="button" data-call="thermal">Read System Thermal</button>
+        <pre class="out" id="out-thermal">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>User Presence &amp; Screensaver</h2>
+          <span class="ns-tag">window.api.presence</span>
+        </div>
+        <button type="button" data-call="presence">Inspect Presence State</button>
+        <pre class="out" id="out-presence">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Local Offline Text Triage</h2>
+          <span class="ns-tag">window.api.localVision</span>
+        </div>
+        <textarea id="vision-text" rows="2">Local workstation diagnostics: GPU shaders healthy, zero thermal throttling observed.</textarea>
+        <button type="button" data-call="localVision">Classify Locally</button>
+        <pre class="out" id="out-localVision">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Desktop Shell Info</h2>
+          <span class="ns-tag">window.api.desktopShell</span>
+        </div>
+        <button type="button" data-call="desktopShell">Inspect Shell Appearance</button>
+        <pre class="out" id="out-desktopShell">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Jailed Workspace Files</h2>
+          <span class="ns-tag">window.api.fileWorkspace</span>
+        </div>
+        <button type="button" data-call="fileWorkspace">List Jailed Files</button>
+        <pre class="out" id="out-fileWorkspace">Idle.</pre>
+      </section>
+    </main>
+
+    <section>
+      <h2 style="font-size:1rem;margin:0 0 0.5rem">Materialized <code>window.api.*</code> Registry</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Namespace Path</th>
+            <th>Matched Transports</th>
+            <th>Calls</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="registry-body">
+          <tr><td colspan="4">No dynamic calls made yet.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initStudioDeck } from "./app.js";
+
+    initStudioDeck({
+      mode: "window-api",
+      proxy: {
+        hasProxy: typeof window.api !== "undefined",
+        accelerator: () => window.api.accelerator.getHardwareSummary(),
+        thermal: () => window.api.thermal.read(),
+        presence: () => window.api.presence.getSnapshot(),
+        localVision: (text) => window.api.localVision.analyzeText({ text }),
+        desktopShell: () => window.api.desktopShell.getEnvironment(),
+        fileWorkspace: () => window.api.fileWorkspace.listFiles(),
+      },
+    });
+  </script>
+</body>
+</html>

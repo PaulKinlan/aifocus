@@ -188,6 +188,9 @@ if (isEntrypoint) {
   console.log(`  - Lumen Folio (External SRI <link>):    ${started.origin}/lumen-folio/`);
   console.log(`  - Frame Governor (Lazy <link rel=spec>):${started.origin}/frame-governor/`);
   console.log(`  - Studio Deck (Zero-Spec window.api):   ${started.origin}/studio-deck/`);
+  console.log("");
+  console.log("5x5 Matrix variants (all 25 combinations across every app):");
+  console.log("  /<app>/{webidl,prose,sri-link,lazy-spec,window-api}.html");
 
   const shutdown = async () => {
     await started.close();

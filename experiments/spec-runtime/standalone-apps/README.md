@@ -1,22 +1,21 @@
-# Standalone Deployable Web Apps
+# Standalone Deployable Web Apps (5 × 5 Synthesis Matrix)
 
-This directory holds five independent static web applications and a landing portal designed as external test targets for **Spec Runtime**.
+This directory holds five independent static web applications implemented across all **5 synthesis mechanisms** (**5 × 5 = 25 standalone demo pages** plus canonical defaults at `/<app>/` and the matrix portal at `/`).
 
 Every file under `standalone-apps/` is completely decoupled from the workbench UI (`demos/`):
 - Zero dependencies on workbench scripts, shared workbench stylesheets, or workbench backend routes.
-- In a standard browser without CDP interception, each app degrades cleanly and renders a baseline fallback message showing the CLI command to attach Spec Runtime.
+- In a standard browser without CDP interception, each variant degrades cleanly and renders a baseline fallback notice showing the exact CLI command to attach Spec Runtime.
 - Under Spec Runtime Chrome (`node src/cli.js --target-url=...`), CDP Response-stage interception inspects each page (or dynamically traps `window.api` / lazy `Proxy` globals), fetches same-origin `./specs/*` files where linked, verifies SRI digests, validates generated JS in `node:vm`, updates strict CSP headers if present, and injects the working runtime capability.
 
-## Applications & Methods Covered
+## Applications × Synthesis Methods Matrix (25 Pages)
 
-| App | Path | Synthesis Method | Spec / Surface |
-| --- | --- | --- | --- |
-| Portal | `/` | Overview & CLI helper | Probes capability availability across all 5 apps |
-| **Pulse Cadence** | `/pulse-cadence/` | 1. Inline WebIDL (`<script type="text/spec" data-format="webidl">`) | `navigator.heartRate`, `navigator.haptics`, `navigator.thermal` |
-| **Quiet Breath** | `/quiet-breath/` | 2. Inline Prose (`<script type="text/spec" data-format="prose">`) | `navigator.haptics`, `navigator.heartRate` |
-| **Lumen Folio** | `/lumen-folio/` | 3. External SRI `<link rel="capability-spec" integrity="sha384-...">` | `navigator.ambientLight` (`./specs/ambient-light.spec`) |
-| **Frame Governor** | `/frame-governor/` | 4. Lazy `<link rel="spec">` Proxy trigger | `window.PressureObserver` (`./specs/compute-pressure.spec.md`) |
-| **Studio Deck** | `/studio-deck/` | 5. Zero-Spec `window.api.*` Proxy | Dynamic calls to `accelerator`, `thermal`, `presence`, `localVision`, `desktopShell`, `fileWorkspace` |
+| App | Default (`/`) | 1. Inline WebIDL | 2. Inline Prose | 3. External SRI `<link>` | 4. Lazy `<link rel="spec">` | 5. Zero-Spec `window.api.*` |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Pulse Cadence** (`heartRate`, `haptics`, `thermal`) | `/pulse-cadence/` (`webidl`) | `/pulse-cadence/webidl.html` | `/pulse-cadence/prose.html` | `/pulse-cadence/sri-link.html` | `/pulse-cadence/lazy-spec.html` | `/pulse-cadence/window-api.html` |
+| **Quiet Breath** (`haptics`, `heartRate`) | `/quiet-breath/` (`prose`) | `/quiet-breath/webidl.html` | `/quiet-breath/prose.html` | `/quiet-breath/sri-link.html` | `/quiet-breath/lazy-spec.html` | `/quiet-breath/window-api.html` |
+| **Lumen Folio** (`ambientLight`) | `/lumen-folio/` (`sri-link`) | `/lumen-folio/webidl.html` | `/lumen-folio/prose.html` | `/lumen-folio/sri-link.html` | `/lumen-folio/lazy-spec.html` | `/lumen-folio/window-api.html` |
+| **Frame Governor** (`PressureObserver` / `computePressure`) | `/frame-governor/` (`lazy-spec`) | `/frame-governor/webidl.html` | `/frame-governor/prose.html` | `/frame-governor/sri-link.html` | `/frame-governor/lazy-spec.html` | `/frame-governor/window-api.html` |
+| **Studio Deck** (`accelerator`, `thermal`, `presence`, `localVision`, `desktopShell`, `fileWorkspace`) | `/studio-deck/` (`window-api`) | `/studio-deck/webidl.html` | `/studio-deck/prose.html` | `/studio-deck/sri-link.html` | `/studio-deck/lazy-spec.html` | `/studio-deck/window-api.html` |
 
 ## Serve Locally on a Separate Origin
 
@@ -55,5 +54,5 @@ node src/cli.js --auto-grant --allow-host-synthesis \
 ```
 
 Notes for HTTPS origins:
-- `lumen-folio` and `frame-governor` fetch `./specs/*` from their own origin, which `fetchSpecForCdp` permits automatically when the page origin is in `--target-url` or `--allow-origin`.
+- `sri-link.html` and `lazy-spec.html` variants fetch `./specs/*` from their own origin, which `fetchSpecForCdp` permits automatically when the page origin is in `--target-url` or `--allow-origin`.
 - If a third-party page links to spec files on a separate HTTPS host outside `w3c.github.io`, `wicg.github.io`, `whatwg.org`, or `tc39.es`, pass `--allow-remote-specs`.

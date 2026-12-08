@@ -490,67 +490,12 @@ function matchDynamicHostTransportPlan(text, request, argShapes, availableTransp
   };
 }
 
-export function planApiBindingMock(request, availableTransports = []) {
-  const availableNames = new Set(availableTransports.map((t) => t.name));
-  const pathWords = splitIdentifierWords(request?.path);
-  const sanitizedContextWords = splitIdentifierWords(sanitizeContextForUnsupportedCheck(request?.callerContext));
-  const combined = `${pathWords} ${sanitizedContextWords}`;
-  const argShapes = Array.isArray(request?.argShapes) ? request.argShapes : [];
-
-  // 1. Refuse explicit unsafe capabilities on the call path itself.
-  const pathWithoutSafeCopy = splitIdentifierWords(sanitizeContextForUnsupportedCheck(request?.path));
-  const pathUnsupported = UNSUPPORTED_TOKENS_RE.exec(pathWithoutSafeCopy);
-  if (pathUnsupported) {
-    return buildUnsupportedPlan(request, pathUnsupported[1].toLowerCase(), availableNames);
-  }
-
-  // 2. Check dynamically registered host-* transports on the call path before OS/unsupported fallbacks.
-  const directHostMatch = matchDynamicHostTransportPlan(pathWords, request, argShapes, availableTransports, {
-    pathOnly: true,
-  });
-  if (directHostMatch) {
-    return directHostMatch;
-  }
-
-  const directOsMatch = matchOsTransportPlan(pathWords, request, argShapes, availableNames);
-  if (directOsMatch) {
-    return directOsMatch;
-  }
-
-  const unsupportedMatch = UNSUPPORTED_TOKENS_RE.exec(combined);
-  if (unsupportedMatch) {
-    const contextHostMatch = matchDynamicHostTransportPlan(combined, request, argShapes, availableTransports, {
-      pathOnly: false,
-    });
-    if (contextHostMatch) {
-      return contextHostMatch;
-    }
-    return buildUnsupportedPlan(request, unsupportedMatch[1].toLowerCase(), availableNames);
-  }
-
-  if (/^(math|calc|format|convert|parse|classify)\./i.test(String(request?.path || ""))) {
-    return {
-      status: "pure-js",
-      path: request.path,
-      matchedTransports: [],
-      rationale: "Pure compute namespace requires no host hardware transport; synthesized as sandbox JavaScript.",
-      inferredWebIdl: defaultWebIdlForPath(request.path, argShapes, "object"),
-      returnShape: "{ bpm?, zone?, percentMax?, ok?, computedAt }",
-      requiresUserActivation: false,
-      missingCapability: null,
-    };
-  }
-
-  const contextOsMatch = matchOsTransportPlan(combined, request, argShapes, availableNames);
-  if (contextOsMatch) {
-    return contextOsMatch;
-  }
-
-  const wantsThermal = /\b(thermals?|battery|batteries|power|cpu|pressure|fan|throttl\w*|temp|temperatures?|workload)\b/i.test(combined);
-  const wantsLight = /\b(lights?|lighting|lux|bright\w*|ambient|room|illumina\w*|theme|contrast|dark)\b/i.test(combined);
-  const wantsCompositeEnv = /\b(environment\w*|comfort|device profile|health check|system profile|overview)\b/i.test(combined);
-  const wantsHaptics = /\b(haptics?|trackpad|taps?|vibrat\w*|buzz\w*|taptic|feedback|doubletap|pulses?|detent)\b/i.test(combined);
-  const wantsBle = /\b(hearts?|heart\s*rate|bpm|ble|gatt|fitness|coros|workout|sensors?|rr)\b/i.test(combined);
+function matchCoreTransportPlan(text, request, argShapes, availableNames) {
+  const wantsThermal = /\b(thermals?|battery|batteries|power|cpu|pressure|fan|throttl\w*|temp|temperatures?|workload)\b/i.test(text);
+  const wantsLight = /\b(lights?|lighting|lux|bright\w*|ambient|room|illumina\w*|theme|contrast|dark)\b/i.test(text);
+  const wantsCompositeEnv = /\b(environment\w*|comfort|device profile|health check|system profile|overview)\b/i.test(text);
+  const wantsHaptics = /\b(haptics?|trackpad|taps?|vibrat\w*|buzz\w*|taptic|feedback|doubletap|pulses?|detent)\b/i.test(text);
+  const wantsBle = /\b(hearts?|heart\s*rate|bpm|ble|gatt|fitness|coros|workout|sensors?|rr)\b/i.test(text);
 
   if ((wantsThermal && wantsLight) || wantsCompositeEnv) {
     const transports = ["macos-thermal", "macos-ambient-light"].filter((t) => availableNames.has(t));
@@ -620,6 +565,82 @@ export function planApiBindingMock(request, availableTransports = []) {
     };
   }
 
+  return null;
+}
+
+export function planApiBindingMock(request, availableTransports = []) {
+  const availableNames = new Set(availableTransports.map((t) => t.name));
+  const pathWords = splitIdentifierWords(request?.path);
+  const sanitizedContextWords = splitIdentifierWords(sanitizeContextForUnsupportedCheck(request?.callerContext));
+  const combined = `${pathWords} ${sanitizedContextWords}`;
+  const argShapes = Array.isArray(request?.argShapes) ? request.argShapes : [];
+
+  // 1. Refuse explicit unsafe capabilities on the call path itself.
+  const pathWithoutSafeCopy = splitIdentifierWords(sanitizeContextForUnsupportedCheck(request?.path));
+  const pathUnsupported = UNSUPPORTED_TOKENS_RE.exec(pathWithoutSafeCopy);
+  if (pathUnsupported) {
+    return buildUnsupportedPlan(request, pathUnsupported[1].toLowerCase(), availableNames);
+  }
+
+  // 2. Explicit pure-JS compute namespaces require no host transport.
+  if (/^(math|calc|format|convert|parse|classify)\./i.test(String(request?.path || ""))) {
+    return {
+      status: "pure-js",
+      path: request.path,
+      matchedTransports: [],
+      rationale: "Pure compute namespace requires no host hardware transport; synthesized as sandbox JavaScript.",
+      inferredWebIdl: defaultWebIdlForPath(request.path, argShapes, "object"),
+      returnShape: "{ bpm?, zone?, percentMax?, ok?, computedAt }",
+      requiresUserActivation: false,
+      missingCapability: null,
+    };
+  }
+
+  // 3. Check dynamically registered host-* transports on the call path before OS/core fallbacks.
+  const directHostMatch = matchDynamicHostTransportPlan(pathWords, request, argShapes, availableTransports, {
+    pathOnly: true,
+  });
+  if (directHostMatch) {
+    return directHostMatch;
+  }
+
+  // 4. Path-only OS transport match.
+  const directOsMatch = matchOsTransportPlan(pathWords, request, argShapes, availableNames);
+  if (directOsMatch) {
+    return directOsMatch;
+  }
+
+  // 5. Path-only core transport match before checking sibling calls in callerContext.
+  const directCoreMatch = matchCoreTransportPlan(pathWords, request, argShapes, availableNames);
+  if (directCoreMatch) {
+    return directCoreMatch;
+  }
+
+  // 6. Combined unsupported token check (with combined host-* override).
+  const unsupportedMatch = UNSUPPORTED_TOKENS_RE.exec(combined);
+  if (unsupportedMatch) {
+    const contextHostMatch = matchDynamicHostTransportPlan(combined, request, argShapes, availableTransports, {
+      pathOnly: false,
+    });
+    if (contextHostMatch) {
+      return contextHostMatch;
+    }
+    return buildUnsupportedPlan(request, unsupportedMatch[1].toLowerCase(), availableNames);
+  }
+
+  // 7. Combined OS transport match.
+  const contextOsMatch = matchOsTransportPlan(combined, request, argShapes, availableNames);
+  if (contextOsMatch) {
+    return contextOsMatch;
+  }
+
+  // 8. Combined core transport match.
+  const contextCoreMatch = matchCoreTransportPlan(combined, request, argShapes, availableNames);
+  if (contextCoreMatch) {
+    return contextCoreMatch;
+  }
+
+  // 9. Combined dynamic host-* fallback.
   const fallbackHostMatch = matchDynamicHostTransportPlan(combined, request, argShapes, availableTransports, {
     pathOnly: false,
   });
@@ -627,6 +648,7 @@ export function planApiBindingMock(request, availableTransports = []) {
     return fallbackHostMatch;
   }
 
+  // 10. Default pure-js plan.
   return {
     status: "pure-js",
     path: request.path,

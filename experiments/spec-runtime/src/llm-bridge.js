@@ -429,7 +429,7 @@ export function synthesizeMock(spec) {
     if (!VALID.has(clean)) {
       throw new TypeError("Unsupported haptic pattern: " + clean);
     }
-    const active = navigator.userActivation ? Boolean(navigator.userActivation.isActive) : false;
+    const active = Boolean(window.__specCapturedUserActivation || (navigator.userActivation && navigator.userActivation.isActive));
     const res = await window.__specRuntimeCall("macos-haptics", "perform", {
       pattern: clean,
       userActivation: active,

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame Governor (Inline Prose) — Compute Pressure Particle Engine</title>
+  <script type="text/spec"
+          data-mount="window.PressureObserver"
+          data-transport="macos-thermal"
+          data-format="prose">
+Implement window.PressureObserver (and window.PressureRecord) backed by macos-thermal
+watch({ intervalMs }) subscriptions. Expose static PressureObserver.knownSources = ["cpu"],
+validate constructor callback with TypeError, reject non-"cpu" observe(source) calls,
+deliver [PressureRecord] batches with state clamped to "nominal" | "fair" | "serious" |
+"critical", and support unobserve(), takeRecords(), and disconnect().
+  </script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <a href="../">&lt;- Standalone Matrix Portal</a>
+        <h1>Frame Governor · Thermal-Scaled Particle Engine</h1>
+        <p class="sub">Method 2: Natural-language <code>&lt;script type="text/spec" data-format="prose"&gt;</code> mounting <code>window.PressureObserver</code>.</p>
+        <nav class="method-switcher" aria-label="Synthesis method variants">
+          <a class="method-pill" href="./webidl.html">1. Inline WebIDL</a>
+          <a class="method-pill" href="./prose.html" aria-current="page">2. Inline Prose</a>
+          <a class="method-pill" href="./sri-link.html">3. SRI &lt;link&gt;</a>
+          <a class="method-pill" href="./lazy-spec.html">4. Lazy &lt;link rel="spec"&gt;</a>
+          <a class="method-pill" href="./window-api.html">5. Zero-Spec window.api</a>
+        </nav>
+      </div>
+      <span class="badge" id="proxy-state">Checking window.PressureObserver...</span>
+    </header>
+
+    <div class="fallback-box" id="stock-banner" hidden>
+      <strong>Stock Browser Mode:</strong> Native <code>window.PressureObserver</code> is absent here; launch Spec Runtime to synthesize from prose:<br>
+      <code id="cli-example">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/frame-governor/prose.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="primary" id="btn-observe">Observe CPU Pressure</button>
+      <button type="button" id="btn-records" disabled>takeRecords()</button>
+      <button type="button" id="btn-disconnect" disabled>Disconnect Observer</button>
+      <span style="flex:1"></span>
+      <span style="font-size:0.8rem;color:var(--muted)">Simulate Tier:</span>
+      <button type="button" data-tier="nominal">nominal</button>
+      <button type="button" data-tier="fair">fair</button>
+      <button type="button" data-tier="serious">serious</button>
+      <button type="button" data-tier="critical">critical</button>
+    </div>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Thermal Pressure State</div>
+        <div class="stat-val" id="s-pressure">nominal</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Particles</div>
+        <div class="stat-val" id="s-particles">220</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Target Frame Budget</div>
+        <div class="stat-val" id="s-fps">60 fps</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Materialization Mode</div>
+        <div class="stat-val" id="s-lazy" style="font-size:1.05rem;padding-top:0.35rem">--</div>
+      </div>
+    </section>
+
+    <canvas id="frame-canvas" width="960" height="320"></canvas>
+    <pre id="log-out">window.PressureObserver synthesized eagerly via inline prose. Click "Observe CPU Pressure" to subscribe.</pre>
+  </div>
+
+  <script type="module">
+    import { initFrameGovernor } from "./app.js";
+    initFrameGovernor({ mode: "declarative", methodLabel: "prose" });
+  </script>
+</body>
+</html>

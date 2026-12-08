@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Standalone Capabilities Testbed — External Sites for Spec Runtime</title>
+  <title>Standalone Capabilities Matrix — 5 Apps × 5 Synthesis Methods</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -47,11 +47,11 @@
       line-height: 1.55;
       padding: 2rem 1.25rem 4rem;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1160px; margin: 0 auto; }
     header {
       border-bottom: 1px solid var(--line);
       padding-bottom: 1.4rem;
-      margin-bottom: 1.8rem;
+      margin-bottom: 1.6rem;
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
@@ -65,7 +65,7 @@
       font-weight: 600;
     }
     h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -0.02em; }
-    .lead { margin: 0; color: var(--muted); max-width: 72ch; font-size: 1rem; }
+    .lead { margin: 0; color: var(--muted); max-width: 78ch; font-size: 1rem; }
     .status-banner {
       background: var(--surface);
       border: 1px solid var(--line);
@@ -82,9 +82,9 @@
       align-items: center;
       gap: 0.4rem;
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 600;
-      padding: 0.25rem 0.65rem;
+      padding: 0.24rem 0.62rem;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--surface-2);
@@ -96,7 +96,7 @@
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 0.9rem 1.1rem;
-      margin-bottom: 1.8rem;
+      margin-bottom: 1.6rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -122,9 +122,90 @@
     @media (prefers-color-scheme: dark) {
       button.copy-btn { color: #0b1220; }
     }
+    .matrix-section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1.8rem;
+    }
+    .matrix-section h2 {
+      margin: 0 0 0.3rem;
+      font-size: 1.15rem;
+    }
+    .matrix-section p {
+      margin: 0 0 0.9rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .matrix-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 0.86rem;
+    }
+    table.matrix th,
+    table.matrix td {
+      padding: 0.7rem 0.8rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+    table.matrix thead th {
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    table.matrix tbody tr:last-child td,
+    table.matrix tbody tr:last-child th {
+      border-bottom: 0;
+    }
+    table.matrix tbody th {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .app-sub {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+    .cell-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.28rem 0.55rem;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--accent);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .cell-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .cell-link.is-canonical {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
     .cards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 1.1rem;
     }
     .card {
@@ -165,6 +246,25 @@
       flex-direction: column;
       gap: 0.25rem;
     }
+    .variant-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .variant-chip {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 0.18rem 0.48rem;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      color: var(--accent);
+      text-decoration: none;
+      background: var(--surface-2);
+    }
+    .variant-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
     .card-actions {
       margin-top: auto;
       padding-top: 0.4rem;
@@ -195,9 +295,9 @@
 <body>
   <div class="wrap">
     <header>
-      <span class="eyebrow">External Static Site Corpus · 5 Synthesis Methods</span>
+      <span class="eyebrow">External Static Site Corpus · 5 Apps × 5 Synthesis Methods = 25 Demos</span>
       <h1>Standalone Web Apps for Dynamic Browser Synthesis</h1>
-      <p class="lead">Each application below is a self-contained static HTML/CSS/JS site with zero dependency on the Spec Runtime workbench server, stylesheets, or HTTP endpoints. Open them in stock Chrome to observe clean baseline degradation, or point the Spec Runtime CDP proxy at this origin to synthesize live hardware and local capability bindings dynamically.</p>
+      <p class="lead">Every application below is a self-contained static HTML/CSS/JS site with zero dependency on the Spec Runtime workbench server, stylesheets, or backend endpoints — implemented across all five synthesis mechanisms (25 standalone pages total) so each method can be tested independently on the same capability workload.</p>
 
       <div class="status-banner">
         <div>
@@ -216,89 +316,179 @@
       <button type="button" class="copy-btn" id="btn-copy-cli">Copy CLI Command</button>
     </div>
 
+    <section class="matrix-section" aria-label="5 by 5 application and synthesis method matrix">
+      <h2>N × M Synthesis Matrix (5 Apps × 5 Methods)</h2>
+      <p>Highlighted pills mark each app's canonical <code>index.html</code> default method. Every cell opens an independently deployable page wired to that app and synthesis mechanism.</p>
+      <div class="matrix-scroll">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Application</th>
+              <th>1. Inline WebIDL</th>
+              <th>2. Inline Prose</th>
+              <th>3. External SRI &lt;link&gt;</th>
+              <th>4. Lazy &lt;link rel="spec"&gt;</th>
+              <th>5. Zero-Spec window.api</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Pulse Cadence<span class="app-sub">BLE HR + Haptics + Thermal</span></th>
+              <td><a class="cell-link is-canonical" href="./pulse-cadence/webidl.html">webidl.html *</a></td>
+              <td><a class="cell-link" href="./pulse-cadence/prose.html">prose.html</a></td>
+              <td><a class="cell-link" href="./pulse-cadence/sri-link.html">sri-link.html</a></td>
+              <td><a class="cell-link" href="./pulse-cadence/lazy-spec.html">lazy-spec.html</a></td>
+              <td><a class="cell-link" href="./pulse-cadence/window-api.html">window-api.html</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Quiet Breath<span class="app-sub">Haptics + Recovery HR</span></th>
+              <td><a class="cell-link" href="./quiet-breath/webidl.html">webidl.html</a></td>
+              <td><a class="cell-link is-canonical" href="./quiet-breath/prose.html">prose.html *</a></td>
+              <td><a class="cell-link" href="./quiet-breath/sri-link.html">sri-link.html</a></td>
+              <td><a class="cell-link" href="./quiet-breath/lazy-spec.html">lazy-spec.html</a></td>
+              <td><a class="cell-link" href="./quiet-breath/window-api.html">window-api.html</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Lumen Folio<span class="app-sub">Quantized Ambient Light</span></th>
+              <td><a class="cell-link" href="./lumen-folio/webidl.html">webidl.html</a></td>
+              <td><a class="cell-link" href="./lumen-folio/prose.html">prose.html</a></td>
+              <td><a class="cell-link is-canonical" href="./lumen-folio/sri-link.html">sri-link.html *</a></td>
+              <td><a class="cell-link" href="./lumen-folio/lazy-spec.html">lazy-spec.html</a></td>
+              <td><a class="cell-link" href="./lumen-folio/window-api.html">window-api.html</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Frame Governor<span class="app-sub">CPU Compute Pressure</span></th>
+              <td><a class="cell-link" href="./frame-governor/webidl.html">webidl.html</a></td>
+              <td><a class="cell-link" href="./frame-governor/prose.html">prose.html</a></td>
+              <td><a class="cell-link" href="./frame-governor/sri-link.html">sri-link.html</a></td>
+              <td><a class="cell-link is-canonical" href="./frame-governor/lazy-spec.html">lazy-spec.html *</a></td>
+              <td><a class="cell-link" href="./frame-governor/window-api.html">window-api.html</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Studio Deck<span class="app-sub">6 OS &amp; AI Capabilities</span></th>
+              <td><a class="cell-link" href="./studio-deck/webidl.html">webidl.html</a></td>
+              <td><a class="cell-link" href="./studio-deck/prose.html">prose.html</a></td>
+              <td><a class="cell-link" href="./studio-deck/sri-link.html">sri-link.html</a></td>
+              <td><a class="cell-link" href="./studio-deck/lazy-spec.html">lazy-spec.html</a></td>
+              <td><a class="cell-link is-canonical" href="./studio-deck/window-api.html">window-api.html *</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <main class="cards">
       <article class="card">
         <div class="card-top">
           <h2>1. Pulse Cadence</h2>
-          <span class="method-tag">Inline WebIDL</span>
+          <span class="method-tag">Default: WebIDL</span>
         </div>
         <p>Athletic heart-rate zone monitor, trackpad haptic cadence cue controller, and thermal pressure guard.</p>
         <ul class="meta-list">
-          <li>Tag: &lt;script type="text/spec" data-format="webidl"&gt;</li>
-          <li>APIs: navigator.heartRate, haptics, thermal</li>
-          <li>Trigger: Response-stage HTML interception</li>
+          <li>APIs: heartRate, haptics, thermal</li>
+          <li>Specs: 3 capability surfaces per variant</li>
         </ul>
+        <div class="variant-links">
+          <a class="variant-chip" href="./pulse-cadence/webidl.html">WebIDL</a>
+          <a class="variant-chip" href="./pulse-cadence/prose.html">Prose</a>
+          <a class="variant-chip" href="./pulse-cadence/sri-link.html">SRI</a>
+          <a class="variant-chip" href="./pulse-cadence/lazy-spec.html">Lazy</a>
+          <a class="variant-chip" href="./pulse-cadence/window-api.html">window.api</a>
+        </div>
         <div class="card-actions">
           <span class="pill" data-probe="heartRate">navigator.heartRate: checking</span>
-          <a class="launch-link" href="./pulse-cadence/">Open App -&gt;</a>
+          <a class="launch-link" href="./pulse-cadence/">Open Default -&gt;</a>
         </div>
       </article>
 
       <article class="card">
         <div class="card-top">
           <h2>2. Quiet Breath</h2>
-          <span class="method-tag">Inline Prose</span>
+          <span class="method-tag">Default: Prose</span>
         </div>
-        <p>Warm guided breathing timer (4-7-8, Box, Coherent 5.5s) using natural-language capability descriptions without formal WebIDL.</p>
+        <p>Warm guided breathing timer (4-7-8, Box, Coherent 5.5s) pairing Force Touch phase cues with BLE heart-rate recovery.</p>
         <ul class="meta-list">
-          <li>Tag: &lt;script type="text/spec" data-format="prose"&gt;</li>
-          <li>APIs: navigator.haptics, navigator.heartRate</li>
-          <li>Trigger: Prose contract extraction</li>
+          <li>APIs: haptics, heartRate</li>
+          <li>Specs: 2 capability surfaces per variant</li>
         </ul>
+        <div class="variant-links">
+          <a class="variant-chip" href="./quiet-breath/webidl.html">WebIDL</a>
+          <a class="variant-chip" href="./quiet-breath/prose.html">Prose</a>
+          <a class="variant-chip" href="./quiet-breath/sri-link.html">SRI</a>
+          <a class="variant-chip" href="./quiet-breath/lazy-spec.html">Lazy</a>
+          <a class="variant-chip" href="./quiet-breath/window-api.html">window.api</a>
+        </div>
         <div class="card-actions">
           <span class="pill" data-probe="haptics">navigator.haptics: checking</span>
-          <a class="launch-link" href="./quiet-breath/">Open App -&gt;</a>
+          <a class="launch-link" href="./quiet-breath/">Open Default -&gt;</a>
         </div>
       </article>
 
       <article class="card">
         <div class="card-top">
           <h2>3. Lumen Folio</h2>
-          <span class="method-tag">SRI &lt;link&gt;</span>
+          <span class="method-tag">Default: SRI &lt;link&gt;</span>
         </div>
         <p>Editorial serif reading room that adapts paper luminance, contrast, and optical tracking from quantized ambient lux buckets.</p>
         <ul class="meta-list">
-          <li>Tag: &lt;link rel="capability-spec" integrity="sha384-..."&gt;</li>
-          <li>API: navigator.ambientLight</li>
+          <li>API: ambientLight</li>
           <li>Trigger: Same-origin ./specs/ambient-light.spec + SRI</li>
         </ul>
+        <div class="variant-links">
+          <a class="variant-chip" href="./lumen-folio/webidl.html">WebIDL</a>
+          <a class="variant-chip" href="./lumen-folio/prose.html">Prose</a>
+          <a class="variant-chip" href="./lumen-folio/sri-link.html">SRI</a>
+          <a class="variant-chip" href="./lumen-folio/lazy-spec.html">Lazy</a>
+          <a class="variant-chip" href="./lumen-folio/window-api.html">window.api</a>
+        </div>
         <div class="card-actions">
           <span class="pill" data-probe="ambientLight">navigator.ambientLight: checking</span>
-          <a class="launch-link" href="./lumen-folio/">Open App -&gt;</a>
+          <a class="launch-link" href="./lumen-folio/">Open Default -&gt;</a>
         </div>
       </article>
 
       <article class="card">
         <div class="card-top">
           <h2>4. Frame Governor</h2>
-          <span class="method-tag">Lazy &lt;link rel="spec"&gt;</span>
+          <span class="method-tag">Default: Lazy &lt;link&gt;</span>
         </div>
-        <p>Canvas particle physics simulation that scales particle density and target frame budget only after observing CPU thermal pressure.</p>
+        <p>Canvas particle physics simulation that scales particle density and target frame budget from CPU thermal pressure.</p>
         <ul class="meta-list">
-          <li>Tag: &lt;link rel="spec" data-mount="window.PressureObserver"&gt;</li>
-          <li>API: window.PressureObserver</li>
-          <li>Trigger: Deferred Proxy trap on first observe()</li>
+          <li>API: PressureObserver / computePressure</li>
+          <li>Trigger: Lazy Proxy or dynamic Proxy call</li>
         </ul>
+        <div class="variant-links">
+          <a class="variant-chip" href="./frame-governor/webidl.html">WebIDL</a>
+          <a class="variant-chip" href="./frame-governor/prose.html">Prose</a>
+          <a class="variant-chip" href="./frame-governor/sri-link.html">SRI</a>
+          <a class="variant-chip" href="./frame-governor/lazy-spec.html">Lazy</a>
+          <a class="variant-chip" href="./frame-governor/window-api.html">window.api</a>
+        </div>
         <div class="card-actions">
           <span class="pill" data-probe="PressureObserver">PressureObserver: checking</span>
-          <a class="launch-link" href="./frame-governor/">Open App -&gt;</a>
+          <a class="launch-link" href="./frame-governor/">Open Default -&gt;</a>
         </div>
       </article>
 
       <article class="card">
         <div class="card-top">
           <h2>5. Studio Deck</h2>
-          <span class="method-tag">Zero-Spec Proxy</span>
+          <span class="method-tag">Default: window.api</span>
         </div>
-        <p>Workstation and local AI cockpit containing zero capability tags — calls arbitrary paths directly on <code>window.api.*</code>.</p>
+        <p>Workstation and local AI cockpit spanning six OS and local compute transports across all five synthesis mechanisms.</p>
         <ul class="meta-list">
-          <li>Tag: None (zero declarative metadata)</li>
-          <li>APIs: accelerator, thermal, presence, localVision</li>
-          <li>Trigger: Dynamic window.api Proxy on first call</li>
+          <li>APIs: accelerator, thermal, presence, localVision, desktopShell, fileWorkspace</li>
         </ul>
+        <div class="variant-links">
+          <a class="variant-chip" href="./studio-deck/webidl.html">WebIDL</a>
+          <a class="variant-chip" href="./studio-deck/prose.html">Prose</a>
+          <a class="variant-chip" href="./studio-deck/sri-link.html">SRI</a>
+          <a class="variant-chip" href="./studio-deck/lazy-spec.html">Lazy</a>
+          <a class="variant-chip" href="./studio-deck/window-api.html">window.api</a>
+        </div>
         <div class="card-actions">
           <span class="pill" data-probe="windowApi">window.api: checking</span>
-          <a class="launch-link" href="./studio-deck/">Open App -&gt;</a>
+          <a class="launch-link" href="./studio-deck/">Open Default -&gt;</a>
         </div>
       </article>
     </main>

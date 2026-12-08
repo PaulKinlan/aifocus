@@ -1071,6 +1071,13 @@ test("Equivalent zero-spec Proxy demos deduplicate discovery, scrape <script> ca
     assert.ok(Array.isArray(hrSeen[0].rawBytes));
     assert.equal(activeSubs.size, 0);
 
+    const waitFor = async (cond, timeoutMs = 2500) => {
+      const deadline = Date.now() + timeoutMs;
+      while (!cond() && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    };
+
     // 3. Thermal Proxy equivalent (window.api.thermal.*)
     const thermSnap = await vm.runInContext(`window.api.thermal.read()`, ctx);
     assert.ok(["nominal", "fair", "serious", "critical"].includes(thermSnap.thermalState));
@@ -1082,7 +1089,7 @@ test("Equivalent zero-spec Proxy demos deduplicate discovery, scrape <script> ca
       `window.api.thermal.watch({ intervalMs: 1000, signal: window._thermAc.signal }, window._thermCb)`,
       ctx,
     );
-    await new Promise((r) => setTimeout(r, 30));
+    await waitFor(() => thermSeen.length >= 1, 2000);
     thermAc.abort();
     thermWatch.stop();
     assert.ok(thermSeen.length >= 1);
@@ -1100,10 +1107,11 @@ test("Equivalent zero-spec Proxy demos deduplicate discovery, scrape <script> ca
       `window.api.ambientLight.start({ intervalMs: 1000, signal: window._lightAc.signal }, window._lightCb)`,
       ctx,
     );
-    await new Promise((r) => setTimeout(r, 30));
+    await waitFor(() => lightSeen.length >= 1, 2500);
     lightAc.abort();
     lightWatch.stop();
     assert.ok(lightSeen.length >= 1);
+    assert.equal(lightSeen[0].quantized, true);
     assert.equal(activeSubs.size, 0);
   } finally {
     router.closeAll();

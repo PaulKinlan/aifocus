@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studio Deck (Inline WebIDL) — Workstation &amp; AI Cockpit</title>
+  <script type="text/spec"
+          data-mount="navigator.accelerator"
+          data-transport="os-accelerator"
+          data-format="webidl">
+interface AcceleratorBudget {
+  readonly attribute DOMString tier;
+  readonly attribute unsigned short recommendedModelGb;
+  readonly attribute DOMString backend;
+  readonly attribute boolean unifiedMemory;
+  readonly attribute boolean quantized;
+  readonly attribute DOMString platform;
+  Promise<object> readBudget();
+}
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.thermal"
+          data-transport="macos-thermal"
+          data-format="webidl">
+enum ThermalState { "nominal", "fair", "serious", "critical" };
+interface SystemThermal : EventTarget {
+  readonly attribute ThermalState state;
+  readonly attribute unsigned short level;
+  readonly attribute DOMString powerSource;
+  readonly attribute unsigned short? batteryPercent;
+  readonly attribute boolean charging;
+  readonly attribute boolean lowPowerMode;
+  Promise<object> read();
+  Promise<undefined> watch(optional ThermalWatchOptions options = {});
+  undefined stop();
+}
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.presence"
+          data-transport="os-presence"
+          data-format="webidl">
+interface UserPresence : EventTarget {
+  readonly attribute DOMString state;
+  readonly attribute DOMString idleBucket;
+  readonly attribute boolean focusModeActive;
+  readonly attribute boolean screenLocked;
+  readonly attribute boolean quantized;
+  Promise<object> readState();
+  Promise<undefined> watch(optional PresenceWatchOptions options = {});
+  undefined stop();
+}
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.localVision"
+          data-transport="os-local-ai-vision"
+          data-format="webidl">
+interface LocalAIVision {
+  readonly attribute DOMString backend;
+  readonly attribute unsigned long maxInputBytes;
+  Promise<object> getCapabilities();
+  Promise<object> analyzeText(any text, optional object options = {});
+  Promise<object> ocrSample(optional object options = {});
+  Promise<object> translatePreview(optional object options = {});
+}
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.desktopShell"
+          data-transport="os-desktop-shell"
+          data-format="webidl">
+interface DesktopShell : EventTarget {
+  readonly attribute double? dockProgress;
+  readonly attribute DOMString? badgeLabel;
+  readonly attribute sequence<DOMString> registeredHotkeys;
+  Promise<object> getShellState();
+  Promise<object> setDockProgress(double progress, optional DOMString badge);
+  Promise<object> registerGlobalHotkey(DOMString accelerator, optional DOMString id);
+  Promise<object> unregisterGlobalHotkey(optional object options = {});
+  Promise<object> postNativeNotification(optional object options = {});
+  Promise<undefined> watchHotkeys(optional object options = {});
+  undefined stop();
+}
+  </script>
+  <script type="text/spec"
+          data-mount="navigator.fileWorkspace"
+          data-transport="os-file-workspace"
+          data-format="webidl">
+interface FileWorkspace : EventTarget {
+  readonly attribute sequence<object> files;
+  Promise<object> listWorkspace();
+  Promise<object> writeSampleFile(DOMString path, optional DOMString content = "", optional sequence<DOMString> tags = []);
+  Promise<object> setFinderTags(DOMString path, optional sequence<DOMString> tags = []);
+  Promise<object> describeQuickLook(DOMString path);
+  Promise<object> moveToTrash(DOMString path);
+  Promise<object> restoreFromTrash(any trashIdOrOptions);
+  undefined stop();
+}
+  </script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="deck">
+    <header class="swiss-head">
+      <div>
+        <a href="../">&lt;- Standalone Matrix Portal</a>
+        <h1>Studio Deck · Inline WebIDL Cockpit</h1>
+        <p class="subtitle">Method 1: Six inline <code>&lt;script type="text/spec" data-format="webidl"&gt;</code> blocks synthesized at HTML load.</p>
+        <nav class="method-switcher" aria-label="Synthesis method variants">
+          <a class="method-pill" href="./webidl.html" aria-current="page">1. Inline WebIDL</a>
+          <a class="method-pill" href="./prose.html">2. Inline Prose</a>
+          <a class="method-pill" href="./sri-link.html">3. SRI &lt;link&gt;</a>
+          <a class="method-pill" href="./lazy-spec.html">4. Lazy &lt;link rel="spec"&gt;</a>
+          <a class="method-pill" href="./window-api.html">5. Zero-Spec window.api</a>
+        </nav>
+      </div>
+      <span class="status-chip" id="proxy-chip">Checking capabilities...</span>
+    </header>
+
+    <div class="stock-banner" id="stock-banner" hidden>
+      <strong>Stock Browser Mode:</strong> Inline WebIDL tags remain inert outside Spec Runtime CDP. Launch with:<br>
+      <code id="cli-example">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/studio-deck/webidl.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <main class="grid">
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Compute &amp; Accelerators</h2>
+          <span class="ns-tag">navigator.accelerator</span>
+        </div>
+        <button type="button" data-call="accelerator">Probe CPU / GPU / NPU</button>
+        <pre class="out" id="out-accelerator">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Thermal &amp; Battery</h2>
+          <span class="ns-tag">navigator.thermal</span>
+        </div>
+        <button type="button" data-call="thermal">Read System Thermal</button>
+        <pre class="out" id="out-thermal">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>User Presence &amp; Screensaver</h2>
+          <span class="ns-tag">navigator.presence</span>
+        </div>
+        <button type="button" data-call="presence">Inspect Presence State</button>
+        <pre class="out" id="out-presence">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Local Offline Text Triage</h2>
+          <span class="ns-tag">navigator.localVision</span>
+        </div>
+        <textarea id="vision-text" rows="2">Local workstation diagnostics: GPU shaders healthy, zero thermal throttling observed.</textarea>
+        <button type="button" data-call="localVision">Classify Locally</button>
+        <pre class="out" id="out-localVision">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Desktop Shell Info</h2>
+          <span class="ns-tag">navigator.desktopShell</span>
+        </div>
+        <button type="button" data-call="desktopShell">Inspect Shell Appearance</button>
+        <pre class="out" id="out-desktopShell">Idle.</pre>
+      </section>
+
+      <section class="tile">
+        <div class="tile-head">
+          <h2>Jailed Workspace Files</h2>
+          <span class="ns-tag">navigator.fileWorkspace</span>
+        </div>
+        <button type="button" data-call="fileWorkspace">List Jailed Files</button>
+        <pre class="out" id="out-fileWorkspace">Idle.</pre>
+      </section>
+    </main>
+
+    <section>
+      <h2 style="font-size:1rem;margin:0 0 0.5rem">Synthesized Capability Registry</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Mount Target</th>
+            <th>Host Transport</th>
+            <th>Timing</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="registry-body">
+          <tr><td colspan="4">Loading provenance...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initStudioDeck } from "./app.js";
+    initStudioDeck({ mode: "declarative" });
+  </script>
+</body>
+</html>

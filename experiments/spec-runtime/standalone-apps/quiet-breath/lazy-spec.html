@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiet Breath (Lazy Spec Link) — Tactile Pacing</title>
+  <link rel="spec"
+        href="./specs/haptics.spec.md"
+        data-mount="navigator.haptics"
+        data-transport="macos-haptics"
+        data-format="spec-doc">
+  <link rel="spec"
+        href="./specs/heart-rate.spec.md"
+        data-mount="navigator.heartRate"
+        data-transport="ble-gatt"
+        data-format="spec-doc">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="nav">
+      <a href="../">&lt;- Standalone Matrix Portal</a>
+      <span style="font-family:var(--mono);font-size:0.78rem;color:var(--muted)">Method 4: Lazy &lt;link rel="spec"&gt;</span>
+    </div>
+
+    <header>
+      <h1>Quiet Breath</h1>
+      <p class="subtitle">Guided tactile pacing armed via 0ms lazy <code>&lt;link rel="spec"&gt;</code> Proxy — synthesizes when you begin or tap a cue.</p>
+      <nav class="method-switcher" aria-label="Synthesis method variants">
+        <a class="method-pill" href="./webidl.html">1. Inline WebIDL</a>
+        <a class="method-pill" href="./prose.html">2. Inline Prose</a>
+        <a class="method-pill" href="./sri-link.html">3. SRI &lt;link&gt;</a>
+        <a class="method-pill" href="./lazy-spec.html" aria-current="page">4. Lazy &lt;link rel="spec"&gt;</a>
+        <a class="method-pill" href="./window-api.html">5. Zero-Spec window.api</a>
+      </nav>
+    </header>
+
+    <div class="notice" id="prose-fallback" hidden>
+      <strong>Stock Browser Mode:</strong> Lazy spec links remain inert without Spec Runtime CDP interception:<br>
+      <code id="cli-tip">node src/cli.js --mock --auto-grant --target-url=http://127.0.0.1:4173/quiet-breath/lazy-spec.html --allow-origin=http://127.0.0.1:4173</code>
+    </div>
+
+    <main class="pacer-card">
+      <div class="btn-group">
+        <label style="font-size:0.88rem;color:var(--muted)">
+          Cadence:
+          <select id="cadence-select">
+            <option value="coherent">Coherent (5.5s In / 5.5s Out)</option>
+            <option value="box">Box (4-4-4-4s)</option>
+            <option value="relax">4-7-8 Relax</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="btn-toggle">Begin Session</button>
+        <button type="button" id="btn-cue">Pulse Phase Cue</button>
+      </div>
+
+      <div class="ring-stage">
+        <div class="breath-ring" id="breath-ring"></div>
+      </div>
+
+      <div class="phase-label" id="phase-label">Ready</div>
+      <div class="timer-readout" id="timer-readout">Cycle 0 · 0.0s remaining</div>
+
+      <div class="metrics-row">
+        <div>
+          <div class="m-label">Tactile Output</div>
+          <div class="m-val" id="haptic-state">Checking...</div>
+        </div>
+        <div>
+          <div class="m-label">Baseline vs Current HR</div>
+          <div class="m-val" id="hr-state">Checking...</div>
+        </div>
+        <div>
+          <div class="m-label">Status</div>
+          <div class="m-val" id="session-status">Idle</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { initQuietBreath } from "./app.js";
+    initQuietBreath({ mode: "declarative", methodLabel: "lazy" });
+  </script>
+</body>
+</html>

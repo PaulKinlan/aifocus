@@ -1,0 +1,253 @@
+:root {
+  color-scheme: dark;
+  --bg: #080b10;
+  --panel: #101621;
+  --panel-2: #161f2e;
+  --picker-bg: #111827;
+  --line: #233047;
+  --ink: #ecf2ff;
+  --muted: #8fa3c7;
+  --red: #ff4d6d;
+  --cyan: #22d3ee;
+  --amber: #f59e0b;
+  --green: #34d399;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  background: radial-gradient(circle at top right, #132033, var(--bg) 60%);
+  color: var(--ink);
+  min-height: 100dvh;
+  padding: 1.5rem 1.25rem 3rem;
+}
+.shell { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.15rem; }
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1rem;
+}
+.back-link { color: var(--cyan); text-decoration: none; font-size: 0.88rem; font-family: var(--mono); }
+.back-link:hover { text-decoration: underline; }
+h1 { margin: 0.2rem 0 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+.sub { color: var(--muted); font-size: 0.9rem; margin: 0.2rem 0 0; }
+.method-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+}
+.method-pill {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  text-decoration: none;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+.method-pill:hover {
+  border-color: var(--cyan);
+  color: var(--ink);
+}
+.method-pill[aria-current="page"] {
+  border-color: var(--cyan);
+  background: rgba(34, 211, 238, 0.14);
+  color: var(--cyan);
+  font-weight: 700;
+}
+.badges { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+.badge {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+}
+.badge.ok { border-color: rgba(52, 211, 153, 0.45); color: var(--green); }
+.badge.miss { border-color: rgba(245, 158, 11, 0.45); color: var(--amber); }
+.notice {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  color: #fde68a;
+  font-size: 0.9rem;
+}
+.notice code { font-family: var(--mono); color: #ffffff; }
+.controls {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+button, select, input[type="number"] {
+  font-family: inherit;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  padding: 0.5rem 0.85rem;
+}
+select option {
+  background: var(--picker-bg);
+  color: var(--ink);
+}
+@supports (appearance: base-select) {
+  select, select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.55rem;
+    min-height: 2.3rem;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  select:hover:not(:disabled),
+  select:open {
+    border-color: var(--cyan);
+    background: #1b283d;
+  }
+  select::picker-icon {
+    color: var(--cyan);
+    font-size: 0.78em;
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select::picker(select) {
+    background: var(--picker-bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0.35rem;
+    margin-block: 0.3rem;
+    min-width: max(anchor-size(width), 14rem);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete,
+      opacity 150ms ease,
+      transform 150ms ease;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  select option {
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  select option:hover {
+    background: #1c2940;
+  }
+  select option:checked {
+    background: rgba(34, 211, 238, 0.16);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select::picker(select),
+    select::picker-icon {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+}
+button { cursor: pointer; font-weight: 600; }
+button.primary { background: var(--red); border-color: var(--red); color: #ffffff; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.label { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.big-num {
+  font-family: var(--mono);
+  font-size: 2.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.bpm-color { color: var(--red); }
+.zone-color { color: var(--cyan); }
+.chart-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+canvas#bpm-chart {
+  width: 100%;
+  height: 170px;
+  aspect-ratio: 5 / 1;
+  display: block;
+  margin-top: 0.6rem;
+  background: #0b1019;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.log-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem 1.15rem;
+}
+pre#event-log {
+  margin: 0.55rem 0 0;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
