@@ -821,7 +821,7 @@ test("deterministicDocTid matches built Hugo HTML <link rel='site.standard.docum
 
   const rootIdx = JSON.parse(fs.readFileSync(path.join(publicDir, "index.json"), "utf8"));
   const labsIdx = JSON.parse(fs.readFileSync(path.join(publicDir, "labs/index.json"), "utf8"));
-  assert.equal(labsIdx.labs.length, 44);
+  assert.equal(labsIdx.labs.length, 45);
   assert.equal(rootIdx.articles.some((a) => /\/labs\//.test(a.url || "")), false);
 
   const seenTids = new Set();

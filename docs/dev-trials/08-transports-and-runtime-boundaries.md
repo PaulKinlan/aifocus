@@ -9,7 +9,7 @@ This document explains two foundational questions in [`experiments/spec-runtime/
 
 ## 1. What is a Transport?
 
-A **Transport** is a pre-written, pre-audited Node.js module in [`experiments/spec-runtime/src/transports/`](../../experiments/spec-runtime/src/transports/index.js) that exposes a narrow, fixed set of RPC methods and event subscriptions to a web page.
+A **Transport** is a pre-written, pre-audited Node.js module in [`experiments/spec-runtime/src/transports/`](https://github.com/PaulKinlan/spec-runtime/blob/main/src/transports/index.js) that exposes a narrow, fixed set of RPC methods and event subscriptions to a web page.
 
 The prototype enforces a **Two-Half Security Split** between untrusted JavaScript running inside Chrome and trusted host code running in Node:
 
@@ -102,7 +102,7 @@ Every Transport module exports an object (and factory function for unit tests) c
 
 For rapid developer-side prototyping of new host capabilities without hand-wiring boilerplate first, `experiments/spec-runtime/` provides an **opt-in** modular host synthesis pipeline gated behind `--allow-host-synthesis` (`SPEC_ALLOW_HOST_SYNTHESIS=1` or `npm run start:auto-host`) and explicit human approval.
 
-### Cross-Platform `ctx.*` Primitive Kit ([`src/host-primitives.js`](../../experiments/spec-runtime/src/host-primitives.js))
+### Cross-Platform `ctx.*` Primitive Kit ([`src/host-primitives.js`](https://github.com/PaulKinlan/spec-runtime/blob/main/src/host-primitives.js))
 
 Runtime-synthesized host transports never receive raw `fs`, `child_process`, `net`, or `process` access. Instead, `createHostPrimitiveContext` injects a frozen, narrow `ctx` capability kit:
 
@@ -117,7 +117,7 @@ Runtime-synthesized host transports never receive raw `fs`, `child_process`, `ne
 - `ctx.redactNetworkPii(value)` — strips raw IP addresses, MACs, and SSIDs from output payloads.
 - `ctx.dns.lookup(hostname, { recordType })` — bounded DNS resolver enforcing strict hostname syntax (`InvalidHostname`, rejecting URL schemes, raw IPv4/IPv6, and control chars), allowlisted record types (`A`, `AAAA`, `TXT`, `MX`; `InvalidRecordType` otherwise), a 3000 ms timeout, and a 32-record cap.
 
-### Draft -> Static Audit -> 3-OS Dry-Run -> Human Approval & Hot-Mount ([`src/host-synthesizer.js`](../../experiments/spec-runtime/src/host-synthesizer.js))
+### Draft -> Static Audit -> 3-OS Dry-Run -> Human Approval & Hot-Mount ([`src/host-synthesizer.js`](https://github.com/PaulKinlan/spec-runtime/blob/main/src/host-synthesizer.js))
 
 1. **Starter Blueprints & Free-Form Drafting (`POST /api/host-transports/draft`):** Four built-in blueprints (`host-battery-health`, `host-system-locale`, `host-disk-pressure`, and `host-dns-lookup`) plus free-form custom idea synthesis (`synthesizeHostTransport` auto-deriving valid `host-<slug>` names when omitted) emit constrained `ctx.*` handler code stored as an unapproved draft (`approved: false`) in `.cache/runtime-transports/`.
 2. **Static Security Audit (`auditHostTransportSource`):** Rejects forbidden Node imports, dynamic code evaluation, shell access, and undeclared globals before execution.
@@ -125,11 +125,11 @@ Runtime-synthesized host transports never receive raw `fs`, `child_process`, `ne
 4. **Explicit Human Approval & Hot-Mount Gate (`POST /api/host-transports/install`):** Requires `--allow-host-synthesis` or explicit `userApproved: true` (otherwise returning HTTP `403 HostSynthesisDisabled`), re-runs both static audit and 3-OS verification (failing closed with HTTP `400` on any error), compiles via `compileRuntimeTransport`, and registers the transport dynamically via `router.registerTransport(compiled, { runtimeSynthesized: true })` without colliding with any of the 18 built-in transports (`BuiltInTransportConflict`).
 5. **1-Click Graduation Export & Uninstall:** `GET /api/host-transports/:name/export` emits a standalone permanent module (`src/transports/<name>.js`) ready for code review and git commit; `DELETE /api/host-transports/:name` unregisters the runtime transport and removes its manifest cleanly while protecting all 18 built-in transports (`BuiltInTransportProtected`).
 
-### 2-Half Co-Synthesis in WebIDL Studio ([`/idl-studio.html`](../../experiments/spec-runtime/demos/idl-studio.html))
+### 2-Half Co-Synthesis in WebIDL Studio ([`/idl-studio.html`](https://github.com/PaulKinlan/spec-runtime/blob/main/demos/idl-studio.html))
 
 Starting from the `/` **"Prototype a Brand-New API"** composer (`?idea=...&mode=host`) or directly inside WebIDL Studio, engineers can co-synthesize both halves in one workflow: draft, audit, dry-run, and approve a `host-*` transport in the integrated Runtime Host Transport Builder drawer, select the newly hot-mounted transport (loaded dynamically from `GET /api/transports`), and synthesize + mount the corresponding browser-side WebIDL API (`navigator.*` / `window.*`) immediately. Once hot-mounted, `api-discovery.js` also matches dynamic calls such as `window.api.network.dns.lookup("paul.kinlan.me")` against `host-dns-lookup` while continuing to refuse unbridged unsafe calls (`usb.flashRawFirmware()`, `shell.exec()`).
 
-### Split-Pane Live App IDE & AI Demo Builder ([`/window-api.html`](../../experiments/spec-runtime/demos/window-api.html), [`src/ide-builder.js`](../../experiments/spec-runtime/src/ide-builder.js))
+### Split-Pane Live App IDE & AI Demo Builder ([`/window-api.html`](https://github.com/PaulKinlan/spec-runtime/blob/main/demos/window-api.html), [`src/ide-builder.js`](https://github.com/PaulKinlan/spec-runtime/blob/main/src/ide-builder.js))
 
 `/window-api.html` pairs a split-pane HTML/CSS/JS + `<script type="text/spec">` editor and sandboxed live preview with an AI Demo Builder backed by `src/ide-builder.js`:
 
@@ -186,5 +186,5 @@ All 18 transports are registered in `DEFAULT_TRANSPORTS` (`experiments/spec-runt
 - [03-native-escape-hatch.md](./03-native-escape-hatch.md) — Native privilege boundaries, `L1.5` `bwrap` fenced sidecars, and `navigator.environments`.
 - [06-runtime-capability-synthesis.md](./06-runtime-capability-synthesis.md) — Core runtime synthesis pipeline and two-half security architecture.
 - [07-webidl-api-studio-and-spec-labs.md](./07-webidl-api-studio-and-spec-labs.md) — WebIDL API Studio, Spec Labs, full Layer A–H backlog, platform specialists, and pure-software primitives.
-- [`demos/about.html`](../../experiments/spec-runtime/demos/about.html) — Interactive in-browser **"How It Works — Start Here"** guide to the two-half architecture.
+- [`demos/about.html`](https://github.com/PaulKinlan/spec-runtime/blob/main/demos/about.html) — Interactive in-browser **"How It Works — Start Here"** guide to the two-half architecture.
 - [experiments/spec-runtime/README.md](../../experiments/spec-runtime/README.md) — Quickstart commands, HTTP endpoints, and full 23-page demo index.
