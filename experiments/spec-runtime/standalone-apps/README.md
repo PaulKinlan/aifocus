@@ -43,16 +43,29 @@ GEMINI_API_KEY=... node src/cli.js --auto-grant --allow-host-synthesis \
   --allow-origin=http://127.0.0.1:4173
 ```
 
-## Deploy Online (GitHub Pages / Cloudflare Pages / Netlify)
+## Public Cloudflare Workers Deployment
 
-Publish the `experiments/spec-runtime/standalone-apps/` directory directly as static assets (no build step required), then attach Chrome via HTTPS origin allowlisting:
+This directory is configured via `../wrangler.standalone.jsonc` as a static-assets Cloudflare Worker at:
+
+- `https://spec-runtime-standalone.kinlan-test.workers.dev/`
+
+Attach local Spec Runtime Chrome + local hardware transports directly to the live HTTPS origin:
 
 ```bash
+cd experiments/spec-runtime
 node src/cli.js --auto-grant --allow-host-synthesis \
-  --target-url=https://your-deployed-site.example/ \
-  --allow-origin=https://your-deployed-site.example
+  --target-url=https://spec-runtime-standalone.kinlan-test.workers.dev/ \
+  --allow-origin=https://spec-runtime-standalone.kinlan-test.workers.dev
+```
+
+Re-deploy or run automated public HTTPS E2E checks from `experiments/spec-runtime`:
+
+```bash
+npm run deploy:standalone
+node src/verify-public-e2e.js --url=https://spec-runtime-standalone.kinlan-test.workers.dev
 ```
 
 Notes for HTTPS origins:
 - `sri-link.html` and `lazy-spec.html` variants fetch `./specs/*` from their own origin, which `fetchSpecForCdp` permits automatically when the page origin is in `--target-url` or `--allow-origin`.
 - If a third-party page links to spec files on a separate HTTPS host outside `w3c.github.io`, `wicg.github.io`, `whatwg.org`, or `tc39.es`, pass `--allow-remote-specs`.
+- `sanitizeInterceptedResponseHeaders` strips CDN `content-encoding`, `content-length`, `transfer-encoding`, and `etag` headers when fulfilling intercepted HTML responses with synthesized shims.

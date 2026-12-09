@@ -187,6 +187,19 @@ export function patchCspHeadersForInjectedScripts(responseHeaders = [], html = "
   });
 }
 
+const STRIPPED_INTERCEPT_HEADERS = new Set([
+  "content-length",
+  "content-encoding",
+  "transfer-encoding",
+  "etag",
+]);
+
+export function sanitizeInterceptedResponseHeaders(responseHeaders = [], html = "") {
+  return patchCspHeadersForInjectedScripts(responseHeaders, html).filter(
+    (h) => h && typeof h.name === "string" && !STRIPPED_INTERCEPT_HEADERS.has(h.name.toLowerCase()),
+  );
+}
+
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
   "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
@@ -710,7 +723,7 @@ export async function launchSpecBrowser({
       const { requestId, request, responseStatusCode, responseHeaders = [] } = ev;
       try {
         const ctHeader = responseHeaders.find((h) => h.name.toLowerCase() === "content-type")?.value || "";
-        if (!responseStatusCode || !ctHeader.toLowerCase().includes("text/html")) {
+        if (!responseStatusCode || responseStatusCode < 200 || responseStatusCode >= 300 || !ctHeader.toLowerCase().includes("text/html")) {
           await client.send("Fetch.continueResponse", { requestId });
           return;
         }
@@ -753,6 +766,7 @@ export async function launchSpecBrowser({
 
         let finalHtml = out.html;
         const reqPathname = reqUrlObj?.pathname || "";
+        const pageMounts = new Set(out.artifacts.map((a) => a.mount));
         const otActive = currentOriginTrial();
         const isOriginTrialTarget = Boolean(
           otActive?.targetOrigin && reqUrlObj && reqUrlObj.origin === otActive.targetOrigin && reqUrlObj.origin !== origin,
@@ -760,7 +774,7 @@ export async function launchSpecBrowser({
 
         if (isOriginTrialTarget) {
           const headerEval = evaluateCustomResponseHeaders(responseHeaders, otActive.headerRules || []);
-          const enabledSpecs = listSavedIdlSpecs(savedIdlDir).filter((s) => s.enabled !== false);
+          const enabledSpecs = listSavedIdlSpecs(savedIdlDir).filter((s) => s.enabled !== false && !pageMounts.has(s.mount));
           const bundle = buildOriginTrialBundle({
             targetOrigin: otActive.targetOrigin,
             savedSpecs: enabledSpecs,
@@ -779,7 +793,6 @@ export async function launchSpecBrowser({
             onLog(`[spec-runtime] origin-trial injected ${bundle.specCount} specs into ${request.url}`);
           }
         } else if (reqPathname !== "/loading.html") {
-          const pageMounts = new Set(out.artifacts.map((a) => a.mount));
           const globalInjections = listEnabledSavedIdlInjections(savedIdlDir).filter(
             (item) => !pageMounts.has(item.spec.mount),
           );
@@ -796,9 +809,7 @@ export async function launchSpecBrowser({
           }
         }
 
-        const headers = patchCspHeadersForInjectedScripts(responseHeaders, finalHtml).filter(
-          (h) => h.name.toLowerCase() !== "content-length",
-        );
+        const headers = sanitizeInterceptedResponseHeaders(responseHeaders, finalHtml);
         await client.send("Fetch.fulfillRequest", {
           requestId,
           responseCode: responseStatusCode,

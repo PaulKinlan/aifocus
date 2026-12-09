@@ -9,7 +9,7 @@ import vm from "node:vm";
 
 import { buildIdePreviewSrcdoc } from "../demos/ide-runtime.js";
 import { planApiBindingMock } from "../src/api-discovery.js";
-import { fetchSpecForCdp, patchCspHeadersForInjectedScripts } from "../src/cdp-harness.js";
+import { fetchSpecForCdp, patchCspHeadersForInjectedScripts, sanitizeInterceptedResponseHeaders } from "../src/cdp-harness.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
 import { FORBIDDEN_DOM_SINK_RE } from "../src/ide-builder.js";
 import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
@@ -792,4 +792,35 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   assert.ok(compareFormatsHtml.includes("compare-table-wrap"));
   assert.ok(compareFormatsHtml.includes('class="compare-table"'));
   assert.ok(compareFormatsHtml.includes("<colgroup>"));
+
+  // Public HTTPS response header sanitization & redirect guard
+  const injectedHtml = `<!doctype html><html><head><script data-spec-mount="window.demo" data-spec-hash="abc">window.__x=1;</script></head><body></body></html>`;
+  const cleanHeaders = sanitizeInterceptedResponseHeaders(
+    [
+      { name: "Content-Type", value: "text/html; charset=utf-8" },
+      { name: "Content-Encoding", value: "br" },
+      { name: "Content-Length", value: "1234" },
+      { name: "Transfer-Encoding", value: "chunked" },
+      { name: "ETag", value: '"abc123"' },
+      { name: "Content-Security-Policy", value: "default-src 'self'" },
+    ],
+    injectedHtml,
+  );
+  const headerNames = cleanHeaders.map((h) => h.name.toLowerCase());
+  assert.equal(headerNames.includes("content-encoding"), false);
+  assert.equal(headerNames.includes("content-length"), false);
+  assert.equal(headerNames.includes("transfer-encoding"), false);
+  assert.equal(headerNames.includes("etag"), false);
+  assert.equal(headerNames.includes("content-type"), true);
+  assert.match(cleanHeaders.find((h) => h.name.toLowerCase() === "content-security-policy").value, /sha256-/);
+
+  assert.ok(cdpHarnessJs.includes("responseStatusCode < 200 || responseStatusCode >= 300"));
+  assert.ok(cdpHarnessJs.includes("sanitizeInterceptedResponseHeaders"));
+
+  const wranglerStandalone = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, "wrangler.standalone.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, ""),
+  );
+  assert.equal(wranglerStandalone.name, "spec-runtime-standalone");
+  assert.equal(wranglerStandalone.assets?.directory, "./standalone-apps");
+  assert.equal(wranglerStandalone.assets?.html_handling, "auto-trailing-slash");
 });
