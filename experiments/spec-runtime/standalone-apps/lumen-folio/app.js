@@ -72,12 +72,19 @@ export function initLumenFolio({ mode = "declarative", proxy = null } = {}) {
 
   btnRead.addEventListener("click", async () => {
     if (!hasLight) return;
+    const prevLabel = btnRead.textContent;
+    btnRead.disabled = true;
+    btnRead.textContent = "Synthesizing...";
+    tMount.textContent = "Reading / synthesizing ambientLight...";
     try {
       const snap = isProxyMode ? await proxy.readAmbientLight() : await navigator.ambientLight.read();
       applyReading(snap);
       refreshApiLabel();
     } catch (err) {
       tMount.textContent = `Read error: ${err?.message || err}`;
+    } finally {
+      btnRead.disabled = !hasLight;
+      btnRead.textContent = prevLabel;
     }
   });
 
@@ -87,6 +94,7 @@ export function initLumenFolio({ mode = "declarative", proxy = null } = {}) {
     watchCtrl = new AbortController();
     btnWatch.disabled = true;
     btnStop.disabled = false;
+    tMount.textContent = "Starting / synthesizing ambientLight watch...";
     try {
       if (isProxyMode) {
         streamHandle = await proxy.watchAmbientLight(applyReading, { intervalMs: 1200, signal: watchCtrl.signal });

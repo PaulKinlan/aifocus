@@ -89,6 +89,8 @@ export function initFrameGovernor({ mode = "declarative", methodLabel = "lazy", 
         logMsg("window.api is undefined in stock Chrome.");
         return;
       }
+      btnObserve.disabled = true;
+      sLazy.textContent = "Synthesizing...";
       logMsg("Calling window.api.computePressure.watch()...");
       proxyCtrl?.abort();
       proxyCtrl = new AbortController();
@@ -108,6 +110,8 @@ export function initFrameGovernor({ mode = "declarative", methodLabel = "lazy", 
         btnDisconnect.disabled = false;
       } catch (err) {
         logMsg(`watch() error: ${err?.message || err}`);
+        btnObserve.disabled = false;
+        refreshBadges();
       }
       return;
     }
@@ -116,6 +120,8 @@ export function initFrameGovernor({ mode = "declarative", methodLabel = "lazy", 
       logMsg("window.PressureObserver is not present in stock Chrome.");
       return;
     }
+    btnObserve.disabled = true;
+    sLazy.textContent = "Synthesizing...";
     logMsg("Constructing PressureObserver & calling observe('cpu')...");
     try {
       observer = new window.PressureObserver((records) => {
@@ -132,6 +138,8 @@ export function initFrameGovernor({ mode = "declarative", methodLabel = "lazy", 
       btnDisconnect.disabled = false;
     } catch (err) {
       logMsg(`observe() error: ${err?.message || err}`);
+      btnObserve.disabled = false;
+      refreshBadges();
     }
   });
 
@@ -150,14 +158,18 @@ export function initFrameGovernor({ mode = "declarative", methodLabel = "lazy", 
     if (isProxyMode) {
       proxyCtrl?.abort();
       try { proxyHandle?.stop?.(); } catch {}
+      btnObserve.disabled = false;
       btnRecords.disabled = true;
       btnDisconnect.disabled = true;
+      refreshBadges();
       logMsg("Disconnected window.api.computePressure stream.");
       return;
     }
     try { observer?.disconnect(); } catch {}
+    btnObserve.disabled = false;
     btnRecords.disabled = true;
     btnDisconnect.disabled = true;
+    refreshBadges();
     logMsg("Disconnected PressureObserver.");
   });
 

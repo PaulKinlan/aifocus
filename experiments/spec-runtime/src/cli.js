@@ -43,6 +43,8 @@ export function parseArgs(argv, env = process.env) {
     allowHostSynthesis: allowHostEnv,
     noBrowser: false,
     allowRemoteSpecs: false,
+    chromeForTesting: env.SPEC_CHROME_FOR_TESTING === "1",
+    openWorkbench: false,
     listModels: false,
     listDemos: false,
     listTransports: false,
@@ -112,6 +114,8 @@ export function parseArgs(argv, env = process.env) {
     } else if (arg === "--allow-host-synthesis") opts.allowHostSynthesis = true;
     else if (arg === "--no-browser") opts.noBrowser = true;
     else if (arg === "--allow-remote-specs") opts.allowRemoteSpecs = true;
+    else if (arg === "--chrome-for-testing" || arg === "--cft") opts.chromeForTesting = true;
+    else if (arg === "--open-workbench") opts.openWorkbench = true;
     else if (arg === "--list-models") opts.listModels = true;
     else if (arg === "--list-demos") opts.listDemos = true;
     else if (arg === "--list-transports") opts.listTransports = true;
@@ -336,18 +340,37 @@ export async function main() {
     }
   }
 
-  const { server, origin } = await startDemoServer({
-    port: opts.port,
-    allowHostSynthesis: opts.allowHostSynthesis,
-    runtimeLog,
-    runtimeConfig,
-    originTrialConfig,
-    router,
-    activityBus,
-  });
+  let serverInfo;
+  try {
+    serverInfo = await startDemoServer({
+      port: opts.port,
+      allowHostSynthesis: opts.allowHostSynthesis,
+      runtimeLog,
+      runtimeConfig,
+      originTrialConfig,
+      router,
+      activityBus,
+    });
+  } catch (err) {
+    if (err?.code === "EADDRINUSE") {
+      process.stderr.write(
+        `[spec-runtime] Port ${opts.port} is already in use. Stop the existing server or pass --port=0 for an automatic port.\n`,
+      );
+      process.exit(1);
+    }
+    throw err;
+  }
+  const { server, origin } = serverInfo;
   const demoPath = opts.demo === "index" ? "/" : `/${opts.demo}.html`;
-  const startUrl = initialTargetUrl || `${origin}${demoPath}`;
+  const workbenchUrl = `${origin}/?inspector=stream`;
+  const startUrl = initialTargetUrl
+    || (opts.openWorkbench ? `${origin}${demoPath}?inspector=stream` : `${origin}${demoPath}`);
+  const secondaryUrls = opts.openWorkbench && initialTargetUrl ? [workbenchUrl] : [];
   console.log(`[spec-runtime] Demo server listening on ${origin}`);
+  console.log(`[spec-runtime] Workbench URL: ${workbenchUrl}`);
+  if (initialTargetUrl) {
+    console.log(`[spec-runtime] Target URL:    ${initialTargetUrl}`);
+  }
   router.allowedOrigins = new Set([new URL(origin).origin, ...extraAllowedOrigins]);
 
   if (opts.noBrowser) {
@@ -358,6 +381,8 @@ export async function main() {
   const launched = await launchSpecBrowser({
     origin,
     startUrl,
+    secondaryUrls,
+    preferChromeForTesting: opts.chromeForTesting,
     router,
     llmOptions: runtimeConfig.get(),
     useCache: state.useCache,

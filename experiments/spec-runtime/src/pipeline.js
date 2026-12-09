@@ -35,137 +35,142 @@ export async function processHtmlDocument({
   }
 
   const providerInfo = resolveProvider(env, llmOptions);
-  const injections = [];
-  const artifacts = [];
-
-  for (const spec of specs) {
-    if (spec.mode === "lazy-proxy") {
-      if (spec.transport && !router.getTransportSchema(spec.transport)) {
-        throw new Error(`Page requested unknown transport '${spec.transport}' for ${spec.mount}`);
+  const results = await Promise.all(
+    specs.map(async (spec) => {
+      if (spec.mode === "lazy-proxy") {
+        if (spec.transport && !router.getTransportSchema(spec.transport)) {
+          throw new Error(`Page requested unknown transport '${spec.transport}' for ${spec.mount}`);
+        }
+        const lazyJob = activityBus?.createJob({
+          kind: "lazy-proxy-shell",
+          mount: spec.mount,
+          transport: spec.transport || "auto",
+          format: spec.format,
+          provider: providerInfo.provider,
+          model: providerInfo.model,
+          googleApi: providerInfo.googleApi,
+          url,
+          message: `Parsing <link rel="spec"> for ${spec.mount}`,
+        });
+        const artifactKey = `lazy-${spec.specHash.slice(0, 16)}`;
+        const provenance = {
+          artifactKey,
+          specHash: spec.specHash,
+          mount: spec.mount,
+          transport: spec.transport || "auto",
+          format: spec.format,
+          sourceKind: spec.sourceKind,
+          mode: "lazy-proxy",
+          materialized: false,
+          href: spec.href,
+          integrity: spec.integrity,
+          provider: providerInfo.provider,
+          model: providerInfo.model,
+          googleApi: providerInfo.googleApi,
+          attempts: 0,
+          verification: null,
+          synthesisMs: 0,
+          resolveMs: 0,
+          cached: false,
+          generatedAt: Date.now(),
+        };
+        const code = buildLazySpecProxyScript(spec, provenance);
+        lazyJob?.stage("install", `Mounted lazy Proxy shell at ${spec.mount} (0ms load cost; deferred until invocation)`);
+        lazyJob?.complete({ status: "complete", cached: false, code, provenance });
+        return {
+          injection: { artifactKey, spec, code, provenance },
+          provenance,
+        };
       }
-      const lazyJob = activityBus?.createJob({
-        kind: "lazy-proxy-shell",
+
+      const job = activityBus?.createJob({
+        kind: "eager-spec",
         mount: spec.mount,
-        transport: spec.transport || "auto",
+        transport: spec.transport,
         format: spec.format,
         provider: providerInfo.provider,
         model: providerInfo.model,
         googleApi: providerInfo.googleApi,
         url,
-        message: `Parsing <link rel="spec"> for ${spec.mount}`,
+        message: `Parsed ${spec.sourceKind} (${spec.format}) for ${spec.mount}`,
       });
-      const artifactKey = `lazy-${spec.specHash.slice(0, 16)}`;
-      const provenance = {
-        artifactKey,
-        specHash: spec.specHash,
-        mount: spec.mount,
-        transport: spec.transport || "auto",
-        format: spec.format,
-        sourceKind: spec.sourceKind,
-        mode: "lazy-proxy",
-        materialized: false,
-        href: spec.href,
-        integrity: spec.integrity,
-        provider: providerInfo.provider,
-        model: providerInfo.model,
-        googleApi: providerInfo.googleApi,
-        attempts: 0,
-        verification: null,
-        synthesisMs: 0,
-        resolveMs: 0,
-        cached: false,
-        generatedAt: Date.now(),
-      };
-      const code = buildLazySpecProxyScript(spec, provenance);
-      lazyJob?.stage("install", `Mounted lazy Proxy shell at ${spec.mount} (0ms load cost; deferred until invocation)`);
-      lazyJob?.complete({ status: "complete", cached: false, code, provenance });
-      injections.push({ artifactKey, spec, code, provenance });
-      artifacts.push(provenance);
-      continue;
-    }
 
-    const job = activityBus?.createJob({
-      kind: "eager-spec",
-      mount: spec.mount,
-      transport: spec.transport,
-      format: spec.format,
-      provider: providerInfo.provider,
-      model: providerInfo.model,
-      googleApi: providerInfo.googleApi,
-      url,
-      message: `Parsed ${spec.sourceKind} (${spec.format}) for ${spec.mount}`,
-    });
+      try {
+        const transportSchema = router.getTransportSchema(spec.transport);
+        if (!transportSchema) {
+          throw new Error(`Page requested unknown transport '${spec.transport}' for ${spec.mount}`);
+        }
+        const artifactKey = computeEagerArtifactKey(spec, transportSchema, providerInfo);
 
-    try {
-      const transportSchema = router.getTransportSchema(spec.transport);
-      if (!transportSchema) {
-        throw new Error(`Page requested unknown transport '${spec.transport}' for ${spec.mount}`);
-      }
-      const artifactKey = computeEagerArtifactKey(spec, transportSchema, providerInfo);
+        const t0 = Date.now();
+        job?.stage("cache-check", useCache ? `Checking artifact cache ${artifactKey.slice(0, 12)}...` : "Cache bypassed (--no-cache)");
+        let cachedArtifact = useCache ? getCachedArtifact(artifactKey, cacheDir) : null;
+        const cacheHit = Boolean(cachedArtifact?.code);
 
-      const t0 = Date.now();
-      job?.stage("cache-check", useCache ? `Checking artifact cache ${artifactKey.slice(0, 12)}...` : "Cache bypassed (--no-cache)");
-      let cachedArtifact = useCache ? getCachedArtifact(artifactKey, cacheDir) : null;
-      const cacheHit = Boolean(cachedArtifact?.code);
+        if (!cachedArtifact) {
+          const synth = await synthesizeAndVerify(spec, { router, llmOptions, env, job });
+          cachedArtifact = {
+            artifactKey,
+            specHash: spec.specHash,
+            mount: spec.mount,
+            transport: spec.transport,
+            format: spec.format,
+            sourceKind: spec.sourceKind,
+            mode: spec.mode || "eager",
+            integrity: spec.integrity,
+            provider: synth.provider,
+            model: synth.model,
+            googleApi: providerInfo.googleApi || null,
+            attempts: synth.attempts,
+            verification: synth.verification,
+            synthesisMs: synth.synthesisMs,
+            generatedAt: Date.now(),
+            code: synth.code,
+          };
+          if (useCache) putCachedArtifact(artifactKey, cachedArtifact, cacheDir);
+        } else {
+          job?.stage("cache-hit", `Loaded verified shim from cache (${cachedArtifact.provider}/${cachedArtifact.model})`);
+          job?.codeDelta(cachedArtifact.code, 1);
+          if (cachedArtifact.verification) job?.verify(cachedArtifact.verification, 1);
+        }
 
-      if (!cachedArtifact) {
-        const synth = await synthesizeAndVerify(spec, { router, llmOptions, env, job });
-        cachedArtifact = {
+        const resolveMs = Date.now() - t0;
+        const provenance = {
           artifactKey,
-          specHash: spec.specHash,
-          mount: spec.mount,
-          transport: spec.transport,
-          format: spec.format,
-          sourceKind: spec.sourceKind,
-          mode: spec.mode || "eager",
-          integrity: spec.integrity,
-          provider: synth.provider,
-          model: synth.model,
-          googleApi: providerInfo.googleApi || null,
-          attempts: synth.attempts,
-          verification: synth.verification,
-          synthesisMs: synth.synthesisMs,
-          generatedAt: Date.now(),
-          code: synth.code,
+          specHash: cachedArtifact.specHash,
+          mount: cachedArtifact.mount,
+          transport: cachedArtifact.transport,
+          format: cachedArtifact.format,
+          sourceKind: cachedArtifact.sourceKind,
+          mode: cachedArtifact.mode || "eager",
+          materialized: true,
+          integrity: cachedArtifact.integrity,
+          provider: cachedArtifact.provider,
+          model: cachedArtifact.model,
+          googleApi: cachedArtifact.googleApi ?? null,
+          attempts: cachedArtifact.attempts,
+          verification: cachedArtifact.verification,
+          synthesisMs: cachedArtifact.synthesisMs,
+          resolveMs,
+          cached: cacheHit,
+          generatedAt: cachedArtifact.generatedAt,
         };
-        if (useCache) putCachedArtifact(artifactKey, cachedArtifact, cacheDir);
-      } else {
-        job?.stage("cache-hit", `Loaded verified shim from cache (${cachedArtifact.provider}/${cachedArtifact.model})`);
-        job?.codeDelta(cachedArtifact.code, 1);
-        if (cachedArtifact.verification) job?.verify(cachedArtifact.verification, 1);
+
+        job?.stage("install", `Injecting verified shim for ${spec.mount} into HTML response`);
+        job?.complete({ status: "complete", cached: cacheHit, code: cachedArtifact.code, provenance });
+        return {
+          injection: { artifactKey, spec, code: cachedArtifact.code, provenance },
+          provenance,
+        };
+      } catch (err) {
+        job?.fail(err);
+        throw err;
       }
+    }),
+  );
 
-      const resolveMs = Date.now() - t0;
-      const provenance = {
-        artifactKey,
-        specHash: cachedArtifact.specHash,
-        mount: cachedArtifact.mount,
-        transport: cachedArtifact.transport,
-        format: cachedArtifact.format,
-        sourceKind: cachedArtifact.sourceKind,
-        mode: cachedArtifact.mode || "eager",
-        materialized: true,
-        integrity: cachedArtifact.integrity,
-        provider: cachedArtifact.provider,
-        model: cachedArtifact.model,
-        googleApi: cachedArtifact.googleApi ?? null,
-        attempts: cachedArtifact.attempts,
-        verification: cachedArtifact.verification,
-        synthesisMs: cachedArtifact.synthesisMs,
-        resolveMs,
-        cached: cacheHit,
-        generatedAt: cachedArtifact.generatedAt,
-      };
-
-      job?.stage("install", `Injecting verified shim for ${spec.mount} into HTML response`);
-      job?.complete({ status: "complete", cached: cacheHit, code: cachedArtifact.code, provenance });
-      injections.push({ artifactKey, spec, code: cachedArtifact.code, provenance });
-      artifacts.push(provenance);
-    } catch (err) {
-      job?.fail(err);
-      throw err;
-    }
-  }
+  const injections = results.map((r) => r.injection);
+  const artifacts = results.map((r) => r.provenance);
 
   const transformedHtml = injectSynthesizedShims(html, injections);
   return {

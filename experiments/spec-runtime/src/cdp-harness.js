@@ -200,16 +200,74 @@ export function sanitizeInterceptedResponseHeaders(responseHeaders = [], html = 
   );
 }
 
-const CHROME_CANDIDATES = [
-  process.env.CHROME_PATH,
+const CHROME_STANDARD_CANDIDATES = [
   "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "/Applications/Chromium.app/Contents/MacOS/Chromium",
-].filter(Boolean);
+];
 
-export function findChromeExecutable() {
-  for (const candidate of CHROME_CANDIDATES) {
+function parseChromeVersionTuple(dirName) {
+  const m = String(dirName || "").match(/(\d+(?:\.\d+)+)/);
+  if (!m) return [];
+  return m[1].split(".").map((n) => Number(n));
+}
+
+function compareVersionTuplesDesc(a, b) {
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    const av = a[i] ?? -1;
+    const bv = b[i] ?? -1;
+    if (av !== bv) return bv - av;
+  }
+  return 0;
+}
+
+export function findChromeForTestingExecutable({
+  cacheRoot = path.join(os.homedir(), ".cache", "puppeteer", "chrome"),
+  env = process.env,
+  applicationsPath = "/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+} = {}) {
+  if (env?.CHROME_FOR_TESTING_PATH && fs.existsSync(env.CHROME_FOR_TESTING_PATH)) {
+    return env.CHROME_FOR_TESTING_PATH;
+  }
+  if (cacheRoot && fs.existsSync(cacheRoot)) {
+    try {
+      const entries = fs
+        .readdirSync(cacheRoot, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .sort((a, b) => compareVersionTuplesDesc(parseChromeVersionTuple(a.name), parseChromeVersionTuple(b.name)));
+      for (const entry of entries) {
+        const base = path.join(cacheRoot, entry.name);
+        for (const candidate of [
+          path.join(base, "chrome-mac-arm64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"),
+          path.join(base, "chrome-mac-x64", "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing"),
+          path.join(base, "chrome-linux64", "chrome"),
+        ]) {
+          if (fs.existsSync(candidate)) return candidate;
+        }
+      }
+    } catch {}
+  }
+  if (applicationsPath && fs.existsSync(applicationsPath)) {
+    return applicationsPath;
+  }
+  return null;
+}
+
+export function findChromeExecutable({ preferChromeForTesting = false, cacheRoot, env = process.env } = {}) {
+  if (env?.CHROME_PATH && fs.existsSync(env.CHROME_PATH)) {
+    return env.CHROME_PATH;
+  }
+  if (preferChromeForTesting) {
+    const cft = findChromeForTestingExecutable({ cacheRoot, env });
+    if (cft) return cft;
+  }
+  for (const candidate of CHROME_STANDARD_CANDIDATES) {
     if (fs.existsSync(candidate)) return candidate;
+  }
+  if (!preferChromeForTesting) {
+    const cft = findChromeForTestingExecutable({ cacheRoot, env });
+    if (cft) return cft;
   }
   return null;
 }
@@ -347,6 +405,8 @@ const CLIENT_BOOTSTRAP_SCRIPT = `${CLIENT_RPC_SHIM}\n${buildWindowApiProxyScript
 export async function launchSpecBrowser({
   origin,
   startUrl,
+  secondaryUrls = [],
+  preferChromeForTesting = false,
   router,
   llmOptions = {},
   useCache = true,
@@ -378,10 +438,11 @@ export async function launchSpecBrowser({
       return null;
     }
   };
-  const executablePath = findChromeExecutable();
+  const executablePath = findChromeExecutable({ preferChromeForTesting });
   if (!executablePath) {
     throw new Error("Could not locate Chrome or Chromium executable. Set CHROME_PATH=/path/to/Chrome.");
   }
+  onLog(`[spec-runtime] Launching browser: ${executablePath}`);
 
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "spec-runtime-chrome-"));
   const browser = await puppeteer.launch({
@@ -439,13 +500,14 @@ export async function launchSpecBrowser({
     }
   }
 
-  const attachedPages = new WeakSet();
+  const attachedPages = new WeakMap();
 
   async function attachPage(page) {
-    if (!page || attachedPages.has(page)) return;
-    attachedPages.add(page);
+    if (!page) return;
+    if (attachedPages.has(page)) return attachedPages.get(page);
 
-    const client = await page.createCDPSession();
+    const promise = (async () => {
+      const client = await page.createCDPSession();
     const contexts = new Map();
     const contextMeta = new Map();
     const pageSubIds = new Set();
@@ -829,6 +891,9 @@ export async function launchSpecBrowser({
       pageSubIds.clear();
       if (lastKnownOrigin) router.cancelPendingConsent(lastKnownOrigin);
     });
+    })();
+    attachedPages.set(page, promise);
+    return promise;
   }
 
   browser.on("targetcreated", async (target) => {
@@ -871,6 +936,18 @@ export async function launchSpecBrowser({
       ? `${origin}/loading.html?target=${encodeURIComponent(targetUrl.pathname + targetUrl.search)}`
       : startUrl;
   await mainPage.goto(initialNavUrl, { waitUntil: "domcontentloaded" });
+
+  if (Array.isArray(secondaryUrls) && secondaryUrls.length > 0) {
+    for (const rawSecondaryUrl of secondaryUrls) {
+      if (!rawSecondaryUrl) continue;
+      const extraPage = await browser.newPage();
+      await attachPage(extraPage);
+      await extraPage.goto(rawSecondaryUrl, { waitUntil: "domcontentloaded" });
+    }
+    try {
+      await mainPage.bringToFront();
+    } catch {}
+  }
 
   return {
     browser,

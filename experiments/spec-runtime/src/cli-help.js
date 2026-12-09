@@ -100,6 +100,8 @@ const ENV_VARS = Object.freeze([
   { name: "SPEC_GOOGLE_API", purpose: "Google endpoint mode: interactions (default) or generateContent", secret: false },
   { name: "SPEC_AUTO_GRANT", purpose: "Set to 1 to enable --auto-consent and Chromium permission auto-grant", secret: false },
   { name: "SPEC_ALLOW_HOST_SYNTHESIS", purpose: "Set to 1 to enable opt-in modular Runtime Host Synthesis", secret: false },
+  { name: "SPEC_CHROME_FOR_TESTING", purpose: "Set to 1 to prefer Chrome for Testing binary discovery", secret: false },
+  { name: "CHROME_FOR_TESTING_PATH", purpose: "Explicit path to Google Chrome for Testing binary", secret: false },
   { name: "CHROME_PATH", purpose: "Explicit path to Chrome/Chromium executable for Puppeteer CDP launch", secret: false },
 ]);
 
@@ -130,6 +132,8 @@ function summarizeEnvState(env = process.env) {
   const flags = [];
   if (env.SPEC_AUTO_GRANT === "1") flags.push("SPEC_AUTO_GRANT=1");
   if (env.SPEC_ALLOW_HOST_SYNTHESIS === "1") flags.push("SPEC_ALLOW_HOST_SYNTHESIS=1");
+  if (env.SPEC_CHROME_FOR_TESTING === "1") flags.push("SPEC_CHROME_FOR_TESTING=1");
+  if (env.CHROME_FOR_TESTING_PATH) flags.push("CHROME_FOR_TESTING_PATH=[set]");
   if (env.CHROME_PATH) flags.push("CHROME_PATH=[set]");
   return {
     providerSummary: activeProviders.length > 0
@@ -222,6 +226,8 @@ export function formatMainHelp({ env = process.env } = {}) {
     formatOptionRows([
       ["--demo=<slug>", "Initial demo page slug (default: index; see --list-demos)"],
       ["--port=<number>", "HTTP server port 0..65535 (default: 0 = ephemeral port)"],
+      ["--chrome-for-testing", "Prefer Chrome for Testing binary (~/.cache/puppeteer/chrome/*); alias: --cft"],
+      ["--open-workbench", "Open Workbench Live Stream tab (?inspector=stream) alongside target/demo"],
       ["--no-browser", "Start server + router only; print URL without launching Chrome"],
       ["--target-url=<url>", "Open and allowlist an external Origin Trial target URL"],
       ["--allow-origin=<origin>", "Allowlist an origin for transport RPC (repeatable)"],
@@ -250,6 +256,7 @@ export function formatMainHelp({ env = process.env } = {}) {
     ),
     "",
     "NPM SHORTCUTS (from experiments/spec-runtime/)",
+    "  npm run demo | npm run demo:mock | npm run demo:workbench | npm run demo:local",
     "  npm start | npm run start:mock | npm run start:auto | npm run start:auto-host",
   ];
 
@@ -458,6 +465,8 @@ function formatOriginTrialTopic() {
     "                               Automatically validates and allowlists that URL's origin.",
     "  --allow-origin=<origin>      Adds an additional origin allowed to invoke host Transports over CDP.",
     "                               May be passed multiple times.",
+    "  --open-workbench             Also opens the local Workbench Live Stream tab alongside --target-url.",
+    "  --chrome-for-testing         Prefer Chrome for Testing binary (~/.cache/puppeteer/chrome/*).",
     "  --allow-remote-specs         Required if the target page links to non-loopback capability spec URLs.",
     "",
     "SCHEME RULES",
@@ -521,7 +530,11 @@ function formatExamplesTopic() {
     "",
     "9. Serve the 5 decoupled standalone web apps and synthesize capabilities dynamically via CDP:",
     "   npm run serve:standalone   # Serves standalone-apps/ on http://127.0.0.1:4173",
-    "   node src/cli.js --mock --auto-grant --allow-host-synthesis --target-url=http://127.0.0.1:4173/ --allow-origin=http://127.0.0.1:4173",
+    "   npm run demo:local         # Launches Chrome for Testing + Workbench side-by-side on :4174",
+    "",
+    "10. Launch Chrome for Testing with public Workers demos + live Workbench side-by-side:",
+    "   npm run demo               # Live LLM (Chrome for Testing, port 4174, ?inspector=stream)",
+    "   npm run demo:mock          # Deterministic offline fallback against public Workers site",
   ].join("\n");
 }
 

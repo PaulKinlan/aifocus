@@ -571,5 +571,14 @@ export function renderWorkbenchSsrHtml(
     }
   }
 
+  // 7. Remove hidden from #wb-inspector when ?inspector=<tab> requests an initial tab (zero-CLS)
+  const requestedInspector = searchParams?.get("inspector") || "";
+  if (["stream", "code", "provenance", "diagnostics", "ai"].includes(requestedInspector)) {
+    html = html.replace(
+      /(<aside\b[^>]*\bid="wb-inspector"[^>]*?)\s+hidden(?:="")?([^>]*>)/i,
+      "$1$2",
+    );
+  }
+
   return html;
 }

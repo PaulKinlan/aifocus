@@ -170,6 +170,10 @@ export function initPulseCadence({ mode = "declarative", proxy = null } = {}) {
       logLine("Thermal capability unavailable in stock browser.");
       return;
     }
+    const prevLabel = btnThermal.textContent;
+    btnThermal.disabled = true;
+    btnThermal.textContent = "Synthesizing...";
+    logLine("Requesting thermal snapshot...");
     try {
       const snap = isProxyMode ? await proxy.readThermal() : await navigator.thermal.read();
       const stateText = String(snap?.thermalState || snap?.state || (!isProxyMode ? navigator.thermal?.state : "") || "nominal");
@@ -181,6 +185,9 @@ export function initPulseCadence({ mode = "declarative", proxy = null } = {}) {
       refreshBadges();
     } catch (err) {
       logLine(`Thermal error: ${err?.message || err}`);
+    } finally {
+      btnThermal.disabled = false;
+      btnThermal.textContent = prevLabel;
     }
   }
 
@@ -191,12 +198,19 @@ export function initPulseCadence({ mode = "declarative", proxy = null } = {}) {
       logLine("Haptics capability unavailable in stock browser.");
       return;
     }
+    const prevLabel = btnTap.textContent;
+    btnTap.disabled = true;
+    btnTap.textContent = "Synthesizing...";
+    logLine("Sending haptic pulse...");
     try {
       const res = await triggerHaptic("alignment");
       logLine(`Haptic pulse("alignment") -> ${JSON.stringify(res)}`);
       refreshBadges();
     } catch (err) {
       logLine(`Haptic error: ${err?.message || err}`);
+    } finally {
+      btnTap.disabled = false;
+      btnTap.textContent = prevLabel;
     }
   });
 

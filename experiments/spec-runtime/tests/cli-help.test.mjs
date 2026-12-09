@@ -41,6 +41,8 @@ test("parseArgs supports --flag=value, --flag value, env flags, help topics, and
   assert.equal(defaults.helpTopic, null);
   assert.equal(defaults.autoConsent, false);
   assert.equal(defaults.allowHostSynthesis, false);
+  assert.equal(defaults.chromeForTesting, false);
+  assert.equal(defaults.openWorkbench, false);
   assert.equal(defaults.demo, "index");
   assert.equal(defaults.port, 0);
   assert.deepEqual(defaults.errors, []);
@@ -48,10 +50,21 @@ test("parseArgs supports --flag=value, --flag value, env flags, help topics, and
   const envEnabled = parseArgs([], {
     SPEC_AUTO_GRANT: "1",
     SPEC_ALLOW_HOST_SYNTHESIS: "1",
+    SPEC_CHROME_FOR_TESTING: "1",
   });
   assert.equal(envEnabled.autoConsent, true);
   assert.equal(envEnabled.grantBrowserPermissions, true);
   assert.equal(envEnabled.allowHostSynthesis, true);
+  assert.equal(envEnabled.chromeForTesting, true);
+
+  const cftAndWorkbench = parseArgs(["--cft", "--open-workbench"], {});
+  assert.deepEqual(cftAndWorkbench.errors, []);
+  assert.equal(cftAndWorkbench.chromeForTesting, true);
+  assert.equal(cftAndWorkbench.openWorkbench, true);
+
+  const cftLong = parseArgs(["--chrome-for-testing"], {});
+  assert.deepEqual(cftLong.errors, []);
+  assert.equal(cftLong.chromeForTesting, true);
 
   const spaceValues = parseArgs([
     "--provider", "google",
@@ -126,6 +139,9 @@ test("cli-help topic resolution, environment status, demo listing, and transport
   assert.match(mainHelp, /--list-demos/);
   assert.match(mainHelp, /--list-transports/);
   assert.match(mainHelp, /--allow-host-synthesis/);
+  assert.match(mainHelp, /--chrome-for-testing/);
+  assert.match(mainHelp, /--open-workbench/);
+  assert.match(mainHelp, /npm run demo/);
 
   const demosText = formatDemoList();
   for (const slug of ["index", "about", "idl-studio", "window-api", "primitive-lab", "spec-labs", "os-capabilities"]) {

@@ -9,13 +9,20 @@ import vm from "node:vm";
 
 import { buildIdePreviewSrcdoc } from "../demos/ide-runtime.js";
 import { planApiBindingMock } from "../src/api-discovery.js";
-import { fetchSpecForCdp, patchCspHeadersForInjectedScripts, sanitizeInterceptedResponseHeaders } from "../src/cdp-harness.js";
+import {
+  fetchSpecForCdp,
+  findChromeExecutable,
+  findChromeForTestingExecutable,
+  patchCspHeadersForInjectedScripts,
+  sanitizeInterceptedResponseHeaders,
+} from "../src/cdp-harness.js";
 import { DEMOS_DIR, startDemoServer } from "../src/demo-server.js";
 import { FORBIDDEN_DOM_SINK_RE } from "../src/ide-builder.js";
 import { discoverAndMaterializeApi, materializeLazySpec, processHtmlDocument } from "../src/pipeline.js";
 import { buildLazySpecProxyScript, buildWindowApiProxyScript } from "../src/proxy-shells.js";
 import { STANDALONE_APPS_DIR, startStandaloneServer } from "../src/standalone-server.js";
 import { TransportRouter } from "../src/transports/index.js";
+import { renderWorkbenchSsrHtml } from "../src/workbench-ssr.js";
 
 const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(THIS_DIR, "..");
@@ -823,4 +830,93 @@ test("Preview srcdoc iframe shares parent window.api proxy across runs without r
   assert.equal(wranglerStandalone.name, "spec-runtime-standalone");
   assert.equal(wranglerStandalone.assets?.directory, "./standalone-apps");
   assert.equal(wranglerStandalone.assets?.html_handling, "auto-trailing-slash");
+});
+
+test("Chrome for Testing discovery, ?inspector=stream SSR auto-open, parallel multi-spec order, and package.json demo scripts", async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cft-discovery-"));
+  try {
+    const olderBin = path.join(
+      tmpRoot,
+      "mac_arm-140.0.7339.80",
+      "chrome-mac-arm64",
+      "Google Chrome for Testing.app",
+      "Contents",
+      "MacOS",
+      "Google Chrome for Testing",
+    );
+    const newerBin = path.join(
+      tmpRoot,
+      "mac_arm-157.0.8103.78",
+      "chrome-mac-arm64",
+      "Google Chrome for Testing.app",
+      "Contents",
+      "MacOS",
+      "Google Chrome for Testing",
+    );
+    const overrideBin = path.join(tmpRoot, "custom-chrome");
+    fs.mkdirSync(path.dirname(olderBin), { recursive: true });
+    fs.mkdirSync(path.dirname(newerBin), { recursive: true });
+    fs.writeFileSync(olderBin, "old", "utf8");
+    fs.writeFileSync(newerBin, "new", "utf8");
+    fs.writeFileSync(overrideBin, "custom", "utf8");
+
+    assert.equal(
+      findChromeForTestingExecutable({ cacheRoot: tmpRoot, env: {}, applicationsPath: "" }),
+      newerBin,
+    );
+    assert.equal(
+      findChromeExecutable({ preferChromeForTesting: true, cacheRoot: tmpRoot, env: {} }),
+      newerBin,
+    );
+    assert.equal(
+      findChromeExecutable({ preferChromeForTesting: true, cacheRoot: tmpRoot, env: { CHROME_PATH: overrideBin } }),
+      overrideBin,
+    );
+
+    // Parallel processHtmlDocument preserves exact spec declaration order
+    const multiSpecHtml = fs.readFileSync(path.join(STANDALONE_APPS_DIR, "pulse-cadence/webidl.html"), "utf8");
+    const router = new TransportRouter({ autoConsent: true });
+    const cacheDir = path.join(tmpRoot, "cache");
+    const processed = await processHtmlDocument({
+      html: multiSpecHtml,
+      url: "https://example.test/pulse-cadence/webidl.html",
+      router,
+      llmOptions: { mock: true },
+      useCache: false,
+      cacheDir,
+    });
+    assert.equal(processed.artifacts.length, 3);
+    assert.deepEqual(
+      processed.artifacts.map((a) => a.mount),
+      ["navigator.heartRate", "navigator.haptics", "navigator.thermal"],
+    );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+
+  // SSR ?inspector=stream un-hides #wb-inspector; default keeps hidden
+  const indexHtml = fs.readFileSync(path.join(DEMOS_DIR, "index.html"), "utf8");
+  const ssrDefault = renderWorkbenchSsrHtml(indexHtml, {
+    pathname: "/",
+    searchParams: new URLSearchParams(""),
+    providerInfo: { provider: "mock", model: "deterministic-mock-v1" },
+  });
+  const ssrOpen = renderWorkbenchSsrHtml(indexHtml, {
+    pathname: "/",
+    searchParams: new URLSearchParams("inspector=stream"),
+    providerInfo: { provider: "mock", model: "deterministic-mock-v1" },
+  });
+  assert.match(ssrDefault, /<aside[^>]*id="wb-inspector"[^>]*\bhidden\b/);
+  assert.equal(/<aside[^>]*id="wb-inspector"[^>]*\bhidden\b/.test(ssrOpen), false);
+
+  // package.json contains simplified npm run demo* shortcuts pinned to port 4174
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8"));
+  for (const name of ["demo", "demo:mock", "demo:local", "demo:workbench", "verify:public:live"]) {
+    assert.ok(pkg.scripts?.[name], `package.json missing script ${name}`);
+  }
+  for (const name of ["demo", "demo:mock", "demo:local", "demo:workbench"]) {
+    assert.match(pkg.scripts[name], /--chrome-for-testing/);
+    assert.match(pkg.scripts[name], /--port=4174/);
+    assert.match(pkg.scripts[name], /--open-workbench/);
+  }
 });

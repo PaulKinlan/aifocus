@@ -2255,7 +2255,14 @@ export function createDemoServer({
 export async function startDemoServer(opts = {}) {
   const server = createDemoServer(opts);
   const port = Number(opts.port || 0);
-  await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
+  await new Promise((resolve, reject) => {
+    const onError = (err) => reject(err);
+    server.once("error", onError);
+    server.listen(port, "127.0.0.1", () => {
+      server.off("error", onError);
+      resolve();
+    });
+  });
   const addr = server.address();
   const origin = `http://127.0.0.1:${addr.port}`;
   return { server, origin, port: addr.port };

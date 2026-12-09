@@ -2888,6 +2888,11 @@ export function mountWorkbench(options = {}) {
   renderProvenance();
   renderAllStreamViews();
 
+  const initialInspectorTab = new URLSearchParams(window.location.search).get("inspector");
+  if (["stream", "code", "provenance", "diagnostics", "ai"].includes(initialInspectorTab)) {
+    openInspector(initialInspectorTab);
+  }
+
   workbenchInstance = {
     openInspector,
     closeInspector,

@@ -87,6 +87,7 @@ export function initQuietBreath({ mode = "declarative", methodLabel = "prose", p
 
   async function cuePhase(patternName) {
     if (isProxyMode ? !hasApiProxy : typeof navigator.haptics === "undefined") return;
+    hapticStateEl.textContent = "Synthesizing haptic cue...";
     try {
       if (isProxyMode) {
         await proxy.pulseHaptics(patternName);
@@ -128,7 +129,17 @@ export function initQuietBreath({ mode = "declarative", methodLabel = "prose", p
     rafId = requestAnimationFrame(frameLoop);
   }
 
-  btnCue.addEventListener("click", () => cuePhase("alignment"));
+  btnCue.addEventListener("click", async () => {
+    const prevLabel = btnCue.textContent;
+    btnCue.disabled = true;
+    btnCue.textContent = "Synthesizing...";
+    try {
+      await cuePhase("alignment");
+    } finally {
+      btnCue.disabled = false;
+      btnCue.textContent = prevLabel;
+    }
+  });
 
   btnToggle.addEventListener("click", async () => {
     if (running) {

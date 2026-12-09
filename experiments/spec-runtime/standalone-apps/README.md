@@ -17,6 +17,24 @@ Every file under `standalone-apps/` is completely decoupled from the workbench U
 | **Frame Governor** (`PressureObserver` / `computePressure`) | `/frame-governor/` (`lazy-spec`) | `/frame-governor/webidl.html` | `/frame-governor/prose.html` | `/frame-governor/sri-link.html` | `/frame-governor/lazy-spec.html` | `/frame-governor/window-api.html` |
 | **Studio Deck** (`accelerator`, `thermal`, `presence`, `localVision`, `desktopShell`, `fileWorkspace`) | `/studio-deck/` (`window-api`) | `/studio-deck/webidl.html` | `/studio-deck/prose.html` | `/studio-deck/sri-link.html` | `/studio-deck/lazy-spec.html` | `/studio-deck/window-api.html` |
 
+## Quick Launch (Chrome for Testing + Workbench Side-by-Side)
+
+From `experiments/spec-runtime`:
+
+```bash
+# Public Workers demos (Tab 1) + local Workbench Live Stream on :4174 (Tab 2)
+npm run demo
+
+# Offline deterministic mock fallback against public Workers demos + Workbench
+npm run demo:mock
+
+# Local static origin (:4173, run npm run serve:standalone first) + Workbench (:4174)
+npm run demo:local
+
+# Local Workbench with Live Stream open on port 4174
+npm run demo:workbench
+```
+
 ## Serve Locally on a Separate Origin
 
 Start the plain static HTTP server (defaults to `http://127.0.0.1:4173`, serving static assets only):

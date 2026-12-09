@@ -103,6 +103,9 @@
       gap: 0.75rem;
       flex-wrap: wrap;
     }
+    .cli-box[hidden] {
+      display: none;
+    }
     .cli-box code {
       font-family: var(--mono);
       font-size: 0.83rem;
@@ -308,10 +311,10 @@
       </div>
     </header>
 
-    <div class="cli-box" aria-label="Launch command for Spec Runtime CDP">
+    <div class="cli-box" id="cli-box" aria-label="Launch command for Spec Runtime CDP">
       <div>
         <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:0.2rem">Attach Spec Runtime Chrome to this origin:</div>
-        <code id="cli-command">node src/cli.js --mock --auto-grant --allow-host-synthesis --target-url=http://127.0.0.1:4173/ --allow-origin=http://127.0.0.1:4173</code>
+        <code id="cli-command">node src/cli.js --chrome-for-testing --port=4174 --auto-grant --allow-host-synthesis --open-workbench --target-url=http://127.0.0.1:4173/ --allow-origin=http://127.0.0.1:4173</code>
       </div>
       <button type="button" class="copy-btn" id="btn-copy-cli">Copy CLI Command</button>
     </div>
@@ -501,9 +504,13 @@
   <script type="module">
     const origin = location.origin && location.origin !== "null" ? location.origin : "http://127.0.0.1:4173";
     const cliCode = document.getElementById("cli-command");
-    cliCode.textContent = `node src/cli.js --mock --auto-grant --allow-host-synthesis --target-url=${origin}/ --allow-origin=${origin}`;
+    cliCode.textContent = origin === "https://spec-runtime-standalone.kinlan-test.workers.dev"
+      ? "cd experiments/spec-runtime && npm run demo"
+      : `node src/cli.js --chrome-for-testing --port=4174 --auto-grant --allow-host-synthesis --open-workbench --target-url=${origin}/ --allow-origin=${origin}`;
 
     const hasCdpBridge = typeof window.__specRuntimeCall === "function" || typeof window.api !== "undefined";
+    const cliBox = document.getElementById("cli-box");
+    if (cliBox) cliBox.hidden = hasCdpBridge;
     const pill = document.getElementById("runtime-pill");
     const detail = document.getElementById("runtime-mode-detail");
     if (hasCdpBridge) {
@@ -527,8 +534,16 @@
     for (const el of document.querySelectorAll("[data-probe]")) {
       const key = el.dataset.probe;
       const mounted = Boolean(checks[key]?.());
-      el.textContent = `${key}: ${mounted ? "mounted" : "inert"}`;
-      el.className = mounted ? "pill ok" : "pill";
+      if (mounted) {
+        el.textContent = `${key}: ${key === "windowApi" ? "active" : "mounted"}`;
+        el.className = "pill ok";
+      } else if (hasCdpBridge) {
+        el.textContent = `${key}: synthesizes on open`;
+        el.className = "pill ok";
+      } else {
+        el.textContent = `${key}: inert`;
+        el.className = "pill";
+      }
     }
 
     document.getElementById("btn-copy-cli").addEventListener("click", async (ev) => {
