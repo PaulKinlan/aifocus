@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 510" width="880" height="510" role="img" aria-label="Spec Runtime Two-Half Security Split architecture: untrusted browser shims inside Chrome for Testing pass HTML Fetch interception, cache/LLM synthesis, and node:vm contract verification, then communicate over Runtime.addBinding to TransportRouter, 18 audited Node host transports, and 6 fixed-argv macOS Swift helpers.">
+  <title>Spec Runtime Two-Half Security Split: Chrome Renderer Sandbox vs. Pre-Audited Node Host Transports</title>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .t { font-size: 14.5px; font-weight: 600; }
+    .s { font-size: 12px; fill: #4b5563; }
+    .h { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; fill: #6b7280; }
+    .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+    .grp { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1.5; }
+    .hot { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.5; }
+    .warm { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.5; }
+    .ln { stroke: #64748b; stroke-width: 1.5; fill: none; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="878" height="508" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
+
+  <!-- Left column: Untrusted Chrome Renderer -->
+  <rect class="grp" x="24" y="24" width="244" height="334" rx="12"/>
+  <text class="h" x="40" y="48">UNTRUSTED · CHROME RENDERER</text>
+
+  <rect class="box" x="40" y="64" width="212" height="68" rx="9"/>
+  <text class="t" x="146" y="92" text-anchor="middle">Web Page / App Code</text>
+  <text class="s" x="146" y="112" text-anchor="middle">text/spec, SRI, lazy, window.api</text>
+
+  <rect class="hot" x="40" y="156" width="212" height="76" rx="9"/>
+  <text class="t" x="146" y="182" text-anchor="middle">Synthesized JS Shim</text>
+  <text class="s" x="146" y="200" text-anchor="middle">navigator.* or window.api.*</text>
+  <text class="s" x="146" y="217" text-anchor="middle">pinned by sha256 CSP hash</text>
+
+  <rect class="warm" x="40" y="256" width="212" height="76" rx="9"/>
+  <text class="t" x="146" y="282" text-anchor="middle">CDP Client RPC Bridge</text>
+  <text class="s" x="146" y="300" text-anchor="middle">Runtime.addBinding</text>
+  <text class="s" x="146" y="317" text-anchor="middle">window.__specHostRpc(...)</text>
+
+  <path class="ln" d="M146,132 L146,154" marker-end="url(#a)"/>
+  <path class="ln" d="M146,232 L146,254" marker-end="url(#a)"/>
+
+  <!-- Middle column: Interceptium / CDP Harness -->
+  <rect class="grp" x="296" y="24" width="288" height="334" rx="12"/>
+  <text class="h" x="312" y="48">CDP + VERIFICATION HARNESS</text>
+
+  <rect class="box" x="312" y="64" width="256" height="68" rx="9"/>
+  <text class="t" x="440" y="92" text-anchor="middle">Fetch.enable (Response)</text>
+  <text class="s" x="440" y="112" text-anchor="middle">Intercepts HTML &amp; rewrites CSP</text>
+
+  <rect class="hot" x="312" y="156" width="256" height="76" rx="9"/>
+  <text class="t" x="440" y="182" text-anchor="middle">Cache + Parallel Synthesis</text>
+  <text class="s" x="440" y="200" text-anchor="middle">Promise.all + AI SDK streamText</text>
+  <text class="s" x="440" y="217" text-anchor="middle">0 ms hit via (specHash, transport)</text>
+
+  <rect class="warm" x="312" y="256" width="256" height="76" rx="9"/>
+  <text class="t" x="440" y="282" text-anchor="middle">node:vm Contract Sandbox</text>
+  <text class="s" x="440" y="300" text-anchor="middle">Validates IDL &amp; transport scope</text>
+  <text class="s" x="440" y="317" text-anchor="middle">up to 3 attempts before mount</text>
+
+  <path class="ln" d="M440,132 L440,154" marker-end="url(#a)"/>
+  <path class="ln" d="M440,232 L440,254" marker-end="url(#a)"/>
+  <!-- Verified shim injected into Chrome -->
+  <path class="ln" d="M310,194 L254,194" marker-end="url(#a)"/>
+
+  <!-- Right column: Trusted Node Host -->
+  <rect class="grp" x="612" y="24" width="244" height="334" rx="12"/>
+  <text class="h" x="628" y="48">TRUSTED · NODE HOST PROCESS</text>
+
+  <rect class="box" x="628" y="64" width="212" height="68" rx="9"/>
+  <text class="t" x="734" y="90" text-anchor="middle">6 Swift Helpers &amp; OS CLIs</text>
+  <text class="s" x="734" y="110" text-anchor="middle">BT, Taptic, Thermal, Metal, NLP</text>
+
+  <rect class="box" x="628" y="156" width="212" height="76" rx="9"/>
+  <text class="t" x="734" y="182" text-anchor="middle">18 Audited Transports</text>
+  <text class="s" x="734" y="200" text-anchor="middle">50 ms cooldowns, 5 lux buckets,</text>
+  <text class="s" x="734" y="217" text-anchor="middle">PathEscapeError &amp; allowlists</text>
+
+  <rect class="warm" x="628" y="256" width="212" height="76" rx="9"/>
+  <text class="t" x="734" y="282" text-anchor="middle">TransportRouter &amp; Middleware</text>
+  <text class="s" x="734" y="300" text-anchor="middle">Origin &amp; per-call consent gates</text>
+  <text class="s" x="734" y="317" text-anchor="middle">Trace replay, faults, entropy</text>
+
+  <path class="ln" d="M734,254 L734,234" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln" d="M734,154 L734,134" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- Bottom RPC & Workbench Bus -->
+  <rect class="grp" x="24" y="382" width="832" height="104" rx="12"/>
+  <text class="h" x="40" y="406">RUNTIME RPC CROSSING &amp; SIDE-BY-SIDE WORKBENCH (PORT 4174)</text>
+
+  <rect class="warm" x="40" y="420" width="388" height="50" rx="8"/>
+  <text class="t" x="234" y="443" text-anchor="middle">JSON-RPC over CDP Runtime.addBinding</text>
+  <text class="s" x="234" y="460" text-anchor="middle">{ transport, method, params } -&gt; sanitized JSON / stream</text>
+
+  <rect class="box" x="452" y="420" width="388" height="50" rx="8"/>
+  <text class="t" x="646" y="443" text-anchor="middle">Workbench Inspector (/?inspector=stream)</text>
+  <text class="s" x="646" y="460" text-anchor="middle">SSE live stream · Code · Provenance · Boundary Audit · Graduation</text>
+
+  <path class="ln" d="M146,332 L146,420" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln" d="M428,445 L734,445 L734,334" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln dash" d="M440,332 L440,420" marker-end="url(#a)"/>
+</svg>

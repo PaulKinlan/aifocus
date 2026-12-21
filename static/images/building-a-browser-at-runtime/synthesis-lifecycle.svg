@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 430" width="880" height="430" role="img" aria-label="Spec Runtime materialization paths: eager specs (inline WebIDL, inline prose, and SRI-pinned external link tags) compile in parallel during CDP Response interception before page scripts run; deferred specs (lazy link rel=spec and zero-spec window.api Proxy) load in 0 ms and synthesize on first invocation.">
+  <title>Eager Response-Stage Synthesis vs. Deferred Lazy and Recursive Proxy Materialization</title>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2937; }
+    .t { font-size: 14px; font-weight: 600; }
+    .s { font-size: 11.5px; fill: #4b5563; }
+    .h { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; fill: #6b7280; }
+    .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+    .grp { fill: #f8fafc; stroke: #e2e8f0; stroke-width: 1.5; }
+    .hot { fill: #eef2ff; stroke: #6366f1; stroke-width: 1.5; }
+    .warm { fill: #fff7ed; stroke: #f59e0b; stroke-width: 1.5; }
+    .ln { stroke: #64748b; stroke-width: 1.5; fill: none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="878" height="428" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
+
+  <!-- Top lane: Eager Path -->
+  <rect class="grp" x="24" y="24" width="832" height="182" rx="12"/>
+  <text class="h" x="40" y="48">EAGER PATH · INLINE WEBIDL, INLINE PROSE, AND EXTERNAL SRI &lt;LINK&gt;</text>
+
+  <rect class="box" x="40" y="66" width="182" height="118" rx="9"/>
+  <text class="t" x="131" y="96" text-anchor="middle">1. Response Paused</text>
+  <text class="s" x="131" y="120" text-anchor="middle">Fetch.enable catches HTML</text>
+  <text class="s" x="131" y="138" text-anchor="middle">parse5 extracts &lt;script&gt;</text>
+  <text class="s" x="131" y="156" text-anchor="middle">&amp; verifies sha384 SRI</text>
+
+  <rect class="hot" x="246" y="66" width="182" height="118" rx="9"/>
+  <text class="t" x="337" y="96" text-anchor="middle">2. Cache or LLM</text>
+  <text class="s" x="337" y="120" text-anchor="middle">0 ms disk cache hit</text>
+  <text class="s" x="337" y="138" text-anchor="middle">or Promise.all streaming</text>
+  <text class="s" x="337" y="156" text-anchor="middle">across all page specs</text>
+
+  <rect class="warm" x="452" y="66" width="182" height="118" rx="9"/>
+  <text class="t" x="543" y="96" text-anchor="middle">3. node:vm Verify</text>
+  <text class="s" x="543" y="120" text-anchor="middle">Checks IDL &amp; AbortSignal</text>
+  <text class="s" x="543" y="138" text-anchor="middle">Enforces bound transport</text>
+  <text class="s" x="543" y="156" text-anchor="middle">Retries up to 3 times</text>
+
+  <rect class="box" x="658" y="66" width="182" height="118" rx="9"/>
+  <text class="t" x="749" y="96" text-anchor="middle">4. CSP Patch &amp; Load</text>
+  <text class="s" x="749" y="120" text-anchor="middle">Adds sha256 script hashes</text>
+  <text class="s" x="749" y="138" text-anchor="middle">Strips gzip/br &amp; etag</text>
+  <text class="s" x="749" y="156" text-anchor="middle">Fetch.fulfillRequest</text>
+
+  <path class="ln" d="M222,125 L244,125" marker-end="url(#a)"/>
+  <path class="ln" d="M428,125 L450,125" marker-end="url(#a)"/>
+  <path class="ln" d="M634,125 L656,125" marker-end="url(#a)"/>
+
+  <!-- Bottom lane: Deferred Path -->
+  <rect class="grp" x="24" y="224" width="832" height="182" rx="12"/>
+  <text class="h" x="40" y="248">DEFERRED PATH · LAZY &lt;LINK REL="SPEC"&gt; AND ZERO-SPEC WINDOW.API.* PROXY</text>
+
+  <rect class="box" x="40" y="266" width="182" height="118" rx="9"/>
+  <text class="t" x="131" y="296" text-anchor="middle">1. 0 ms Proxy Mount</text>
+  <text class="s" x="131" y="320" text-anchor="middle">No LLM call on load</text>
+  <text class="s" x="131" y="338" text-anchor="middle">Traps get / construct</text>
+  <text class="s" x="131" y="356" text-anchor="middle">Queues pre-mount events</text>
+
+  <rect class="hot" x="246" y="266" width="182" height="118" rx="9"/>
+  <text class="t" x="337" y="296" text-anchor="middle">2. First Invocation</text>
+  <text class="s" x="337" y="320" text-anchor="middle">Captures userActivation</text>
+  <text class="s" x="337" y="338" text-anchor="middle">Scrapes path &amp; script</text>
+  <text class="s" x="337" y="356" text-anchor="middle">Fetches lazy spec href</text>
+
+  <rect class="warm" x="452" y="266" width="182" height="118" rx="9"/>
+  <text class="t" x="543" y="296" text-anchor="middle">3. Plan &amp; Verify</text>
+  <text class="s" x="543" y="320" text-anchor="middle">Matches safe transport</text>
+  <text class="s" x="543" y="338" text-anchor="middle">or refuses unsafe calls</text>
+  <text class="s" x="543" y="356" text-anchor="middle">Verifies in node:vm</text>
+
+  <rect class="box" x="658" y="266" width="182" height="118" rx="9"/>
+  <text class="t" x="749" y="296" text-anchor="middle">4. Hot-Mount Live</text>
+  <text class="s" x="749" y="320" text-anchor="middle">Runtime.evaluate swaps</text>
+  <text class="s" x="749" y="338" text-anchor="middle">Replays queued listeners</text>
+  <text class="s" x="749" y="356" text-anchor="middle">Forwards __specHostRpc</text>
+
+  <path class="ln" d="M222,325 L244,325" marker-end="url(#a)"/>
+  <path class="ln" d="M428,325 L450,325" marker-end="url(#a)"/>
+  <path class="ln" d="M634,325 L656,325" marker-end="url(#a)"/>
+</svg>
