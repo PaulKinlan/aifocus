@@ -1,14 +1,17 @@
 ---
-title: "an environment api for the web: delegating cleanly across browser, client, and server sandboxes"
-slug: environments-web-escape-hatch
-description: "Why ad-hoc localhost daemons break the browser's security model, how Voicebox's typed environments (browser, fence, server) point toward a unified Web Environment API, and what navigator.environments could look like."
+title: "The web escape hatch"
+slug: web-escape-hatch
+description: "Can you build a browser around a page at runtime? Why yes, yes you
+  can... slowly"
 date: 2026-12-04T23:12:00Z
 draft: true
 authors:
   - paulkinlan
 ---
 
-On the open web, [the browser is the sandbox](/the-browser-is-the-sandbox/). Visiting a URL gives a site strict origin isolation, OPFS private storage, Dedicated Workers, and capability prompts without touching your machine.
+On the open web, [the browser is the sandbox](/the-browser-is-the-sandbox/). Visiting a URL gives a site strict origin isolation, OPFS private storage, Dedicated Workers, and capability prompts without touching your machine. It's a key part of the [SLICE](https://paul.kinlan.me/slice-the-web/) principle.
+
+But LLMs are an everything machine and for me they fundementally changes the meaning of The Web and Browsers.
 
 Every time a web application needs something beyond that sandbox, such as compiling code locally, reading a host directory outside a picked folder handle, driving Bluetooth GATT hardware directly, or running an external CLI harness, web engineers fall back to the same messy escape hatch: tell the user to install a `localhost` daemon and hope every CORS rule, TLS certificate, and auth token holds together. Chrome [Local Network Access](https://developer.chrome.com/blog/local-network-access) rightly cracks down on silent requests to `127.0.0.1` from public sites, leaving developers with extra permission prompts and no shared platform abstraction.
 

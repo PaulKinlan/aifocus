@@ -1,135 +1,65 @@
 ---
 title: building a browser at runtime
-seotitle: "Building a browser at runtime with CDP, WebIDL, and narrow OS transports"
+seotitle: ""
 slug: building-a-browser-at-runtime
-description: "Turning 'what if the browser built missing APIs at request time' into a working prototype: CDP response interception, WebIDL and lazy Proxy synthesis, node:vm sandboxing, sha256 CSP patching, and 18 narrow host transports."
+description: ""
 date: 2026-12-11T10:21:52.776Z
 draft: true
 authors:
   - paulkinlan
 ---
+On the open web, [the browser is the sandbox](/the-browser-is-the-sandbox/). Visiting a URL gives a site strict origin isolation, OPFS private storage, Dedicated Workers, and capability prompts without touching your machine. It's a key part of the [SLICE](https://paul.kinlan.me/slice-the-web/) principle.
 
-It's been on my mind for a while. What if the page declared the capabilities it needed and then a sufficiently fast LLM can build the browser's interface to the operating system or software capability at the time of request vs embedding it all in to one bloated binary.
+But LLMs are an everything machine, and for me they fundamentally change the meaning of the web and browsers.
 
-Back in [how might a browser be developed?](/how-might-a-browser-be-developed/) I discussed taking [Fauxmium and Interceptium](/interception/) to an extreme where the browser starts with a minimal core and synthesizes missing Web APIs from a page's declarations or intent.
+In [how might a browser be developed?](/how-might-a-browser-be-developed/), I looked at two timelines: a near-term future where coding models implement features against detailed specs and Web Platform Tests, and a far-term future where a minimal runtime generates missing capabilities from page intent on demand.
 
-Well, here's a demo of that working ([`PaulKinlan/spec-runtime`](https://github.com/PaulKinlan/spec-runtime) and it's generating browser features that the page needs in about 30 seconds.
+So, what if the page declared the capabilities it needed to operate and you had a sufficiently fast LLM to build the browser's interface to the operating system or software capability at the time of request... What might that enable?
 
-[TODO: Insert Screenshot]
+I've found a way to test it out. The code and demo of it working is in [`PaulKinlan/spec-runtime`](https://github.com/PaulKinlan/spec-runtime), and it's generating browser features that the page needs in about 30 seconds.
+
+Back in [how might a browser be developed?](/how-might-a-browser-be-developed/) I discussed taking [Fauxmium and Interceptium](/interception/) to an extreme where the browser starts with a minimal core and synthesizes missing Web APIs from a page's declarations or intent. This is that, and this post is my attempt to articulate how it all works.
+
+[TODO: Expose an API that does something on this linux box]
+
+[TODO: Insert Screenshot / Video creating an API for listing the LLMs Omarchy exposes]
+
+[TODO: Describe what you might want to do with this?]
 
 {{< warning >}}This demo generates the interface to the OS at runtime from untrusted web page markup and JavaScript call sites. It should go without saying this is incredibly risky. Please treat it strictly as a local experimentation harness over [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing). <b>PLEASE do not</b> run this for anything other than demoing.{{</ warning >}}
 
-I also made five independent static web apps ([`spec-runtime-standalone.kinlan-test.workers.dev`](https://spec-runtime-standalone.kinlan-test.workers.dev/)) across all the different ways that I experimented with creating APIs and browser features at runtime. While you visit the page in each of the demos, you won't be able to use them, well, because the capabilities required don't exist in any browser. 
+I also made five independent static web apps ([`spec-runtime-standalone.kinlan-test.workers.dev`](https://spec-runtime-standalone.kinlan-test.workers.dev/) - you really need to use Chrome for Testing) across all the different ways that I experimented with creating APIs and browser features at runtime. While you visit the page in each of the demos, you won't be able to use them, well, because the capabilities required don't exist in any browser. 
 
-Just follow the instructions below.
+I tested 5 different ways to build a browser to match developer intent.
 
-{{< demo src="https://spec-runtime-standalone.kinlan-test.workers.dev/" title="Spec Runtime 5 x 5 Standalone Matrix" height="720" caption="Five static web applications implemented across five capability synthesis methods (25 standalone pages on Cloudflare Workers with zero workbench code). In a stock browser each page falls back cleanly; attach local Spec Runtime over CDP and it synthesizes the APIs live." >}}
+1. _Inline WebIDL (`<script type="text/spec" data-format="webidl">`)_ - the page ships a real `interface HeartRateMonitor : EventTarget { Promise<undefined> start(); }` in a `<script type="text/spec">` tag, and Chrome generates both the `navigator.heartRate` shim and the host-side `ble-gatt` code that parses Bluetooth `0x180D`/`0x2A37` packets. [Jump to details](#inline-webidl)
+2. _Inline prose (`<script type="text/spec" data-format="prose">`)_ - you're not a Standards nerd, so skip the IDL and write plain English: "provide subtle macOS trackpad Force Touch haptic cues through `navigator.haptics` with `pulse(pattern)` accepting `generic`, `alignment`, or `levelChange`, enforce a 50ms cooldown, and reject unknown patterns with `TypeError`." The LLM produces the same shim and host transport as method 1. [Jump to details](#inline-prose)
+3. _External SRI-pinned `<link rel="capability-spec">`_ - same idea, but the spec lives in its own file: `<link rel="capability-spec" href="./specs/ambient-light.spec" integrity="sha384-JuJ+...">` declares `navigator.ambientLight`, and the harness verifies that digest before synthesis so many origins can share one cached implementation. [Jump to details](#external-sri-link)
+4. _Lazy `<link rel="spec">` (`window.PressureObserver`)_ - the same linked spec, but nothing is generated at page load. A `Proxy` sits at `window.PressureObserver` and only calls the LLM when page code runs `new PressureObserver(...).observe("cpu")`, hot-mounting the real class and replaying the call. [Jump to details](#lazy-link-spec)
+5. _Zero-spec discovery (`window.api.*`)_ - why can't we just YOLO an API name and see if the LLM implements it? No tags at all: page code calls `await window.api.accelerator.getHardwareSummary()` and a recursive `Proxy` captures the path and argument shapes, plans a binding over the registered transports, then synthesizes and verifies it (hint, it works really well.) [Jump to details](#zero-spec-discovery)
 
-## Five ways a page can ask for an API
+I also took it a bit further in two directions.
 
-One of the things I wanted to test directly was how _authoring intent_ changes latency, cacheability, and breakage rates. Does a page need formal [WebIDL](https://webidl.spec.whatwg.org/), can plain English prose work, should external specs be pinned cryptographically, or can a page skip declarations altogether and just call `window.api.heartRate.watch(...)`?
+1. For any given Hugging Face model, can we build a browser API around it and get it running natively in the browser? This was a fun experiment to show that the browser could mediate model downloads and activation while also providing a sensible API over the model that developers and agents alike can use.
 
-{{< figure src="/images/building-a-browser-at-runtime/synthesis-lifecycle.svg" alt="Two materialization paths: eager inline WebIDL, prose, and SRI-linked specs compile concurrently during CDP Response interception before page load; lazy link rel=spec and zero-spec window.api Proxy defer synthesis to first API call with 0 ms initial load cost." caption="Eager response-stage compilation vs. 0 ms cold-load lazy and recursive Proxy materialization." >}}
+[TODO: Add hugging face demo page image]
 
-That is why the standalone testbed builds all five apps across all five mechanisms (`5 × 5 = 25` pages) — every page runs the exact same UI against a different HTML contract.
+2. I want to see whether new UI primitives can be prompted into existing pages. I do a lot of work with [HTML-in-Canvas](https://github.com/WICG/html-in-canvas) ([html-in-canvas.site](https://html-in-canvas.site)), and a question sits in the back of my head: how should we be developing CSS in the future?
 
-### 1. Inline WebIDL (`<script type="text/spec" data-format="webidl">`)
+The problem is that a new CSS primitive is expensive to try. You write an explainer, discuss it on mailing lists, add a property to Blink, and only then see how it feels in a real page. It's completely out of reach for the majority of developers. With LLMs and on-the-fly generation there is a question of: what primitives do we even need? Because HTML-in-Canvas lays out real DOM inside a `<canvas>` and exposes it as a snapshot per rendering update (`content="drawable"`, `paint`, `drawElementImage`, `captureElementImage`), the browser already contains both halves of the loop:
 
-In [how might a browser be developed?](/how-might-a-browser-be-developed/), I picked on Bluetooth heart-rate monitors (`0x180D` / `0x2A37`). In `pulse-cadence/webidl.html`, the page declares a formal `HeartRateMonitor` interface alongside a three-line hardware note right in `<head>`:
+- **Retained mode:** the existing DOM and CSS layout engine, with its accessibility tree, focus handling, and hit testing.
+- **Immediate mode:** the `paint` handler, which redraws the snapshot of each `drawable` subtree every frame and can place or transform it with `drawElementImage` and `updateElementGeometry`.
 
-```html
-<script type="text/spec"
-        data-mount="navigator.heartRate"
-        data-transport="ble-gatt"
-        data-format="webidl">
-interface HeartRateMonitor : EventTarget {
-  readonly attribute unsigned short? bpm;
-  readonly attribute boolean? sensorContact;
-  readonly attribute sequence<double> rrIntervals;
-  object parseMeasurement(BufferSource rawBytes);
-  Promise<undefined> start(optional HeartRateStartOptions options = {});
-  undefined stop();
-}
-// Bluetooth SIG 0x180D / 0x2A37 binary packet parsing via ble-gatt
-</script>
-```
+That combination means a new layout or graphical primitive can be generated without touching Blink, and now, I think, the intent of the design becomes more important than the platform capabilities that exist in the engine.
 
-Because WebIDL gives explicit method names, return shapes, and `EventTarget` inheritance, `node:vm` verification matches on the first pass reliably and caches cleanly by hash.
+What I was testing here was how _authoring intent_ changes latency, cacheability, and breakage rates and broadly trying to answer the question: "Could this be a thing?" and then: Does a page need formal [WebIDL](https://webidl.spec.whatwg.org/), can plain English prose work, should external specs be pinned cryptographically, or can a page skip declarations altogether and just call `window.api.heartRate.watch(...)`?
 
-### 2. Inline prose (`<script type="text/spec" data-format="prose">`)
+While I think this is an incredibly novel approach that also scratched an itch, _and_ I also really enjoyed pushing on the idea of building a browser around a page at runtime (and it is what I think LLM apps will be doing because they will define the pages at runtime too), **I think this is a lot more useful for browser engineers** to quickly test a concept or an idea, or even how the developer-ergonomics might best be defined without having to commit it into a browser (heck, I suspect it's more agent-ergonomics). It turns hours or days of experimentation into minutes and it opens up opportunities for people who are not C or C++ engineers to tinker with ideas in Chromium.
 
-The second variant drops WebIDL completely (`quiet-breath/prose.html`) and writes plain English instructions:
+If you are not interested in how it all works, I just want to leave you with a thought experiment: **Seeing what can be done now, what happens when LLMs get a lot faster and more intelligent and what does that mean for the web and the browser?** I have thoughts, hence this entire blog, I think the web and the industry that defines the specs aren't moving with the requisite speed or understanding of what is actually happening and we're missing opportunities for more fundamental lower level primitives.
 
-```html
-<script type="text/spec"
-        data-mount="navigator.haptics"
-        data-transport="macos-haptics"
-        data-format="prose">
-Provide subtle macOS trackpad Force Touch haptic cues through navigator.haptics
-with pulse(pattern) accepting "generic", "alignment", or "levelChange", plus
-playPattern(patterns, intervalMs, options) and stop(). Route cues to
-macos-haptics perform({ pattern, userActivation }), enforce transient
-userActivation and a 50ms cooldown, and reject unknown pattern names with TypeError.
-</script>
-```
-
-Authoring friction is near zero, though without formal WebIDL signatures, verification failures are common enough that retry loops earn their keep.
-
-### 3. External SRI-pinned `<link rel="capability-spec">`
-
-Inline specs drift as soon as two pages copy-paste them. Putting the spec at a URL solves reuse, and adding [Subresource Integrity](https://w3c.github.io/webappsec-subresource-integrity/) fixes provenance (`lumen-folio/sri-link.html`):
-
-```html
-<link rel="capability-spec"
-      href="./specs/ambient-light.spec"
-      integrity="sha384-JuJ+Fj6min0bIz6Sl5C7yVicE2nkN2sjy9XiGnZcIzmg/U66tN+Mxmz60MHS4T/4"
-      data-mount="navigator.ambientLight"
-      data-transport="macos-ambient-light"
-      data-format="webidl">
-```
-
-During response interception, the harness fetches `./specs/ambient-light.spec`, verifies the exact `sha384-...` digest before synthesis, and refuses non-loopback third-party spec URLs unless `--allow-remote-specs` is enabled. Every origin linking that exact digest shares one cached, verified implementation.
-
-### 4. Lazy `<link rel="spec">` (`window.PressureObserver`)
-
-Compiling specs eagerly on HTML response slows down cold navigation when a user might never touch the feature. In `frame-governor/lazy-spec.html`, the page declares a lazy spec for [Compute Pressure Level 1](https://w3c.github.io/compute-pressure/):
-
-```html
-<link rel="spec"
-      href="./specs/compute-pressure.spec.md"
-      data-mount="window.PressureObserver"
-      data-transport="macos-thermal"
-      data-format="spec-doc">
-```
-
-At page load, `pipeline.js` does **zero LLM calls (`0 ms`)** and mounts a tiny `Proxy` shell at `window.PressureObserver`. Only when page code actually calls `new PressureObserver(...).observe("cpu")` does the proxy trap trigger `window.__specRuntimeMaterialize()`, fetch `./specs/compute-pressure.spec.md`, synthesize and verify the full class, hot-mount it via `Runtime.evaluate`, and replay the call.
-
-Two subtle bugs showed up immediately when testing real apps with lazy proxies:
-
-- Events wired before first call (`navigator.heartRate.addEventListener("reading", ...)`) were lost if the lazy shell didn't queue `addEventListener`/`removeEventListener` and attach them onto the real materialized object afterward.
-- Calling `navigator.haptics.pulse("alignment")` on a cold lazy proxy yields across an async CDP round trip before the real shim runs, by which time Chrome's transient `navigator.userActivation.isActive` window can expire. Capturing `navigator.userActivation.isActive` synchronously inside the proxy trap on click keeps the legitimate user gesture intact while the security fuzzer still flags any shim that spoofs activation when it was `false`.
-
-### 5. Zero-spec discovery (`window.api.*`)
-
-The fifth model removes every `<script type="text/spec">` and `<link>` tag from the HTML (`studio-deck/window-api.html`). Page code simply invokes an unannounced recursive [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) on `window.api.*` — for example:
-
-```javascript
-const gpu = await window.api.accelerator.getHardwareSummary();
-const thermal = await window.api.thermal.read();
-await window.api.localVision.analyzeText({ text });
-```
-
-On the first property call, the proxy captures the path segments (`["accelerator", "getHardwareSummary"]`), argument shapes, and surrounding inline `<script>` context from the DOM, sends a `discover-api` message to the host, and runs a Binding Planner (`src/api-discovery.js`) over registered transport schemas. Supported requests synthesize, verify in `node:vm`, and mount live; requests with no safe host transport (say `window.api.usb.flashRawFirmware()`) fail closed with `CapabilityUnavailableError`. Once a prototype settles down, you can export those discovered `window.api.*` "desire paths" straight into WebIDL Studio.
-
-| Mode | Cold Page-Load Cost | Authoring Friction | Provenance / Caching | Best Use Case |
-| --- | --- | --- | --- | --- |
-| **Inline WebIDL (`text/spec`)** | High (synthesizes on load) | Medium | Per-spec hash; strict contract checks | Formal API proposals & hardware protocols |
-| **Inline Prose (`data-format="prose"`)** | High (synthesizes on load) | Low | Higher variance / more retries | Fast throwaway sketches |
-| **External SRI `<link>`** | High on miss, shared across sites | Medium | `sha384` pinned across origins | Reusable shared capabilities |
-| **Lazy `<link rel="spec">` `Proxy`** | **`0 ms`** (defers to first call) | Low–Medium | Shared `specHash` once materialized | Rarely triggered APIs & zero-cost page loads |
-| **Zero-spec `window.api.*` `Proxy`** | **`0 ms`** (discovers on call) | Zero in HTML | Ephemeral plan; exportable to WebIDL | Discovering developer desire paths |
-
-## How it actually works
+Now... how does it all work?
 
 Instead of forking Chromium and recompiling Blink for every experiment, the runtime sits right beside a stock [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing) binary over the [Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/) (`puppeteer-core`). You can split the whole architecture down the middle into an **untrusted browser half** (where LLM-generated JavaScript lives) and a **trusted Node host half** (where pre-audited capability enforcement and hardware calls live).
 
@@ -160,6 +90,109 @@ await client.send("Fetch.enable", { patterns: fetchPatterns });
 6. **Forward runtime calls across `__specHostRpc`.** Once the page runs, calling a synthesized method like `navigator.haptics.pulse("alignment")` dispatches JSON-RPC (`{ transport, method, params }`) through `Runtime.addBinding` into Node's `TransportRouter`.
 
 
+
+That is why the standalone testbed builds all five apps across all five mechanisms (`5 × 5 = 25` pages) — every page runs the exact same UI against a different HTML contract.
+
+## The Methods
+I chose a number of different ways to have the page define the capabilities it needed, ranging from using the language a browser engineer already knows (IDL) all the way to "just fart out an API string and see if it works". The range of tests covers as much of the gamut of generation as I think possible, from building it all before running it, all the way to running it as it's requested.  
+
+Every single method has a lot of drawbacks.
+
+### 1. Inline WebIDL (`<script type="text/spec" data-format="webidl">`) {#inline-webidl}
+
+In [how might a browser be developed?](/how-might-a-browser-be-developed/), I picked on Bluetooth heart-rate monitors (`0x180D` / `0x2A37`). In `pulse-cadence/webidl.html`, the page declares a formal `HeartRateMonitor` interface alongside a three-line hardware note right in `<head>`:
+
+```html
+<script type="text/spec"
+        data-mount="navigator.heartRate"
+        data-transport="ble-gatt"
+        data-format="webidl">
+interface HeartRateMonitor : EventTarget {
+  readonly attribute unsigned short? bpm;
+  readonly attribute boolean? sensorContact;
+  readonly attribute sequence<double> rrIntervals;
+  object parseMeasurement(BufferSource rawBytes);
+  Promise<undefined> start(optional HeartRateStartOptions options = {});
+  undefined stop();
+}
+// Bluetooth SIG 0x180D / 0x2A37 binary packet parsing via ble-gatt
+</script>
+```
+
+Because WebIDL gives explicit method names, return shapes, and `EventTarget` inheritance, `node:vm` verification matches on the first pass reliably and caches cleanly by hash.
+
+### 2. Inline prose (`<script type="text/spec" data-format="prose">`) {#inline-prose}
+
+The second variant drops WebIDL completely (`quiet-breath/prose.html`) and writes plain English instructions:
+
+```html
+<script type="text/spec"
+        data-mount="navigator.haptics"
+        data-transport="macos-haptics"
+        data-format="prose">
+Provide subtle macOS trackpad Force Touch haptic cues through navigator.haptics
+with pulse(pattern) accepting "generic", "alignment", or "levelChange", plus
+playPattern(patterns, intervalMs, options) and stop(). Route cues to
+macos-haptics perform({ pattern, userActivation }), enforce transient
+userActivation and a 50ms cooldown, and reject unknown pattern names with TypeError.
+</script>
+```
+
+Authoring friction is near zero, though without formal WebIDL signatures, verification failures are common enough that retry loops earn their keep.
+
+### 3. External SRI-pinned `<link rel="capability-spec">` {#external-sri-link}
+
+Inline specs drift as soon as two pages copy-paste them. Putting the spec at a URL solves reuse, and adding [Subresource Integrity](https://w3c.github.io/webappsec-subresource-integrity/) fixes provenance (`lumen-folio/sri-link.html`):
+
+```html
+<link rel="capability-spec"
+      href="./specs/ambient-light.spec"
+      integrity="sha384-JuJ+Fj6min0bIz6Sl5C7yVicE2nkN2sjy9XiGnZcIzmg/U66tN+Mxmz60MHS4T/4"
+      data-mount="navigator.ambientLight"
+      data-transport="macos-ambient-light"
+      data-format="webidl">
+```
+
+During response interception, the harness fetches `./specs/ambient-light.spec`, verifies the exact `sha384-...` digest before synthesis, and refuses non-loopback third-party spec URLs unless `--allow-remote-specs` is enabled. Every origin linking that exact digest shares one cached, verified implementation.
+
+### 4. Lazy `<link rel="spec">` (`window.PressureObserver`) {#lazy-link-spec}
+
+Compiling specs eagerly on HTML response slows down cold navigation when a user might never touch the feature. In `frame-governor/lazy-spec.html`, the page declares a lazy spec for [Compute Pressure Level 1](https://w3c.github.io/compute-pressure/):
+
+```html
+<link rel="spec"
+      href="./specs/compute-pressure.spec.md"
+      data-mount="window.PressureObserver"
+      data-transport="macos-thermal"
+      data-format="spec-doc">
+```
+
+At page load, `pipeline.js` does **zero LLM calls (`0 ms`)** and mounts a tiny `Proxy` shell at `window.PressureObserver`. Only when page code actually calls `new PressureObserver(...).observe("cpu")` does the proxy trap trigger `window.__specRuntimeMaterialize()`, fetch `./specs/compute-pressure.spec.md`, synthesize and verify the full class, hot-mount it via `Runtime.evaluate`, and replay the call.
+
+Two subtle bugs showed up immediately when testing real apps with lazy proxies:
+
+- Events wired before first call (`navigator.heartRate.addEventListener("reading", ...)`) were lost if the lazy shell didn't queue `addEventListener`/`removeEventListener` and attach them onto the real materialized object afterward.
+- Calling `navigator.haptics.pulse("alignment")` on a cold lazy proxy yields across an async CDP round trip before the real shim runs, by which time Chrome's transient `navigator.userActivation.isActive` window can expire. Capturing `navigator.userActivation.isActive` synchronously inside the proxy trap on click keeps the legitimate user gesture intact while the security fuzzer still flags any shim that spoofs activation when it was `false`.
+
+### 5. Zero-spec discovery (`window.api.*`) {#zero-spec-discovery}
+
+The fifth model removes every `<script type="text/spec">` and `<link>` tag from the HTML (`studio-deck/window-api.html`). Page code simply invokes an unannounced recursive [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) on `window.api.*` — for example:
+
+```javascript
+const gpu = await window.api.accelerator.getHardwareSummary();
+const thermal = await window.api.thermal.read();
+await window.api.localVision.analyzeText({ text });
+```
+
+On the first property call, the proxy captures the path segments (`["accelerator", "getHardwareSummary"]`), argument shapes, and surrounding inline `<script>` context from the DOM, sends a `discover-api` message to the host, and runs a Binding Planner (`src/api-discovery.js`) over registered transport schemas. Supported requests synthesize, verify in `node:vm`, and mount live; requests with no safe host transport (say `window.api.usb.flashRawFirmware()`) fail closed with `CapabilityUnavailableError`. Once a prototype settles down, you can export those discovered `window.api.*` "desire paths" straight into WebIDL Studio.
+
+| Mode | Cold Page-Load Cost | Authoring Friction | Best Use Case |
+| --- | --- | --- | --- |
+| **Inline WebIDL (`text/spec`)** | High (synthesizes on load) | Medium | Formal API proposals & hardware protocols |
+| **Inline Prose (`data-format="prose"`)** | High (synthesizes on load) | Low | Fast throwaway sketches |
+| **External SRI `<link>`** | High on miss, shared across sites | Medium | Reusable shared capabilities |
+| **Lazy `<link rel="spec">` `Proxy`** | **`0 ms`** (defers to first call) | Low–Medium | Rarely triggered APIs & zero-cost page loads |
+| **Zero-spec `window.api.*` `Proxy`** | **`0 ms`** (discovers on call) | Zero in HTML | Discovering developer desire paths |
 
 ## The Two-Half Security Split (and what runs where)
 
@@ -198,43 +231,11 @@ Crucially, **privacy and safety rules live on the host side of the pipe**, not i
 | `linux-portal-pipewire` | Guarded `gdbus` / `pw-dump` / `wayland-info` + sim | Portal capability flags and anonymized PipeWire nodes (zero MACs) |
 {{</ details >}}
 
-## Turning experiments into real specs
-
-Launching against an external site opens two tabs in the same Chrome for Testing window: Tab 1 on the site being tested, and Tab 2 on the local Workbench (`http://127.0.0.1:4174/?inspector=stream`). Because CDP attaches to every target, clicking around the public Workers demos streams live parsing, model tokens, `node:vm` checks, and host RPC events side-by-side.
-
-A lot of the value once synthesis works is the tooling around closing the loop back to real standards work:
-
-- **WebIDL Studio & `/build.html`:** Describe a capability by text or speech and generate all 5 declaration formats plus a runnable test app and optional `host-*` transport together.
-- **Security Boundary Audit (`/spec-labs.html`):** Probes synthesized shims in adversarial sandbox states — cross-origin iframes, inactive `userActivation`, hidden tabs (`visibilityState === "hidden"`), rapid burst abuse, and unquantized float leaks — catching cases where a shim ignores the activation state or tries to fake `userActivation: true`.
-- **Trace Record/Replay & Differential Interop:** Captures real hardware runs under `.cache/traces/` so flaky hardware faults (`permission-revoked`, `ipc-latency-250ms`) replay deterministically, alongside differential checks comparing implementations across formats (building directly on the Native vs. Polyfill checks in the [web + ai spec polyfill testbed](/labs/platform-observability/spec-polyfill-browser/)).
-- **Graduation to Engine:** Takes observed `window.api.*` desire paths, crystallizes them into formal WebIDL, and generates Blink, WebKit, or Gecko implementation scaffolds (plus minimal WPT suites) once an API earns real usage.
-- **Why standalone origins matter (`please mind the model gap`):** Running the 5 × 5 testbed decoupled from the workbench forces the runtime to survive real HTTPS origins, CDN compression, and strict CSP — and surfaces where language models lag recent Web APIs, which pairs with [please mind the model gap](/please-mind-the-model-gap/).
-
-## Running it locally
-
-If you want to run the exact demo against the live Cloudflare Workers matrix yourself:
-
-```bash
-git clone https://github.com/PaulKinlan/spec-runtime.git
-cd spec-runtime
-npm install
-npm run build-helpers
-npm test
-
-# Open Chrome for Testing with the public 5x5 matrix (Tab 1) + Workbench Live Stream on :4174 (Tab 2)
-# Uses GEMINI_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY / GROQ_API_KEY / OLLAMA_BASE_URL if set, or add --mock
-npm run demo
-
-# Deterministic offline fallback
-npm run demo:mock
-```
 
 ## What still breaks (and what a real engine would need)
 
-The prototype works well enough to make the ergonomics real on a laptop, and just as importantly it shows very clearly where a CDP harness runs out of road:
+Did I say that this isn't secure? Let me say it again. Nothing about the experiment is secure, but it also has a number of other issues. Whilst, the prototype works well enough to make the ergonomics real on a laptop, and just as importantly it shows the limits of what we can do without fundamentally rebuilding the browser:
 
 1. **`userActivation` over IPC can still be spoofed by a compromised renderer.** Right now the browser half passes `userActivation` metadata across CDP. The security fuzzer checks that generated shims respect `navigator.userActivation.isActive`, which catches accidental LLM mistakes, not malicious page scripts. In a real browser engine (`RenderFrameHost` or equivalent), activation checks and permission state live on the browser-process side of the pipe — similar in spirit to why [browser-environment-broker](/labs/delegated-authority/browser-environment-broker/) and [the browser is the sandbox](/the-browser-is-the-sandbox/) keep capability checks out of page JS.
 2. **Blink internals, cross-origin iframes, and Workers.** A JS shim over CDP cannot fake declarative `<link rel="prefetch">` timing, CSS layout invalidation across sibling boxes, or opaque cross-origin frame guarantees. Supporting Dedicated and Service Workers cleanly also requires browser-process binding rather than page-context CDP hooks (Spec Labs currently simulates Worker exposure via a main-thread `postMessage` bridge).
 3. **Cold latency, nondeterminism, and the unequal web.** Even with parallel `Promise.all` synthesis, a cold page hitting a live frontier model takes multiple seconds, whereas a disk-cache hit is `0 ms`. Runtime synthesis makes a great prototyping loop and desire-path detector, not a great per-pageview shipping mechanism for end users — for production browsers, you still want verified, signed specs and tests to graduate the winning `0.1%` into deterministic code.
-
-I came away from building this much more convinced that the gap between "a developer has a concrete capability hunch" and "testing that hunch on real web apps with real hardware telemetry" does not need a full Chromium C++ branch on day one. Put a narrow, pre-audited transport split behind CDP and `node:vm`, test it across real HTTPS origins, keep what survives, and delete the rest.
