@@ -20,11 +20,17 @@ I've found a way to test it out. The code and demo of it working is in [`PaulKin
 
 Back in [how might a browser be developed?](/how-might-a-browser-be-developed/) I discussed taking [Fauxmium and Interceptium](/interception/) to an extreme where the browser starts with a minimal core and synthesizes missing Web APIs from a page's declarations or intent. This is that, and this post is my attempt to articulate how it all works.
 
-[TODO: Expose an API that does something on this linux box]
+To test it on something real on my Linux box (Omarchy on Hyprland), I decided on a question I've had for a long time: Why can't a website access my LLM subscription instead of the PromptAPI. So I opened `/build.html` and prompted it to expose the LLM providers and usage stats that Omarchy already tracks under `~/.local/state/omarchy/agents/usage/*.json`:
 
-[TODO: Insert Screenshot / Video creating an API for listing the LLMs Omarchy exposes]
+> Expose Omarchy's menu-bar LLM providers and usage status from `~/.local/state/omarchy/agents/usage/*.json` on `navigator.omarchyAgents` with `listProviders()` and `getUsageSummary()`, redacting any personal email addresses or tokens.
 
-[TODO: Describe what you might want to do with this?]
+Because no built-in transport knew about Omarchy's usage files, `spec-runtime` scanned the host environment (`src/host-environment.js` and `src/host-guidance.js`), drafted a scoped `host-omarchy-agents` Node bridge, verified the generated `navigator.omarchyAgents` shim inside `node:vm`, auto-mounted both (`npm run start` enables `--allow-host-synthesis`), and rendered a live test app in about 27 seconds using `google/gemini-helium`. Clicking `listProviders()` read the real local provider stats (`agy`, `claude`, `codex`, `copilot`, and the rest) in `9ms` with email addresses and tokens stripped out.
+
+{{< figure src="/images/building-a-browser-at-runtime/omarchy-llm-providers-demo.png" alt="Screenshot of spec-runtime Build Studio running on Omarchy Linux: a synthesized host-omarchy-agents bridge and navigator.omarchyAgents shim mounted live via google/gemini-helium, with listProviders() returning real Gemini and Claude usage stats in 9ms alongside the 5-stage synthesis Stream inspector and passing node:vm verification checks." caption="Running /build.html live on Omarchy Linux: prompting the runtime to expose local LLM provider stats synthesized both the host-omarchy-agents bridge and the navigator.omarchyAgents browser API, verified in node:vm and running in 9ms." >}}
+
+What would you actually do with this? A lot of the motivation came from building [Voicebox](https://github.com/PaulKinlan/voicebox) ([my voice harness is my new operating system](/voice-harness/)). Every time a web app needs something outside the browser sandbox (reading a host directory outside a picked folder handle, running a local CLI harness, driving Bluetooth hardware, or talking to Omarchy's LLM subscriptions) we have to fall back to the same naff escape hatch: ask the user to install a `localhost` daemon and pray CORS, TLS certificates, and auth tokens hold together. Chrome's [Local Network Access](https://developer.chrome.com/blog/local-network-access) work rightly cracks down on silent requests to `127.0.0.1` from public sites, leaving apps with extra permission prompts and no standard way to ask for a host.
+
+`spec-runtime` tests one end of that problem by generating the missing browser API surface on demand, avoiding a separate Electron wrapper or browser extension for every small idea. It also gives browser engineers a fast loop to try a proposed API on real OS hardware and catch ergonomic breaks (`userActivation`, event ordering, permission prompts) before writing C++ in Blink.
 
 {{< warning >}}This demo generates the interface to the OS at runtime from untrusted web page markup and JavaScript call sites. It should go without saying this is incredibly risky. Please treat it strictly as a local experimentation harness over [Chrome for Testing](https://developer.chrome.com/blog/chrome-for-testing). <b>PLEASE do not</b> run this for anything other than demoing.{{</ warning >}}
 
@@ -32,17 +38,17 @@ I also made five independent static web apps ([`spec-runtime-standalone.kinlan-t
 
 I tested 5 different ways to build a browser to match developer intent.
 
-1. _Inline WebIDL (`<script type="text/spec" data-format="webidl">`)_ - the page ships a real `interface HeartRateMonitor : EventTarget { Promise<undefined> start(); }` in a `<script type="text/spec">` tag, and Chrome generates both the `navigator.heartRate` shim and the host-side `ble-gatt` code that parses Bluetooth `0x180D`/`0x2A37` packets. [Jump to details](#inline-webidl)
-2. _Inline prose (`<script type="text/spec" data-format="prose">`)_ - you're not a Standards nerd, so skip the IDL and write plain English: "provide subtle macOS trackpad Force Touch haptic cues through `navigator.haptics` with `pulse(pattern)` accepting `generic`, `alignment`, or `levelChange`, enforce a 50ms cooldown, and reject unknown patterns with `TypeError`." The LLM produces the same shim and host transport as method 1. [Jump to details](#inline-prose)
+1. _Inline WebIDL (`<script type="text/spec" data-format="webidl">`)_ - the page ships a real `interface HeartRateMonitor : EventTarget { Promise<undefined> start(); }` in a `<script type="text/spec">` tag, and the runtime generates the `navigator.heartRate` browser shim wired to the pre-audited `ble-gatt` host transport that pipes Bluetooth `0x180D`/`0x2A37` packets. [Jump to details](#inline-webidl)
+2. _Inline prose (`<script type="text/spec" data-format="prose">`)_ - you're not a Standards nerd, so skip the IDL and write plain English: "provide subtle macOS trackpad Force Touch haptic cues through `navigator.haptics` with `pulse(pattern)` accepting `generic`, `alignment`, or `levelChange`, enforce a 50ms cooldown, and reject unknown patterns with `TypeError`." The LLM produces the same browser shim wired to the pre-audited `macos-haptics` host transport as method 1. [Jump to details](#inline-prose)
 3. _External SRI-pinned `<link rel="capability-spec">`_ - same idea, but the spec lives in its own file: `<link rel="capability-spec" href="./specs/ambient-light.spec" integrity="sha384-JuJ+...">` declares `navigator.ambientLight`, and the harness verifies that digest before synthesis so many origins can share one cached implementation. [Jump to details](#external-sri-link)
 4. _Lazy `<link rel="spec">` (`window.PressureObserver`)_ - the same linked spec, but nothing is generated at page load. A `Proxy` sits at `window.PressureObserver` and only calls the LLM when page code runs `new PressureObserver(...).observe("cpu")`, hot-mounting the real class and replaying the call. [Jump to details](#lazy-link-spec)
 5. _Zero-spec discovery (`window.api.*`)_ - why can't we just YOLO an API name and see if the LLM implements it? No tags at all: page code calls `await window.api.accelerator.getHardwareSummary()` and a recursive `Proxy` captures the path and argument shapes, plans a binding over the registered transports, then synthesizes and verifies it (hint, it works really well.) [Jump to details](#zero-spec-discovery)
 
 I also took it a bit further in two directions.
 
-1. For any given Hugging Face model, can we build a browser API around it and get it running natively in the browser? This was a fun experiment to show that the browser could mediate model downloads and activation while also providing a sensible API over the model that developers and agents alike can use.
+1. For any given Hugging Face model, can we build a browser API around it and get it running directly in the browser? In `/hf-api-studio.html`, you can search the live Hugging Face Hub, inspect a repo's metadata and ONNX files, and wrap it in a typed WebIDL API backed by one of three real execution runtimes (with no fake or simulated responses): in-browser `@huggingface/transformers` (WebGPU with WASM fallback), a custom WebGPU WGSL compute kernel with `onnxruntime-web`, or a server-proxied Hugging Face Inference Router endpoint (`/api/hf-models/infer`). Below, selecting `Xenova/all-MiniLM-L6-v2` from live Hub search mounts `navigator.ai.embedder` and runs real 384-dimensional embeddings and cosine similarity right inside Chrome.
 
-[TODO: Add hugging face demo page image]
+{{< figure src="/images/building-a-browser-at-runtime/hf-model-studio-demo.png" alt="Screenshot of spec-runtime HF Model Studio searching live Hugging Face Hub for minilm, selecting Xenova/all-MiniLM-L6-v2, mounting navigator.ai.embedder with In-Browser Transformers.js, and returning real 384-dim embeddings with cosine similarity 0.478116 on WASM." caption="HF Model Studio (/hf-api-studio.html): live Hugging Face Hub search wrapping Xenova/all-MiniLM-L6-v2 as navigator.ai.embedder and executing real 384-dim embeddings in Chrome via @huggingface/transformers." >}}
 
 2. I want to see whether new UI primitives can be prompted into existing pages. I do a lot of work with [HTML-in-Canvas](https://github.com/WICG/html-in-canvas) ([html-in-canvas.site](https://html-in-canvas.site)), and a question sits in the back of my head: how should we be developing CSS in the future?
 
@@ -53,7 +59,7 @@ The problem is that a new CSS primitive is expensive to try. You write an explai
 
 That combination means a new layout or graphical primitive can be generated without touching Blink, and now, I think, the intent of the design becomes more important than the platform capabilities that exist in the engine.
 
-What I was testing here was how _authoring intent_ changes latency, cacheability, and breakage rates and broadly trying to answer the question: "Could this be a thing?" and then: Does a page need formal [WebIDL](https://webidl.spec.whatwg.org/), can plain English prose work, should external specs be pinned cryptographically, or can a page skip declarations altogether and just call `window.api.heartRate.watch(...)`?
+What I was testing here was how _authoring intent_ changes latency, cacheability, and breakage rates and broadly trying to answer the question: "Could generating a browser to match the page's intent be a thing?" and then: Does a page need formal [WebIDL](https://webidl.spec.whatwg.org/), can plain English prose work, should external specs be pinned cryptographically, or can a page skip declarations altogether and just call `window.api.heartRate.watch(...)`?
 
 While I think this is an incredibly novel approach that also scratched an itch, _and_ I also really enjoyed pushing on the idea of building a browser around a page at runtime (and it is what I think LLM apps will be doing because they will define the pages at runtime too), **I think this is a lot more useful for browser engineers** to quickly test a concept or an idea, or even how the developer-ergonomics might best be defined without having to commit it into a browser (heck, I suspect it's more agent-ergonomics). It turns hours or days of experimentation into minutes and it opens up opportunities for people who are not C or C++ engineers to tinker with ideas in Chromium.
 
@@ -68,8 +74,8 @@ Instead of forking Chromium and recompiling Blink for every experiment, the runt
 Here is the actual request lifecycle from URL navigation to live hardware telemetry:
 
 1. **Launch and attach CDP hooks (`src/cdp-harness.js`).** When you run `npm run demo`, the CLI auto-discovers the newest installed Chrome for Testing build and attaches to every page target with three CDP primitives:
-   - `Runtime.addBinding({ name: "__specHostRpc" })` — creates the one-way message pipe from browser scripts back to Node.
-   - `Page.addScriptToEvaluateOnNewDocument` — mounts the small client RPC helper (`window.__specRuntimeCall`) and the recursive `window.api` `Proxy` trap before any page script runs.
+   - `Runtime.addBinding({ name: "__specHostRpc" })`: creates the one-way message pipe from browser scripts back to Node.
+   - `Page.addScriptToEvaluateOnNewDocument`: mounts the small client RPC helper (`window.__specRuntimeCall`) and the recursive `window.api` `Proxy` trap before any page script runs.
    - `Fetch.enable` with `requestStage: "Response"` scoped to allowlisted origins (`http://127.0.0.1:4174`, `https://spec-runtime-standalone.kinlan-test.workers.dev`, and any `--allow-origin`).
 
 ```javascript
@@ -84,14 +90,14 @@ await client.send("Fetch.enable", { patterns: fetchPatterns });
 ```
 
 2. **Parse specs and check the content-addressed cache.** On an intercepted HTML document response, `parse5` extracts any capability declarations (`<script type="text/spec">`, `<link rel="capability-spec">`, or `<link rel="spec">`). Non-2xx responses (like Cloudflare's trailing-slash redirects) pass straight through via `Fetch.continueResponse`. For 200 HTML responses, eager specs compute a cache key over `(specHash, transport, schemaVersion, provider, model)`. Cache hits come back from `.cache/artifacts/` in `0 ms` of LLM time.
-3. **Synthesize missing specs concurrently.** If a cold page declares multiple specs (`Pulse Cadence` needs `heartRate`, `haptics`, and `thermal`; `Studio Deck` uses six capabilities), `processHtmlDocument` runs them in parallel via `Promise.all` rather than serializing round trips. Synthesis uses Vercel AI SDK 7 (`streamText()`) across Gemini (Interactions API or `generateContent`), Claude, GPT, Groq, Ollama, or deterministic offline `--mock`, streaming stage telemetry over SSE (`/?inspector=stream`).
+3. **Synthesize missing specs concurrently.** If a cold page declares multiple specs (`Pulse Cadence` needs `heartRate`, `haptics`, and `thermal`; `Studio Deck` uses six capabilities), `processHtmlDocument` runs them in parallel via `Promise.all` rather than serializing round trips. Synthesis uses Vercel AI SDK 7 (`streamText()`) across Gemini (defaulting to `gemini-helium` via Interactions API or `generateContent`), Claude, GPT, Groq, Ollama, or deterministic offline `--mock`, streaming stage telemetry over SSE (`/?inspector=stream`).
 4. **Verify in `node:vm` before Chrome ever sees the code.** Before a generated script gets injected into Chrome, `verifier.js` executes it inside an isolated `node:vm` contract sandbox against mock transport handlers. It checks that the expected global (`navigator.heartRate`, `window.PressureObserver`, etc.) exists, exposes the declared methods and attributes, implements `EventTarget` + `AbortSignal` cleanup where specified, passes smoke invocations, and **only calls the bound transport(s)** declared for that capability. If verification fails, the harness feeds the exact failure back to the model for up to `3` synthesis attempts.
 5. **Patch strict CSP headers without `'unsafe-inline'`.** Public sites (especially static hosts behind a CDN) often ship tight `Content-Security-Policy` headers and Brotli/gzip compression. `sanitizeInterceptedResponseHeaders()` computes the exact `sha256-...` digest of each injected `<script data-spec-mount>` block, appends only those hashes to `script-src` under [Content Security Policy Level 3](https://w3c.github.io/webappsec-csp/), and strips `content-length`, `content-encoding`, `transfer-encoding`, and `etag` before calling `Fetch.fulfillRequest` so Chrome decodes the modified HTML cleanly.
 6. **Forward runtime calls across `__specHostRpc`.** Once the page runs, calling a synthesized method like `navigator.haptics.pulse("alignment")` dispatches JSON-RPC (`{ transport, method, params }`) through `Runtime.addBinding` into Node's `TransportRouter`.
 
 
 
-That is why the standalone testbed builds all five apps across all five mechanisms (`5 × 5 = 25` pages) — every page runs the exact same UI against a different HTML contract.
+That is why the standalone testbed builds all five apps across all five mechanisms (`5 × 5 = 25` pages). Every page runs the exact same UI against a different HTML contract.
 
 ## The Methods
 I chose a number of different ways to have the page define the capabilities it needed, ranging from using the language a browser engineer already knows (IDL) all the way to "just fart out an API string and see if it works". The range of tests covers as much of the gamut of generation as I think possible, from building it all before running it, all the way to running it as it's requested.  
@@ -138,7 +144,7 @@ userActivation and a 50ms cooldown, and reject unknown pattern names with TypeEr
 </script>
 ```
 
-Authoring friction is near zero, though without formal WebIDL signatures, verification failures are common enough that retry loops earn their keep.
+It is quick to write, though without WebIDL signatures the first pass fails often enough that the retry loop actually matters.
 
 ### 3. External SRI-pinned `<link rel="capability-spec">` {#external-sri-link}
 
@@ -176,7 +182,7 @@ Two subtle bugs showed up immediately when testing real apps with lazy proxies:
 
 ### 5. Zero-spec discovery (`window.api.*`) {#zero-spec-discovery}
 
-The fifth model removes every `<script type="text/spec">` and `<link>` tag from the HTML (`studio-deck/window-api.html`). Page code simply invokes an unannounced recursive [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) on `window.api.*` — for example:
+The fifth model removes every `<script type="text/spec">` and `<link>` tag from the HTML (`studio-deck/window-api.html`). Page code simply invokes an unannounced recursive [`Proxy`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Proxy) on `window.api.*`, for example:
 
 ```javascript
 const gpu = await window.api.accelerator.getHardwareSummary();
@@ -201,12 +207,12 @@ If you let an untrusted web page prompt an LLM into generating Node code with OS
 - **Built at runtime inside Chrome (`navigator.*`, `window.api.*`, `pure-js`, CSS substrates):** WebIDL shims, pure-software JS APIs (`tc39-signals`, `task-scheduler-pool`, `dom-parts-template`, `local-dp-telemetry`, `webmcp-tool-context`), and visual/layout prototypes in `primitive-lab.html` built over [HTML-in-Canvas](https://github.com/WICG/html-in-canvas) (`layoutsubtree`, `drawElementImage`), the [CSS Painting API](https://drafts.css-houdini.org/css-paint-api-1/) (`CSS.paintWorklet`), `CSS.highlights`, and `ElementInternals` stay 100% inside the renderer sandbox with zero Node IPC. Proposed HTTP headers can also be simulated during `Fetch.requestPaused` (`evaluateCustomResponseHeaders`).
 - **Pre-written and audited in Node (`18` built-in transports + `6` macOS Swift helpers):** Anything touching Bluetooth, Taptic hardware, thermal telemetry, Metal, CoreGraphics, NaturalLanguage, files, or network status crosses `Runtime.addBinding` into a registered transport in `src/transports/`.
 
-Crucially, **privacy and safety rules live on the host side of the pipe**, not in the LLM-generated shim:
+Privacy and safety checks live in Node rather than in the generated browser shim:
 
 - **Quantization stays on the host:** `macos-ambient-light` reads display/sensor values via `ioreg` in Node and quantizes them into 5 coarse buckets (`5`, `30`, `180`, `650`, `2500` lux) before anything returns across CDP. A buggy or adversarial browser shim never sees raw sensor floats.
 - **Consent and cooldowns stay on the host:** `TransportRouter` enforces origin allowlists and per-origin consent grants; `macos-haptics` checks transient activation and a `50 ms` cooldown; `os-biometrics-attest` holds origin-scoped P-256 keys inside `node:crypto` behind a `500 ms` cooldown so private keys never enter JS.
 - **Jails and blocklists stay on the host:** `os-file-workspace` throws `PathEscapeError` on `../` traversal and restricts deletions to reversible Trash; `os-local-ai-vision` enforces an `8,192`-byte offline cap; `os-mdns` strips raw IPs; `os-desktop-shell` blocks reserved OS shortcuts (`Cmd+Q` -> `ReservedHotkeyError`); `os-security-devices` refuses firmware flashing (`OperationRefused`).
-- **New host bridges stay off by default:** Opt-in `--allow-host-synthesis` lets developers draft custom `host-*` transports (like `host-dns-lookup` or `host-disk-pressure`), but they run inside a separate Node VM with only a frozen `ctx.*` kit (`runAllowlistedCli`, `readProcSys`, `dns.lookup`, `jailFs`, `quantize`) after passing static AST auditing, a 3-OS dry-run, and explicit human approval.
+- **Host bridge synthesis is opt-in on the CLI (`--allow-host-synthesis`):** Raw `node src/cli.js` keeps custom host bridge synthesis off by default, while `npm run start` and `npm run demo` opt in with `--allow-host-synthesis` so builders like `/build.html` can synthesize and mount custom `host-*` transports (like `host-omarchy-agents`, `host-dns-lookup`, or `host-disk-pressure`). To discover what is on the machine, `src/host-environment.js` probes the OS, distro, architecture, compositor, `AGENTS.md`/`SKILL.md` guides, prompt-matched CLI headers, and non-secret `$XDG_STATE_HOME` JSON schemas, alongside multi-OS/arch guidance in `src/host-guidance.js`. Synthesized host bridges run inside a separate Node VM with only a frozen `ctx.*` kit (`runAllowlistedCli`, `runApprovedCli` for explicitly approved `requestedCli` entries, `xdgState`, `readProcSys`, `dns.lookup`, `jailFs`, `quantize`, `redactNetworkPii`) after static AST auditing, a 3-OS dry-run, and approval.
 
 {{< details "All 18 built-in host transports and their primary boundaries" >}}
 | Transport (`src/transports/`) | Host Helper / Probe | Primary Boundary / Guard |
@@ -216,7 +222,7 @@ Crucially, **privacy and safety rules live on the host side of the pipe**, not i
 | `macos-thermal` | `helpers/thermal.swift` (`ProcessInfo.thermalState`) + `pmset` | Discrete 4-level pressure tier + coarse battery telemetry |
 | `macos-ambient-light` | `ioreg` ambient lux & display brightness | Host-quantized strictly to 5 lux buckets (`5`, `30`, `180`, `650`, `2500`) |
 | `os-accelerator` | `helpers/macos-accelerator.swift` (`Metal`) | Quantized memory/model-GB tiers rather than raw byte sizes |
-| `os-presence` | `defaults` + `ioreg` (macOS) / `loginctl` (Linux) | Coarse idle buckets (`active`, `1-5m`, `5m+`) + boolean Focus state |
+| `os-presence` | `defaults` + `ioreg` (macOS) / `loginctl` (Linux) | Coarse idle buckets (`active`, `1-5m`, `5-15m`, `15m+`) + boolean Focus state |
 | `os-mdns` | `dns-sd` / `avahi-browse` (`live`) or simulator | Allowlisted service types only; redacted LAN IP addresses |
 | `os-app-intents` | `shortcuts list` + scoped built-in actions | Action allowlist (refuses `shell.exec`), `userActivation`, zero calendar titles |
 | `os-display-geometry` | `helpers/macos-display.swift` (`AppKit` / `CoreGraphics`) | Quantized EDR headroom buckets and coarse display metrics |
@@ -234,8 +240,67 @@ Crucially, **privacy and safety rules live on the host side of the pipe**, not i
 
 ## What still breaks (and what a real engine would need)
 
-Did I say that this isn't secure? Let me say it again. Nothing about the experiment is secure, but it also has a number of other issues. Whilst, the prototype works well enough to make the ergonomics real on a laptop, and just as importantly it shows the limits of what we can do without fundamentally rebuilding the browser:
+Did I say that this isn't secure? Let me say it again. Nothing about the experiment is secure, but it also has a number of other issues. Whilst the prototype works well enough to feel the ergonomics on a laptop, it also shows what you can't do without changing the browser itself:
 
-1. **`userActivation` over IPC can still be spoofed by a compromised renderer.** Right now the browser half passes `userActivation` metadata across CDP. The security fuzzer checks that generated shims respect `navigator.userActivation.isActive`, which catches accidental LLM mistakes, not malicious page scripts. In a real browser engine (`RenderFrameHost` or equivalent), activation checks and permission state live on the browser-process side of the pipe — similar in spirit to why [browser-environment-broker](/labs/delegated-authority/browser-environment-broker/) and [the browser is the sandbox](/the-browser-is-the-sandbox/) keep capability checks out of page JS.
+1. **`userActivation` over IPC can still be spoofed by a compromised renderer.** Right now the browser half passes `userActivation` metadata across CDP. The security fuzzer checks that generated shims respect `navigator.userActivation.isActive`, which catches accidental LLM mistakes, not malicious page scripts. In a real browser engine (`RenderFrameHost` or equivalent), activation checks and permission state live on the browser-process side of the pipe (similar in spirit to why [browser-environment-broker](/labs/delegated-authority/browser-environment-broker/) and [the browser is the sandbox](/the-browser-is-the-sandbox/) keep capability checks out of page JS).
 2. **Blink internals, cross-origin iframes, and Workers.** A JS shim over CDP cannot fake declarative `<link rel="prefetch">` timing, CSS layout invalidation across sibling boxes, or opaque cross-origin frame guarantees. Supporting Dedicated and Service Workers cleanly also requires browser-process binding rather than page-context CDP hooks (Spec Labs currently simulates Worker exposure via a main-thread `postMessage` bridge).
-3. **Cold latency, nondeterminism, and the unequal web.** Even with parallel `Promise.all` synthesis, a cold page hitting a live frontier model takes multiple seconds, whereas a disk-cache hit is `0 ms`. Runtime synthesis makes a great prototyping loop and desire-path detector, not a great per-pageview shipping mechanism for end users — for production browsers, you still want verified, signed specs and tests to graduate the winning `0.1%` into deterministic code.
+3. **Cold latency, nondeterminism, and the unequal web.** Even with parallel `Promise.all` synthesis, a cold page hitting a live frontier model takes multiple seconds, whereas a disk-cache hit is `0 ms`. Runtime synthesis makes a great prototyping loop and desire-path detector, not a great per-pageview shipping mechanism for end users. For production browsers, you still want verified, signed specs and tests to graduate the winning `0.1%` into deterministic code.
+
+## The real next step: an Environment API (`navigator.environments`)
+
+If runtime synthesis is better suited for prototyping than shipping arbitrary OS bridges on every page load, what should web apps and LLM tools use when they actually need to leave the tab?
+
+When Voicebox outgrew its first local Node daemon across OPFS workspaces, Linux sandboxes, and remote boxes, a simpler model showed up in its codebase (`core/environment.ts` and `core/env-transport.ts`). The browser itself becomes one environment (`browser`) inside a user-managed list of typed execution hosts. Most tasks never need a local server at all because a Dedicated Worker over OPFS (or an in-browser Wasm Linux VM like [vm runtime mini-apps](/labs/browser-delivered-vms/vm-runtime-mini-apps/)) runs with zero install. When a task does need more than the tab, the same descriptor covers disposable local OS sandboxes (`fence`, such as Bubblewrap + `systemd-run` on Linux or Seatbelt/microVMs on macOS), explicitly flagged local bridges (`client-native`), and paired external hosts (`remote`).
+
+Putting the browser in the middle of a `navigator.environments` API gives apps a single contract for talking to those hosts:
+
+- **Key-pinned identity:** Pairings, approvals, and task logs bind to a handshake key (`key`), never mutable hostnames or `127.0.0.1` ports that another process can hijack on restart (`environment-key-mismatch`).
+- **Probed boundaries:** Declaring `"sandboxed": true` in config proves nothing. In Voicebox, an environment's boundary stays `unmeasured` until a self-probe (`sandbox-probe/1`) checks real marker writes (`EROFS`/`EACCES`), `Seccomp`/`CapEff`, and namespaces, and the browser permission picker shows that probe report directly.
+- **Enforced limits:** Wall-time, output-byte, and concurrency ceilings apply before dispatch (for example, `300s` and `64 KiB` for in-tab `browser` execution versus longer windows for fenced or remote builds), rejecting unbounded requests immediately (`unbounded-executor`).
+- **Audited file transfers:** Moving files between OPFS, a local `fence`, and a `remote` host goes through self-verifying SHA-256 bundles (`voicebox-transport/1`) with fixed file/byte caps and hard blocks on path traversal (`outside-root`) and dotfile smuggling (`.env`, `.bashrc`, `.git`) on both export and import.
+- **Browser-managed `MessagePort`s:** Because the browser creates the `MessagePort` itself after transient user activation, web origins never touch loopback ports, host tokens, or raw OS paths. Local OS processes also cannot spoof `Origin` or `Sec-Fetch-Site` headers over TCP to hit a daemon directly.
+
+Here is the minimal WebIDL shape I'd rather see browsers experiment with next:
+
+```webidl
+enum EnvironmentPlacement {
+  "browser",        // In-tab Dedicated Worker + OPFS / Wasm VM
+  "fence",          // Disposable local OS sandbox (L1.5 bwrap/systemd, microVM, Seatbelt)
+  "client-native",  // User-approved local harness or hardware bridge (explicit not-earned flag)
+  "remote"          // Paired external or cloud host pinned by handshake key
+};
+
+enum BoundaryLevel { "unmeasured", "not-earned", "L1", "L1.5" };
+
+dictionary EnvironmentRequestOptions {
+  required sequence<EnvironmentPlacement> placements;
+  BoundaryLevel minBoundary = "L1";
+  sequence<DOMString> capabilities = [];
+  unsigned long long maxWallTimeMs = 30000;
+  unsigned long maxOutputBytes = 65536;
+};
+
+[Exposed=Window, SecureContext]
+interface EnvironmentHandle {
+  readonly attribute DOMString key;
+  readonly attribute DOMString label;
+  readonly attribute EnvironmentPlacement placement;
+  readonly attribute MessagePort port;
+  readonly attribute EnvironmentBoundaryReport boundary;
+
+  Promise<EnvironmentBoundaryReport> probeBoundary();
+  Promise<object> exportBundle(optional sequence<DOMString> paths);
+  Promise<undefined> importBundle(object transportBundle);
+  Promise<undefined> revoke();
+};
+
+[Exposed=Window, SecureContext]
+interface Environments {
+  Promise<EnvironmentHandle> request(EnvironmentRequestOptions options);
+  Promise<sequence<EnvironmentHandle>> getGranted();
+};
+```
+
+There is already a standalone reference implementation in the [browser environment broker lab](/labs/delegated-authority/browser-environment-broker/) backed by a real Dedicated Worker, `MessageChannel` port transfers, non-extractable ECDSA P-256 key fingerprints, live `sandbox-probe/1` checks, and SHA-256 transfer-bundle verification.
+
+Runtime synthesis of `navigator.omarchyAgents` or `navigator.heartRate` shows what developers and agents keep asking the browser for. A narrow `navigator.environments` broker underneath could stop the web from fracturing into a pile of ad-hoc `localhost` daemons. Maybe one day I can build a browser to truly match the intent of my page or your page, or any other page.
