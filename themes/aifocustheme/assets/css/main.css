@@ -934,6 +934,184 @@ footer {
   }
 }
 
+/* --- Print-editorial newsletter callout & compact essay strip ------------ */
+.subscribe-callout {
+  position: relative;
+  clear: both;
+  margin: 2.5rem 0 2rem;
+  padding: 2.1rem 1.5rem 1.4rem;
+  background-color: var(--bg-secondary);
+  border: 2px solid #000000;
+  border-radius: 0;
+}
+
+.subscribe-callout-badge {
+  position: absolute;
+  top: -13px;
+  left: 20px;
+  margin: 0;
+  padding: 0.25em 0.8em;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  background-color: #000000;
+  color: #fdfcf8;
+  border: 1.5px solid #000000;
+  border-radius: 0;
+}
+
+.subscribe-callout-copy {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  margin: 0 0 1.1rem;
+  color: var(--color);
+}
+
+.subscribe-callout-meta {
+  margin: 0.85rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.subscribe-callout-meta a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+/* Calm top-of-essay strip (deliberately uses <div>, never <aside>, so it
+   never inherits article aside's float/striped margin-note rule). */
+.subscribe-strip {
+  clear: both;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  margin: 0 0 1.75rem;
+  padding: 0.75rem 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.subscribe-strip-copy {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--muted);
+  flex: 1 1 13rem;
+}
+
+.embeddable-buttondown-form {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  width: 100%;
+}
+
+.embeddable-buttondown-form--compact {
+  flex: 1 1 18rem;
+  width: auto;
+}
+
+.subscribe-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color);
+}
+
+.subscribe-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.embeddable-buttondown-form input[type="email"] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 48px;
+  font-size: max(1rem, 1em);
+  padding: 0.6rem 0.85rem;
+  border: 2px solid var(--control-line);
+  border-radius: 0;
+  background-color: var(--background);
+  color: var(--color);
+}
+
+.embeddable-buttondown-form--compact input[type="email"] {
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  border-width: 1.5px;
+}
+
+.subscribe-submit {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 0.6rem 1.25rem;
+  border: 2px solid #000000;
+  border-radius: 0;
+  background-color: #000000;
+  color: #fdfcf8;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.subscribe-submit:hover {
+  background-color: #2c2a26;
+  border-color: #2c2a26;
+}
+
+.embeddable-buttondown-form--compact .subscribe-submit {
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  font-size: 0.8rem;
+  border-width: 1.5px;
+}
+
+.embeddable-buttondown-form input[type="email"]:user-invalid {
+  border-color: #c81e3a;
+}
+
+.subscribe-error {
+  display: none;
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: #b91c1c;
+}
+
+.embeddable-buttondown-form:has(input[type="email"]:user-invalid) .subscribe-error {
+  display: block;
+}
+
+@media (max-width: 520px) {
+  .subscribe-callout {
+    padding: 1.9rem 1.1rem 1.25rem;
+  }
+
+  .subscribe-row {
+    flex-direction: column;
+  }
+
+  .subscribe-submit {
+    width: 100%;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --color: #e8e4dc;
@@ -1019,6 +1197,35 @@ footer {
     background-color: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.2);
     color: #e0e0e0;
+  }
+
+  .subscribe-callout {
+    border-color: var(--control-line);
+  }
+
+  .subscribe-callout-badge {
+    background-color: var(--color);
+    color: var(--background);
+    border-color: var(--control-line);
+  }
+
+  .subscribe-submit {
+    background-color: var(--color);
+    color: var(--background);
+    border-color: var(--color);
+  }
+
+  .subscribe-submit:hover {
+    background-color: #ffffff;
+    border-color: #ffffff;
+  }
+
+  .embeddable-buttondown-form input[type="email"]:user-invalid {
+    border-color: #f87171;
+  }
+
+  .subscribe-error {
+    color: #f87171;
   }
 
   article figure figcaption {
@@ -1122,45 +1329,4 @@ footer {
   button {
     border: 2px solid ButtonText;
   }
-}
-
-/* Compact subscribe strip placed right after essay metadata. */
-.subscribe-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin: 1.25rem 0 1.75rem;
-  padding: 0.85rem 1rem;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.subscribe-banner-copy {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--muted);
-  flex: 1 1 14rem;
-}
-
-.subscribe-banner .embeddable-buttondown-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-}
-
-.subscribe-banner .embeddable-buttondown-form label {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.88rem;
-  color: var(--color);
-}
-
-.subscribe-banner .embeddable-buttondown-form input[type="email"] {
-  min-width: 12rem;
 }

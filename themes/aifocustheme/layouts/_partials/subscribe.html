@@ -1,33 +1,60 @@
 {{/*
-Buttondown newsletter subscribe form. Pass an optional dict with `label` (to
-give the form landmark a unique accessible name when it appears more than once)
-and `tag` (so Buttondown records which placement converted the signup).
-Usage: {{ partial "subscribe.html" (dict "label" "Subscribe — intro" "tag" "home:intro") }}
+Buttondown newsletter subscribe form. Pass an optional dict with:
+  - `id`: unique suffix for input/error element IDs (required when rendered more than once)
+  - `label`: accessible name for the form when no heading `labelledby` is passed
+  - `labelledby`: ID of the visible heading naming the form
+  - `tag`: placement tag sent to Buttondown so signups can be attributed
+  - `compact`: when true, renders the single-row inline strip variant with a visually-hidden label
+
+Usage:
+  {{ partial "subscribe.html" (dict "id" "home-intro" "labelledby" "subscribe-heading-home-intro" "tag" "home:intro") }}
 
 The form is also annotated as a declarative WebMCP tool so an in-browser agent
 can fill and submit it natively. `toolautosubmit` is deliberately omitted: the
 browser pauses for the user to review before submitting. See
 https://webmachinelearning.github.io/webmcp/
 */}}
+{{- $id := "newsletter" -}}
 {{- $label := "Subscribe to the AI Focus newsletter" -}}
+{{- $labelledby := "" -}}
 {{- $tag := "" -}}
+{{- $compact := false -}}
 {{- if reflect.IsMap . -}}
+  {{- with .id }}{{ $id = . }}{{ end -}}
   {{- with .label }}{{ $label = . }}{{ end -}}
+  {{- with .labelledby }}{{ $labelledby = . }}{{ end -}}
   {{- with .tag }}{{ $tag = . }}{{ end -}}
+  {{- with .compact }}{{ $compact = . }}{{ end -}}
 {{- else if eq .Type "posts" -}}
   {{- $tag = printf "post:%s" (.Slug | default .File.ContentBaseName) -}}
 {{- end -}}
+{{- $inputId := printf "subscribe-email-%s" $id -}}
+{{- $errorId := printf "subscribe-error-%s" $id -}}
 <form action="https://buttondown.com/api/emails/embed-subscribe/ai-focus" method="post" target="_blank"
-  rel="noopener noreferrer" class="embeddable-buttondown-form"
-  aria-label="{{ $label }}"
+  rel="noopener noreferrer"
+  class="embeddable-buttondown-form{{ if $compact }} embeddable-buttondown-form--compact{{ end }}"
+  {{ if $labelledby }}aria-labelledby="{{ $labelledby }}"{{ else }}aria-label="{{ $label }}"{{ end }}
   toolname="subscribe_newsletter"
   tooldescription="Subscribe an email address to the AI Focus newsletter.">
   <input type="hidden" name="embed" value="1" />
   {{- with $tag }}
   <input type="hidden" name="tag" value="{{ . }}" />
   {{- end }}
-  <label>Email address
-    <input type="email" name="email" placeholder="Enter your email" autocomplete="email" required />
-  </label>
-  <input type="submit" value="Subscribe" />
+  <label for="{{ $inputId }}" class="subscribe-label{{ if $compact }} visually-hidden{{ end }}">Email address</label>
+  <div class="subscribe-row">
+    <input
+      type="email"
+      id="{{ $inputId }}"
+      name="email"
+      placeholder="you@example.com"
+      autocomplete="email"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck="false"
+      enterkeyhint="send"
+      required
+    />
+    <button type="submit" class="subscribe-submit">Subscribe</button>
+  </div>
+  <p id="{{ $errorId }}" class="subscribe-error">Enter an email address like you@example.com.</p>
 </form>

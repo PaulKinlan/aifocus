@@ -26,12 +26,11 @@
 </div>
 {{ end }}
 
-<section class="subscribe-section" style="margin: 2rem 0; padding: 1.5rem; background: var(--bg-secondary, #f4f4f4); border-radius: 8px;">
-  <h2>Subscribe to the Newsletter</h2>
-  <p>Get the latest essays and projects on how AI is changing the medium of the web delivered straight to your inbox.</p>
-  <div class="subscribe-box">
-    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter (intro)" "tag" "home:intro") }}
-  </div>
+<section class="subscribe-callout" aria-labelledby="subscribe-heading-home-intro">
+  <h2 id="subscribe-heading-home-intro" class="subscribe-callout-badge">AI Focus Newsletter</h2>
+  <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
+  {{ partial "subscribe.html" (dict "id" "home-intro" "labelledby" "subscribe-heading-home-intro" "tag" "home:intro") }}
+  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a></p>
 </section>
 
 {{ range $idx, $page := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
@@ -82,12 +81,11 @@
 {{ else }}
 
 {{ if eq $idx 1 }}
-<section class="subscribe-section" style="margin: 2rem 0; padding: 1.5rem; background: var(--bg-secondary, #f4f4f4); border-radius: 8px;">
-  <h2>Subscribe to the Newsletter</h2>
-  <p>Get the latest essays and projects on how AI is changing the medium of the web delivered straight to your inbox.</p>
-  <div class="subscribe-box">
-    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter (after featured essay)" "tag" "home:after-featured") }}
-  </div>
+<section class="subscribe-callout" aria-labelledby="subscribe-heading-home-featured">
+  <h2 id="subscribe-heading-home-featured" class="subscribe-callout-badge">AI Focus Newsletter</h2>
+  <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
+  {{ partial "subscribe.html" (dict "id" "home-featured" "labelledby" "subscribe-heading-home-featured" "tag" "home:after-featured") }}
+  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a></p>
 </section>
 
 <section class="more-essays">

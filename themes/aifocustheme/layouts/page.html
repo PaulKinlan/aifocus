@@ -28,10 +28,10 @@
   </div>
 
   {{ if eq .Type "posts" }}
-  <aside class="subscribe-banner" aria-label="Newsletter signup">
-    <p class="subscribe-banner-copy">Get new essays and interactive web/AI demos by email.</p>
-    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter (top of essay)" "tag" (printf "post:%s:top" (.Slug | default .File.ContentBaseName))) }}
-  </aside>
+  <div class="subscribe-strip" role="region" aria-label="Newsletter signup">
+    <p class="subscribe-strip-copy">Get new essays &amp; browser demos by email (1–2×/mo).</p>
+    {{ partial "subscribe.html" (dict "id" "post-top" "label" "Subscribe to the AI Focus newsletter (top of essay)" "tag" (printf "post:%s:top" (.Slug | default .File.ContentBaseName)) "compact" true) }}
+  </div>
   {{ end }}
 
   <div class="e-content">
@@ -39,18 +39,17 @@
   </div>
   {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
 </article>
-{{ if eq .Type "posts" }}{{ partial "reader.html" . }}{{ end }}
-<section class="subscribe-section" style="margin: 2rem 0; padding: 1.5rem; background: var(--bg-secondary, #f4f4f4); border-radius: 8px;">
-  <h2>Subscribe to the Newsletter</h2>
-  <p>Get the latest essays and projects on how AI is changing the medium of the web delivered straight to your inbox.</p>
-  <div class="subscribe-box">
-    {{- if eq .Type "posts" }}
-    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter (end of essay)" "tag" (printf "post:%s:bottom" (.Slug | default .File.ContentBaseName))) }}
-    {{- else }}
-    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter" "tag" (printf "page:%s" (.Slug | default .File.ContentBaseName))) }}
-    {{- end }}
-  </div>
+<section class="subscribe-callout" aria-labelledby="subscribe-heading-post-bottom">
+  <h2 id="subscribe-heading-post-bottom" class="subscribe-callout-badge">AI Focus Newsletter</h2>
+  <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
+  {{ if eq .Type "posts" }}
+  {{ partial "subscribe.html" (dict "id" "post-bottom" "labelledby" "subscribe-heading-post-bottom" "tag" (printf "post:%s:bottom" (.Slug | default .File.ContentBaseName))) }}
+  {{ else }}
+  {{ partial "subscribe.html" (dict "id" "page-bottom" "labelledby" "subscribe-heading-post-bottom" "tag" (printf "page:%s" (.Slug | default .File.ContentBaseName))) }}
+  {{ end }}
+  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a></p>
 </section>
+{{ if eq .Type "posts" }}{{ partial "reader.html" . }}{{ end }}
 <section>
   {{ partial "share.html" . }}
 </section>
