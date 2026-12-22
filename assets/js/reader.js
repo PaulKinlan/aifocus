@@ -323,6 +323,12 @@ const renderAccount = () => {
   const box = section.querySelector("[data-account]");
   const form = section.querySelector('[data-form="comment"]');
   if (state.viewer) {
+    if (state.viewer.newsletterSubscribed) {
+      try {
+        localStorage.setItem("aifocus_subscribed", "1");
+      } catch {}
+      document.documentElement.dataset.subscribed = "1";
+    }
     const signedIn = document.createElement("span");
     signedIn.append("Signed in as ", renderWho(state.viewer, "you"));
     const out = document.createElement("button");

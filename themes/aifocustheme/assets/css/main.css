@@ -1036,7 +1036,7 @@ footer {
 }
 
 .embeddable-buttondown-form input[type="email"] {
-  flex: 1 1 12rem;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 48px;
   font-size: max(1rem, 1em);
@@ -1107,9 +1107,53 @@ footer {
     flex-direction: column;
   }
 
+  .embeddable-buttondown-form input[type="email"] {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
   .subscribe-submit {
     width: 100%;
   }
+}
+
+:root[data-subscribed="1"] .subscribe-strip,
+:root[data-subscribed="1"] .subscribe-callout {
+  display: none;
+}
+
+/* Keep the just-submitted callout visible on the current page so the user sees
+   confirmation text; future page loads hide all subscribe CTAs before paint. */
+:root[data-subscribed="1"] .subscribe-strip[data-subscribe-thanks],
+:root[data-subscribed="1"] .subscribe-callout[data-subscribe-thanks] {
+  display: block;
+}
+
+.subscribe-thanks {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color);
+}
+
+.subscribe-dismiss {
+  display: inline;
+  min-height: 24px;
+  padding: 0.15rem 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.subscribe-dismiss:hover {
+  background: transparent;
+  color: var(--color);
 }
 
 @media (prefers-color-scheme: dark) {

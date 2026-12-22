@@ -13,7 +13,9 @@ import { applySecurityHeaders } from "./headers.js";
 
 export const SESSION_COOKIE = "aifocus_session";
 export const STATE_COOKIE = "aifocus_oauth";
+export const SUBSCRIBED_COOKIE = "aifocus_subscribed";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SUBSCRIBED_TTL_S = 365 * 24 * 60 * 60;
 export const STATE_TTL_MS = 10 * 60 * 1000;
 
 const enc = new TextEncoder();
@@ -67,6 +69,12 @@ export const sessionCookie = (token) => cookie(SESSION_COOKIE, token, SESSION_TT
 export const clearSessionCookie = () => cookie(SESSION_COOKIE, "", 0);
 export const stateCookie = (state) => cookie(STATE_COOKIE, state, STATE_TTL_MS / 1000);
 export const clearStateCookie = () => cookie(STATE_COOKIE, "", 0);
+// Deliberately readable by the pre-paint <head> script (no HttpOnly) while
+// still issued by the server so Safari ITP honors the full 1-year Max-Age.
+export const subscribedCookie = () =>
+  `${SUBSCRIBED_COOKIE}=1; Path=/; Max-Age=${SUBSCRIBED_TTL_S}; Secure; SameSite=Lax`;
+export const clearSubscribedCookie = () =>
+  `${SUBSCRIBED_COOKIE}=; Path=/; Max-Age=0; Secure; SameSite=Lax`;
 
 // Only same-site paths are allowed as return targets, so the sign-in flow
 // cannot be used as an open redirect.
@@ -92,6 +100,7 @@ export function publicUser(row) {
     displayName: row.display_name,
     avatarUrl: safeAvatarUrl(row.avatar_url),
     profileUrl: safeProfileUrl(row.profile_url),
+    newsletterSubscribed: Boolean(row.newsletter_subscribed_at),
   };
 }
 

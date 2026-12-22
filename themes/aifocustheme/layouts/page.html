@@ -47,7 +47,7 @@
   {{ else }}
   {{ partial "subscribe.html" (dict "id" "page-bottom" "labelledby" "subscribe-heading-post-bottom" "tag" (printf "page:%s" (.Slug | default .File.ContentBaseName))) }}
   {{ end }}
-  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a></p>
+  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
 {{ if eq .Type "posts" }}{{ partial "reader.html" . }}{{ end }}
 <section>

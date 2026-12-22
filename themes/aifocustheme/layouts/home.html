@@ -30,7 +30,7 @@
   <h2 id="subscribe-heading-home-intro" class="subscribe-callout-badge">AI Focus Newsletter</h2>
   <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
   {{ partial "subscribe.html" (dict "id" "home-intro" "labelledby" "subscribe-heading-home-intro" "tag" "home:intro") }}
-  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a></p>
+  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
 
 {{ range $idx, $page := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
@@ -85,7 +85,7 @@
   <h2 id="subscribe-heading-home-featured" class="subscribe-callout-badge">AI Focus Newsletter</h2>
   <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
   {{ partial "subscribe.html" (dict "id" "home-featured" "labelledby" "subscribe-heading-home-featured" "tag" "home:after-featured") }}
-  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a></p>
+  <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
 
 <section class="more-essays">

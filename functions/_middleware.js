@@ -14,6 +14,7 @@ const MARKDOWN_TYPES = new Set([
 ]);
 
 import { applySecurityHeaders } from "./_lib/headers.js";
+import { subscribedCookie } from "./_lib/auth.js";
 
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
@@ -252,8 +253,11 @@ export async function onRequest(context) {
     return next();
   }
   const url = new URL(request.url);
+  const method = request.method.toUpperCase();
+  const isSubscribedReturn =
+    (method === "GET" || method === "HEAD") && url.searchParams.get("subscribed") === "1";
 
-  if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD") && env?.ASSETS) {
+  if (url.pathname === "/" && (method === "GET" || method === "HEAD") && env?.ASSETS) {
     try {
       const assetUrl = new URL("/latest-post.txt", url.origin);
       const latest = await env.ASSETS.fetch(new Request(assetUrl));
@@ -262,9 +266,11 @@ export async function onRequest(context) {
         if (isValidLatestPostPath(path)) {
           const destination = new URL(path, url.origin);
           destination.search = url.search;
+          const headers = { Location: destination.href, "Cache-Control": "no-store" };
+          if (isSubscribedReturn) headers["Set-Cookie"] = subscribedCookie();
           return applySecurityHeaders(new Response(null, {
             status: 302,
-            headers: { Location: destination.href, "Cache-Control": "no-store" },
+            headers,
           }));
         }
       }
@@ -290,7 +296,6 @@ export async function onRequest(context) {
 
   // Only consider GET/HEAD and only for paths that look like pages (trailing
   // slash or extensionless). Leave static assets alone.
-  const method = request.method.toUpperCase();
   const looksLikePage =
     url.pathname.endsWith("/") || !/\.[a-z0-9]+$/i.test(url.pathname);
 
@@ -335,6 +340,7 @@ export async function onRequest(context) {
   if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
+  if (isSubscribedReturn) headers.append("Set-Cookie", subscribedCookie());
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

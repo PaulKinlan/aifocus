@@ -8,7 +8,14 @@
 // Rows written before signing in carry only the anonymous reader cookie and
 // are not included.
 
-import { getSessionUser, listIdentities, publicUser, clearSessionCookie } from "../_lib/auth.js";
+import {
+  getSessionUser,
+  listIdentities,
+  publicUser,
+  clearSessionCookie,
+  subscribedCookie,
+  clearSubscribedCookie,
+} from "../_lib/auth.js";
 import { configuredProviders } from "../_lib/providers/index.js";
 import { json, isSameOrigin, hashIp, reserveReadEvent } from "../_lib/reader.js";
 
@@ -139,4 +146,46 @@ export async function onRequestDelete({ request, env }) {
     sessions: results[3]?.meta?.changes ?? results[3]?.changes ?? 0,
   };
   return json({ deleted }, 200, { "Set-Cookie": clearSessionCookie() });
+}
+
+// PATCH /api/account
+//
+// Persist the reader's newsletter prompt-suppression preference on the account
+// so signed-in readers stay suppressed across devices. Also sets or clears the
+// server-issued aifocus_subscribed cookie for zero-flash pre-paint checks.
+export async function onRequestPatch({ request, env }) {
+  const db = env?.READER_DB;
+  if (!db) return json({ error: "Accounts are not available" }, 503);
+  if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
+  const user = await getSessionUser(request, db);
+  if (!user) return json({ error: "Not signed in" }, 401);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
+  }
+  if (typeof body?.newsletterSubscribed !== "boolean") {
+    return json({ error: "newsletterSubscribed must be a boolean" }, 400);
+  }
+
+  const newsletterSubscribed = body.newsletterSubscribed;
+  const now = Date.now();
+  const subscribedAt = newsletterSubscribed ? now : null;
+  try {
+    await db
+      .prepare("UPDATE users SET newsletter_subscribed_at = ?, updated_at = ? WHERE id = ?")
+      .bind(subscribedAt, now, user.id)
+      .run();
+  } catch (err) {
+    console.error("account newsletter update failed", err?.message || err);
+    return json({ error: "Newsletter preference is unavailable until migration 0014 is applied." }, 503);
+  }
+
+  return json(
+    { newsletterSubscribed, newsletterSubscribedAt: subscribedAt },
+    200,
+    { "Set-Cookie": newsletterSubscribed ? subscribedCookie() : clearSubscribedCookie() },
+  );
 }

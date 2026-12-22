@@ -92,6 +92,17 @@
      without rel=expect ignore the link. */}}
 <link rel="expect" href="#site-branding" blocking="render">
 {{- if not $isAdmin }}
+<script>
+  try {
+    if (
+      localStorage.getItem("aifocus_subscribed") === "1" ||
+      /(?:^|;\s*)aifocus_subscribed=1(?:;|$)/.test(document.cookie) ||
+      new URLSearchParams(location.search).get("subscribed") === "1"
+    ) {
+      document.documentElement.dataset.subscribed = "1";
+    }
+  } catch {}
+</script>
 <script type="speculationrules">
   {
     "prerender": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }],

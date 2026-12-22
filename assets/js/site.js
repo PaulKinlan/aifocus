@@ -18,3 +18,71 @@ for (const link of document.querySelectorAll('link[rel="preload"][as="style"][da
   link.rel = "stylesheet";
   link.removeAttribute("data-promote-stylesheet");
 }
+
+const SUBSCRIBED_KEY = "aifocus_subscribed";
+const SUBSCRIBED_COOKIE_RE = /(?:^|;\s*)aifocus_subscribed=1(?:;|$)/;
+
+function markSubscribed() {
+  try {
+    localStorage.setItem(SUBSCRIBED_KEY, "1");
+  } catch {}
+  document.documentElement.dataset.subscribed = "1";
+}
+
+function syncAccountSubscribed(subscribed) {
+  fetch("/api/account", {
+    method: "PATCH",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ newsletterSubscribed: subscribed }),
+  }).catch(() => {
+    // Best-effort sync for signed-in readers; ignore anonymous/offline failures.
+  });
+}
+
+// Mirror the server-issued aifocus_subscribed cookie into localStorage.
+if (SUBSCRIBED_COOKIE_RE.test(document.cookie)) {
+  markSubscribed();
+}
+
+// Persist subscription when returning from Buttondown's confirmation redirect
+// (https://aifoc.us/?subscribed=1) and clean the query parameter.
+const params = new URLSearchParams(window.location.search);
+if (params.get("subscribed") === "1") {
+  markSubscribed();
+  syncAccountSubscribed(true);
+  params.delete("subscribed");
+  const nextSearch = params.toString();
+  const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+  window.history.replaceState(null, "", nextUrl);
+}
+
+// Mark subscribed when any newsletter form is submitted; replace the submitted
+// box on this page with a brief confirmation while hiding all other boxes.
+for (const form of document.querySelectorAll("form.embeddable-buttondown-form")) {
+  form.addEventListener("submit", () => {
+    markSubscribed();
+    syncAccountSubscribed(true);
+    const container = form.closest(".subscribe-callout, .subscribe-strip");
+    if (!container) return;
+    container.dataset.subscribeThanks = "1";
+    const msg = document.createElement("p");
+    msg.className = "subscribe-thanks";
+    msg.setAttribute("role", "status");
+    msg.textContent = "Check your inbox (and the new tab) to confirm your subscription — we won't show this prompt again.";
+    const badge = container.querySelector(".subscribe-callout-badge");
+    if (badge) {
+      container.replaceChildren(badge, msg);
+    } else {
+      container.replaceChildren(msg);
+    }
+  });
+}
+
+// Let existing subscribers dismiss the prompt in one click.
+for (const btn of document.querySelectorAll("[data-dismiss-subscribe]")) {
+  btn.addEventListener("click", () => {
+    markSubscribed();
+    syncAccountSubscribed(true);
+  });
+}

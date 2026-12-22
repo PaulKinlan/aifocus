@@ -44,7 +44,7 @@ const el = (tag, props = {}, ...children) => {
 const api = async (path, options = {}) => {
   const res = await fetch(path, {
     ...options,
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", ...(options.headers || {}) },
     credentials: "same-origin",
   });
   const body = await res.json().catch(() => null);
@@ -71,6 +71,54 @@ const postLink = (post) => {
 };
 
 const when = (ms) => el("time", { datetime: new Date(ms).toISOString(), text: new Date(ms).toLocaleDateString() });
+
+const newsletterNote = document.querySelector("#account-newsletter-note");
+const newsletterToggle = document.querySelector("#account-newsletter-toggle");
+let newsletterSubscribed = false;
+
+const syncLocalSubscribed = (subscribed) => {
+  try {
+    if (subscribed) localStorage.setItem("aifocus_subscribed", "1");
+    else localStorage.removeItem("aifocus_subscribed");
+  } catch {}
+  if (subscribed) document.documentElement.dataset.subscribed = "1";
+  else delete document.documentElement.dataset.subscribed;
+};
+
+const renderNewsletter = (user) => {
+  newsletterSubscribed = Boolean(user?.newsletterSubscribed);
+  if (!newsletterNote || !newsletterToggle) return;
+  if (newsletterSubscribed) {
+    newsletterNote.textContent = "Newsletter signup prompts are hidden for this account across your devices.";
+    newsletterToggle.textContent = "Show subscribe prompts again";
+    syncLocalSubscribed(true);
+  } else {
+    newsletterNote.textContent = "Newsletter signup prompts are currently shown on essays.";
+    newsletterToggle.textContent = "I'm already subscribed — hide prompts";
+  }
+};
+
+const toggleNewsletter = async () => {
+  if (!newsletterToggle) return;
+  const next = !newsletterSubscribed;
+  newsletterToggle.disabled = true;
+  try {
+    const result = await api("/api/account", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ newsletterSubscribed: next }),
+    });
+    renderNewsletter({ newsletterSubscribed: result.newsletterSubscribed });
+    syncLocalSubscribed(Boolean(result.newsletterSubscribed));
+    statusEl.textContent = result.newsletterSubscribed
+      ? "Newsletter prompts hidden for this account."
+      : "Newsletter prompts will be shown again.";
+  } catch (err) {
+    statusEl.textContent = `Could not update newsletter preference: ${err.message}`;
+  } finally {
+    newsletterToggle.disabled = false;
+  }
+};
 
 const renderProfile = (user) => {
   const profile = document.querySelector("#account-profile");
@@ -214,6 +262,7 @@ const load = async () => {
   signedOut.hidden = true;
   renderProfile(data.user);
   renderIdentities(data.identities, data.providers);
+  renderNewsletter(data.user);
   renderActivity();
   signedIn.hidden = false;
   if (statusEl.textContent === "Loading…") statusEl.textContent = "";
@@ -275,6 +324,7 @@ for (const button of filters) {
   });
 }
 
+newsletterToggle?.addEventListener("click", toggleNewsletter);
 deleteButton?.addEventListener("click", (event) => deleteAccount(event.currentTarget));
 
 const signinResult = takeSignInResult();
