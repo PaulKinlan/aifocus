@@ -1,7 +1,8 @@
 {{/*
-Buttondown newsletter subscribe form. Pass an optional `label` to give the
-form landmark a unique accessible name when it appears more than once.
-Usage: {{ partial "subscribe.html" (dict "label" "Subscribe — intro") }}
+Buttondown newsletter subscribe form. Pass an optional dict with `label` (to
+give the form landmark a unique accessible name when it appears more than once)
+and `tag` (so Buttondown records which placement converted the signup).
+Usage: {{ partial "subscribe.html" (dict "label" "Subscribe — intro" "tag" "home:intro") }}
 
 The form is also annotated as a declarative WebMCP tool so an in-browser agent
 can fill and submit it natively. `toolautosubmit` is deliberately omitted: the
@@ -9,12 +10,22 @@ browser pauses for the user to review before submitting. See
 https://webmachinelearning.github.io/webmcp/
 */}}
 {{- $label := "Subscribe to the AI Focus newsletter" -}}
-{{- if reflect.IsMap . }}{{ with .label }}{{ $label = . }}{{ end }}{{ end -}}
-<form action="https://buttondown.com/api/emails/embed-subscribe/ai-focus" method="post" target="popupwindow"
-  data-newsletter-popup="https://newsletter.aifoc.us" class="embeddable-buttondown-form"
+{{- $tag := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- with .label }}{{ $label = . }}{{ end -}}
+  {{- with .tag }}{{ $tag = . }}{{ end -}}
+{{- else if eq .Type "posts" -}}
+  {{- $tag = printf "post:%s" (.Slug | default .File.ContentBaseName) -}}
+{{- end -}}
+<form action="https://buttondown.com/api/emails/embed-subscribe/ai-focus" method="post" target="_blank"
+  rel="noopener noreferrer" class="embeddable-buttondown-form"
   aria-label="{{ $label }}"
   toolname="subscribe_newsletter"
   tooldescription="Subscribe an email address to the AI Focus newsletter.">
+  <input type="hidden" name="embed" value="1" />
+  {{- with $tag }}
+  <input type="hidden" name="tag" value="{{ . }}" />
+  {{- end }}
   <label>Email address
     <input type="email" name="email" placeholder="Enter your email" autocomplete="email" required />
   </label>

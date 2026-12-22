@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 510" width="880" height="510" role="img" aria-label="Spec Runtime Two-Half Security Split architecture: untrusted browser shims inside Chrome for Testing pass HTML Fetch interception, cache/LLM synthesis, and node:vm contract verification, then communicate over Runtime.addBinding to TransportRouter, 18 audited Node host transports, and 6 fixed-argv macOS Swift helpers.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 512" width="880" height="512" role="img" aria-label="Spec Runtime Two-Half Security Split architecture: untrusted browser shims inside Chrome for Testing pass HTML Fetch interception, cache/LLM synthesis, and node:vm contract verification, then communicate over Runtime.addBinding to TransportRouter, 18 audited Node host transports, and 6 fixed-argv macOS Swift helpers.">
   <title>Spec Runtime Two-Half Security Split: Chrome Renderer Sandbox vs. Pre-Audited Node Host Transports</title>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2937; }
@@ -17,7 +17,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
     </marker>
   </defs>
-  <rect x="1" y="1" width="878" height="508" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
+  <rect x="1" y="1" width="878" height="510" rx="14" fill="#ffffff" stroke="#e5e7eb"/>
 
   <!-- Left column: Untrusted Chrome Renderer -->
   <rect class="grp" x="24" y="24" width="244" height="334" rx="12"/>
@@ -85,18 +85,19 @@
   <path class="ln" d="M734,154 L734,134" marker-end="url(#a)" marker-start="url(#a)"/>
 
   <!-- Bottom RPC & Workbench Bus -->
-  <rect class="grp" x="24" y="382" width="832" height="104" rx="12"/>
-  <text class="h" x="40" y="406">RUNTIME RPC CROSSING &amp; SIDE-BY-SIDE WORKBENCH (PORT 4174)</text>
+  <rect class="grp" x="24" y="386" width="832" height="106" rx="12"/>
 
-  <rect class="warm" x="40" y="420" width="388" height="50" rx="8"/>
-  <text class="t" x="234" y="443" text-anchor="middle">JSON-RPC over CDP Runtime.addBinding</text>
-  <text class="s" x="234" y="460" text-anchor="middle">{ transport, method, params } -&gt; sanitized JSON / stream</text>
+  <rect class="warm" x="40" y="402" width="388" height="50" rx="8"/>
+  <text class="t" x="234" y="425" text-anchor="middle">JSON-RPC over CDP Runtime.addBinding</text>
+  <text class="s" x="234" y="442" text-anchor="middle">{ transport, method, params } -&gt; sanitized JSON / stream</text>
 
-  <rect class="box" x="452" y="420" width="388" height="50" rx="8"/>
-  <text class="t" x="646" y="443" text-anchor="middle">Workbench Inspector (/?inspector=stream)</text>
-  <text class="s" x="646" y="460" text-anchor="middle">SSE live stream · Code · Provenance · Boundary Audit · Graduation</text>
+  <rect class="box" x="452" y="402" width="388" height="50" rx="8"/>
+  <text class="t" x="646" y="425" text-anchor="middle">Workbench Inspector (/?inspector=stream)</text>
+  <text class="s" x="646" y="442" text-anchor="middle">SSE live stream · Code · Provenance · Boundary Audit · Graduation</text>
 
-  <path class="ln" d="M146,332 L146,420" marker-end="url(#a)" marker-start="url(#a)"/>
-  <path class="ln" d="M428,445 L734,445 L734,334" marker-end="url(#a)" marker-start="url(#a)"/>
-  <path class="ln dash" d="M440,332 L440,420" marker-end="url(#a)"/>
+  <text class="h" x="40" y="478">RUNTIME RPC CROSSING &amp; SIDE-BY-SIDE WORKBENCH (PORT 4174)</text>
+
+  <path class="ln" d="M146,334 L146,400" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln" d="M360,400 L360,372 L734,372 L734,334" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path class="ln dash" d="M510,334 L510,400" marker-end="url(#a)"/>
 </svg>

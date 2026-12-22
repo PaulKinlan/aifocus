@@ -27,6 +27,13 @@
     {{- end }}
   </div>
 
+  {{ if eq .Type "posts" }}
+  <aside class="subscribe-banner" aria-label="Newsletter signup">
+    <p class="subscribe-banner-copy">Get new essays and interactive web/AI demos by email.</p>
+    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter (top of essay)" "tag" (printf "post:%s:top" (.Slug | default .File.ContentBaseName))) }}
+  </aside>
+  {{ end }}
+
   <div class="e-content">
     {{ .Content }}
   </div>
@@ -37,7 +44,11 @@
   <h2>Subscribe to the Newsletter</h2>
   <p>Get the latest essays and projects on how AI is changing the medium of the web delivered straight to your inbox.</p>
   <div class="subscribe-box">
-    {{ partial "subscribe.html" . }}
+    {{- if eq .Type "posts" }}
+    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter (end of essay)" "tag" (printf "post:%s:bottom" (.Slug | default .File.ContentBaseName))) }}
+    {{- else }}
+    {{ partial "subscribe.html" (dict "label" "Subscribe to the AI Focus newsletter" "tag" (printf "page:%s" (.Slug | default .File.ContentBaseName))) }}
+    {{- end }}
   </div>
 </section>
 <section>
