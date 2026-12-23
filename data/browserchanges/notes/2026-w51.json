@@ -28,7 +28,17 @@
   "w3c:WICG/connection-allowlists#50": "Network allow lists can break browser extensions",
   "w3c:whatwg/html#13438": "An easy mistake when configuring `setHTML()`",
   "w3c:gpuweb/gpuweb#11078": "More flexible matrix hardware in WebGPU",
-  "w3c:gpuweb/gpuweb#11141": "WebGPU programs can hit limits they cannot look up"
+  "w3c:gpuweb/gpuweb#11141": "WebGPU programs can hit limits they cannot look up",
+  "gecko:bug:2102801": "Firefox extends its network allow list to service workers",
+  "library:google-ai-edge/mediapipe:commit:9d52a28b11f8924afdc2ce3667db1b8deb866e4b": "MediaPipe can share downloaded models between sites",
+  "library:microsoft/onnxruntime:commit:08fd72f39c0187f6dacfb9d54212164d55785110": "ONNX Runtime Web picks the faster WebAssembly path when it can",
+  "library:ngxson/wllama:release:4.1.0": "wllama runs models larger than the available memory",
+  "library:google-ai-edge/LiteRT-LM:release:v0.21.0": "LiteRT-LM adds model caching and tool calling on the web",
+  "chromium:commit:b47274e7725a8aace66fe9b6ba8afd6561446892": "Chromium moves some model inference into the page's sandbox on Apple devices",
+  "chromium:commit:7629327c02c7075f2c28badb7d04ef5fed2b5709": "Chrome's built-in AI reports unavailable on metered connections",
+  "chromium:commit:ae94d65ca0cc25064e66a26fb8d5bc8f0f3f2742": "Chromium restricts the scripts its own agent runs on pages",
+  "webkit:commit:0c97c86f7381ed88a5df7b336c5a301a10726680": "WebKit fixes a way out of nested sandboxed frames",
+  "webkit:commit:42e199ee09ad05d9eb4cbf2af5c2db1ec3f00ff3": "WebKit's automation support can now report network requests"
  },
  "what": {
   "gecko-positions:issue:1412": "WebMCP lets a web page describe actions, such as \"search products\", as named tools that an AI agent can call instead of clicking through the page. A standards position is Mozilla's public opinion on whether a proposal is good for the web.",
@@ -59,7 +69,17 @@
   "w3c:WICG/connection-allowlists#50": "Connection-Allowlist is a response header that lists the only addresses a page may connect to. The issue asks for files loaded by a person's browser extensions to be exempt.",
   "w3c:whatwg/html#13438": "`setHTML()` inserts a string of HTML into a page after removing anything that could run script. The issue is about its options argument being easy to pass in the wrong shape.",
   "w3c:gpuweb/gpuweb#11078": "WebGPU gives pages access to the graphics processor. This investigates exposing the hardware that multiplies matrices to WebGPU programs in a more flexible form.",
-  "w3c:gpuweb/gpuweb#11141": "WGSL is the language for programs that run on the GPU through WebGPU. Its specification allows browsers to set limits on program size and complexity, and code has no reliable way to find out what they are."
+  "w3c:gpuweb/gpuweb#11141": "WGSL is the language for programs that run on the GPU through WebGPU. Its specification allows browsers to set limits on program size and complexity, and code has no reliable way to find out what they are.",
+  "gecko:bug:2102801": "Connection Allowlists are a response header that names the only addresses a page may connect to. The browser blocks everything else. Firefox has been building support since at least early November behind a preference that is off by default. This change applies the list when a service worker opens a window or navigates a page.",
+  "library:google-ai-edge/mediapipe:commit:9d52a28b11f8924afdc2ce3667db1b8deb866e4b": "MediaPipe is Google's library of ready-made vision, audio and text models for web pages and apps. It gained optional support for Cross-Origin Storage, a proposed browser cache that sites share, for its model files.",
+  "library:microsoft/onnxruntime:commit:08fd72f39c0187f6dacfb9d54212164d55785110": "ONNX Runtime Web runs machine learning models in a page, and other libraries such as Transformers.js build on it. Its WebGPU build now uses JSPI (a way for WebAssembly to wait for asynchronous browser calls) where the browser supports it, and falls back to an older technique elsewhere.",
+  "library:ngxson/wllama:release:4.1.0": "wllama runs llama.cpp models in the browser. For models built from many \"experts\", where only a few are used at a time, it can now keep the rest on the CPU or in the model file. Its release notes report a 20.5 GB model running at 4.9 tokens per second on an M5 Max.",
+  "library:google-ai-edge/LiteRT-LM:release:v0.21.0": "LiteRT-LM is Google's library for running language models on a device. It is built on LiteRT, the new name for TensorFlow Lite. This release adds model caching in Chromium, automatic tool calling, limits on reasoning length and recovery when the graphics device is lost.",
+  "chromium:commit:b47274e7725a8aace66fe9b6ba8afd6561446892": "WebNN lets a page run machine learning models on the device's hardware. On Apple platforms, work for the CPU now runs through LiteRT inside the sandboxed page process. It previously used Apple's Core ML in the GPU process.",
+  "chromium:commit:7629327c02c7075f2c28badb7d04ef5fed2b5709": "Chrome's built-in AI APIs download a model before first use. When the connection is metered, such as mobile data, the availability check now returns \"unavailable\" and a console warning explains why.",
+  "chromium:commit:ae94d65ca0cc25064e66a26fb8d5bc8f0f3f2742": "Chromium's browser agent has a tool that runs model-written JavaScript in a separate context on the current page. That context now has a strict security policy by default. The tool itself is still off by default.",
+  "webkit:commit:0c97c86f7381ed88a5df7b336c5a301a10726680": "A sandboxed iframe passes its restrictions to any frames inside it. In WebKit, changing the `sandbox` attribute on an inner frame could drop the inherited restrictions. They are now always kept.",
+  "webkit:commit:42e199ee09ad05d9eb4cbf2af5c2db1ec3f00ff3": "WebDriver BiDi is the cross-browser standard for controlling a browser from another program. WebKit now sends an event before each request that a controlled page makes. It added an event for file pickers in the same week."
  },
  "why": {
   "gecko-positions:issue:1412": "A site will only describe its actions to agents if more than one browser reads those descriptions. This is a stated position rather than an implementation, but it removes one of the main reasons to treat WebMCP as Chromium-only. Background: [webmcp is the new web intents ... maybe](/webmcp-is-the-new-web-intents/).",
@@ -90,6 +110,16 @@
   "w3c:WICG/connection-allowlists#50": "It is deployment feedback on [Connection-Allowlist](https://wicg.github.io/connection-allowlists/). If turning on a network lock breaks people's password managers, sites will not turn it on.",
   "w3c:whatwg/html#13438": "`setHTML()` is a direct way to insert model-generated markup safely. An easy mistake that silently drops a custom configuration undermines that, even though the default still blocks script.",
   "w3c:gpuweb/gpuweb#11078": "Matrix multiplication dominates model inference. Exposing more of the GPU's matrix hardware to WebGPU affects how fast models can run in a page.",
-  "w3c:gpuweb/gpuweb#11141": "A shader can be valid in one conforming browser and fail in another. The thread cites llama.cpp hitting the same limit, so this affects running models on WebGPU across browsers."
+  "w3c:gpuweb/gpuweb#11141": "A shader can be valid in one conforming browser and fail in another. The thread cites llama.cpp hitting the same limit, so this affects running models on WebGPU across browsers.",
+  "gecko:bug:2102801": "It lets a page run generated or untrusted code with an enforced limit on where data can go. A second engine is now implementing it, and closing side routes such as this one is what makes the limit dependable. Background: [the browser is the sandbox](/the-browser-is-the-sandbox/).",
+  "library:google-ai-edge/mediapipe:commit:9d52a28b11f8924afdc2ce3667db1b8deb866e4b": "It is a library adopting the proposal before browsers have settled it. If the proposal ships, a model fetched on one MediaPipe site could already be on the device when another site needs it.",
+  "library:microsoft/onnxruntime:commit:08fd72f39c0187f6dacfb9d54212164d55785110": "A new platform feature reaches sites through their library, with no code change. It also shows why each engine's JSPI support matters for running models.",
+  "library:ngxson/wllama:release:4.1.0": "Memory has been a hard limit on which models a page can run. This trades speed for size, so larger models become possible on capable machines.",
+  "library:google-ai-edge/LiteRT-LM:release:v0.21.0": "These are features that sites have had to write themselves. Tool calling in particular lets a model running in the page use the page's own functions without a server.",
+  "chromium:commit:b47274e7725a8aace66fe9b6ba8afd6561446892": "The commit says that the previous path was a repeated source of memory safety vulnerabilities. Model files from the web are untrusted input, so where they are processed matters.",
+  "chromium:commit:7629327c02c7075f2c28badb7d04ef5fed2b5709": "The same page can have built-in AI at home and not on mobile data. Sites need a fallback, and should check availability each time instead of saving the first answer.",
+  "chromium:commit:ae94d65ca0cc25064e66a26fb8d5bc8f0f3f2742": "A page can contain text that tricks an agent into writing harmful code. An earlier commit says the policy is there to stop such code from loading scripts or sending data out over the network.",
+  "webkit:commit:0c97c86f7381ed88a5df7b336c5a301a10726680": "Generated or untrusted HTML is often placed in a sandboxed frame. The commit says that content nested inside one could escape by editing its own frame's attribute.",
+  "webkit:commit:42e199ee09ad05d9eb4cbf2af5c2db1ec3f00ff3": "Browser agents and tests are mostly built on Chromium's own protocol. Each event WebKit adds makes it more practical to run them in Safari's engine through a standard."
  }
 }

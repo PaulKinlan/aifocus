@@ -18,7 +18,12 @@
   "w3c:webmachinelearning/webmcp#397": "Letting a page ask the person's agent for help",
   "w3c:webmachinelearning/webmcp#398": "Linking the tool calls that came from one instruction",
   "w3c:webmachinelearning/webmcp#403": "Giving an agent access that outlasts the open tab",
-  "w3c:w3c/webdriver-bidi#1227": "A browser-enforced list of blocked URLs for automation"
+  "w3c:w3c/webdriver-bidi#1227": "A browser-enforced list of blocked URLs for automation",
+  "chromium:commit:520d39a60f40b4fc526e94d0e8b46ce8d45163db": "Chromium adds a security policy for scripts written by its agent",
+  "gecko:bug:2095815": "Firefox's on-device history search uses a newer kind of embedding by default",
+  "library:google-ai-edge/LiteRT-LM:release:v0.20.1": "LiteRT-LM adds a medical model that also runs on the web",
+  "library:ngxson/wllama:commit:2a188bcb40e115973c119605589a3f97c6048220": "wllama can keep part of a model off the GPU",
+  "gecko:bug:2096809": "Firefox limits agent-driven automation to its own container"
  },
  "what": {
   "w3c:webmachinelearning/webmcp#375": "WebMCP lets a web page describe actions, such as \"search products\", as named tools that an AI agent can call instead of clicking through the page. The merged explainer turns this into a general way for one window or frame to call functions in another, with descriptions for AI models as an optional part.",
@@ -39,7 +44,12 @@
   "w3c:webmachinelearning/webmcp#397": "A proposal for the reverse of WebMCP: a page asks the person's own agent to do something, such as comparing two products.",
   "w3c:webmachinelearning/webmcp#398": "One request to an agent can cause many tool calls. The issue asks for an identifier that ties them together.",
   "w3c:webmachinelearning/webmcp#403": "A proposal for a site where someone is signed in to give an agent its own permission to call the site's remote service, so that it can continue after the tab is closed.",
-  "w3c:w3c/webdriver-bidi#1227": "WebDriver BiDi is the cross-browser standard for controlling a browser from another program. This proposes a command that gives the browser a list of URLs to block."
+  "w3c:w3c/webdriver-bidi#1227": "WebDriver BiDi is the cross-browser standard for controlling a browser from another program. This proposes a command that gives the browser a list of URLs to block.",
+  "chromium:commit:520d39a60f40b4fc526e94d0e8b46ce8d45163db": "Chromium's browser agent has a tool that runs model-written JavaScript in a separate context on the current page. That context had no security policy of its own. This adds one, behind a flag, that blocks network connections and turning text into code.",
+  "gecko:bug:2095815": "Firefox can search browsing history by meaning instead of exact words, using a model that turns text into numbers (an embedding). It now uses contextual embeddings by default.",
+  "library:google-ai-edge/LiteRT-LM:release:v0.20.1": "LiteRT-LM is Google's library for running language models on a device. This release supports MedGemma 2 E4B, which handles text, medical images and audio, on mobile, desktop and web.",
+  "library:ngxson/wllama:commit:2a188bcb40e115973c119605589a3f97c6048220": "wllama runs llama.cpp models in the browser. Some models are built from many \"experts\", where only a few are used for each word. wllama can now keep them on the CPU and hold only the ones in use on the GPU.",
+  "gecko:bug:2096809": "WebDriver BiDi is the cross-browser standard for controlling a browser from another program. Firefox has experimental support for starting such a session in a running browser, which it calls an agentic session. That session is now restricted by default to a single container, a separate set of cookies and site data."
  },
  "why": {
   "w3c:webmachinelearning/webmcp#375": "It answers Mozilla's main objection, that the feature was built only for agents. A general function-calling API is useful to ordinary pages too, so it does not depend on agents being widely used. Background: [webmcp is the new web intents ... maybe](/webmcp-is-the-new-web-intents/).",
@@ -60,6 +70,11 @@
   "w3c:webmachinelearning/webmcp#397": "A site could offer AI features without paying for a model, but it would also be able to send requests to an agent that has access to personal context.",
   "w3c:webmachinelearning/webmcp#398": "Without one, an editor cannot offer a single undo for everything an agent did in response to one instruction.",
   "w3c:webmachinelearning/webmcp#403": "It would replace sharing a password or a session with a specific grant.",
-  "w3c:w3c/webdriver-bidi#1227": "The browser enforces the list itself, so a harness can limit where an automated session or agent goes without inspecting every request."
+  "w3c:w3c/webdriver-bidi#1227": "The browser enforces the list itself, so a harness can limit where an automated session or agent goes without inspecting every request.",
+  "chromium:commit:520d39a60f40b4fc526e94d0e8b46ce8d45163db": "The commit names the risk directly: instructions hidden in a page could lead the agent to run code that sends data out. The policy became the default [two weeks later](/browser-changes/2026-w51/).",
+  "gecko:bug:2095815": "It is a built-in AI feature that works on private data. For pages, it shows that small embedding models are already practical inside a browser.",
+  "library:google-ai-edge/LiteRT-LM:release:v0.20.1": "Health data is a strong case for keeping work on the device. Support in a web library means that a page could offer it without uploading the data.",
+  "library:ngxson/wllama:commit:2a188bcb40e115973c119605589a3f97c6048220": "Graphics memory limits which models a page can run. This was [released two weeks later](/browser-changes/2026-w51/) with support for reading the experts from disk.",
+  "gecko:bug:2096809": "An agent attached to someone's everyday browser could otherwise reach every site they are signed in to. A container gives it a separate space to work in."
  }
 }

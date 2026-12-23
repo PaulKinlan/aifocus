@@ -9,6 +9,7 @@ import {
   reportWindow, isoWeekId, parseChromium, parseWebKit, parseGecko, diffFlags,
   compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit,
   parseMailIndex, threadSubject, isMailNoise,
+  commitTitle, groupCommits, isHousekeeping, mentionsWeb,
 } from "../tools/browser-changes/lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -205,4 +206,36 @@ test("parseMailIndex reads dates, subjects and authors; replies group and noise 
   assert.equal(threadSubject("(Fwd) Re: Charter"), "Charter");
   for (const s of ["Weekly github digest (WebApps WG specs)", "Event Canceled: Meeting", "Cancelling 2026-12-16 WebAppSec WG meeting.", "[CfP] SoSy 27"]) assert.ok(isMailNoise(s), s);
   assert.ok(!isMailNoise("Minutes of the 8 December Web & AI IG"));
+});
+
+test("groupCommits merges the parts of a bug and drops work that was only reverted", () => {
+  const c = (sha, message) => ({ sha, message });
+  const groups = groupCommits([ // newest first
+    c("f", "Bug 2 - Part 2: Ship the thing r=a,b"),
+    c("e", "Bug 2 - Part 1: Add the thing r=a"),
+    c("d", "Bug 3 - Relanded change r=x"),
+    c("c", 'Revert "Bug 3 - Relanded change r=x" for causing failures'),
+    c("b", 'Revert "[AI] Broken change"'),
+    c("a", "[AI] Broken change"),
+    c("9", "Bug 3 - Relanded change r=x"),
+  ]);
+  assert.deepEqual(groups.map((g) => [g.id, g.commits.map((x) => x.sha)]), [["bug:2", ["f", "e"]], ["bug:3", ["d"]]]);
+  assert.equal(groups[0].title, "Ship the thing");
+});
+
+test("commit titles lose landing marks; housekeeping and web commits are recognised", () => {
+  assert.equal(commitTitle("Bug 1 - Add x. r=dom-reviewers,smaug\n\nbody"), "Bug 1 - Add x.");
+  assert.equal(commitTitle("[web] Combine JSPI and Asyncify (#34577)"), "[web] Combine JSPI and Asyncify");
+  for (const t of ["Roll optimization-guide from a to b", "[Actor] Add browsertests for x", "Remove unused helper", "jni_zero: Migrate services/"]) assert.ok(isHousekeeping(t), t);
+  for (const t of ["WebMCP: Add Tool.execute()", "Connection Allowlists: Block speculative connections to links."]) assert.ok(!isHousekeeping(t), t);
+  assert.ok(mentionsWeb("Cache downloaded models in the LiteRT-LM Web SDK."));
+  assert.ok(!mentionsWeb("Fix Metal buffer limit"));
+});
+
+test("every share link id on a week is unique", () => {
+  const dir = path.join(root, "data/browserchanges/weeks");
+  for (const f of fs.readdirSync(dir)) {
+    const ids = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).entries.map((e) => e.key.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+    assert.equal(new Set(ids).size, ids.length, f);
+  }
 });

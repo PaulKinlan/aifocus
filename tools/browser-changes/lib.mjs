@@ -315,3 +315,45 @@ export const threadSubject = (s) => s.replace(/^(?:\s*(?:re|fwd?|aw)\s*:|\s*\(fw
 
 /** Calendar notices, digests of GitHub activity already read directly, and calls for papers. */
 export const isMailNoise = (s) => /weekly github digest|event (?:invitation|cancell?ed|updated)|cancell?(?:ed|ing)\b|\[?cfp\b|cfp\]|call for papers|\bregrets\b/i.test(s);
+
+// ---------------------------------------------------------------- commits and releases by source path
+
+/** Commit title without the reviewer list and landing marks that Gecko and squash merges add. */
+export function commitTitle(message) {
+  return message.split("\n")[0].replace(/\s+r[=?][\w,.\-#!* ]*$/i, "").replace(/\s+\(#\d+\)$/, "").trim();
+}
+
+/** Titles about tests, refactoring, dependency rolls and metrics, which change nothing a page can observe. */
+export function isHousekeeping(title) {
+  return /^(revert|reland|roll|unreviewed|chore|ci|docs?|test|style|build)\b|\b(tests?|garden|gardening|gardener|flaky|refactor\w*|renam\w+|clean-? ?up|cleanup|unused|redundant|obsolete|migrat\w+|telemetry|histograms?|metrics|UMA|OWNERS|typo|jni_zero|build ?fix|fix (the )?build|port \w+ to|extract \w+|move \w+ (to|into|out)|isolatedCopy|submodule|bump|version bump|lint|clang|compiler warnings?|static analysis|safer ?cpp|smart pointers?|(browser|unit|interactive_?ui|ui)_?tests?|boilerplate|protos?|mojom_core|ruff)\b|^(\[[^\]]*\]\s*)*(record|log|count)\b|operator==|\btest_\w+|\w+Test\b/i.test(title);
+}
+
+/** True when a commit title from a mostly native library is about its web build. */
+export function mentionsWeb(title) {
+  return /\b(web|webgpu|wasm|webassembly|webnn|js|javascript|typescript|browsers?|npm|opfs|cross-origin storage)\b|\.js\b/i.test(title);
+}
+
+/**
+ * Merge the commits of one change: Gecko lands a bug in several parts, and all
+ * engines revert and reland. Input is newest first. Reverted work is dropped
+ * unless it landed again later. Returns [{ id, title, commits }], newest first.
+ */
+export function groupCommits(commits) {
+  const groups = new Map();
+  const reverted = new Set();
+  for (const c of commits) {
+    const title = commitTitle(c.message);
+    const revert = /^[^a-z"]*revert(?:ed)?\s+"(.+?)(?:"|$)/i.exec(title);
+    if (revert) { reverted.add(commitTitle(revert[1])); continue; }
+    if (reverted.has(title)) continue;
+    const bug = /^bug (\d+)\b\s*[-:,]?\s*(.*)$/i.exec(title);
+    const id = bug ? `bug:${bug[1]}` : `commit:${c.sha}`;
+    const text = bug ? bug[2].replace(/^part \d+\s*[-:.]?\s*/i, "") : title;
+    if (!groups.has(id)) groups.set(id, { id, bug: bug?.[1] || null, title: text, titles: [], commits: [] });
+    const g = groups.get(id);
+    if (g.titles.includes(text)) continue; // a reland of the same part
+    g.titles.push(text);
+    g.commits.push(c);
+  }
+  return [...groups.values()];
+}

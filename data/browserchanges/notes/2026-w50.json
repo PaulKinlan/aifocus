@@ -19,7 +19,13 @@
   "w3c:webmachinelearning/webmcp#413": "Pages could offer written skills as well as tools",
   "w3c:webmachinelearning/webmcp#405": "Finding a less AI-specific name for tool descriptions",
   "w3c:w3c/strategy#576": "How broad should the Agentic Web Working Group be?",
-  "w3c:w3c/webdriver-bidi#1236": "Automation tools can read tab titles directly"
+  "w3c:w3c/webdriver-bidi#1236": "Automation tools can read tab titles directly",
+  "gecko:bug:2098650": "Firefox's network allow list covers early connections",
+  "chromium:commit:9ffbd838624349a98859a281a84a59ac15983308": "Chromium's agent cannot run scripts on pages it filled with sensitive data",
+  "webkit:commit:d7260606cdae136fcae072f85ceec1d6d2ef22a0": "WebKit supports isolation without breaking third-party content",
+  "chromium:commit:6674402d3713f668deab2b3e11b1abfac3aea69d": "Built-in AI is turned off on 32-bit Windows",
+  "library:google-ai-edge/LiteRT-LM:commit:ce4f0d14132ce3a2369d0cb17913e88e6e1df41a": "LiteRT-LM can call a page's functions automatically",
+  "library:google-ai-edge/mediapipe:commit:31429579a0af5a24f359211924cfa535f7665e31": "MediaPipe starts supporting a cache shared between sites"
  },
  "what": {
   "gecko:flag:network.ai-scheme.enabled": "A new kind of address in Firefox, `ai:`, alongside `https:` and `file:`. The flag's description says that these URLs serve AI-generated content. It is off by default.",
@@ -41,7 +47,13 @@
   "w3c:webmachinelearning/webmcp#413": "An agent skill is a file of written instructions for a task. The proposal lets a page provide skills together with its WebMCP tools.",
   "w3c:webmachinelearning/webmcp#405": "`naturalLanguageProperties` is the part of the new WebMCP design that holds descriptions and input formats. The issue asks for a name that is not specific to AI models.",
   "w3c:w3c/strategy#576": "The draft charter for a new W3C working group on how browsers and sites expose functionality to AI agents. A charter sets what a group may standardise.",
-  "w3c:w3c/webdriver-bidi#1236": "WebDriver BiDi is the cross-browser standard for controlling a browser from another program. Its list of open tabs now includes each tab's title."
+  "w3c:w3c/webdriver-bidi#1236": "WebDriver BiDi is the cross-browser standard for controlling a browser from another program. Its list of open tabs now includes each tab's title.",
+  "gecko:bug:2098650": "Connection Allowlists are a response header that names the only addresses a page may connect to. Browsers often open a connection early when someone is about to follow a link. Firefox now blocks those early connections too when the address is not on the list. The feature is off by default.",
+  "chromium:commit:9ffbd838624349a98859a281a84a59ac15983308": "Chromium's browser agent can fill in passwords, one-time codes and payment details. Once it has done so, its tool for running model-written JavaScript is blocked on that page and on related windows.",
+  "webkit:commit:d7260606cdae136fcae072f85ceec1d6d2ef22a0": "Some features, such as threads for WebAssembly, need a page to be isolated from other sites. The `credentialless` option allows that by loading third-party files without cookies, so those sites do not have to opt in. WebKit turned it on by default for Apple platforms.",
+  "chromium:commit:6674402d3713f668deab2b3e11b1abfac3aea69d": "Chrome's built-in AI APIs run a language model on the device. On 32-bit Windows they now report that they are unavailable instead of trying to run.",
+  "library:google-ai-edge/LiteRT-LM:commit:ce4f0d14132ce3a2369d0cb17913e88e6e1df41a": "LiteRT-LM is Google's library for running language models on a device. Its JavaScript version can now run the functions that a model asks for and pass the results back, without the page handling each step.",
+  "library:google-ai-edge/mediapipe:commit:31429579a0af5a24f359211924cfa535f7665e31": "MediaPipe is Google's library of ready-made models for web pages and apps. It gained optional support for Cross-Origin Storage, a proposed cache that sites can share, for its WebAssembly files. Model files followed [the week after](/browser-changes/2026-w51/)."
  },
  "why": {
   "gecko:flag:network.ai-scheme.enabled": "It gives generated pages their own address and, going by the storage code in the same change, their own origin. That keeps them separate from websites, which matters when generated code runs in the browser.",
@@ -63,6 +75,12 @@
   "w3c:webmachinelearning/webmcp#413": "Tools say what an agent can do, and a skill says in which order and when. It also puts more site-written text into a model's context, which is a route for prompt injection.",
   "w3c:webmachinelearning/webmcp#405": "Validation and ordinary automation can use the same information, so the name affects whether developers see the API as only for AI.",
   "w3c:w3c/strategy#576": "The discussion was about scope, including whether sites should be able to expose functionality in ways that also work outside a browser.",
-  "w3c:w3c/webdriver-bidi#1236": "An agent choosing between tabs needs the titles. Reading them no longer requires running script in each page, which fails while a dialog is open."
+  "w3c:w3c/webdriver-bidi#1236": "An agent choosing between tabs needs the titles. Reading them no longer requires running script in each page, which fails while a dialog is open.",
+  "gecko:bug:2098650": "Opening a connection can reveal information even if no request is sent. A limit on network access has to cover these indirect routes to stop generated code from leaking data. Background: [the browser is the sandbox](/the-browser-is-the-sandbox/).",
+  "chromium:commit:9ffbd838624349a98859a281a84a59ac15983308": "Without this, code written by the model could read back what was filled in. It is a concrete way to separate handling secrets from running generated code.",
+  "webkit:commit:d7260606cdae136fcae072f85ceec1d6d2ef22a0": "Running models in a page usually needs threads. Together with [Document-Isolation-Policy](#webkit-flag-documentisolationpolicyenabled), this removes a common reason that sites could not enable them.",
+  "chromium:commit:6674402d3713f668deab2b3e11b1abfac3aea69d": "It is another case where the same browser version does not have the same features everywhere. A page has to check before offering a feature that depends on the model.",
+  "library:google-ai-edge/LiteRT-LM:commit:ce4f0d14132ce3a2369d0cb17913e88e6e1df41a": "It moves the basic agent loop into the library. A page can offer a local model a few functions and have it use them with no server involved.",
+  "library:google-ai-edge/mediapipe:commit:31429579a0af5a24f359211924cfa535f7665e31": "The WebAssembly runtime is the same on every site that uses a given version, so it is a good candidate for sharing. It is also early practical use of a proposal that is still being designed."
  }
 }

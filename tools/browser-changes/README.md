@@ -17,6 +17,7 @@ generated and human reviewed; keep that line if the layout changes.
 | `tools/browser-changes/snapshots/*.json` | Parsed flag files from the last run. The next run diffs against these. Generated. |
 | `data/browserchanges/topics.json` | Topics, keywords and background links. Edit this to change what counts as relevant. |
 | `data/browserchanges/w3c.json` | W3C repos and mailing lists to read, with their group and topics. |
+| `data/browserchanges/code.json` | Browser source paths and AI libraries whose commits and releases are read. Add a library here. |
 | `data/browserchanges/notes/<week>.json` | `title`, `what` and `why`: entry key to a plain headline, the "What it is" text and the "Why this is important" text. Each explained entry needs all three. Written at review. |
 | `data/browserchanges/weeks/<week>.json` | One week's entries. Generated; do not hand-edit. |
 | `data/browserchanges/ledger.json` | `first_seen` / `last_verified` / `last_week` per entry key. Generated. |
@@ -31,6 +32,8 @@ generated and human reviewed; keep that line if the layout changes.
 | WebKit | `Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml` (`embedder` and `internal` preferences are ignored) | nothing |
 | Gecko | boolean `*.enabled` prefs in `modules/libpref/init/StaticPrefList.yaml` (`mozilla-firefox/firefox`) | nothing |
 | ChromeStatus | `chromestatus.com/api/v0/features`, entries created or edited in the week | nothing |
+| WebKit, Gecko, Chromium commits | the repositories and source paths in `code.json`; kept when the title matches a topic and is not housekeeping (tests, refactoring, rolls, metrics). Parts of one Gecko bug are merged, and reverted work is dropped | `GITHUB_TOKEN` |
+| AI libraries | releases and commits of the libraries in `code.json`. Repositories that mostly target native platforms keep only commits that mention the web build | `GITHUB_TOKEN` |
 | Ladybird, Servo | commits in the week whose title reads as feature work or hits a weight-3 topic, refactors excluded | `GITHUB_TOKEN` |
 | Standards positions | issues updated in the week in `mozilla/standards-positions` and `WebKit/standards-positions` | `GITHUB_TOKEN` |
 | W3C discussion | issues and pull requests opened, closed or commented on in the week in the repos in `w3c.json` (bots and `Editorial:` titles excluded; inline review comments are not counted) | `GITHUB_TOKEN` |

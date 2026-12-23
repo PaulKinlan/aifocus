@@ -2,7 +2,7 @@
  "engine": "chromium",
  "file": "third_party/blink/renderer/platform/runtime_enabled_features.json5",
  "ref": "a6b08718e609e5c7dd54e1445641a9d3e5b34c8e",
- "fetched_at": "2026-12-23T10:31:49.111Z",
+ "fetched_at": "2026-12-23T10:54:59.174Z",
  "window_end": "2026-12-21",
  "flags": {
   "AboutBlankPageRespectsDarkModeOnUserAction": {

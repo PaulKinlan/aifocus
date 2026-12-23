@@ -15,6 +15,8 @@
 //   - Ladybird and Servo commits, and Mozilla's and WebKit's standards-positions
 //     issues (GitHub API; needs GITHUB_TOKEN or GH_TOKEN).
 //
+//   - WebKit, Gecko and Chromium commits, and releases and commits of AI libraries
+//     that run in the browser, from the places named in data/browserchanges/code.json.
 //   - W3C discussion: issues and pull requests in the repos, and threads on the
 //     mailing lists, named in data/browserchanges/w3c.json.
 //
@@ -33,6 +35,7 @@ import {
   reportWindow, ymd, parseChromium, parseWebKit, parseGecko, diffFlags,
   compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit, WEBKIT_NON_WEB,
   parseMailIndex, threadSubject, isMailNoise,
+  groupCommits, isHousekeeping, mentionsWeb,
 } from "./lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -289,6 +292,68 @@ async function collectCommits(win, { id, label, repo, branch, filter }) {
     })) };
 }
 
+const span = (win) => `since=${win.start.toISOString()}&until=${win.end.toISOString()}`;
+
+/** Commits in the configured paths of one browser engine that match a topic. */
+async function collectBrowserCommits(win, src, topics) {
+  const bySha = new Map();
+  const read = await Promise.all(src.paths.map(async (p) => [p, await ghList(`repos/${src.repo}/commits?sha=${src.branch}&${span(win)}${p.path ? `&path=${encodeURIComponent(p.path)}` : ""}`, 3000)]));
+  const ignore = src.ignore && new RegExp(src.ignore, "i");
+  for (const [p, list] of read) for (const c of list) {
+    const title = c.commit.message.split("\n")[0];
+    if (ignore?.test(title) || (p.match && !new RegExp(p.match, "i").test(title))) continue;
+    const known = bySha.get(c.sha) || { sha: c.sha, message: c.commit.message, date: c.commit.committer?.date, url: c.html_url, topics: new Set() };
+    for (const t of p.topics || []) known.topics.add(t);
+    bySha.set(c.sha, known);
+  }
+  const commits = [...bySha.values()].sort((a, b) => b.date.localeCompare(a.date));
+  const entries = [];
+  for (const g of groupCommits(commits)) {
+    const title = g.titles.find((t) => !isHousekeeping(t) && scoreEntry(topics, t).score > 0) || g.titles.find((t) => !isHousekeeping(t));
+    if (!title) continue;
+    const forced = [...new Set(g.commits.flatMap((c) => [...c.topics]))];
+    if (!forced.length && scoreEntry(topics, title).score < 2) continue;
+    const newest = g.commits[0];
+    const sources = g.commits.slice(0, 4).map((c) => ({ label: `commit ${c.sha.slice(0, 10)}`, href: c.url }));
+    if (g.bug) sources.push({ label: `bug ${g.bug}`, href: `https://bugzilla.mozilla.org/show_bug.cgi?id=${g.bug}` });
+    if (src.engine === "chromium") sources.push(...chromiumCommitLinks(newest.message));
+    const bugzilla = src.engine === "webkit" && /https:\/\/bugs\.webkit\.org\/show_bug\.cgi\?id=(\d+)/.exec(newest.message);
+    if (bugzilla) sources.push({ label: `bug ${bugzilla[1]}`, href: bugzilla[0] });
+    entries.push({
+      key: `${src.engine}:${g.id}`, engine: src.engine, source: "commit", kind: "commit",
+      name: title.slice(0, 200), title: null, description: "", status_before: null, status_after: null,
+      date: ymd(new Date(newest.date)), sources: dedupeSources(sources), forced_topics: forced,
+    });
+  }
+  return { read: commits.length, entries };
+}
+
+/** Releases, and commits that read as a change to the web build, of one AI library. */
+async function collectLibrary(win, lib) {
+  const inWindow = (t) => t && new Date(t) >= win.start && new Date(t) < win.end;
+  const [releases, commits] = await Promise.all([
+    lib.releases ? ghList(`repos/${lib.repo}/releases`, 200) : [],
+    ghList(`repos/${lib.repo}/commits?sha=${lib.branch}&${span(win)}`, 1000),
+  ]);
+  const base = { engine: "library", group: lib.label, title: null, status_before: null, status_after: null, forced_topics: ["built-in-ai"] };
+  const tag = lib.releases && new RegExp(lib.releases);
+  const out = releases.filter((x) => !x.draft && !x.prerelease && inWindow(x.published_at) && tag.test(x.tag_name)).map((x) => ({
+    ...base, key: `library:${lib.repo}:release:${x.tag_name}`, source: "release", kind: "release",
+    name: `${lib.label} ${x.tag_name}`,
+    description: (x.body || "").replace(/<!--[\s\S]*?-->/g, " ").replace(/[#*`>]|\[|\]\([^)]*\)/g, "").replace(/\s+/g, " ").trim().slice(0, 600),
+    date: ymd(new Date(x.published_at)), sources: [{ label: "release notes", href: x.html_url }],
+  }));
+  const list = commits.map((c) => ({ sha: c.sha, message: c.commit.message, date: c.commit.committer?.date, url: c.html_url }));
+  for (const g of groupCommits(list)) {
+    if (isHousekeeping(g.title) || (lib.web_only && !mentionsWeb(g.title))) continue;
+    out.push({
+      ...base, key: `library:${lib.repo}:${g.id}`, source: "commit", kind: "commit", name: g.title.slice(0, 200), description: "",
+      date: ymd(new Date(g.commits[0].date)), sources: [{ label: `commit ${g.commits[0].sha.slice(0, 10)}`, href: g.commits[0].url }],
+    });
+  }
+  return out;
+}
+
 async function collectPositions(win, { id, label, repo }) {
   const since = win.start.toISOString();
   const inWindow = (t) => t && new Date(t) >= win.start && new Date(t) < win.end;
@@ -504,6 +569,27 @@ async function main() {
       counts[p.id] = { changes: r.length };
     } catch (e) { notes.push(`${p.label}: not read (${e.message}).`); }
   }));
+
+  const code = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "code.json"), "utf8"));
+  if (!TOKEN) notes.push("WebKit, Gecko and Chromium commits and AI library releases: skipped, the GitHub API needs GITHUB_TOKEN.");
+  else {
+    await Promise.all([
+      ...code.browsers.map(async (src) => {
+        try {
+          const r = await collectBrowserCommits(win, src, topics);
+          entries.push(...r.entries);
+          counts[`${src.engine}-commits`] = { commits: r.read, changes: r.entries.length };
+        } catch (e) { notes.push(`${src.label} commits: not read (${e.message}).`); }
+      }),
+      ...code.libraries.map(async (lib) => {
+        try {
+          const r = await collectLibrary(win, lib);
+          entries.push(...r);
+          counts.libraries = { changes: (counts.libraries?.changes || 0) + r.length };
+        } catch (e) { notes.push(`${lib.label}: not read (${e.message}).`); }
+      }),
+    ]);
+  }
 
   const w3c = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "w3c.json"), "utf8"));
   const topicWeight = new Map(topics.topics.map((t) => [t.id, t.weight]));

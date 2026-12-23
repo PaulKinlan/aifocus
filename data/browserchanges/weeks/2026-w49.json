@@ -2,7 +2,7 @@
  "week": "2026-w49",
  "window_start": "2026-11-30",
  "window_end": "2026-12-06",
- "generated_at": "2026-12-23T10:39:57.321Z",
+ "generated_at": "2026-12-23T10:57:02.444Z",
  "counts": {
   "webkit": {
    "flags": 844,
@@ -33,6 +33,21 @@
   "webkit-positions": {
    "changes": 12
   },
+  "libraries": {
+   "changes": 38
+  },
+  "chromium-commits": {
+   "commits": 95,
+   "changes": 38
+  },
+  "gecko-commits": {
+   "commits": 365,
+   "changes": 36
+  },
+  "webkit-commits": {
+   "commits": 691,
+   "changes": 70
+  },
   "w3c": {
    "threads": 283,
    "changes": 80
@@ -42,6 +57,561 @@
   "This week was collected later, on 2026-12-23. ChromeStatus records only the latest edit to an entry, so entries edited again since then are missing, and labels and statuses on issues are as they were on that date."
  ],
  "entries": [
+  {
+   "key": "chromium:commit:081f4f5225021bc13b2e1e0d1fdebee8e95123c2",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[Actor] site_based_search: remove AssociatedOriginGrant()",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 081f4f5225",
+     "href": "https://github.com/chromium/chromium/commit/081f4f5225021bc13b2e1e0d1fdebee8e95123c2"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8865907"
+    },
+    {
+     "label": "crbug 586630950",
+     "href": "https://crbug.com/586630950"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "actor"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:e1d72ef14093db0ba7ea37c5d2bc02f9c875617c",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[ai] Keep pending sessions in AIContextBoundObjectSet during prefill",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit e1d72ef140",
+     "href": "https://github.com/chromium/chromium/commit/e1d72ef14093db0ba7ea37c5d2bc02f9c875617c"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8822219"
+    },
+    {
+     "label": "crbug 570347667",
+     "href": "https://crbug.com/570347667"
+    },
+    {
+     "label": "crbug 562796602",
+     "href": "https://crbug.com/562796602"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:43bf1b193ecf18b2a87ed832932b510df293ae42",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[AI] Use descriptive DOMException messages for streaming errors",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 43bf1b193e",
+     "href": "https://github.com/chromium/chromium/commit/43bf1b193ecf18b2a87ed832932b510df293ae42"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8860368"
+    },
+    {
+     "label": "crbug 561247134",
+     "href": "https://crbug.com/561247134"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:84bf391992739210268b5df46530a975e0cc1f79",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[APC] Expose explicit datalist and aria-autocomplete signals",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 84bf391992",
+     "href": "https://github.com/chromium/chromium/commit/84bf391992739210268b5df46530a975e0cc1f79"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8890432"
+    },
+    {
+     "label": "crbug 592288713",
+     "href": "https://crbug.com/592288713"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:e973a1b77144082be46b9ce365ea8c5ae9f3dd56",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[Built-in AI] Don't send empty chunks in Writing Assistance APIs",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit e973a1b771",
+     "href": "https://github.com/chromium/chromium/commit/e973a1b77144082be46b9ce365ea8c5ae9f3dd56"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8893820"
+    },
+    {
+     "label": "crbug 592646352",
+     "href": "https://crbug.com/592646352"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "writing assistance",
+    "built-in ai",
+    "builtinai"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:e42e98f332bd5c5d4825a67955dab3c5477cb213",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[media] Remove HTMLVideoElement::SourceURL() override",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit e42e98f332",
+     "href": "https://github.com/chromium/chromium/commit/e42e98f332bd5c5d4825a67955dab3c5477cb213"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8885245"
+    },
+    {
+     "label": "crbug 590196194",
+     "href": "https://crbug.com/590196194"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:569252760e2a1ad0b25db0a370a1237ed618e8ed",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[on_device_model] Propagate SessionAppend() failures to ContextClient",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 569252760e",
+     "href": "https://github.com/chromium/chromium/commit/569252760e2a1ad0b25db0a370a1237ed618e8ed"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8891915"
+    },
+    {
+     "label": "crbug 428228587",
+     "href": "https://crbug.com/428228587"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "on device",
+    "ondevicemodel",
+    "on-device",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:3f4a818dd930c7d7b7679c4e8939169bf2971bd6",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[OptimizationGuide] Don't download a model that is already in flight",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 3f4a818dd9",
+     "href": "https://github.com/chromium/chromium/commit/3f4a818dd930c7d7b7679c4e8939169bf2971bd6"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8861600"
+    },
+    {
+     "label": "crbug 589760347",
+     "href": "https://crbug.com/589760347"
+    },
+    {
+     "label": "crbug 588420399",
+     "href": "https://crbug.com/588420399"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "optimization guide"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:d34ee9d39ed55c2a5a2e504f1b4c0021f728c889",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[payments] Add WEB_PAYMENTS_TELEMETRY_ALLOWLIST optimization type",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit d34ee9d39e",
+     "href": "https://github.com/chromium/chromium/commit/d34ee9d39ed55c2a5a2e504f1b4c0021f728c889"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8859638"
+    },
+    {
+     "label": "crbug 574459523",
+     "href": "https://crbug.com/574459523"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "allowlist"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:6619b0e8bfcb2f4ef0c8bf80cefe37fd4dee2705",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[Prompt API] Handle destroy() and abort() during tool conversion",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 6619b0e8bf",
+     "href": "https://github.com/chromium/chromium/commit/6619b0e8bfcb2f4ef0c8bf80cefe37fd4dee2705"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8891569"
+    },
+    {
+     "label": "crbug 428228587",
+     "href": "https://crbug.com/428228587"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "prompt api"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:3d2ccf59ece57847bea1fae1cf0be5dd3141092b",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[Prompt API] Scope prompt() tool calls to each request",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 3d2ccf59ec",
+     "href": "https://github.com/chromium/chromium/commit/3d2ccf59ece57847bea1fae1cf0be5dd3141092b"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8892553"
+    },
+    {
+     "label": "crbug 428228587",
+     "href": "https://crbug.com/428228587"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "agents"
+   ],
+   "matched": [
+    "prompt api",
+    "tool call"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:c23f63aa9f1191b8439f706e7e5989fe111716e2",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[Prompt API] Validate tool roles and gate tool-call expected_outputs",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit c23f63aa9f",
+     "href": "https://github.com/chromium/chromium/commit/c23f63aa9f1191b8439f706e7e5989fe111716e2"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8895790"
+    },
+    {
+     "label": "crbug 428228587",
+     "href": "https://crbug.com/428228587"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "agents"
+   ],
+   "matched": [
+    "prompt api",
+    "tool call"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:d826155419d528ac34941e6831903261c9397d0f",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebNN] CoreML: Reject pool2d with padding >= window dimensions",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit d826155419",
+     "href": "https://github.com/chromium/chromium/commit/d826155419d528ac34941e6831903261c9397d0f"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8894692"
+    },
+    {
+     "label": "crbug 591863283",
+     "href": "https://crbug.com/591863283"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "coreml",
+    "core ml",
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:4f9d2451a01b6d2a831165510687e3745ec5cfd6",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add checked native tensor helpers to Optimization Guide",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 4f9d2451a0",
+     "href": "https://github.com/chromium/chromium/commit/4f9d2451a01b6d2a831165510687e3745ec5cfd6"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8847811"
+    },
+    {
+     "label": "crbug 574634917",
+     "href": "https://crbug.com/574634917"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "optimization guide"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:4affe6018051c5d4752d34156fdcd583044c60f5",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Built-in AI: Use generic message when model is unavailable",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 4affe60180",
+     "href": "https://github.com/chromium/chromium/commit/4affe6018051c5d4752d34156fdcd583044c60f5"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8895425"
+    },
+    {
+     "label": "crbug 541109297",
+     "href": "https://crbug.com/541109297"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "built-in ai",
+    "builtinai"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:6d260c9f7eadb4a3d2e99f9a7cf6786176cd165c",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Decisions API: Batch option scoring over mojom::Session",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 6d260c9f7e",
+     "href": "https://github.com/chromium/chromium/commit/6d260c9f7eadb4a3d2e99f9a7cf6786176cd165c"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8847551"
+    },
+    {
+     "label": "crbug 565849508",
+     "href": "https://crbug.com/565849508"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
   {
    "key": "chromium:flag:FormSubmissionSandboxCheckBeforeFormData",
    "engine": "chromium",
@@ -82,6 +652,73 @@
    ],
    "matched": [
     "sandbox"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:7f5587244e261b0f967252c9ddf9a02bdb1f9404",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Generate TFLite/LiteRT FlatBuffers headers at build time",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 7f5587244e",
+     "href": "https://github.com/chromium/chromium/commit/7f5587244e261b0f967252c9ddf9a02bdb1f9404"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8866506"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "tflite",
+    "litert"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:520d39a60f40b4fc526e94d0e8b46ce8d45163db",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Give the actor's isolated world a restrictive CSP",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 520d39a60f",
+     "href": "https://github.com/chromium/chromium/commit/520d39a60f40b4fc526e94d0e8b46ce8d45163db"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8839758"
+    },
+    {
+     "label": "crbug 587052207",
+     "href": "https://crbug.com/587052207"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents",
+    "sandboxing"
+   ],
+   "matched": [
+    "actor",
+    "csp"
    ],
    "first_seen": "2026-12-23"
   },
@@ -134,6 +771,191 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "chromium:commit:b1ab98f7db02e2d4f2e313798ddec49f4f722453",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "on_device_model: Add ToolDeclarationValidator for tool schemas",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit b1ab98f7db",
+     "href": "https://github.com/chromium/chromium/commit/b1ab98f7db02e2d4f2e313798ddec49f4f722453"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8901305"
+    },
+    {
+     "label": "crbug 428228587",
+     "href": "https://crbug.com/428228587"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "on device",
+    "ondevicemodel",
+    "on-device",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:3b67725848510c5768a07d273dfc7136c115d2b1",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "on_device_model: Blocklist Intel 10.18.15.* drivers",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 3b67725848",
+     "href": "https://github.com/chromium/chromium/commit/3b67725848510c5768a07d273dfc7136c115d2b1"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8884380"
+    },
+    {
+     "label": "crbug 453502049",
+     "href": "https://crbug.com/453502049"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "on device",
+    "ondevicemodel",
+    "on-device",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:64edca19105679681627769ad1a2ab88a10a9fcb",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "on_device_model: Fix GPU blocklist result being overwritten",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 64edca1910",
+     "href": "https://github.com/chromium/chromium/commit/64edca19105679681627769ad1a2ab88a10a9fcb"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8882598"
+    },
+    {
+     "label": "crbug 453502049",
+     "href": "https://crbug.com/453502049"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "on device",
+    "ondevicemodel",
+    "on-device",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:2cd66ccc218f016f79e87f8ef8eac04085d516a3",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "on_device_model: Record OnDeviceModel.LoadModelResult in LoadModel()",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 2cd66ccc21",
+     "href": "https://github.com/chromium/chromium/commit/2cd66ccc218f016f79e87f8ef8eac04085d516a3"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8898002"
+    },
+    {
+     "label": "crbug 592699546",
+     "href": "https://crbug.com/592699546"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "ondevicemodel",
+    "on device",
+    "on-device",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:78dd0144529b40061a922bc2b46e9b62b22cc98e",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "On-Device AI: Override page action chip accessible name",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 78dd014452",
+     "href": "https://github.com/chromium/chromium/commit/78dd0144529b40061a922bc2b46e9b62b22cc98e"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8899429"
+    },
+    {
+     "label": "crbug 592757116",
+     "href": "https://crbug.com/592757116"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "on-device",
+    "on device",
+    "on-device ai",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "chromium:flag:PopoverInvokerDocumentConfinement",
    "engine": "chromium",
    "source": "flag-file",
@@ -173,6 +995,74 @@
    ],
    "matched": [
     "cross-document"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:cb98dec4bc9915c9c82b8514018ba8e34a911f7d",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Require concrete TFLite model execution task types",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit cb98dec4bc",
+     "href": "https://github.com/chromium/chromium/commit/cb98dec4bc9915c9c82b8514018ba8e34a911f7d"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8851629"
+    },
+    {
+     "label": "crbug 574634815",
+     "href": "https://crbug.com/574634815"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "tflite"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:c5717603e730d8236dab4387c5f168f24e875c89",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Require HTTPS for Optimization Guide model download URLs",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit c5717603e7",
+     "href": "https://github.com/chromium/chromium/commit/c5717603e730d8236dab4387c5f168f24e875c89"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8856745"
+    },
+    {
+     "label": "crbug 582925773",
+     "href": "https://crbug.com/582925773"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "optimization guide"
    ],
    "first_seen": "2026-12-23"
   },
@@ -218,6 +1108,40 @@
     "iframe",
     "responsive iframe",
     "responsiveiframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:db60dd02f1db9c58a62c15e98837ab51bc4f867d",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Separate signature and positional TFLite executor interfaces",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit db60dd02f1",
+     "href": "https://github.com/chromium/chromium/commit/db60dd02f1db9c58a62c15e98837ab51bc4f867d"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8851589"
+    },
+    {
+     "label": "crbug 574635233",
+     "href": "https://crbug.com/574635233"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "tflite"
    ],
    "first_seen": "2026-12-23"
   },
@@ -281,6 +1205,182 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "chromium:commit:542ea4b855a8c733cde569fc43c841947b92f069",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Translator API: reject create() for uninitialized origins when downloads are blocked",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 542ea4b855",
+     "href": "https://github.com/chromium/chromium/commit/542ea4b855a8c733cde569fc43c841947b92f069"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8902305"
+    },
+    {
+     "label": "crbug 428227642",
+     "href": "https://crbug.com/428227642"
+    },
+    {
+     "label": "crbug 586568330",
+     "href": "https://crbug.com/586568330"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "translator"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:2da220920cdd1732d127bd2f414a368b9fee3c98",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Translator API: reject oversized inputs in Blink before Mojo IPC",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 2da220920c",
+     "href": "https://github.com/chromium/chromium/commit/2da220920cdd1732d127bd2f414a368b9fee3c98"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8879353"
+    },
+    {
+     "label": "crbug 428227642",
+     "href": "https://crbug.com/428227642"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "translator"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:bb2190ef05ec24a90c528503c681465c2f1f958d",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Use base::FixedFlatSet for model metadata allowlist",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit bb2190ef05",
+     "href": "https://github.com/chromium/chromium/commit/bb2190ef05ec24a90c528503c681465c2f1f958d"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8900300"
+    },
+    {
+     "label": "crbug 433462519",
+     "href": "https://crbug.com/433462519"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "allowlist"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:2f788200ef667167c1a04bf8e93a43135d5249a1",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebMCP: Add window.toolManager API [3/N]",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 2f788200ef",
+     "href": "https://github.com/chromium/chromium/commit/2f788200ef667167c1a04bf8e93a43135d5249a1"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8806158"
+    },
+    {
+     "label": "crbug 581478899",
+     "href": "https://crbug.com/581478899"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webmcp",
+    "mcp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:eb2978848853786425bc6026b97f3308b45fb9dd",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebMCP: Expire each waitForToolsUntil() promise after 10 seconds",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit eb29788488",
+     "href": "https://github.com/chromium/chromium/commit/eb2978848853786425bc6026b97f3308b45fb9dd"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8839362"
+    },
+    {
+     "label": "crbug 555173199",
+     "href": "https://crbug.com/555173199"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webmcp",
+    "mcp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "chromium:flag:WebMCPv2",
    "engine": "chromium",
    "source": "flag-file",
@@ -327,6 +1427,436 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "chromium:commit:b0b43c67e9fd6cf01d462f9de54cd8068ace9854",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebNN: Enable NPU compiler dynamic quantization for OpenVINO EP",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit b0b43c67e9",
+     "href": "https://github.com/chromium/chromium/commit/b0b43c67e9fd6cf01d462f9de54cd8068ace9854"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8862619"
+    },
+    {
+     "label": "crbug 590332870",
+     "href": "https://crbug.com/590332870"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "openvino",
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:e847cbf8e501be60fbc75f7b63f5ec93559e0cbb",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "webnn: Use LiteRT instead of Core ML when 3P cookies are blocked",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit e847cbf8e5",
+     "href": "https://github.com/chromium/chromium/commit/e847cbf8e501be60fbc75f7b63f5ec93559e0cbb"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8837305"
+    },
+    {
+     "label": "crbug 470171226",
+     "href": "https://crbug.com/470171226"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "core ml",
+    "litert",
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2096809",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[bidi] Enable container isolation for agentic webdriver sessions",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 1a9d395eac",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/1a9d395eaca6f84545f727bfea5b1aa3898a1391"
+    },
+    {
+     "label": "bug 2096809",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2096809"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "agentic",
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2088100",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[marionette] Don't leave event listeners behind after Element Click.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 8bda3efdff",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/8bda3efdff693e8e1c942695d4ee2851ef6f5d3c"
+    },
+    {
+     "label": "bug 2088100",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2088100"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2100040",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add a fetch disable to the ONNX backend",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 261ee66fb1",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/261ee66fb1198509827db59a2fab2b2bfbf4cb0e"
+    },
+    {
+     "label": "bug 2100040",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2100040"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "onnx"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2099272",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add a Nimbus control Translations companion button",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit e031e2f9d3",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/e031e2f9d340859e65a967a863f358e50ca390ab"
+    },
+    {
+     "label": "bug 2099272",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2099272"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2095187",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add an ai: URL scheme - part 3 - AIStorage",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 5d6976edcb",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/5d6976edcbc62c602ce0c608e694fca5c8653218"
+    },
+    {
+     "label": "commit 7c068c3bbd",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/7c068c3bbd9cb075666d09bc8f9030c52c619c9a"
+    },
+    {
+     "label": "commit 8e9958a9a5",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/8e9958a9a591393293f2877a5686c3a57bbc10f8"
+    },
+    {
+     "label": "commit 23e2dd5eef",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/23e2dd5eefc94a501bae2b3484ab0ab068da928b"
+    },
+    {
+     "label": "bug 2095187",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2095187"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2063339",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add failed_step to engine_creation.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit e95b282e6d",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/e95b282e6d9b8493228831edb5b4c7ea5a19c4ce"
+    },
+    {
+     "label": "commit 8d9cb5320a",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/8d9cb5320a624fab6827ee0369344977f06a597b"
+    },
+    {
+     "label": "commit e1f7e0e4bf",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/e1f7e0e4bf7e66a82d5da0df369297e009613a6b"
+    },
+    {
+     "label": "commit a5b6c48695",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/a5b6c486959a6c9bbec4534641718dd6fb13496e"
+    },
+    {
+     "label": "bug 2063339",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2063339"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2097023",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add flowId to run().",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 7a1a535372",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/7a1a5353725080dbb7f882a5d12c3bd5b855b8d2"
+    },
+    {
+     "label": "commit 2fdfcc6d80",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/2fdfcc6d80574d50121b77cf27327c5a1853a921"
+    },
+    {
+     "label": "commit 786feb3d86",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/786feb3d868d93b0cf9b724503864d42289c4a96"
+    },
+    {
+     "label": "bug 2097023",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2097023"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2092192",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add purpose to run() and record it instead of feature_id.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit bf9afe467d",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/bf9afe467d31fae34c0b864541d9b880437789b3"
+    },
+    {
+     "label": "bug 2092192",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2092192"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2092194",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add the resolved model to engine_run and engine_creation.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 932b409323",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/932b4093230d69da88c18b15855eb2c7b7c035bc"
+    },
+    {
+     "label": "bug 2092194",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2092194"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2090077",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Adjust namespace inference in CustomElementRegistry::Define.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 2c5fc29e88",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/2c5fc29e88b26be56b7384927bb8a129e41d970c"
+    },
+    {
+     "label": "bug 2090077",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2090077"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "generated-ui"
+   ],
+   "matched": [
+    "inference",
+    "custom element",
+    "customelement"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2092189",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Attribute ML runs for Smart Window's tools.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 3a265ed0e3",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/3a265ed0e38d65f22228950890f629ff92ebfa38"
+    },
+    {
+     "label": "commit 7af63aae94",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/7af63aae94e8cc677315f88aa01db1089a7ea855"
+    },
+    {
+     "label": "bug 2092189",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2092189"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "smart window",
+    "smartwindow"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "gecko:flag:browser.smartwindow.aitab.enabled",
    "engine": "gecko",
    "source": "flag-file",
@@ -361,6 +1891,95 @@
     "smart window",
     "aitab"
    ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2084457",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Call RefreshPermissionsPolicy() in LoadObject() instead of UpgradeLoadToDocument()",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit ae8a391ae6",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/ae8a391ae64559d0802032e9e0d41dba3e06f00b"
+    },
+    {
+     "label": "bug 2084457",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2084457"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing",
+    "identity"
+   ],
+   "matched": [
+    "permissions policy",
+    "permissionspolicy",
+    "permission"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2096674",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Convert every moz.yaml to vendoring stages.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 46eea8a5fd",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/46eea8a5fd7b62cc1c96dc4bfec85a093cc2ab0a"
+    },
+    {
+     "label": "bug 2096674",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2096674"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:1866823",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Decide the translate-page context menu item's visibility synchronously.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit e5ff689210",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/e5ff689210187876525c6e0704858c8751e7533c"
+    },
+    {
+     "label": "bug 1866823",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=1866823"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
    "first_seen": "2026-12-23"
   },
   {
@@ -427,6 +2046,302 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "gecko:bug:2100152",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Honor max_length for feature-extraction requests.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit c08bc393aa",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/c08bc393aa2a49227b6b56ddf718c2ecb27b4585"
+    },
+    {
+     "label": "commit 95848b6b59",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/95848b6b5956a81a8b4d797b6e305304382d2beb"
+    },
+    {
+     "label": "bug 2100152",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2100152"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2085181",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Implement Digest suggestion generation",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit d3e7a270e1",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/d3e7a270e1239929e0b3bbf99e0d8cf9c10e77c8"
+    },
+    {
+     "label": "bug 2085181",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2085181"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2074433",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Implement setHTMLUnsafe()'s runScripts option",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 024ef2d5f5",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/024ef2d5f5e9370b19b97b1c07cb730e2eed8894"
+    },
+    {
+     "label": "bug 2074433",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2074433"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing",
+    "generated-ui"
+   ],
+   "matched": [
+    "sethtml",
+    "sethtmlunsafe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2094202",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Make IPC (de)serialization of PolicyContainer/CSP fallible.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit f158bc1f45",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/f158bc1f45e533e88d28fd42c1f161e946f33344"
+    },
+    {
+     "label": "bug 2094202",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2094202"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "csp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2099216",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Only schedule documentation tasks for changes under docs directories.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit e65ce3ecd3",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/e65ce3ecd3524eb8d8dcec5819019cf7d79307fa"
+    },
+    {
+     "label": "commit 950e75a8b4",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/950e75a8b406401d650a3e2d038317d1cfb0e5e5"
+    },
+    {
+     "label": "bug 2099216",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2099216"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2095790",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Preserve encoded CSP paths during policy serialization.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 1d68eab20b",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/1d68eab20bfa858ae326348815431c14733fca9e"
+    },
+    {
+     "label": "bug 2095790",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2095790"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "csp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2099419",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Remove LlamaCppPipeline and LlamaRunner.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit d26c8932c4",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/d26c8932c4680d3e28fc63eb8f49c0853f52f747"
+    },
+    {
+     "label": "commit 72a25fd1f3",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/72a25fd1f386a20b66d57c03d642509970241705"
+    },
+    {
+     "label": "commit e80105f894",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/e80105f89410cb70a96580348efdb8554137bd7d"
+    },
+    {
+     "label": "commit be64625189",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/be646251898674be6eb061f73eb5f23db18b1b05"
+    },
+    {
+     "label": "bug 2099419",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2099419"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "llama.cpp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2097021",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Remove session_start and session_end.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 1d64235341",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/1d642353412b5f6faea68ac1a1e2d307de175429"
+    },
+    {
+     "label": "commit 6b7db3ad7d",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/6b7db3ad7d5bafc9516bf693bb9253d626f21917"
+    },
+    {
+     "label": "commit 9fb05ea5ee",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/9fb05ea5ee9f71d3f5b1b732edc2f250f0f6d765"
+    },
+    {
+     "label": "commit 187edc0e46",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/187edc0e46f9239d4732d8e47c306f795fc7591d"
+    },
+    {
+     "label": "bug 2097021",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2097021"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2083621",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Rework MediaPipelineTransmit track switching to avoid dropped media on replaceTrack.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 352c846c20",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/352c846c20f0fedd37aa83b217ad06821abe7347"
+    },
+    {
+     "label": "bug 2083621",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2083621"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "mediapipe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "gecko-positions:issue:997",
    "engine": "gecko",
    "source": "standards-position",
@@ -451,6 +2366,90 @@
     "shadowrealm",
     "shadow realm"
    ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2098608",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Stop exposing FullZoom's per-window instance as a browser window global.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 18a0f51690",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/18a0f5169095716b767ff4fd249672c4034db5d4"
+    },
+    {
+     "label": "bug 2098608",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2098608"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2095679",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "stop waiting for an ML engine that will never be ready",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 42a7e5683b",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/42a7e5683b504dda1e8536d7a591625a81cb7142"
+    },
+    {
+     "label": "bug 2095679",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2095679"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2095815",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Use contextual embeddings by default for Places semantic history and update its default settings.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit d3514940e7",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/d3514940e7acd15d69eb13b5da8966e0354690c5"
+    },
+    {
+     "label": "bug 2095815",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2095815"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
    "first_seen": "2026-12-23"
   },
   {
@@ -874,6 +2873,1045 @@
    ],
    "matched": [
     "iframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "wllama",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ngxson/wllama:commit:0e87c5de42528e51a5ada77d494bf19b706860aa",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[autosync] llama.cpp d270642",
+   "description": "",
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit 0e87c5de42",
+     "href": "https://github.com/ngxson/wllama/commit/0e87c5de42528e51a5ada77d494bf19b706860aa"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "llama.cpp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:df7014f3a690bf61df78921ff783ec44d981d0d2",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JS] Add systemMessage, initialMessages, and samplerConfig to ConversationConfig",
+   "description": "",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit df7014f3a6",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/df7014f3a690bf61df78921ff783ec44d981d0d2"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:1bda3dbf6f3f48e8d7011cc1c9dcbb2099c054d6",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JS] Add top-level maxNumTokens and maxNumImages to EngineSettings",
+   "description": "",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 1bda3dbf6f",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/1bda3dbf6f3f48e8d7011cc1c9dcbb2099c054d6"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:1e3533daba2efe2ec07a72a6c8b11cd20b74ce7a",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JS] Document that cancelling a Conversation or Session leaves it unusable",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 1e3533daba",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/1e3533daba2efe2ec07a72a6c8b11cd20b74ce7a"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:59260cc0532c5271ec2436d07db852ba94d20207",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JS] Export BenchmarkInfo at top level and expose initTimeInSecond and maxNumTokens",
+   "description": "",
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 59260cc053",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/59260cc0532c5271ec2436d07db852ba94d20207"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:9fba0e4d8af52987fd5a4d13e42de89e521d082c",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JS] Replace delete() with idempotent close() on LiteRT-LM Web resources",
+   "description": "",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 9fba0e4d8a",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/9fba0e4d8af52987fd5a4d13e42de89e521d082c"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "litert"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:2f222edcb69e3fe835945b7de32da5bb5a76bc7f",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add Cancel() support to MediaPipe TextProofreader across C++, C, Java, Python, Swift, and Web bindings, and add a Cancel button to the Android sample demo app.",
+   "description": "",
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 2f222edcb6",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/2f222edcb69e3fe835945b7de32da5bb5a76bc7f"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "proofreader",
+    "mediapipe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT (formerly TensorFlow Lite)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT:commit:5154b103e7a3e14f1e78f1db1a2bc46de55da8af",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add cast() to the LiteRT.js Tensor API.",
+   "description": "",
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 5154b103e7",
+     "href": "https://github.com/google-ai-edge/LiteRT/commit/5154b103e7a3e14f1e78f1db1a2bc46de55da8af"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "litert"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "jax-js",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ekzhang/jax-js:commit:b168ea3baadc3b37dc63383c533beab618996263",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Bucket WebGPU buffer allocations for reuse",
+   "description": "",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit b168ea3baa",
+     "href": "https://github.com/ekzhang/jax-js/commit/b168ea3baadc3b37dc63383c533beab618996263"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:7eead21b3b35fdd7c57d4f8d54a24bf215031761",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Consolidate `@litertjs/wasm-utils` and `@litertjs/webgpu-utils` into a single `@litertjs/utils` package shared by LiteRT.js and LiteRT-LM Web.",
+   "description": "",
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 7eead21b3b",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/7eead21b3b35fdd7c57d4f8d54a24bf215031761"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "litert",
+    "webgpu",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT (formerly TensorFlow Lite)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT:commit:b0d11f2f3d2f98a69781a136e3f1739edf4d43d9",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Consolidate `@litertjs/wasm-utils` and `@litertjs/webgpu-utils` into a single `@litertjs/utils` package shared by LiteRT.js and LiteRT-LM Web.",
+   "description": "",
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit b0d11f2f3d",
+     "href": "https://github.com/google-ai-edge/LiteRT/commit/b0d11f2f3d2f98a69781a136e3f1739edf4d43d9"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "litert",
+    "webgpu",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "wllama",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ngxson/wllama:commit:d3608b92330d3dc7759d56c6fb5b5575ca872bc1",
+   "source": "commit",
+   "kind": "commit",
+   "name": "drop emscripten FS, read model files with fopencookie",
+   "description": "",
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit d3608b9233",
+     "href": "https://github.com/ngxson/wllama/commit/d3608b92330d3dc7759d56c6fb5b5575ca872bc1"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:e292e4431aa8e04a0878628b75484ac69544302f",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Fix EmbeddingOptions.inputOverflowStrategy ignored in LiteRT-LM Web",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit e292e4431a",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/e292e4431aa8e04a0878628b75484ac69544302f"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "litert"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "Transformers.js (Hugging Face)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:huggingface/transformers.js:commit:2a09d83217d4416a1e66206e023f2d26f970c965",
+   "source": "commit",
+   "kind": "commit",
+   "name": "fix(marian): restore target language code handling in MarianTokenizer",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 2a09d83217",
+     "href": "https://github.com/huggingface/transformers.js/commit/2a09d83217d4416a1e66206e023f2d26f970c965"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "jax-js",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ekzhang/jax-js:commit:af6c097ae68acaf39870b5a2832ba3409fe13283",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Fixes NaN propagation in heaviside",
+   "description": "",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit af6c097ae6",
+     "href": "https://github.com/ekzhang/jax-js/commit/af6c097ae68acaf39870b5a2832ba3409fe13283"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "jax-js",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ekzhang/jax-js:commit:06b3a4b78b58668c0d717f0fd269d4c37463018f",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Hash compiler keys with 32-bit integer math instead of BigInt",
+   "description": "",
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 06b3a4b78b",
+     "href": "https://github.com/ekzhang/jax-js/commit/06b3a4b78b58668c0d717f0fd269d4c37463018f"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "jax-js",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ekzhang/jax-js:release:jax/v0.1.29",
+   "source": "release",
+   "kind": "release",
+   "name": "jax-js jax/v0.1.29",
+   "description": "What's Changed Bucket WebGPU buffer allocations for reuse by @ekzhang in https://github.com/ekzhang/jax-js/pull/260 Fixes NaN propagation in heaviside by @ekzhang in https://github.com/ekzhang/jax-js/pull/262 Stabilize sigmoid, SiLU, and softplus numerics by @ekzhang in https://github.com/ekzhang/jax-js/pull/261 Full Changelog: https://github.com/ekzhang/jax-js/compare/jax/v0.1.28...jax/v0.1.29",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "release notes",
+     "href": "https://github.com/ekzhang/jax-js/releases/tag/jax/v0.1.29"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:release:v0.20.1",
+   "source": "release",
+   "kind": "release",
+   "name": "LiteRT-LM v0.20.1",
+   "description": "🔥 What's New: v0.20.1 New Model Support (MedGemma 2): Added on-device support for MedGemma 2 E4B, enabling offline multimodal health AI workflows across text, medical images, audio, and tool calling on mobile, desktop, and web. See the MedGemma 2 documentation for details. NPU Executor Metadata & Defaults: Added LlmNpuExecutorMetadata to resolve unset NPU execution flags directly from .litertlm bundle metadata; handwritten NPU components now default to disabled unless enabled in metadata or runtime flags (except KV-cache updates on ring-buffer models). Python 3.10 Deprecation: Python 3.10 rea",
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "release notes",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/releases/tag/v0.20.1"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "llm",
+    "on-device",
+    "on device",
+    "litert",
+    "ondevice"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT (formerly TensorFlow Lite)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT:commit:35b76fcca22a5af97ef065539d209e4b79ceb976",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Lower squeeze/expandDims to reshape and accept JS scalars in LiteRT.js binary ops.",
+   "description": "",
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 35b76fcca2",
+     "href": "https://github.com/google-ai-edge/LiteRT/commit/35b76fcca22a5af97ef065539d209e4b79ceb976"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "litert"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:release:v1.3.0",
+   "source": "release",
+   "kind": "release",
+   "name": "MediaPipe v1.3.0",
+   "description": "Bazel changes - Format C++ code and fix includes in util - Format C++ code and fix includes in gpu/vulkan, gpu/webgpu, examples, and graphs - Format C++ code and fix includes in modules - Format C++ code and fix includes in tasks/cc/vision - Bump MediaPipe version to 1.2.4 (after 1.2.3 release). - Pre-populate input-to-output passthrough tensor buffers in InferenceRunnerLiteRt to avoid reading uninitialized memory. - Format C++ code and fix includes in tasks/benchmark and tasks/cc - Synchronize teardown in DrishtiPlayerInputSource and VideoPlayerCalculator. - MediaPipe Tasks C APIs accept call",
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "release notes",
+     "href": "https://github.com/google-ai-edge/mediapipe/releases/tag/v1.3.0"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "inference",
+    "mediapipe",
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "Transformers.js (Hugging Face)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:huggingface/transformers.js:commit:9f35cd630ec6ffd407aaa3db2841467bee93727d",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Merge Transformers.js version 4.4.0-next.1 staging branch",
+   "description": "",
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 9f35cd630e",
+     "href": "https://github.com/huggingface/transformers.js/commit/9f35cd630ec6ffd407aaa3db2841467bee93727d"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "transformers.js"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "wllama",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ngxson/wllama:commit:2a188bcb40e115973c119605589a3f97c6048220",
+   "source": "commit",
+   "kind": "commit",
+   "name": "MoE experts on the CPU with a GPU cache (moe_cpu, moe_cache_mib)",
+   "description": "",
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit 2a188bcb40",
+     "href": "https://github.com/ngxson/wllama/commit/2a188bcb40e115973c119605589a3f97c6048220"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "jax-js",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ekzhang/jax-js:commit:77aeeafabb3f98b8c3a4e1d51147b2c024be391d",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Place JIT free steps in one pass",
+   "description": "",
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 77aeeafabb",
+     "href": "https://github.com/ekzhang/jax-js/commit/77aeeafabb3f98b8c3a4e1d51147b2c024be391d"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:2ec6b51b8fdf34a4f61f7c46865b0d9a5567efca",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Report specific Apple GPUs in WebGPU adapter info for LiteRT.js and LiteRT-LM.js.",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 2ec6b51b8f",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/2ec6b51b8fdf34a4f61f7c46865b0d9a5567efca"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "litert",
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT (formerly TensorFlow Lite)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT:commit:1b7e5b5e17d0bf26a47f10e4bdd44b5bf32b6f70",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Report specific Apple GPUs in WebGPU adapter info for LiteRT.js and LiteRT-LM.js.",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 1b7e5b5e17",
+     "href": "https://github.com/google-ai-edge/LiteRT/commit/1b7e5b5e17d0bf26a47f10e4bdd44b5bf32b6f70"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "litert",
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT (formerly TensorFlow Lite)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT:commit:ce1a1009ac7f0af297468730ea3a2f15a9fb2541",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Resolve OpenCL and WebGPU buffer tags per buffer type in hybrid GPU accelerator.",
+   "description": "",
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit ce1a1009ac",
+     "href": "https://github.com/google-ai-edge/LiteRT/commit/ce1a1009ac7f0af297468730ea3a2f15a9fb2541"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "Transformers.js (Hugging Face)",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:huggingface/transformers.js:commit:367b140f273584c35c2c70aecc2c44c38aa33b9c",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Rewrite contributing guidelines around an issue-first workflow",
+   "description": "",
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 367b140f27",
+     "href": "https://github.com/huggingface/transformers.js/commit/367b140f273584c35c2c70aecc2c44c38aa33b9c"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "jax-js",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ekzhang/jax-js:commit:b4b8e7c0433c1656eefd1a91d52436d00a33c9cf",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Stabilize sigmoid, SiLU, and softplus numerics",
+   "description": "",
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit b4b8e7c043",
+     "href": "https://github.com/ekzhang/jax-js/commit/b4b8e7c0433c1656eefd1a91d52436d00a33c9cf"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "LiteRT-LM",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/LiteRT-LM:commit:8ff7af46fd2048be4ce2d2c4aa88b4efabafcf14",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Unwrap Wasm errors in Conversation.sendMessageStreaming()",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 8ff7af46fd",
+     "href": "https://github.com/google-ai-edge/LiteRT-LM/commit/8ff7af46fd2048be4ce2d2c4aa88b4efabafcf14"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:a19c6b97e77560646e14da6af77fc2b9deefc942",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update MediaPipe Tasks Web WASM files (CL 1032666284).",
+   "description": "",
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit a19c6b97e7",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/a19c6b97e77560646e14da6af77fc2b9deefc942"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "mediapipe",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:f3b39804262ffdc60e5621936e32d8c577dc6014",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update MediaPipe Tasks Web WASM files (CL 1032905386).",
+   "description": "",
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit f3b3980426",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/f3b39804262ffdc60e5621936e32d8c577dc6014"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "mediapipe",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:9eb6fcea1e3e38cf6150d773d7585c29add5e6d2",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update MediaPipe Tasks Web WASM files (CL 1033646017).",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 9eb6fcea1e",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/9eb6fcea1e3e38cf6150d773d7585c29add5e6d2"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "mediapipe",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:e1b64f3cef81afcae10c9609864dad2f4cad2ed9",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update MediaPipe Tasks Web WASM files (CL 1033836146).",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit e1b64f3cef",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/e1b64f3cef81afcae10c9609864dad2f4cad2ed9"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "mediapipe",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:85573822fa46f6e22e71a3fa919fbab50dba1eb1",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update MediaPipe Tasks Web WASM files (CL 1034476442).",
+   "description": "",
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 85573822fa",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/85573822fa46f6e22e71a3fa919fbab50dba1eb1"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "mediapipe",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "MediaPipe",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:google-ai-edge/mediapipe:commit:d82af658d4f449242a74972bf8e968e8162570ba",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update MediaPipe Tasks Web WASM files (CL 1034777354).",
+   "description": "",
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit d82af658d4",
+     "href": "https://github.com/google-ai-edge/mediapipe/commit/d82af658d4f449242a74972bf8e968e8162570ba"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "compute"
+   ],
+   "matched": [
+    "mediapipe",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "llama.cpp",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ggml-org/llama.cpp:commit:81a22ceb7bf3026860664cc08d8918849c7ad65d",
+   "source": "commit",
+   "kind": "commit",
+   "name": "webgpu: mat-vec workgroup size by row length",
+   "description": "",
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 81a22ceb7b",
+     "href": "https://github.com/ggml-org/llama.cpp/commit/81a22ceb7bf3026860664cc08d8918849c7ad65d"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "llama.cpp",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ggml-org/llama.cpp:commit:01d577473735b0c34839bf3b15cceaf50323366a",
+   "source": "commit",
+   "kind": "commit",
+   "name": "webgpu: skip the expert slots with id -1 in mul_mat_scale (fix CI)",
+   "description": "",
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 01d5774737",
+     "href": "https://github.com/ggml-org/llama.cpp/commit/01d577473735b0c34839bf3b15cceaf50323366a"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "engine": "library",
+   "group": "llama.cpp",
+   "title": null,
+   "status_before": null,
+   "status_after": null,
+   "key": "library:ggml-org/llama.cpp:commit:103b19e9ffff215509c9066a128dfea86cf68069",
+   "source": "commit",
+   "kind": "commit",
+   "name": "webgpu: split the GDN replay into a separate pipeline",
+   "description": "",
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 103b19e9ff",
+     "href": "https://github.com/ggml-org/llama.cpp/commit/103b19e9ffff215509c9066a128dfea86cf68069"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai"
+   ],
+   "matched": [
+    "webgpu"
    ],
    "first_seen": "2026-12-23"
   },
@@ -2912,6 +5950,643 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "webkit:commit:c50c84fa60a480d1238e3f59cfe1d78bf9d94445",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[ iOS macOS ] TestWebKitAPI.ProcessSwapBackForwardTests/goingBackToCOOPPageAfterItsProcessExited(siteIsolationEnabled:) times out when run in parallel on iOS Simulator",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit c50c84fa60",
+     "href": "https://github.com/WebKit/WebKit/commit/c50c84fa60a480d1238e3f59cfe1d78bf9d94445"
+    },
+    {
+     "label": "bug 334528",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334528"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "coop"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:e2ab4c2ec3d2e979601e0bb050446857acad0f2b",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[macOS] Keep promoted portal children in the same plane in page order",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit e2ab4c2ec3",
+     "href": "https://github.com/WebKit/WebKit/commit/e2ab4c2ec3d2e979601e0bb050446857acad0f2b"
+    },
+    {
+     "label": "bug 332787",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332787"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "embedding"
+   ],
+   "matched": [
+    "portal"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:8b826e2adad0b3a8c6dd0f0ce97f990b87705a97",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver BiDi] browsingContext.captureScreenshot ignores origin, clip and imageSize",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 8b826e2ada",
+     "href": "https://github.com/WebKit/WebKit/commit/8b826e2adad0b3a8c6dd0f0ce97f990b87705a97"
+    },
+    {
+     "label": "bug 323419",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=323419"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "webdriver bidi"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:58d0bb687c68b7b138e7e3e26d71dc9f4ca7a9f3",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver BiDi] Realm events are missing for documents that don't run script, and wrong after going back with Site Isolation",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 58d0bb687c",
+     "href": "https://github.com/WebKit/WebKit/commit/58d0bb687c68b7b138e7e3e26d71dc9f4ca7a9f3"
+    },
+    {
+     "label": "bug 333031",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333031"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "webdriver bidi"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:b876e8980ecda2201f86daef8d2794fbb940781a",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver BiDi] script.disown releases retained evaluation results",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit b876e8980e",
+     "href": "https://github.com/WebKit/WebKit/commit/b876e8980ecda2201f86daef8d2794fbb940781a"
+    },
+    {
+     "label": "bug 333821",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333821"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "webdriver bidi"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:92124e55ab208e233859f3a5c1b44c6e4adf00b0",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver] Back and Forward skip history entries that a page adds from script, and history traversals don't return when only a frame navigates",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 92124e55ab",
+     "href": "https://github.com/WebKit/WebKit/commit/92124e55ab208e233859f3a5c1b44c6e4adf00b0"
+    },
+    {
+     "label": "bug 331526",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=331526"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:d62ebc664507b483e01ed99360ee893ecff6c081",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver] BiDi connections stay open after their session ends",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit d62ebc6645",
+     "href": "https://github.com/WebKit/WebKit/commit/d62ebc664507b483e01ed99360ee893ecff6c081"
+    },
+    {
+     "label": "bug 333326",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333326"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:3c3c02b2768a5fb9e950244f6f9ee537965fd0da",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver] MiniBrowsers under automation get in each other's way when several run at once",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 3c3c02b276",
+     "href": "https://github.com/WebKit/WebKit/commit/3c3c02b2768a5fb9e950244f6f9ee537965fd0da"
+    },
+    {
+     "label": "bug 333017",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333017"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "automation"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:64ba440b0ed4aca0949f8af213c9de15b6732033",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] browsingContext.create doesn't activate the new context",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 64ba440b0e",
+     "href": "https://github.com/WebKit/WebKit/commit/64ba440b0ed4aca0949f8af213c9de15b6732033"
+    },
+    {
+     "label": "bug 332966",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332966"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:854c97d43873a4bbcd564eae8b3c50601d8484e1",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] browsingContext.getTree lists top-level contexts in process order, not the order they were created",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 854c97d438",
+     "href": "https://github.com/WebKit/WebKit/commit/854c97d43873a4bbcd564eae8b3c50601d8484e1"
+    },
+    {
+     "label": "bug 333339",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333339"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:5968b2ca8fa89633d23d4f5b6bc88af71bfaba34",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] browsingContext.navigationStarted reports the URL that the frame is leaving",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 5968b2ca8f",
+     "href": "https://github.com/WebKit/WebKit/commit/5968b2ca8fa89633d23d4f5b6bc88af71bfaba34"
+    },
+    {
+     "label": "bug 334096",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334096"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:0567393a825e100346ad15d0b19551cdea064151",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] Distinguish static and session-bound commands",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 0567393a82",
+     "href": "https://github.com/WebKit/WebKit/commit/0567393a825e100346ad15d0b19551cdea064151"
+    },
+    {
+     "label": "bug 281721",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=281721"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:93c7cc8e636ffc39ff0f09d8d0b8eebf831082f9",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] emulation/set_scrollbar_type_override/rendering.py compares screenshots of different sizes",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 93c7cc8e63",
+     "href": "https://github.com/WebKit/WebKit/commit/93c7cc8e636ffc39ff0f09d8d0b8eebf831082f9"
+    },
+    {
+     "label": "bug 333137",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333137"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:b50ed3b1d249a1669a3b38dada1d7f3ad7490168",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] Implement browser.getClientWindows",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit b50ed3b1d2",
+     "href": "https://github.com/WebKit/WebKit/commit/b50ed3b1d249a1669a3b38dada1d7f3ad7490168"
+    },
+    {
+     "label": "bug 288106",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=288106"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:566643395fe6c7c82f3f96c582041467a0944126",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] Implement the network.setCacheBehavior command",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 566643395f",
+     "href": "https://github.com/WebKit/WebKit/commit/566643395fe6c7c82f3f96c582041467a0944126"
+    },
+    {
+     "label": "bug 288095",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=288095"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:bb28ac35d841344d5f6bc79051fb66faa2d0a50d",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] Implement the session.end command",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit bb28ac35d8",
+     "href": "https://github.com/WebKit/WebKit/commit/bb28ac35d841344d5f6bc79051fb66faa2d0a50d"
+    },
+    {
+     "label": "bug 288345",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=288345"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:3cf0cb912126184adb118a9b460daa82b27ba45a",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] Implement the storage.deleteCookies command",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 3cf0cb9121",
+     "href": "https://github.com/WebKit/WebKit/commit/3cf0cb912126184adb118a9b460daa82b27ba45a"
+    },
+    {
+     "label": "bug 288112",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=288112"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:624f6dcbd32007c070358ff1a44d4ba4ce6b3a7a",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] Implement the storage.setCookie command",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 624f6dcbd3",
+     "href": "https://github.com/WebKit/WebKit/commit/624f6dcbd32007c070358ff1a44d4ba4ce6b3a7a"
+    },
+    {
+     "label": "bug 288111",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=288111"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:4c58cab6293d21818a561c58470c9e35f3949dfc",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] script.evaluate ignores userActivation",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 4c58cab629",
+     "href": "https://github.com/WebKit/WebKit/commit/4c58cab6293d21818a561c58470c9e35f3949dfc"
+    },
+    {
+     "label": "bug 333021",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333021"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents",
+    "identity"
+   ],
+   "matched": [
+    "webdriver",
+    "user activation",
+    "useractivation"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:06b58e877a55200e3a7ea93125c4c2ca5839c9a3",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][BiDi] session.unsubscribe by event name should only remove events from global subscriptions",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 06b58e877a",
+     "href": "https://github.com/WebKit/WebKit/commit/06b58e877a55200e3a7ea93125c4c2ca5839c9a3"
+    },
+    {
+     "label": "bug 287930",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=287930"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:176597f87771b6f41949f218864874574405d657",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebDriver][GLib] BiDi connections drop on messages larger than 128 KiB",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 176597f877",
+     "href": "https://github.com/WebKit/WebKit/commit/176597f87771b6f41949f218864874574405d657"
+    },
+    {
+     "label": "bug 332367",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332367"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "webkit-positions:issue:173",
    "engine": "webkit",
    "source": "standards-position",
@@ -2935,6 +6610,407 @@
    "matched": [
     "fenced frame",
     "fencedframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:a9aa980dc5dd7b466d31bd16c18517335f4b7ab4",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Let SWServer decide whether a service worker can be credentialless",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit a9aa980dc5",
+     "href": "https://github.com/WebKit/WebKit/commit/a9aa980dc5dd7b466d31bd16c18517335f4b7ab4"
+    },
+    {
+     "label": "bug 333738",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333738"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing",
+    "compute"
+   ],
+   "matched": [
+    "credentialless",
+    "service worker"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:f5623acca6edf29f67add62d5eaa132263fc07f4",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Omit credentials for race-network loads of credentialless documents",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit f5623acca6",
+     "href": "https://github.com/WebKit/WebKit/commit/f5623acca6edf29f67add62d5eaa132263fc07f4"
+    },
+    {
+     "label": "bug 332902",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332902"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "credentialless"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:922fc4c7669188077a5ce49c938fe5905b622544",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Remove com.apple.ocspd mach-lookup from WebKit sandbox profiles",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 922fc4c766",
+     "href": "https://github.com/WebKit/WebKit/commit/922fc4c7669188077a5ce49c938fe5905b622544"
+    },
+    {
+     "label": "bug 333629",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333629"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "sandbox"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:3c1a17b808f89d0d14202d9846eb2960dfdd33ca",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Render iframe with composited content after its container changes from hidden to visible",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 3c1a17b808",
+     "href": "https://github.com/WebKit/WebKit/commit/3c1a17b808f89d0d14202d9846eb2960dfdd33ca"
+    },
+    {
+     "label": "bug 332623",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332623"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "embedding"
+   ],
+   "matched": [
+    "iframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:afeb2a1b4222c45eedcfff4a0adad624577934b4",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "The compiled sandbox cache header loses non-ASCII bytes",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit afeb2a1b42",
+     "href": "https://github.com/WebKit/WebKit/commit/afeb2a1b4222c45eedcfff4a0adad624577934b4"
+    },
+    {
+     "label": "bug 333908",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333908"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "sandbox"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:daca69a5d79c03a9cb2a0ffa213c0f243038ad21",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Use the current Inspector Bootstrap Script API in inspector/runtime/execution-context-in-sandboxed-frame.html",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit daca69a5d7",
+     "href": "https://github.com/WebKit/WebKit/commit/daca69a5d79c03a9cb2a0ffa213c0f243038ad21"
+    },
+    {
+     "label": "bug 334571",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334571"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "sandbox"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:ee2188fed20f1ac8371b0baed360f82d5d486553",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebDriver EWS should run for protocol generator and the Cocoa automation API changes",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit ee2188fed2",
+     "href": "https://github.com/WebKit/WebKit/commit/ee2188fed20f1ac8371b0baed360f82d5d486553"
+    },
+    {
+     "label": "bug 334084",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334084"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "automation"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:71721cb195949fb8a7fdf71af53f014972373cb7",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebNN] Enable WebNNLiteRTGpuInRenderer by default",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 71721cb195",
+     "href": "https://github.com/chromium/chromium/commit/71721cb195949fb8a7fdf71af53f014972373cb7"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8813443"
+    },
+    {
+     "label": "crbug 524317888",
+     "href": "https://crbug.com/524317888"
+    },
+    {
+     "label": "crbug 500413910",
+     "href": "https://crbug.com/500413910"
+    },
+    {
+     "label": "crbug 541013246",
+     "href": "https://crbug.com/541013246"
+    },
+    {
+     "label": "crbug 541026406",
+     "href": "https://crbug.com/541026406"
+    },
+    {
+     "label": "crbug 541032138",
+     "href": "https://crbug.com/541032138"
+    },
+    {
+     "label": "crbug 541039834",
+     "href": "https://crbug.com/541039834"
+    },
+    {
+     "label": "crbug 541042537",
+     "href": "https://crbug.com/541042537"
+    },
+    {
+     "label": "crbug 541076016",
+     "href": "https://crbug.com/541076016"
+    },
+    {
+     "label": "crbug 541091600",
+     "href": "https://crbug.com/541091600"
+    },
+    {
+     "label": "crbug 541149071",
+     "href": "https://crbug.com/541149071"
+    },
+    {
+     "label": "crbug 577397963",
+     "href": "https://crbug.com/577397963"
+    },
+    {
+     "label": "crbug 580873058",
+     "href": "https://crbug.com/580873058"
+    },
+    {
+     "label": "crbug 583621718",
+     "href": "https://crbug.com/583621718"
+    },
+    {
+     "label": "crbug 584286797",
+     "href": "https://crbug.com/584286797"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:aab5998b5b13ba5c33feccbce3c1ca73e8995fdb",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebNN] Reject dead-end operations during graph validation",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit aab5998b5b",
+     "href": "https://github.com/chromium/chromium/commit/aab5998b5b13ba5c33feccbce3c1ca73e8995fdb"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8899015"
+    },
+    {
+     "label": "crbug 590247685",
+     "href": "https://crbug.com/590247685"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:f8538000629db08b19e001a864977aab614580ef",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebNN] Track constant-backed tensors across identity elision",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit f853800062",
+     "href": "https://github.com/chromium/chromium/commit/f8538000629db08b19e001a864977aab614580ef"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8897182"
+    },
+    {
+     "label": "crbug 590269800",
+     "href": "https://crbug.com/590269800"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:cfe3cfe72aa68d644cc14e801907320415218210",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebNN][ORT] Enable ORT DQMatmulNBits Fusion",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit cfe3cfe72a",
+     "href": "https://github.com/chromium/chromium/commit/cfe3cfe72aa68d644cc14e801907320415218210"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8823386"
+    },
+    {
+     "label": "crbug 587613134",
+     "href": "https://crbug.com/587613134"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webnn"
    ],
    "first_seen": "2026-12-23"
   },
@@ -3017,6 +7093,40 @@
    ],
    "matched": [
     "permission"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "chromium:commit:79dd18f7272f68ae8cbe35e117c846e9493089a0",
+   "engine": "chromium",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Fix ScriptPromiseResolver use for WebNN",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 79dd18f727",
+     "href": "https://github.com/chromium/chromium/commit/79dd18f7272f68ae8cbe35e117c846e9493089a0"
+    },
+    {
+     "label": "code review",
+     "href": "https://chromium-review.googlesource.com/c/chromium/src/+/8896728"
+    },
+    {
+     "label": "crbug 592397044",
+     "href": "https://crbug.com/592397044"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webnn"
    ],
    "first_seen": "2026-12-23"
   },
@@ -3256,6 +7366,203 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "gecko:bug:1872009",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add a clipboard-read site permission that bypasses the paste prompt.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 4913829635",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/49138296352b1f4d54e178409a0fca6147509176"
+    },
+    {
+     "label": "bug 1872009",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=1872009"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "permission"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2090070",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Don't create file infos for blobs sent to an invalidated IndexedDB database.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit edfe6c30d9",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/edfe6c30d9543c38f9083dbc8d2dc65fd4854b0f"
+    },
+    {
+     "label": "commit ef4d65cbd6",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/ef4d65cbd691b7d1060697dc449fd344ddfb991a"
+    },
+    {
+     "label": "bug 2090070",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2090070"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [
+    "indexeddb"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2089972",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Fix impossible condition in wasm Instance::submitCallRefHints logging.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit ffb593a802",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/ffb593a802893658b7be5ddbda64811921ce068e"
+    },
+    {
+     "label": "bug 2089972",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2089972"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2068220",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Hold a quota write lease during IndexedDB maintenance.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 6e613ad3f8",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/6e613ad3f8e399cbe7f052ff2e4067bf0dc7765f"
+    },
+    {
+     "label": "commit 98f1ff3b0d",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/98f1ff3b0d740bc37c3fadc12efe11d4a2c0596e"
+    },
+    {
+     "label": "commit a8d05d9baa",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/a8d05d9baaa5b8eec639a59e5bc3d7e4b2b12296"
+    },
+    {
+     "label": "commit d5c2c1cebc",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/d5c2c1cebc68b3e6cbf85ecdd295e95c720efe56"
+    },
+    {
+     "label": "bug 2068220",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2068220"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [
+    "indexeddb"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2078819",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Implement WebAssembly namespaceInstance method;",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 1c89284a23",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/1c89284a23fcc53f230a888dec29137a21f90795"
+    },
+    {
+     "label": "bug 2078819",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2078819"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webassembly"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2099054",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Run custom element reactions for Fluent translations when they're applied.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 9d73551ec7",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/9d73551ec731fbc789d112c44abf0c75c17523b5"
+    },
+    {
+     "label": "bug 2099054",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2099054"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "generated-ui"
+   ],
+   "matched": [
+    "custom element",
+    "customelement"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "gecko-positions:issue:1474",
    "engine": "gecko",
    "source": "standards-position",
@@ -3281,6 +7588,139 @@
     "service worker",
     "capability delegation",
     "capabilitydelegation"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2099524",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update review group name to `#gfx-webgpu-reviewers`",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit c6e7c52572",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/c6e7c52572f0a5f0b9c2739717ea7a528dc708e7"
+    },
+    {
+     "label": "bug 2099524",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2099524"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2098082",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Update the step comments in WasmModuleExecute.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 217fc4c137",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/217fc4c137e947abe45f6b22464b82aeb7b7a558"
+    },
+    {
+     "label": "commit 51d9bf2556",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/51d9bf2556ab3fed02f7a9ee60d393e0e24e3067"
+    },
+    {
+     "label": "bug 2098082",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2098082"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2098443",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "wasm: document the JSPI stack layout of the JIT exit.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit efadd0eb3c",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/efadd0eb3c3b8596fd7830d36c483cbcc091be47"
+    },
+    {
+     "label": "commit 8e9df75506",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/8e9df75506180ea5dbcf7d5f248162f66cd7b7d1"
+    },
+    {
+     "label": "commit da0f75d7c4",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/da0f75d7c4ace9898bef96891e7faaaddf10e59a"
+    },
+    {
+     "label": "bug 2098443",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2098443"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm",
+    "jspi"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko:bug:2098439",
+   "engine": "gecko",
+   "source": "commit",
+   "kind": "commit",
+   "name": "wasm::Table::tracePrivate: skip repeated instances when tracing FuncRef tables.",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 213d3d7d97",
+     "href": "https://github.com/mozilla-firefox/firefox/commit/213d3d7d97d470ccf3ae53f6362804afdc06d361"
+    },
+    {
+     "label": "bug 2098439",
+     "href": "https://bugzilla.mozilla.org/show_bug.cgi?id=2098439"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
    ],
    "first_seen": "2026-12-23"
   },
@@ -4102,6 +8542,131 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "webkit:commit:fd0e235e0a63010656bb300222eb9aac9a90d15d",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[ macOS x86_64 ] WebGPU render bundle replay with dynamic offsets and frag_depth produces wrong results on Intel Macs",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit fd0e235e0a",
+     "href": "https://github.com/WebKit/WebKit/commit/fd0e235e0a63010656bb300222eb9aac9a90d15d"
+    },
+    {
+     "label": "bug 332407",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332407"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:de5ad8c7920769c202cb24004ab641316e0250b5",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[ANGLE] WebGPU backend generates invalid WGSL for matrix negation and division, and matrix and struct equality",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit de5ad8c792",
+     "href": "https://github.com/WebKit/WebKit/commit/de5ad8c7920769c202cb24004ab641316e0250b5"
+    },
+    {
+     "label": "bug 333664",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333664"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu",
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:64480bde112b0fbb9e01c6a3db992d23a42ad557",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[HTML-in-Canvas] Crash in moved-nested-content-drawable-canvas.tentative.html on GTK and WPE",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit 64480bde11",
+     "href": "https://github.com/WebKit/WebKit/commit/64480bde112b0fbb9e01c6a3db992d23a42ad557"
+    },
+    {
+     "label": "bug 329532",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=329532"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "generated-ui"
+   ],
+   "matched": [
+    "html-in-canvas",
+    "html in canvas",
+    "htmlincanvas"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:fa1d1a64421dc864bd476484e947ea454e980697",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[HTML-in-Canvas] Synchronize the canvas drawable elements and their drawing",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit fa1d1a6442",
+     "href": "https://github.com/WebKit/WebKit/commit/fa1d1a64421dc864bd476484e947ea454e980697"
+    },
+    {
+     "label": "bug 328077",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=328077"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "generated-ui"
+   ],
+   "matched": [
+    "html-in-canvas",
+    "html in canvas",
+    "htmlincanvas"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "webkit-positions:issue:630",
    "engine": "webkit",
    "source": "standards-position",
@@ -4126,6 +8691,848 @@
     "html-in-canvas",
     "html in canvas",
     "htmlincanvas"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:b00084ed6b8b3fe6b3e2f29696b3eb0773382a89",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Charge Wasm tier-up counters by the estimated number of executed opcodes",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit b00084ed6b",
+     "href": "https://github.com/WebKit/WebKit/commit/b00084ed6b8b3fe6b3e2f29696b3eb0773382a89"
+    },
+    {
+     "label": "bug 334113",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334113"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:744b5b21697afbc2ce56f1df9c40bee7c1168bee",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Enter FTL repatching IC stubs with a call instead of a jump",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 744b5b2169",
+     "href": "https://github.com/WebKit/WebKit/commit/744b5b21697afbc2ce56f1df9c40bee7c1168bee"
+    },
+    {
+     "label": "bug 333916",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333916"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "generated-ui"
+   ],
+   "matched": [
+    "patching"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:b1e655602584ce9bc5388b9b69776e52a1b4ef3b",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Find the character of a single-character atom RegExp with SIMD when removing it from a string",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit b1e6556025",
+     "href": "https://github.com/WebKit/WebKit/commit/b1e655602584ce9bc5388b9b69776e52a1b4ef3b"
+    },
+    {
+     "label": "bug 333897",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333897"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "simd"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:81840ab19080af1efb7b7d10c75f2469911d2d06",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Forward WasmGC struct and array reads through a select of two references",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 81840ab190",
+     "href": "https://github.com/WebKit/WebKit/commit/81840ab19080af1efb7b7d10c75f2469911d2d06"
+    },
+    {
+     "label": "bug 333026",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333026"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:7e3b27d7e4568ebfc11bd24c8795bc3eb4daff8b",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Place the GC object structure IDs and the globals first in a JSWebAssemblyInstance's trailing storage",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 7e3b27d7e4",
+     "href": "https://github.com/WebKit/WebKit/commit/7e3b27d7e4568ebfc11bd24c8795bc3eb4daff8b"
+    },
+    {
+     "label": "bug 332990",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332990"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webassembly"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:afd0f3c4431e56049e463f3d5c9dc25667356ba4",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Publish Wasm tiers through patchable entry gates without cross-thread instruction-cache barriers",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit afd0f3c443",
+     "href": "https://github.com/WebKit/WebKit/commit/afd0f3c4431e56049e463f3d5c9dc25667356ba4"
+    },
+    {
+     "label": "bug 333700",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333700"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:124742fbb93180433083eff0b72ac3390b398eb8",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC] Run a Wasm module in the interpreter when its entry gates cannot be allocated",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit 124742fbb9",
+     "href": "https://github.com/WebKit/WebKit/commit/124742fbb93180433083eff0b72ac3390b398eb8"
+    },
+    {
+     "label": "bug 334554",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334554"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:5cbcb2243cdfc8cee48c1cce81d3dfaf79e5a452",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[JSC][Wasm] `wasm:js-string` `equals` should return 0 when only one argument is null",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit 5cbcb2243c",
+     "href": "https://github.com/WebKit/WebKit/commit/5cbcb2243cdfc8cee48c1cce81d3dfaf79e5a452"
+    },
+    {
+     "label": "bug 334533",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334533"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:bce54fae88c6f5c72bb43e299435a6141f89c402",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebGPU] device and adapter forever lost after ~3s of queued GPU work",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit bce54fae88",
+     "href": "https://github.com/WebKit/WebKit/commit/bce54fae88c6f5c72bb43e299435a6141f89c402"
+    },
+    {
+     "label": "bug 333642",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333642"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:c8a1f73bd5e75c72230d2bd50262ed752924e01f",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebGPU] Extra pixels with indexed draws and changing viewports in a single render pass",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit c8a1f73bd5",
+     "href": "https://github.com/WebKit/WebKit/commit/c8a1f73bd5e75c72230d2bd50262ed752924e01f"
+    },
+    {
+     "label": "bug 332981",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332981"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:0fd91512cbf447c132c387dc94c3e1e8e0785eff",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebGPU] Fix destroyed texture view validation, buffer mapping validation, and 4:2:0 external video texture conformance",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 0fd91512cb",
+     "href": "https://github.com/WebKit/WebKit/commit/0fd91512cbf447c132c387dc94c3e1e8e0785eff"
+    },
+    {
+     "label": "bug 333334",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333334"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:2a7299f0dfab60ff7dc0f6dff4ec9700e572b9f0",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebGPU] Follow-up to 3s timer corrections",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 2a7299f0df",
+     "href": "https://github.com/WebKit/WebKit/commit/2a7299f0dfab60ff7dc0f6dff4ec9700e572b9f0"
+    },
+    {
+     "label": "bug 333770",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333770"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:e21d46645393ea234c60a39c04f51e648c0015fa",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebGPU] Implement immediate_address_space, setImmediates(), and maxImmediateSize",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit e21d466453",
+     "href": "https://github.com/WebKit/WebKit/commit/e21d46645393ea234c60a39c04f51e648c0015fa"
+    },
+    {
+     "label": "bug 333335",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333335"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:83ef454f9c005e3aadbfd3d2c60776315936eaba",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WebKit Editing] Shared-Memory Double-Fetch and Unvalidated Operands in toWebMultiRepresentationHEICAttachment (CTEmojiImageAsset)).",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 83ef454f9c",
+     "href": "https://github.com/WebKit/WebKit/commit/83ef454f9c005e3aadbfd3d2c60776315936eaba"
+    },
+    {
+     "label": "bug 324577",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=324577"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "shared memory"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:35a490224c3122e1123089ad654204653586934a",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WGSL] Implement buffer_view",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 35a490224c",
+     "href": "https://github.com/WebKit/WebKit/commit/35a490224c3122e1123089ad654204653586934a"
+    },
+    {
+     "label": "bug 333336",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333336"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:9a3b467a83886768addefa260534a531bb297f0e",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WGSL] Implement linear_indexing",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 9a3b467a83",
+     "href": "https://github.com/WebKit/WebKit/commit/9a3b467a83886768addefa260534a531bb297f0e"
+    },
+    {
+     "label": "bug 333608",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333608"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:2d8b8ef2a476ddb8106b74e3fabb545185c01a64",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WGSL] Implement swizzle_assignment",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 2d8b8ef2a4",
+     "href": "https://github.com/WebKit/WebKit/commit/2d8b8ef2a476ddb8106b74e3fabb545185c01a64"
+    },
+    {
+     "label": "bug 333609",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333609"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:f35f3a70f954e861a254a2ca213246718a2a4e4b",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WGSL] Increase maximum function and private variable size to 32KB and implement texture_and_sampler_let, uniform_buffer_standard_layout, and fragment_depth",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit f35f3a70f9",
+     "href": "https://github.com/WebKit/WebKit/commit/f35f3a70f954e861a254a2ca213246718a2a4e4b"
+    },
+    {
+     "label": "bug 333607",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333607"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:bdca579d762a33ebdd54a1ec0dc5b466e1de12f3",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "[WGSL] Slab-allocate AST nodes, box OptionalConstantValue, and share builtin type and overload tables",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit bdca579d76",
+     "href": "https://github.com/WebKit/WebKit/commit/bdca579d762a33ebdd54a1ec0dc5b466e1de12f3"
+    },
+    {
+     "label": "bug 333606",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333606"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:71a0e117084865373071804d451a99674dac83ee",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Add ability to transfer shared memory across processes",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 71a0e11708",
+     "href": "https://github.com/WebKit/WebKit/commit/71a0e117084865373071804d451a99674dac83ee"
+    },
+    {
+     "label": "bug 332346",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332346"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "shared memory"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:57dc01e4a3472843c9157e532b225521650bb40b",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Avoid copying SharedMemory received over IPC when the receiver has exclusive access",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 57dc01e4a3",
+     "href": "https://github.com/WebKit/WebKit/commit/57dc01e4a3472843c9157e532b225521650bb40b"
+    },
+    {
+     "label": "bug 332357",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332357"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "shared memory"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:73b226af8b4b9cc86128f88abb24fc1f36358871",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "cacheImageDataIfPossible() should use an extended color space for float16",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit 73b226af8b",
+     "href": "https://github.com/WebKit/WebKit/commit/73b226af8b4b9cc86128f88abb24fc1f36358871"
+    },
+    {
+     "label": "bug 334086",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334086"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "float16"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:9a382233d94ca81d2f7ce7b5ed40ecc49c46455a",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "copyTo() of a VideoFrame made in the GPU process returns unconverted colors, and premultiplied colors for WebGL and WebGPU canvases",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 9a382233d9",
+     "href": "https://github.com/WebKit/WebKit/commit/9a382233d94ca81d2f7ce7b5ed40ecc49c46455a"
+    },
+    {
+     "label": "bug 333293",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333293"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:a961a93d4f4ed08769f8354a95888cccc6760ad8",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Deleting website data waits 3 seconds for shared worker processes that are still in use",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit a961a93d4f",
+     "href": "https://github.com/WebKit/WebKit/commit/a961a93d4f4ed08769f8354a95888cccc6760ad8"
+    },
+    {
+     "label": "bug 333337",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333337"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "shared worker"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:4496ca22e8d02b2118e2670ac30d21fe0b190dba",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Digital Credentials: a missing WebKitSwift validator silently drops digital credential requests",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 4496ca22e8",
+     "href": "https://github.com/WebKit/WebKit/commit/4496ca22e8d02b2118e2670ac30d21fe0b190dba"
+    },
+    {
+     "label": "bug 326649",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=326649"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "digital credential",
+    "digitalcredential"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:fe71a4203972e3ff6b391c2e92a9427492bc1609",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Digital Credentials: implement request validation from \"Specify protocol validation + enforce encryption\"",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-06",
+   "sources": [
+    {
+     "label": "commit fe71a42039",
+     "href": "https://github.com/WebKit/WebKit/commit/fe71a4203972e3ff6b391c2e92a9427492bc1609"
+    },
+    {
+     "label": "bug 332358",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332358"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "digital credential",
+    "digitalcredential"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:623d3fef9ac0f1484021097b94e0ae37735dda32",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Invalid message WebKit::WebPermissionControllerProxy::query dispatched",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-05",
+   "sources": [
+    {
+     "label": "commit 623d3fef9a",
+     "href": "https://github.com/WebKit/WebKit/commit/623d3fef9ac0f1484021097b94e0ae37735dda32"
+    },
+    {
+     "label": "bug 334363",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334363"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "permission"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:39d44ee622db6eb8a6c82e830bbb12d523eb15a2",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "JavaScriptCore: Wasm IPInt br_table stack-depth metadata abort",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 39d44ee622",
+     "href": "https://github.com/WebKit/WebKit/commit/39d44ee622db6eb8a6c82e830bbb12d523eb15a2"
+    },
+    {
+     "label": "bug 318522",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=318522"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wasm"
    ],
    "first_seen": "2026-12-23"
   },
@@ -4155,6 +9562,306 @@
     "service worker",
     "capability delegation",
     "capabilitydelegation"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:43b1ba88757374f6462f9ec8e697db339ba77421",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "The WebContent process for a shared worker does not set the post launch state flag",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit 43b1ba8875",
+     "href": "https://github.com/WebKit/WebKit/commit/43b1ba88757374f6462f9ec8e697db339ba77421"
+    },
+    {
+     "label": "bug 322593",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=322593"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "shared worker"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:b647473f9ddcbae4240ae4f027134f27f5034feb",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "Use OrderedHashSet instead of ListHashSet in Source/WebGPU",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-02",
+   "sources": [
+    {
+     "label": "commit b647473f9d",
+     "href": "https://github.com/WebKit/WebKit/commit/b647473f9ddcbae4240ae4f027134f27f5034feb"
+    },
+    {
+     "label": "bug 333969",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333969"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:ac8b4457bbb25e3af737522139edf4ff216bdbbf",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGL: Add a GraphicsContextGL that runs ANGLE on its WebGPU backend",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit ac8b4457bb",
+     "href": "https://github.com/WebKit/WebKit/commit/ac8b4457bbb25e3af737522139edf4ff216bdbbf"
+    },
+    {
+     "label": "bug 332938",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332938"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:f4d5529033db8237476424697b61c037ba327077",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGL: Build ANGLE WebGPU backend by default on Cocoa",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit f4d5529033",
+     "href": "https://github.com/WebKit/WebKit/commit/f4d5529033db8237476424697b61c037ba327077"
+    },
+    {
+     "label": "bug 333978",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333978"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:fc3d6eb85650172f3eb0999130c83eb7a74d3c58",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGL: Present the frames of WebGL on WebGPU through the compositor integration",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit fc3d6eb856",
+     "href": "https://github.com/WebKit/WebKit/commit/fc3d6eb85650172f3eb0999130c83eb7a74d3c58"
+    },
+    {
+     "label": "bug 332940",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332940"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:47f75975b19f340571c5609e0065b071a7739551",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGL: Run WebGL in the Web Process on WebGPU when WebGLOnWebGPUEnabled is on",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-11-30",
+   "sources": [
+    {
+     "label": "commit 47f75975b1",
+     "href": "https://github.com/WebKit/WebKit/commit/47f75975b19f340571c5609e0065b071a7739551"
+    },
+    {
+     "label": "bug 332939",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332939"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:7e610ee5e4bfd8a06452edcff2a36ab76b2c1d98",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGPU drawIndexedValidated size-cap eviction severs in-flight skip backstop causing GPU OOB read",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-04",
+   "sources": [
+    {
+     "label": "commit 7e610ee5e4",
+     "href": "https://github.com/WebKit/WebKit/commit/7e610ee5e4bfd8a06452edcff2a36ab76b2c1d98"
+    },
+    {
+     "label": "bug 323895",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=323895"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:3ea0a323463aa0ff467dde2553345ddebfed6296",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGPU: A VideoFrame of an extended range WebGPU canvas is clamped before it is converted to sRGB",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 3ea0a32346",
+     "href": "https://github.com/WebKit/WebKit/commit/3ea0a323463aa0ff467dde2553345ddebfed6296"
+    },
+    {
+     "label": "bug 333292",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=333292"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:053747937883d3c2f6dbc73fb3bf8bc6565e65d7",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGPU: Make the WebGPU canvas snapshot a NativeImage created in the GPU process",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-01",
+   "sources": [
+    {
+     "label": "commit 0537479378",
+     "href": "https://github.com/WebKit/WebKit/commit/053747937883d3c2f6dbc73fb3bf8bc6565e65d7"
+    },
+    {
+     "label": "bug 332840",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=332840"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "webkit:commit:e3201477ef0acc599fe26e0758b8dcd55c6b581d",
+   "engine": "webkit",
+   "source": "commit",
+   "kind": "commit",
+   "name": "WebGPU: The C API keeps every completed future that is not waited on",
+   "title": null,
+   "description": "",
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-03",
+   "sources": [
+    {
+     "label": "commit e3201477ef",
+     "href": "https://github.com/WebKit/WebKit/commit/e3201477ef0acc599fe26e0758b8dcd55c6b581d"
+    },
+    {
+     "label": "bug 334132",
+     "href": "https://bugs.webkit.org/show_bug.cgi?id=334132"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu"
    ],
    "first_seen": "2026-12-23"
   },

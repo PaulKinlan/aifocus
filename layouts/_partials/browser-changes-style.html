@@ -36,7 +36,13 @@
   .bc-engine[data-engine="webkit"] { --bc-hue: #8a5cd6; }
   .bc-engine[data-engine="ladybird"] { --bc-hue: #d63a4a; }
   .bc-engine[data-engine="servo"] { --bc-hue: #1f9d74; }
-  .bc-engine[data-engine="w3c"]::before { border-radius: 1px; }
+  .bc-engine[data-engine="library"] { --bc-hue: #b08a00; }
+  .bc-engine:is([data-engine="w3c"], [data-engine="library"])::before { border-radius: 1px; }
+
+  .bc-share { margin-left: auto; padding: 0.15rem 0 0.15rem 0.75rem; }
+  .bc-shared { color: var(--muted); }
+  .bc-entry { scroll-margin-top: 1rem; }
+  .bc-entry:target { outline: 2px solid var(--link); outline-offset: 0.5rem; border-radius: var(--radius); }
 
   .bc-headline { margin: 0.2rem 0 0.7rem; font-size: 1.4rem; line-height: 1.3; text-wrap: pretty; }
   .bc-headline code { font-size: 0.85em; }

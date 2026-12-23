@@ -2,7 +2,7 @@
  "engine": "gecko",
  "file": "modules/libpref/init/StaticPrefList.yaml",
  "ref": "6451af9adfc88300b31c8e4181383b2315f1acf4",
- "fetched_at": "2026-12-23T10:31:46.981Z",
+ "fetched_at": "2026-12-23T10:54:57.076Z",
  "window_end": "2026-12-21",
  "flags": {
   "accessibility.AOM.enabled": {

@@ -5,13 +5,15 @@
 {{- $labels := .labels | default dict -}}
 {{- $l := index .ledger $e.key | default dict -}}
 {{- $engines := dict "chromium" "Chromium" "webkit" "WebKit" "gecko" "Gecko" "ladybird" "Ladybird" "servo" "Servo" -}}
-{{- $kinds := dict "flag-added" "new flag" "flag-status" "flag status changed" "flag-removed" "flag removed" "chromestatus-new" "new ChromeStatus entry" "chromestatus-updated" "ChromeStatus entry updated" "commit" "commit" "position-opened" "standards position requested" "position-updated" "standards position discussed" "position-closed" "standards position closed" "w3c-issue" "issue" "w3c-pull" "spec pull request" "w3c-mail" "mailing list thread" "w3c-minutes" "meeting minutes" -}}
+{{- $kinds := dict "flag-added" "new flag" "flag-status" "flag status changed" "flag-removed" "flag removed" "chromestatus-new" "new ChromeStatus entry" "chromestatus-updated" "ChromeStatus entry updated" "commit" "commit" "release" "release" "position-opened" "standards position requested" "position-updated" "standards position discussed" "position-closed" "standards position closed" "w3c-issue" "issue" "w3c-pull" "spec pull request" "w3c-mail" "mailing list thread" "w3c-minutes" "meeting minutes" -}}
 {{- $headline := index (.titles | default dict) $e.key -}}
 {{- $what := index (.what | default dict) $e.key -}}
 {{- $why := index (.why | default dict) $e.key -}}
 {{- $org := $e.group | default (index $engines $e.engine) | default $e.engine -}}
-<li class="bc-entry{{ if $headline }} bc-explained{{ end }}">
-  <p class="bc-meta"><span class="bc-engine" data-engine="{{ $e.engine }}">{{ $org }}</span> <span>{{ index $kinds $e.kind | default $e.kind }}</span></p>
+{{- $id := $e.key | lower | replaceRE "[^a-z0-9]+" "-" -}}
+{{- $plain := $headline | default $e.name | markdownify | plainify | htmlUnescape -}}
+<li class="bc-entry{{ if $headline }} bc-explained{{ end }}" id="{{ $id }}">
+  <p class="bc-meta"><span class="bc-engine" data-engine="{{ $e.engine }}">{{ $org }}</span> <span>{{ index $kinds $e.kind | default $e.kind }}</span> <a class="bc-share" href="#{{ $id }}" data-share-title="{{ $plain }}" aria-label="Share: {{ $plain }}">Share</a></p>
   {{- if $headline }}
   <h3 class="bc-headline">{{ $headline | markdownify }}</h3>
   {{- with .note }}<p class="bc-note">{{ . | markdownify }}</p>{{ end }}
@@ -36,5 +38,6 @@
 {{- define "bc-facts" }}
   {{- with .e.positions }}<p class="bc-desc">{{ delimit . "; " }}</p>{{ end }}
   {{- $labels := .labels }}{{ if and $labels .e.topics }}<p class="bc-dates">Topics: {{ range $i, $t := .e.topics }}{{ if $i }}, {{ end }}{{ index $labels $t | default $t }}{{ end }}</p>{{ end }}
-  <p class="bc-dates">{{ with .e.date }}{{ if eq $.e.engine "w3c" }}Active{{ else }}Changed{{ end }} {{ . }}, {{ end }}first seen {{ .l.first_seen | default .e.first_seen }}{{ with .l.last_verified }}, last verified {{ . }}{{ end }}</p>
+  {{- if and (not .labels) (eq .e.source "commit") }}<p class="bc-dates">Landed {{ .e.date }}</p>{{ else }}
+  <p class="bc-dates">{{ with .e.date }}{{ if eq $.e.engine "w3c" }}Active{{ else }}Changed{{ end }} {{ . }}, {{ end }}first seen {{ .l.first_seen | default .e.first_seen }}{{ with .l.last_verified }}, last verified {{ . }}{{ end }}</p>{{ end }}
 {{- end }}

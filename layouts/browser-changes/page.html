@@ -30,10 +30,12 @@
     <ul>
       {{- with .Params.highlights }}<li><a href="#highlights">Highlights <span>{{ len . }}</span></a></li>{{ end }}
       {{- range $topicCfg.topics }}{{ $n := 0 }}{{ $id := .id }}
-        {{- range where (where $week.entries "engine" "ne" "w3c") "topics" "intersect" (slice $id) }}{{ if not (in $placed .key) }}{{ $placed = $placed | append .key }}{{ $n = add $n 1 }}{{ end }}{{ end }}
+        {{- range where (where $week.entries "engine" "not in" (slice "w3c" "library")) "topics" "intersect" (slice $id) }}{{ if not (in $placed .key) }}{{ $placed = $placed | append .key }}{{ $n = add $n 1 }}{{ end }}{{ end }}
         {{- if $n }}<li><a href="#topic-{{ $id }}">{{ .label }} <span>{{ $n }}</span></a></li>{{ end }}
       {{- end }}
-      {{- $n := 0 }}{{ range where $week.entries "engine" "w3c" }}{{ if not (in $placed .key) }}{{ $n = add $n 1 }}{{ end }}{{ end }}
+      {{- $n := 0 }}{{ range where $week.entries "engine" "library" }}{{ if not (in $placed .key) }}{{ $n = add $n 1 }}{{ end }}{{ end }}
+      {{- if $n }}<li><a href="#libraries">AI libraries <span>{{ $n }}</span></a></li>{{ end }}
+      {{- $n = 0 }}{{ range where $week.entries "engine" "w3c" }}{{ if not (in $placed .key) }}{{ $n = add $n 1 }}{{ end }}{{ end }}
       {{- if $n }}<li><a href="#w3c">W3C discussion <span>{{ $n }}</span></a></li>{{ end }}
       {{- with where $week.entries "score" 0 }}<li><a href="#other">Every other change <span>{{ len . }}</span></a></li>{{ end }}
     </ul>
@@ -45,7 +47,7 @@
   </ul>
   {{- end }}
 
-  {{- $engineEntries := where $week.entries "engine" "ne" "w3c" }}
+  {{- $engineEntries := where $week.entries "engine" "not in" (slice "w3c" "library") }}
   {{- range $topicCfg.topics }}
     {{- $items := slice -}}
     {{- range where $engineEntries "topics" "intersect" (slice .id) }}{{ if not (in $seen .key) }}{{ $seen = $seen | append .key }}{{ $items = $items | append . }}{{ end }}{{ end -}}
@@ -54,6 +56,14 @@
   {{- with .related }}<p class="bc-topic-related">Background: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.href }}">{{ $r.title }}</a>{{ end }}</p>{{ end }}
   {{ partial "browser-change-list.html" (merge $maps (dict "items" $items)) }}
     {{- end }}
+  {{- end }}
+
+  {{- $libs := slice -}}
+  {{- range where $week.entries "engine" "library" }}{{ if not (in $seen .key) }}{{ $libs = $libs | append . }}{{ end }}{{ end -}}
+  {{- with $libs }}
+  <h2 class="bc-topic" id="libraries">AI libraries for the web <small>({{ len . }})</small></h2>
+  <p class="bc-topic-related">Releases and web-related commits from libraries that run models in the browser, such as Transformers.js, ONNX Runtime Web, LiteRT and MediaPipe.</p>
+  {{ partial "browser-change-list.html" (merge $maps (dict "items" (sort . "group"))) }}
   {{- end }}
 
   {{- $w3c := slice -}}
@@ -88,4 +98,10 @@
   <p class="bc-notes">Data: <a href="https://github.com/PaulKinlan/aifocus/blob/main/data/browserchanges/weeks/{{ .Params.week }}.json">{{ .Params.week }}.json</a> · method: <a href="https://github.com/PaulKinlan/aifocus/blob/main/tools/browser-changes/README.md">how this report is collected</a></p>
   {{- end }}
 </article>
+{{- with resources.Get "js/browser-changes.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/browser-changes.js" }}
+  {{- with . | js.Build $opts | fingerprint }}
+<script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
+  {{- end }}
+{{- end }}
 {{ end }}
