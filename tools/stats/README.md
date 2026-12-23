@@ -49,18 +49,20 @@ Then:
    add or adjust the `claims` entry in `series.json` so the page keeps showing
    what was written.
 
-The run is automated by `.github/workflows/stats-monthly.yml`, on GitHub's
-runners at 04:17 UTC on the 1st (and on demand from the Actions tab). It runs
-`update.sh` with the workflow's `GITHUB_TOKEN`, checks `build.py --check`, the
-stats unit tests and the internal links, then pushes a `stats/<date>` branch
-and opens a pull request whose description is the change report. If Actions
-may not open pull requests in this repository, it opens an issue with the
-report and a compare link instead. Steps 2 and 4 stay manual: review the
-report against the essays before merging.
+The run is a scheduled Claude task in the aifoc.us project ("Monthly stats
+update and insights draft", 10:23 UK time on the 1st), not a GitHub Action
+(Actions minutes cost too much) and not a local timer. Each run works in a
+fresh cloud session: it runs `update.sh` (GitHub search authenticates through
+`gh auth token`), runs `build.py --check` and the stats unit tests, commits the
+data files to a `stats/<date>` branch, opens a pull request with the change
+report as its description, and adds a `draft: true` post at
+`content/posts/stats-<YYYY-MM>.md` summarising the notable changes and any
+suspected data problems. Steps 2 and 4 stay manual: review the report and the
+draft against the essays before merging.
 
 The earlier journal wrapper and systemd timer
 (`~/journal/scripts/aifocus-stats-monthly.sh`) depended on one local machine;
-the last run it produced is 2026-11-11.
+its last run was 2026-11-11.
 
 ## How the GitHub collector stays cheap
 
