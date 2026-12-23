@@ -9,6 +9,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromestatus:4824062942642176": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:4828291285516288": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -18,6 +23,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:4860330806214656": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:4924906256072704": {
   "first_seen": "2026-12-23",
@@ -89,6 +99,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromestatus:5092584283308032": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromestatus:5094058497277952": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromestatus:5095153430822912": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -104,6 +124,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5107498989256704": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromestatus:5107682460696576": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromestatus:5108412173123584": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -118,6 +148,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromestatus:5115054790934528": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:5116347410415616": {
   "first_seen": "2026-12-23",
@@ -154,6 +189,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromestatus:5124748525830144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:5135917565214720": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -169,6 +209,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromestatus:5144333908049920": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromestatus:5146307550248960": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -179,10 +224,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromestatus:5148774971342848": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromestatus:5149597570826240": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromestatus:5152379853996032": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromestatus:5158277221580800": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:5159473248337920": {
   "first_seen": "2026-12-23",
@@ -229,6 +289,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromestatus:5169777256562688": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:5169798320357376": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -254,10 +319,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5177569273053184": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:5177732519559168": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromestatus:5180947573112832": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromestatus:5183354944225280": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:5186837663580160": {
   "first_seen": "2026-12-23",
@@ -268,6 +348,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromestatus:5188639100370944": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:5198590821662720": {
   "first_seen": "2026-12-23",
@@ -283,6 +368,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromestatus:5201832664629248": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:5205192866922496": {
   "first_seen": "2026-12-23",
@@ -304,10 +394,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5754395122860032": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:5794378545102848": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromestatus:5811907077472256": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:5888755098583040": {
   "first_seen": "2026-12-23",
@@ -349,6 +449,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromestatus:6207138742534144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:6213843624787968": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -359,10 +464,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:6230159413477376": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromestatus:6233739003822080": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromestatus:6242687411945472": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromestatus:6249068542164992": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:6304275594477568": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromestatus:6309160944795648": {
   "first_seen": "2026-12-23",
@@ -384,6 +509,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromestatus:6492906882990080": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromestatus:6516055192240128": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -398,6 +528,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:0209ea7283c4a146148fb7ab2f18a34b8bed4f45": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:03a26d32e9804eda7ef4368a4bc6ef8fc2b0a5b5": {
   "first_seen": "2026-12-23",
@@ -454,6 +589,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:0ab64ac7c1b05347c2b390f261f14b79c721096c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:0bbcef4554b6cae89ee8281938c45c9338a1d6f8": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -463,6 +603,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:0c39522d785aca4011d682cf29cf6185e49d263f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:0e0fd33c9be98a57da36c72f7814c57f5c27910b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:0e89f276e5a64e84d11c9bdb2f44ce8ada091cc5": {
   "first_seen": "2026-12-23",
@@ -484,15 +634,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:14c111d0f795348d17c5933be9076ebb314f1734": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:17239ff17e9471acbf78a9b8bd673daa4a187355": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:1950d03a1082978ec09df45873046932d80e3546": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:1b290932e6440a78900066344ca94555f487b56b": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:commit:1c80e365e2f9629ceb31b5e72e1c0da9b3f6198f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:1d5b770b94ced702719427efcbe60a4077d31f63": {
   "first_seen": "2026-12-23",
@@ -508,6 +673,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:20057707453f92e35163b125785fb6952c4a7996": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:20d0ac072987e35abbefab465a4d2faa2db551df": {
   "first_seen": "2026-12-23",
@@ -549,6 +719,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:2847ee8e0447b72e6ceb0dd3117eab5e573c1aa4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:286b176203fe1168788d19010344822689560195": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:28d18f3ad7ec3fdeafbf6b6774785114b2f4f70e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:2cd66ccc218f016f79e87f8ef8eac04085d516a3": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -574,6 +759,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:319abf5fa51eb8a8c86fb0b1be5d81d46b1d53e9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:31fd62a7e4259679c7db578f3ae90c4bf3bb0b2c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:322d7d02afe672b68af07fa3644b7a31b9d834eb": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -589,15 +784,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:33bd0efe06814ca49478e50fbd9c5665d28c1023": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:355f94b06990e07bc3d624cbc834c68516c68b9d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:358ce632a928fd4e5c72fd762d60f5eb6411ec08": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:387012e5e344d011d5e064aac3eb1f709bc2f27e": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:38d2759cfbc66195791c13d99ae3359b7157f5a0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:394766fa615e01539b5332167810e44a7a8f2e13": {
   "first_seen": "2026-12-23",
@@ -659,6 +869,26 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:400d470b1ed48651d0ad2ee5a81a92d504c8954f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:40e1cfcaf238c011476b89f78b2f4fa895f121ca": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:424541a6c418dff84e3b138cb63fc431475effb9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:43b17ae6d334109c510d32bd0dd8be053188a0c2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:43bf1b193ecf18b2a87ed832932b510df293ae42": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -679,10 +909,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:48a03e0940db7a35321df57e02ebb4bc34ced3e7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:48be916e842664d583b3d7962012be24fac13733": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:4a1272f624f4e8fa12e2c08d12c297ee7006baf9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:commit:4ada42dd7fd2e4b978931e89b5d7a8dd7637efd7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:4affe6018051c5d4752d34156fdcd583044c60f5": {
   "first_seen": "2026-12-23",
@@ -694,6 +939,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:4f5bff6a479c67ccaa35b6d64f31ddc67a3617d3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:4f9d2451a01b6d2a831165510687e3745ec5cfd6": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -703,6 +953,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:commit:52306ca5c823dcfa09d0d0baa85796629c9f27b8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:53cd8f41b18b51a759a47fb28c75e95a5cdd2708": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:542ea4b855a8c733cde569fc43c841947b92f069": {
   "first_seen": "2026-12-23",
@@ -729,6 +989,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:5a667914f6620b2ffc925f34488a28e25111faf3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:5c660e9611f6e2485cd353105dd8fa87bf5886e9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -744,6 +1009,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:5e3241d8741d630b6f01bbda750b932a2dab4021": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:5e70b51f0f58ad40215328e921d40cf2e1a76cf4": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -754,10 +1024,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:5ecf2caff309da71b39131c92e437b62a975cd44": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:5f7f967d544196052ca8fe04f644edd7e06c0281": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:5f9565dc779186029ec077ddba2a8aa2dae10b61": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:60457206848e1cc2aea22d4e66656d7e117a2655": {
   "first_seen": "2026-12-23",
@@ -773,6 +1053,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:622755fb5fb47de7cde6755652f8acc22e09b9d6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:64a24ac5ca4af097c48568f22a26054017625bd0": {
   "first_seen": "2026-12-23",
@@ -794,6 +1079,26 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:66f5ef3989423d990a00e3bf08aa0b895bc9a9ff": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:676de7ea4b78fa91cada42f645970f5919ea0f36": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:683ef558a269fbe5233fca2a731b71fbc69beaf2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:69bcb563957783e4d790e2ffd5c75506589c3e79": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:6beb26e3ef6e2a58611231514a172f6a0d42025b": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -803,6 +1108,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:commit:6ea3d4ce6b24145e9975c08906de88754bbccc30": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:6f35578254e90671cfed5137e5cc78117429efce": {
   "first_seen": "2026-12-23",
@@ -819,10 +1129,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:commit:719e777e92860592d2b1f7fb580ba24afbf050e0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:724463ce654dc31334993ebbcbdf7ad203f75c1a": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:commit:73a9e11d659d3840d5267702eeb834e51b1e2054": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:73bbecdd7c26a4b8aaa73523dad249e5c8a3fe76": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:73cb7ad5bb7c80d4c011bc66bf9b4922d694d9bd": {
   "first_seen": "2026-12-23",
@@ -834,10 +1159,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:75abc3dca090d754896916c0306adc525474fc86": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:7629327c02c7075f2c28badb7d04ef5fed2b5709": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:78013c205e0e0c10f5e5443fbc7476e90eea5169": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:78177c1c5f4212303477bf943335d07bb0f33af4": {
   "first_seen": "2026-12-23",
@@ -889,6 +1224,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:83081b0c62894aa7531555dfca74ff0a85283bae": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:843ebb9eab9e50377d470b1649a3a4317d9b184f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:84bf391992739210268b5df46530a975e0cc1f79": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -909,6 +1254,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:882719acf04dd44510fbee0a93e9220395c636d9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:8a205da2e6deebc84544463b3287c1a2ab80eef7": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -919,6 +1269,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:8bf5b7228a2fd473557c90c44b9c7318dbb05ff2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:8ce82982662a0d89fc1fb36e278253281e403daf": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -928,6 +1283,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:8e6b5e9758a2d4e6d8b63a44fb88d0b2a528a372": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:8e78eacf474aa2f2e5ba95209e727c3edb3254a3": {
   "first_seen": "2026-12-23",
@@ -943,6 +1303,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:900fc5f727ce2a59c696e32c35dd6f3869b2ff41": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:90148afe00993dbb96112bdae32b7e7c1b34523e": {
   "first_seen": "2026-12-23",
@@ -974,6 +1339,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:98b393b5ca7287370d126c5839533066f4b72fdb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:9955cf5ddddbb4cd70acf304f622ec60b8b4d22d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:99d5863ae44e9125ab7f77d547bcc6b5a016a9ee": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -983,6 +1358,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:commit:9b40e38e2c5c02072a17bfb7e0fc770ea2994b98": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:9c82732349f32f92aa2853863829064388122910": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:9d4ef9f842138b1f609fd0220bf5c6d738cedb59": {
   "first_seen": "2026-12-23",
@@ -1014,6 +1399,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:a1dc50ecd2cb3480e1988b7c1f66df6572c74057": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:a1f9fdd090c43cf2f4098a9730bb41e6a1bd7aa3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:a231c8701ad4ea1fb2954c2abd68583224d3b4de": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1028,6 +1423,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:a5a8637ad20a6534c8a6f61d573b64058c03ce32": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:a5c3b70135a6590ca647e67764b8d612a121ac06": {
   "first_seen": "2026-12-23",
@@ -1044,6 +1444,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:a9716117db049f753f5bb762fb7133bdbeeb6739": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:aab5998b5b13ba5c33feccbce3c1ca73e8995fdb": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1053,6 +1458,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:acaaa6b73a6d4f61135ce78b83e0bd33a3f815d6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:ad2fc211b6202adf5288082aacb8858c126e2abd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:ae94d65ca0cc25064e66a26fb8d5bc8f0f3f2742": {
   "first_seen": "2026-12-23",
@@ -1069,6 +1484,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:commit:b26011d0fc4cc91107a5243582db714e38d1cbb1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:b3f625f09ee83d2a4b0e3fefd089938a637efbf3": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1083,6 +1503,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:b7c2dfb9c2a93900ceeeee06382c6569ca722cad": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:b81ddf865b1aa3f4c8e24a77cb7f4b14d0c7c3d1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:b9450a1572043ab79e87b42371d57511f2697981": {
   "first_seen": "2026-12-23",
@@ -1124,6 +1554,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:bc969da69c3a5e8aa4cd9f799fd4f76e7b220ed9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:bef1a64bf2a56565cb9216ad0b056f9c6e9e824d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1133,6 +1568,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:c201264a42aeac8b903e031a9baba647b25b0acd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:c206281813dc04cc748199be64bd1a7f64f2d1bc": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:c23f63aa9f1191b8439f706e7e5989fe111716e2": {
   "first_seen": "2026-12-23",
@@ -1149,30 +1594,70 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:commit:c6fedc903d2bb4365f18d7cba6ee8a1b9e6bd092": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:c900c41ca04361cdf65f62889f249ce3e56e295c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:ca9dfbc33011bf87313b8fb346c57f68f3d3f96f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:cb98dec4bc9915c9c82b8514018ba8e34a911f7d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:commit:ccb596a05fe18432224bc2099a84105694a02d09": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:ccbd67cdbdb96e62320bbafb6047daf4a7895f7b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:cd794a9e6f195cae06142b416eb12092d81eff69": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:commit:ce55c7e63778a3feaf658813660dc761a05b4f6c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:cedf87a559e5d79de3c0827844175ef251d5829c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:cf9743ab0dfb7acb011de886c3ce54e7011271c9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:cfe3cfe72aa68d644cc14e801907320415218210": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:commit:d1133603b3567d63e8dae33d577ac0096e5aca4c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:d2120127d83dd4c1df8c7120967a83768555005d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:d225ce976aed1cd00cd81f23447c73aa9cd72cfc": {
   "first_seen": "2026-12-23",
@@ -1214,10 +1699,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:d7eca4bd7857659adef99b5d9c545506a86cda51": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:d826155419d528ac34941e6831903261c9397d0f": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:commit:d94d61d95bdf5382e4c7fa744c2e1ce868e625f3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:db60dd02f1db9c58a62c15e98837ab51bc4f867d": {
   "first_seen": "2026-12-23",
@@ -1229,10 +1724,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:dc7d570dff77eca05dae42b1fa6e3b816205a94f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:commit:de14a8df1e4323fa6884ca1278de468f396fc148": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:de3207d913abb7c0f671103c338f889df988108b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:dfd9672864a036bd559f26b8c51528352f996981": {
   "first_seen": "2026-12-23",
@@ -1249,6 +1754,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:e181c0eaf97f0411433fd194eeaade61e9208554": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:e1d039f7f679ab51a8c787159f5efff64d103afc": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1263,6 +1773,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:commit:e2aa851f23cbd70a332c6715d4dba6e955cff076": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:e331a61f1994d1872bbb908a14f1303c3a60d81a": {
   "first_seen": "2026-12-23",
@@ -1283,6 +1798,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:e76a99c488fc016a9d3e5a801a0554a536e41522": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:e847cbf8e501be60fbc75f7b63f5ec93559e0cbb": {
   "first_seen": "2026-12-23",
@@ -1309,6 +1829,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:commit:ea2b0684789c12bdbde4b891903608452cbdecc9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:ea82701175628a9fe34a7ee2c65513630eddec65": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:eb2978848853786425bc6026b97f3308b45fb9dd": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1333,6 +1863,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:ed22b99c601d834031538dcf520540d9d1b7bcec": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:commit:ef461a09df54d9e2d0b4d4cb4452025caaec6ae3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:commit:f01d2dff6320ad149d891b894a42344ee6daf2d9": {
   "first_seen": "2026-12-23",
@@ -1369,6 +1909,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:f6c3c2d85f24935defe53461a88a4640f00ce51d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:commit:f7b6a35aca80db26eec25d4ce0cf75b10db09ff9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1388,6 +1933,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:commit:f9ea07c5e43562ea2526778fe12098c842c58c27": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:fab41c72f360d0f0c2f81570f85ee733744c747b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:commit:faf3969de2994a3a7acd43517dedbbbc017d3e71": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:commit:fb8361247608a07b4f0fd5fc724e9c516ce2550d": {
   "first_seen": "2026-12-23",
@@ -1414,6 +1974,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:commit:ffb4f13519abe96ed93cc5b8042e6decea56ae74": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:AccessibilityLinearUnignoredChildren": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:AccessibilityUseAXPositionForDocumentMarkers": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-06",
@@ -1429,6 +1999,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:flag:AIPageContentEmitInterestingAria": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:AIPageContentIncludeLabel": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:AIPageContentPreserveRenderedWhitespace": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1438,6 +2018,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:AIPromptAPIThinkingMode": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:AlignAttributeOnlyForSpecListedElements": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:AllowContentInitiatedDataUrlNavigations": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
  },
  "chromium:flag:AllowSvgUseToReferenceExternalDocumentRoot": {
   "first_seen": "2026-12-23",
@@ -1459,6 +2054,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:AnnotationSpaceForMultiCol": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:AnnotationTracingLoAF": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1468,6 +2068,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:AudioWorkletPerformance": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:flag:AudioWorkletPerformanceTimeOrigin": {
   "first_seen": "2026-12-23",
@@ -1483,6 +2088,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:flag:BackgroundClipTextDecoration": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "chromium:flag:BlinkLifecycleScriptForbidden": {
   "first_seen": "2026-12-23",
@@ -1504,6 +2114,26 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:Canvas2dShrinkRecordingWhenHidden": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:CapabilityElementIconOnlyMode": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:CaptureSourceLocationSameOriginCheck": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:CharacterBreakIteratorFastPath": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:ClearDisplayLockPrePaintFlags": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-13",
@@ -1524,10 +2154,20 @@
   "last_verified": "2026-12-06",
   "last_week": "2026-w49"
  },
+ "chromium:flag:CompositeZoomedSVGTransformAnimations": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:ConditionalTracingLoAF": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:ContentVisibilityMediaPlayback": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:ControlledFrameWebRequestSecurityInfo": {
   "first_seen": "2026-12-23",
@@ -1548,6 +2188,36 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:CSSCalcEarlyNaNAndInfFolding": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:CSSColorMixVariadic": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:CSSComputeValueCHECK": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:CSSGridLanesCrossTrackReadingFlow": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:CSSIdentFunction": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:CSSLineClampLineBreakingEllipsis": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "chromium:flag:CSSMediaElementPseudos": {
   "first_seen": "2026-12-23",
@@ -1579,15 +2249,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:flag:CSSShapeOutsidePathAndShapeSupport": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:CSSShapeOutsideRectAndXywhSupport": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:CSSUserValidAndUserInvalidForRadio": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:CulledInlineDescendantsTraversal": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:DeferCheckCompletedWhenScriptForbidden": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:flag:DisableFormControlChangeEventDuringMutation": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "chromium:flag:DisallowThrottlingDuringLifecycleScript": {
   "first_seen": "2026-12-23",
@@ -1629,6 +2319,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:EditContextOnDemand": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:EditingApplyStyleSkipUserAgentShadow": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1649,6 +2344,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:flag:EditingPasteListIntoRootListItem": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:EnforceSlotAssignmentInvariants": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:EvaluateLcpCandidatesAtPaintTime": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1658,6 +2363,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:ExtendSelectionAndDeleteInCodeUnits": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:flag:ExtensionDynamicScriptMonitoring": {
   "first_seen": "2026-12-23",
@@ -1669,6 +2379,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:FedCmActiveModeMultipleIdentityProviders": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:FencedFrames": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:FencedFramesAPIChanges": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:FileInputDropUsesDisplayName": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1679,20 +2404,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:FirstLineBoxDecorationInkOverflow": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:FirstLineBreakTokenOffsetMapping": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:flag:FocusRingOffsetAdjustedOuterRadius": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:flag:FontFaceCacheStoredKeys": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:flag:FontFaceCapabilitiesRangeValidation": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:FontFaceContainerMutationChecks": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:FontLanguageOverride": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:FontSinglePassTextIntercepts": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:ForbidFrameOwnerInUserAgentShadowTree": {
   "first_seen": "2026-12-23",
@@ -1718,6 +2468,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:flag:FreezeOfflineAudioContextInBFCache": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:FreezeWorkletsInBFCache": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:flag:GeometryUtils": {
   "first_seen": "2026-12-23",
@@ -1753,6 +2513,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLInputHspaceVspaceImageOnly": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:flag:HTMLParserAttrCache": {
   "first_seen": "2026-12-23",
@@ -1794,6 +2559,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:HTMLPatchingMarkerMap": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:HTMLPatchingOnlyHTMLTarget": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1814,10 +2584,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:IgnoreSchemeExemptionForImportScriptsMimeTypeCheck": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:ImageDecodeSettleInTask": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:InitialLetterChildCollectInlines": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:InlineContainingBlockSkipOpaque": {
   "first_seen": "2026-12-23",
@@ -1833,6 +2613,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:flag:InputDefaultIndeterminateAttribute": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "chromium:flag:InterestForFocusVisibleOnly": {
   "first_seen": "2026-12-23",
@@ -1879,6 +2664,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:LocationProtocolSetterHttpOnly": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:MathMLOperatorRTLMirroring": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:MediaQueryListChangeAfterMatchesRead": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1889,10 +2684,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:ModuleMapMatchIntegrity": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:MoveBeforeEagerDetachLayoutTree": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:flag:MulticolColumnWidthMaxContentClamp": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:MutationObserverActiveTemplate": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:MutationObserverSkipUnusedTransientRegistrations": {
   "first_seen": "2026-12-23",
@@ -1944,6 +2754,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:PermissionsPolicyForDedicatedWorkers": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:PermissionsPolicyForWorkers": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:PopoverInvokerDocumentConfinement": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1974,6 +2794,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:PreserveSelectionAcrossNonEditableIsland": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:PreventReentrantEditing": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1998,6 +2823,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:flag:ReadClipboardDataOnClipboardItemGetType": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
  },
  "chromium:flag:ReentrantLayoutCheck": {
   "first_seen": "2026-12-23",
@@ -2024,6 +2854,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:flag:ResizeObserverUnroundedZoomAdjustedSizes": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:ResponsiveIframesUnscaledNaturalSize": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2043,6 +2878,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:flag:RTCPeerConnectionCreateDTMFSender": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:RTCRequireSessionDescriptionType": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:RTCRtpScriptTransformerGenerateKeyFrame": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:RTCRtpSFrameTransform": {
   "first_seen": "2026-12-23",
@@ -2064,25 +2914,50 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:RubySkipLeadingFloats": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:ScoreLineBreakerUnconsumedLeadingFloats": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:flag:ScriptBasedOnUnicodeBlock": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "chromium:flag:ScrollableAreaNoPreFinalizerDispose": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:SearchTextHighlightPseudo": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:SelectAutofillPreviewAlwaysHide": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:SelectedcontentSpec3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:SelectionLineBoundaryUsesLineDirection": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "chromium:flag:SelectionLineSkipPseudoElement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:SelectionSkipPseudoElement": {
   "first_seen": "2026-12-23",
@@ -2094,10 +2969,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:SendBeaconThrowForBlobWithNonSimpleType": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:SetHTMLCanRunScripts": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:SharedWorkerConnectEventEmptyStringData": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:SkipDOMActivateWithoutListeners": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:SkipImageBeforeAfterForPrimaryContent": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "chromium:flag:SmilBackwardsSeekClearsInstanceTimes": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:SpellcheckIDLDefaultBehavior": {
   "first_seen": "2026-12-23",
@@ -2114,6 +3014,11 @@
   "last_verified": "2026-12-13",
   "last_week": "2026-w50"
  },
+ "chromium:flag:SvgAnimateMotionRotateAngle": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:SvgAnimationIgnoreAttributeType": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2123,6 +3028,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgEmptyAttributeStringParsingFix": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "chromium:flag:SvgFilterUserSpaceViewportForSvg": {
   "first_seen": "2026-12-23",
@@ -2194,10 +3104,25 @@
   "last_verified": "2026-12-13",
   "last_week": "2026-w50"
  },
+ "chromium:flag:TableWhitespaceAfterInline": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "chromium:flag:TabStopThresholdCh": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "chromium:flag:TestFeatureEnterprisePolicy": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:TextEncodingDetectorTldHintStripTrailingDot": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "chromium:flag:TopicsAPI": {
   "first_seen": "2026-12-23",
@@ -2239,6 +3164,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "chromium:flag:WebMCPWaitForToolsUntil": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
+ },
+ "chromium:flag:WebOTPAssertionFeaturePolicy": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:WebRtcDeferReplaceTrackTask": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2249,6 +3184,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "chromium:flag:WorkerRafRunsInBeginFrameTask": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "chromium:flag:XSLTTransformToFragmentDirectDOM": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2258,6 +3198,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:1083": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko-positions:issue:1144": {
   "first_seen": "2026-12-23",
@@ -2274,35 +3219,210 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko-positions:issue:1229": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1241": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1255": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko-positions:issue:1277": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1310": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko-positions:issue:1312": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko-positions:issue:1315": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko-positions:issue:1351": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1354": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1363": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1375": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1392": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko-positions:issue:1395": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1398": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1407": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko-positions:issue:1412": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko-positions:issue:1416": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko-positions:issue:1418": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko-positions:issue:1420": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko-positions:issue:1435": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1440": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1448": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1456": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1469": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1470": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1471": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1473": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko-positions:issue:1474": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:1475": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1476": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1477": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1478": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1480": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1481": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1483": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1484": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1488": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1489": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1490": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:1491": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko-positions:issue:1492": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko-positions:issue:1493": {
   "first_seen": "2026-12-23",
@@ -2339,10 +3459,70 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko-positions:issue:152": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:184": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:547": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:619": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:687": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:738": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko-positions:issue:820": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko-positions:issue:858": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:910": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:912": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko-positions:issue:919": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:982": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko-positions:issue:990": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko-positions:issue:997": {
   "first_seen": "2026-12-23",
@@ -2354,6 +3534,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:bug:1621678": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:1641584": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:1790845": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2363,6 +3553,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:bug:1836288": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:1857847": {
   "first_seen": "2026-12-23",
@@ -2379,25 +3574,65 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:1876303": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:1958045": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:1961773": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2005065": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2012843": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2022805": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:bug:2029617": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2030520": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:bug:2038777": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2045085": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2046842": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2051256": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2051927": {
   "first_seen": "2026-12-23",
@@ -2408,6 +3643,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2054218": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2055701": {
   "first_seen": "2026-12-23",
@@ -2444,6 +3684,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:2068536": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2069243": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2069379": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2069620": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2474,10 +3729,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:bug:2074063": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2074433": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko:bug:2074485": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2075706": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2076609": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2078378": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2078748": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2078819": {
   "first_seen": "2026-12-23",
@@ -2489,35 +3774,115 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:bug:2079812": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2080490": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2081433": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:bug:2081831": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2082043": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2082304": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:bug:2082976": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2082985": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2082990": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2083045": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2083621": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko:bug:2083678": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2083922": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:bug:2084223": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2084356": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2084457": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:2084476": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2085181": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko:bug:2086032": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2086148": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2086440": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2087784": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2088100": {
   "first_seen": "2026-12-23",
@@ -2539,10 +3904,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:bug:2088329": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2088355": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2088769": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2088982": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2089500": {
   "first_seen": "2026-12-23",
@@ -2553,6 +3933,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2089720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2089752": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2089761": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2089834": {
   "first_seen": "2026-12-23",
@@ -2574,6 +3969,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:2090122": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2090662": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2593,6 +3993,41 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2091155": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2091157": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2091158": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2091162": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2091235": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2091479": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2091558": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2091703": {
   "first_seen": "2026-12-23",
@@ -2619,10 +4054,55 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:bug:2092208": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2092304": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2092317": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2092325": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2092491": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2092501": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2092576": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2092650": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:bug:2093302": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2093329": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:bug:2094101": {
   "first_seen": "2026-12-23",
@@ -2634,10 +4114,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:2094207": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2094237": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:bug:2094454": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:bug:2094645": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2094798": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2094871": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2094912": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:bug:2095039": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2095187": {
   "first_seen": "2026-12-23",
@@ -2654,10 +4169,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:bug:2095494": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2095679": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko:bug:2095733": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2095790": {
   "first_seen": "2026-12-23",
@@ -2668,6 +4193,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko:bug:2095890": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2096378": {
   "first_seen": "2026-12-23",
@@ -2699,20 +4229,55 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:2097154": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2097247": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2097276": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2097498": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:bug:2097504": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2097507": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2097520": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2097649": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:bug:2097685": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:bug:2097720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2097961": {
   "first_seen": "2026-12-23",
@@ -2754,6 +4319,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:bug:2098494": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:bug:2098608": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -2763,6 +4333,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:bug:2099044": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "gecko:bug:2099054": {
   "first_seen": "2026-12-23",
@@ -2999,6 +4574,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:flag:dom.input.color_eyedropper.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:flag:dom.intersection_observer.delay.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:flag:dom.multiple_import_maps.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:flag:dom.performance.presentation_time.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3008,6 +4598,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:flag:dom.push.declarative.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:flag:dom.push.window_pushmanager.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:flag:dom.security.trusted_types.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "gecko:flag:dom.webcrypto.mldsa.enabled": {
   "first_seen": "2026-12-23",
@@ -3024,6 +4629,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:flag:gfx.font-path-set.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:flag:gfx.remote-texture.recycle.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:flag:layout.abspos.fragment-aware-inline-cb.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-13",
@@ -3033,6 +4648,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "gecko:flag:layout.css.background-clip.border-area.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:flag:layout.css.calc-typed-arithmetic.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
  },
  "gecko:flag:layout.css.display-grid-lanes.enabled": {
   "first_seen": "2026-12-23",
@@ -3054,15 +4679,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "gecko:flag:layout.css.line-clamp.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:flag:layout.css.scroll-snap.snap-event.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:flag:layout.inline.improved-negative-margins.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "gecko:flag:media.ffvpx-hw.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "gecko:flag:media.mediacontrol.webaudio.activation.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "gecko:flag:media.mediasource.aac.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "gecko:flag:media.mediasource.mp3.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "gecko:flag:media.mp4.frame-ends-across-fragments.enabled": {
   "first_seen": "2026-12-23",
@@ -3114,6 +4764,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "gecko:flag:network.trr.http3_stall_detection.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "gecko:flag:print.windows.skia-gdi.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-06",
@@ -3144,6 +4799,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "ladybird:commit:03cead647b8f056e92a15d3224af7061204ad38f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:0b34de208335edbf8c40a9f4ad150e67f4c02f94": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3159,20 +4819,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "ladybird:commit:104589a2c4eddbe3f742f3833259511a7b3a1f81": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:18ad003cee346d6012c79426c55660917b9a47d5": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "ladybird:commit:19e2dd81fd2350a0ac0623d87a5470c3891347af": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:1c7df7c273991353bf0b489391c28ad233fef1b8": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:1e6b1154f5abfb73cbf40cc4d19f8c330e485fa8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:1f835ff77cca32199121ce09d6faee75c9efaae4": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:20e2152b6d33329a14373ba1f7f05629de99173c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:2179a7f1d5c07d7c01ef31cc896b3cfb9af8007d": {
   "first_seen": "2026-12-23",
@@ -3199,10 +4879,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:2ca6787b1797794dee5079b26b36b662ef3bc681": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "ladybird:commit:2f1578f2c87e3bed00381fdbe2b6e2c85710aa67": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:2fff5be5d64cdb86a9498ddf18723f43218bdd46": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:3018e1335f94374aea6fad915f5edec67eda27ab": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:32811aa622c8e31e7701fe4b0e0af5758c120bfb": {
   "first_seen": "2026-12-23",
@@ -3219,10 +4914,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "ladybird:commit:3bb236ef7f4aef8c84d726f10cefaff3288b3be4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:3c9ce46772ce33835c1f08cbfda7f033d03d7145": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "ladybird:commit:3f7b288d8174b4af224e069e2cd0b98febe646be": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:400215ae0ebb7deb2787da1ece1bccd442075122": {
   "first_seen": "2026-12-23",
@@ -3244,15 +4949,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:43ca5babe1e2ba3ca6e430bc751865f8169dd2d6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:46b108decd5c38f6e5c954af160fbbc82ff29631": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:4739d161396fc3db14a5a8eb93d700fb9791f21b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:495c25018d512cabf21ddf6890a879b7c28b5dc9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "ladybird:commit:4ac6ad959824db6f55b89bd2fa80e56f3fa3c8de": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "ladybird:commit:4b28f1cd32b168823f9a6dc73e153bb5fb24a9b9": {
   "first_seen": "2026-12-23",
@@ -3264,10 +4984,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "ladybird:commit:50dcc23fdb47494850f5607c4df47a32d1447c6e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:58932c0cbf0c24dcbe604378222359ef88019551": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:5b644ba2f0770120dea887fab1f15095890e47b7": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "ladybird:commit:5e8029129cb55013b4fd247d4c5fa975ffb9bcc0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:62e1f02ca45d3c06a9afed869b5286153635805f": {
   "first_seen": "2026-12-23",
@@ -3279,6 +5014,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:64576c837e3b5e0c3153c9f2af1ca50a069ea75c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:68c7cb629387e2110561b51867146284a3866dc4": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3289,10 +5029,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "ladybird:commit:6a2a6a265a9925afcf1644575b26ea4561dc7172": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "ladybird:commit:6ea0a31a15d121a85c92d1b636cf04627d9f3de1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:6ed8a54b642738ba6acd6e1079d3703b0be9c8a7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:705923fbe7b0cd4bc7bc048a9fd8c84165553060": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "ladybird:commit:714a486c771163712bcdbc0bbfdeb08eb93fce91": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:75dd26c2e1f73f144f55bf0c079c4f3f4ca847c1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:7c5eba773e446d4b0d512e8d83b29ac46f6b89cd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:81a3266a1cbd72de3bb1f6d85c4b844050c683d7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "ladybird:commit:840514ff3846e8b18d162b8244683ff49ae5d00e": {
   "first_seen": "2026-12-23",
@@ -3304,30 +5079,65 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:87ed618d230beb962dfd320ccd3dc9b55cdd399d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:87f366442b43e118a72e8629034b13b97b73ad8f": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "ladybird:commit:88f89223e1fd31fb49e16267e9d3aef0b2843d36": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:8a8b0efbe7b70627bc871868ba1e7ca46dc49201": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:8c1d26a90b2549129131cd67002193818ea7f716": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:90a73770b36e720d9d924717af4058a986815d55": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:9676217c7673d1796ed54b27860394fa0187b4e3": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "ladybird:commit:97c87eeac0a000ab09b49db95a6ac81413909182": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:99a02a999d4740da4d43e1a296f82f3dfe904714": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:9df0ba4f112677c248e38402ea3192a1562313a8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:9e573d8072685e4f36800dc74b4acce13cc31bce": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "ladybird:commit:9edb859db1b1da353d2857aad867e5b61ac8634c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:9f0172601589b74e4dd66c3ff435304406ecd73a": {
   "first_seen": "2026-12-23",
@@ -3344,15 +5154,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:a29927219a524623fd9316ba6da0de8264e5e48c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:a449a4ca6a6304c46a0517737ceb108d2a75a469": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:a49ff622c5ffbaa4564023dc08805994d67c6826": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:a5886457258a6a15128aa5ac050a90ab8524b4d8": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:a94dfdccc2119ee2f218ba62f3ee9ac17916b49b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:a9b637ddf9c7204a587c8f5e54715d87691a348a": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:aa33e4a919e03fc87a0d8131cd8f627a83760ecf": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:aa7ef522a670c7672d9e58855099c0f0eaae542b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:ad667d985be086ae94092c8124151aeafab7e37b": {
   "first_seen": "2026-12-23",
@@ -3364,15 +5204,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:aff80b1828ef1fca49e45c0dc01ccf21f7c0f038": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:b0e5f706d8ce26c275a4f04f7814896b4f0e02a2": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:b1ce8e8cc77df9b86e0d494c922408ee59f72582": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "ladybird:commit:b393f830f909cfff64010b1e1cbb2cc4c6acd6e5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:b7fdf08ff38a315b6cc296260e65de21ca1a987c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "ladybird:commit:b9918de41002df51169403c72563619f19e0c074": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "ladybird:commit:bbd67dba3468da4051c1b51b50de3339fc8a4371": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "ladybird:commit:bc5289586423466099900ae481ca493bdac86f5f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:bcfc7a4a3d2748869f07243678692fe5adc19c41": {
   "first_seen": "2026-12-23",
@@ -3384,10 +5254,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:c34e9ee65d297b7e904d69323b8e68e079bf82f8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:cd1982d0009a9609a40909fc7dfc8ebeddfa0267": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:cd2bb5e5e1f0ecdb208df2bcefb4def9c50426fd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:ce223684a88a3b66fd8d7ae02d19c430cd41c9f2": {
   "first_seen": "2026-12-23",
@@ -3424,6 +5304,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "ladybird:commit:dec6194bee43a4d0a90f4f6783f2b16985ba66b2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:dfaceb77d6d401f39b8a5aa145ac43810db99e7d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3439,6 +5324,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:e6bdafefdc32a8fa706e9606b4677d937173d530": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "ladybird:commit:ecd7fe715c7d7282acc0d0080bba5588500c7c8f": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3453,6 +5343,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "ladybird:commit:edccc6cc7e11e6a5291944540a4ef72fa8a61249": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "ladybird:commit:f098bc0f06ae7086924c1916f6329bdea6a08e98": {
   "first_seen": "2026-12-23",
@@ -3474,6 +5369,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:f53771c1ed33fa7e55a2996b952621472112612e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:f59977e2207c7c8185c75e7f9488870d2b6f3335": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3494,6 +5394,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "ladybird:commit:fbc7ef15c5b9397270701305b4ccdeea9151fc14": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "ladybird:commit:fc0b99c32db552d58f025cae7b976b4892ff14a1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "ladybird:commit:fd9013f2a85c4968960262d416960553ec772ea4": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3508,6 +5418,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:ekzhang/jax-js:commit:186137a9cbb60d066f36d4dc26b23ea99bdbe996": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:ekzhang/jax-js:commit:402f29d670e289d6f78d331472e05357d5d309fe": {
   "first_seen": "2026-12-23",
@@ -3589,6 +5504,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:ekzhang/jax-js:release:jax/v0.1.28": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:ekzhang/jax-js:release:jax/v0.1.29": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3609,10 +5529,55 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "library:ggml-org/llama.cpp:commit:140a27987441a4d78804fff1183b6365b0ec8197": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:164ab018f9b7368ff8122094994c4b74e468aa0e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:ggml-org/llama.cpp:commit:22089e2be17c78565b3a63f3d3a2285ff008f83e": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:ggml-org/llama.cpp:commit:2d8d003937b4ad42c1ada09dcdb0236eb3290a8f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:31b1752ed2019a89dc9957d7880f74db9c1384e5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/llama.cpp:commit:387395aa8d34ad67c6458e982be9a7345a3e6fae": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:3a7660371dd3788e5a64aeaf4ed87b4c21af1265": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:4db8b7638f2fa2e5c092ee05d49999b56e8167c3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:5d28d64bf2969d7b9c863e5001de83b30ce81557": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:5e4fda8ed04607671e9a993a7f029515620c0989": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:ggml-org/llama.cpp:commit:5fc99e8f57d3bfc63e31d7f50390c2704f64b093": {
   "first_seen": "2026-12-23",
@@ -3624,15 +5589,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:ggml-org/llama.cpp:commit:63e22e63bce2ced463934c8a83f660bcc7534d69": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:ggml-org/llama.cpp:commit:6668410446f992b372f645730ba25ec98c2439ea": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:ggml-org/llama.cpp:commit:6ac648d7a9ef8f1a8141aaa52d0bdb780e2571b7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/llama.cpp:commit:6f311d7ad63dce97a3ad1deaafb7cc044bb8c26c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:80437488a497756df005fb64b50cfadb0cdcf83a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:ggml-org/llama.cpp:commit:81a22ceb7bf3026860664cc08d8918849c7ad65d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "library:ggml-org/llama.cpp:commit:94165b288d74e9fca6101018b4471881808c6f18": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:ggml-org/llama.cpp:commit:98c03e148c97f481373e906b16e7d29e02933613": {
   "first_seen": "2026-12-23",
@@ -3644,30 +5634,135 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:ggml-org/llama.cpp:commit:ab16df399f7073b50788a44c7b7541ec18cfc348": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:ggml-org/llama.cpp:commit:ad64b70b2b01a63f53922030199a444200d35567": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:ggml-org/llama.cpp:commit:b001d7bb22f45f246b43c482c0a877fef7626bee": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:b80ec40d090c71399d9eb42eed17f4575ddef97c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:ggml-org/llama.cpp:commit:be2804a4bedce02e261123ca23fe5e22d4bde37b": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "library:ggml-org/llama.cpp:commit:c145db2728887880dfd706de56b740f1436bfd45": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:c6a25fc622d322b9ad6e079e97009f7892543a4c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:d7d1b632da766f1247456b4f42406a96a0609d93": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:e300919cc704ddde3a8a8346a8714f57eeeee71b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/llama.cpp:commit:f5e6915c28f10330885fcb9243a93ae98d3115ab": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:ggml-org/llama.cpp:commit:f98f290aa3d1aaf4564da30ac4e1f76de96d1b89": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:ggml-org/whisper.cpp:commit:089348c8528ddd428b82ebbb68e3ca59b51e3b29": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:08ad8f3dbdbf0f30999d80a2f0a0720665f98c10": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:22f0a08e0bbb55d71a16931ab027ecf1ed3a8bdc": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:443e94e743fbe293d9d06a65ce3e17952af18bd9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:466798410c5a3fb818f9c89d07e97cfa7718cc71": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/whisper.cpp:commit:506d1e4a1e10d701f242e31a878c8b1ac855b11d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/whisper.cpp:commit:58388e4c120561c8d94cbe3c4bbaa83fa1811d26": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:610b36713e177ba8a9f14d75c9fec9f29243b843": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:ggml-org/whisper.cpp:commit:64d3d86bfd506e5e8c5df1fd9a0674f10b8f91ad": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:ggml-org/whisper.cpp:commit:71a0cae59ae4114d9e816d86246dd368e532aafe": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:79ea91d450131220f5aa9632846f8952f7065d84": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/whisper.cpp:commit:80516f8f9228d8cfaef536560095ef43341b6f27": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:ggml-org/whisper.cpp:commit:95f658b31bebf9ce39e95e10a3cf2d63f529c316": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:ggml-org/whisper.cpp:commit:971a6789b6fd8fe2dfbdf68d0548f90a771da27f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:9858c0e0bb576fd90d18f4b87015462ec23e1c4b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:ggml-org/whisper.cpp:commit:99ccee49179e91f8b173f441f5437c079b5d1d87": {
   "first_seen": "2026-12-23",
@@ -3679,10 +5774,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:ggml-org/whisper.cpp:commit:b5bf5c178f6e0a587c58da338c2986b73e827379": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/whisper.cpp:commit:bd6da0dd55ebbcfa319780cea606a109195ad9a2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:ggml-org/whisper.cpp:commit:ce3dbd614a2e04bd7d4517e10c49f3790c0e809c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:ggml-org/whisper.cpp:commit:d93dddb8640aaffb1f27534368c829fa1634e682": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:eb27d8f3927ef1d225641ca572fbaee2921f0d80": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ggml-org/whisper.cpp:commit:ec8b60c47390701f4e83a8a03a3dd1969f81ceb7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ggml-org/whisper.cpp:commit:f02d30fc536e2e39b9a4732c21370ea2a440f0b6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:ggml-org/whisper.cpp:commit:f7b72b93e0a510556551e687f56802990e354f62": {
   "first_seen": "2026-12-23",
@@ -3693,6 +5818,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:ggml-org/whisper.cpp:release:v1.9.6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:google-ai-edge/LiteRT-LM:commit:0cca2545acd3cebf16bfb032664ccc8c83ae9578": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:google-ai-edge/LiteRT-LM:commit:1bda3dbf6f3f48e8d7011cc1c9dcbb2099c054d6": {
   "first_seen": "2026-12-23",
@@ -3723,6 +5858,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:google-ai-edge/LiteRT-LM:commit:39c79a6263ceb728cd2156ed33729dd69498b9c4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:google-ai-edge/LiteRT-LM:commit:5330f6a0a821944f82835404602dfc8303855b74": {
   "first_seen": "2026-12-23",
@@ -3784,6 +5924,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "library:google-ai-edge/LiteRT-LM:commit:95708cdbe502fb8299578f847c52d7bad7aa9739": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:google-ai-edge/LiteRT-LM:commit:9c0964313ef19416f7f4f9d588bfff46e1cf6198": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:google-ai-edge/LiteRT-LM:commit:9c190e5de120824c981376a1d31608c9b19daead": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:google-ai-edge/LiteRT-LM:commit:9fb36391ef7d97c3d0f37ad02523d8be591cbf2e": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3793,6 +5948,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "library:google-ai-edge/LiteRT-LM:commit:ad5eeeb52620197037e02538e99324f5f9aecd35": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:google-ai-edge/LiteRT-LM:commit:b3c1a853663a8194be626ddf802ceb729b80bd3d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:google-ai-edge/LiteRT-LM:commit:b9e691c760ecb876d753615b443b85492859a138": {
   "first_seen": "2026-12-23",
@@ -3814,6 +5979,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "library:google-ai-edge/LiteRT-LM:commit:ecbd56da9291c7fd5a5849f210a451ddd603b906": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:google-ai-edge/LiteRT-LM:commit:f3c0d9d61bb8e358e7ce44a41709f8fd1b750fa1": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3828,6 +5998,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:google-ai-edge/LiteRT-LM:release:v0.20.0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:google-ai-edge/LiteRT-LM:release:v0.20.1": {
   "first_seen": "2026-12-23",
@@ -3858,6 +6033,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:google-ai-edge/LiteRT:commit:2fcc974752a5b4a051e05bdb0a9e14fc910b1ff6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:google-ai-edge/LiteRT:commit:30639181cba28503dbc84b9c942a908829c94ea6": {
   "first_seen": "2026-12-23",
@@ -3899,6 +6079,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:google-ai-edge/LiteRT:commit:9e22aadeecc07cdf48e47b8ae9bc008afccf8c8d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:google-ai-edge/LiteRT:commit:a04dc3ce953fea460907eae149762b09773b25cd": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -3908,6 +6093,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "library:google-ai-edge/LiteRT:commit:b1ae249781818e9c312b9933ee2de75147dfa4d6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:google-ai-edge/LiteRT:commit:c2da589af3d6769445f690c2dbdd4555cbbdf5cb": {
   "first_seen": "2026-12-23",
@@ -3928,6 +6118,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:google-ai-edge/LiteRT:release:v2.4.0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:google-ai-edge/LiteRT:release:v2.4.1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:google-ai-edge/LiteRT:release:v2.4.2": {
   "first_seen": "2026-12-23",
@@ -3974,15 +6174,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "library:google-ai-edge/mediapipe:commit:5e4020b58bfff07fae0b67d5479adc6992c1cb60": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:google-ai-edge/mediapipe:commit:65e6c450a3c0f7f9c28d73a396d53fe81f315e09": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:google-ai-edge/mediapipe:commit:7b04263bd06c0c1f98bcfd5d9ea97980acfdf461": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:google-ai-edge/mediapipe:commit:7caef113693e7e5537d5b1a2bd4fd0c8d79a1b91": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:google-ai-edge/mediapipe:commit:7eebabc2c67f5d1945cd4e3f66f6ef291f1f1489": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:google-ai-edge/mediapipe:commit:85573822fa46f6e22e71a3fa919fbab50dba1eb1": {
   "first_seen": "2026-12-23",
@@ -4038,6 +6253,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "library:google-ai-edge/mediapipe:commit:d6f5cbb410a03a3bd92762120f84fe77d17d372f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:google-ai-edge/mediapipe:commit:d82af658d4f449242a74972bf8e968e8162570ba": {
   "first_seen": "2026-12-23",
@@ -4109,6 +6329,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "library:huggingface/transformers.js:commit:3de6bea1e7daa6b30013b41d1724eea546496a49": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:huggingface/transformers.js:commit:4cd04a94db5957c688fcb6455d71614608e1aceb": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4139,10 +6364,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:huggingface/transformers.js:commit:890e398f3fe99e52e855ffc4f2c81fccbe762dd5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:huggingface/transformers.js:commit:9f35cd630ec6ffd407aaa3db2841467bee93727d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "library:huggingface/transformers.js:commit:a00e12c8a5422f082afcbff0257217952053e7d6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:huggingface/transformers.js:commit:a2747915b29139145ecaa7bd51b45fb8f7aa9135": {
   "first_seen": "2026-12-23",
@@ -4174,6 +6409,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:huggingface/transformers.js:commit:e7502d92ddc55566d1ad46d34a8bdb9780d08c02": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:huggingface/transformers.js:commit:fd1a19f30879418888712ec025f196902c05e75c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4198,6 +6438,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:microsoft/onnxruntime:commit:14a22c471aa384b6340980aa71c1f0ab5a9a8384": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:microsoft/onnxruntime:commit:1566d4dc7a1e012dc4127bd740d54f91da95398e": {
   "first_seen": "2026-12-23",
@@ -4233,6 +6478,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:microsoft/onnxruntime:commit:368a6729835340f7ee7defbd52ee7ec95883d3dd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:microsoft/onnxruntime:commit:36972becf6d279b299f53f025971451232277955": {
   "first_seen": "2026-12-23",
@@ -4379,6 +6629,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:mlc-ai/web-llm:commit:5c3ff66894ef57bc4d25c93ad31a33226c897847": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:mlc-ai/web-llm:commit:81a0a519d787ce644b82c713972e4d7e35e2f4c9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4389,35 +6644,250 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "library:mlc-ai/web-llm:commit:c0ce7d90353ba11b87ffcc371c3c75a45daf183e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:mlc-ai/web-llm:commit:edbb72f971de4145cc0aa8da274adaee209a764b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:mlc-ai/web-llm:commit:ee2c5638c97dbd94cc176388cfcc67b8c2bf2ce5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:mlc-ai/web-llm:release:v0.2.89": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:047b4ec5ffe0609223fecf4ab8cc3e901964dcc1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:0d539bc7fec1ff9bbc285df887141fc4fa4be8f8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:ngxson/wllama:commit:0e87c5de42528e51a5ada77d494bf19b706860aa": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "library:ngxson/wllama:commit:0f1647830c86e501013faa04b4829d37717f27eb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "library:ngxson/wllama:commit:13765f94fa8bee4245b2e3320f3541f036e6a1f5": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "library:ngxson/wllama:commit:16ce3e533d48961fcf1c5e7c99b85dea7ce11574": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ngxson/wllama:commit:26a4e5901e267afa5a1b9406a9b2bcc0b11934ed": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:274510ce5d12a34e43106fba7af94e5344ab7000": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:27603fa486b143b83ebabb547b0167cefbe88bbc": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:2944227fdf911c04434ee28ca5a3d406eeddea96": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "library:ngxson/wllama:commit:2a188bcb40e115973c119605589a3f97c6048220": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "library:ngxson/wllama:commit:2bc082d71bef733f2b19da041c35e5fad1684565": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:ngxson/wllama:commit:334dd6b449006215d73f6597d35143a486aac088": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "library:ngxson/wllama:commit:36816ca34e4d74d0289401a6d1066c7915370936": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:3c747dc1dfe584637ff19aa54962531819ec1512": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:4a3521645b8c6a1bcabef45a7d3d4719bd64bef5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:4aba1cf02e1b240d192ed026cdbf06fd20ac7a16": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:4f4efff21fb2f23f9b4e348842909ee7c7199eb8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:4f79ad06682a5bba5b7b94591495f48fb5704d4d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:50b2f44cec29802e6e95433117dd3fe0d50a4768": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:51ab0543636dc09a4f1c8ed3d1624fc312282337": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:5254592ddbb2ff20761a867efc1a099f3293ad7f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:ngxson/wllama:commit:571205b50b152dea8ac6a2028c7c09157b393d2f": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "library:ngxson/wllama:commit:5a1ce9cb25e05999eba2506ecaf5d0467a7c572a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:68a24d6b359659e869b90a9af0c17a61e79a5633": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:6a6242c06c9cf84bcbc0825b1db559b7ba2d4bd2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:7bd810307723a9a5cf6b991ec6f83c816c58e520": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:7ff82ca78d1fb8b8dd09c121e44379d8b45fdc47": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:8468f8469492961291ec6a46ba0498250ddb4ef1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ngxson/wllama:commit:87a16ee30116eea6711aca4f837c50c6b5cf5180": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:888b1695a76c4a9965af3c06e46e2180f5a036ce": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:9951668e516f5972a5435ffdb7a430a364a3365f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:9e03bcd54c6c945e97590d90fa54478f8d231526": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:a4e488ff2c407d73470922b40ab67ac592f4fc3b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:a7710c83c14da263fd272f6d2203f933e6d04a6d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:b07af411b09ae64c53845312aa07a317f226d9d4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:b53d4ee54c4411c0e5856517aa6c6664c6e97bda": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "library:ngxson/wllama:commit:bb444b55ce0bd38fd46f3108b8e8234be9f801ee": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:ngxson/wllama:commit:c653ea6c6da1b61d7d5ed3fc4da9f732505858a7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ngxson/wllama:commit:c685fd107e3bf6aaf8afbe9a1b99c1119b0c0dad": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ngxson/wllama:commit:c87278758d72eae560c2065f2203a3b3f7134eac": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:c87585843be05973f1fd82b53d28659c45e1c41a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "library:ngxson/wllama:commit:ca3b38dc0882c4868497a430d5788133f7d941c4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:cb986c50c85e795342c587f3fab16536c2c9524d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:cdc1589dbe6a0fb50745faee0cdc79c0b2fd521c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:ngxson/wllama:commit:d3608b92330d3dc7759d56c6fb5b5575ca872bc1": {
   "first_seen": "2026-12-23",
@@ -4428,6 +6898,31 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "library:ngxson/wllama:commit:e6c6a39ed5c2964294b488f371871f433434177e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:f810989dd39d85eaa8c537eff41bc93e3fbb5264": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:fa1019a451be5e6690f7df5ab45e49e3202f1375": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:commit:fb07aa958cb8cfdc7794cb59917a3ed44e03fa3f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "library:ngxson/wllama:release:4.0.0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "library:ngxson/wllama:release:4.1.0": {
   "first_seen": "2026-12-23",
@@ -4454,10 +6949,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:14a78b42a05759ea477e66703f0989871bd7507a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "servo:commit:1620e73f59dc9a68ea6371cc93755b1fc178ea87": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "servo:commit:1bb0d55235130e559008da250dc350e647756296": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "servo:commit:1fc3094711fe79a15ecccfc15110725bef5b3521": {
   "first_seen": "2026-12-23",
@@ -4484,6 +6989,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "servo:commit:315c0e7596d9c2dfb5f729b70abbb97a45a79c67": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:353c88b6a254b0a57fdf113b3c0a58e7d8ad5b26": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4494,10 +7004,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:35e9a15b3a03cfc18bc1b1f5cac919fe082a666d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:38a9b7dd29006f4c381cd9d462022658a688aa27": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "servo:commit:3b9de278749fe012efe44942c36abfae65ea4dad": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "servo:commit:3ee036b9ab23a341a5c0a2b495e19ce21debb088": {
   "first_seen": "2026-12-23",
@@ -4509,10 +7029,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:452239ea4167a4f38c273a5c45d848700e0d2d01": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "servo:commit:456bb74e7a301c652ba6c196307f3d0d149779c5": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "servo:commit:460066e61763d219f300b049d1a8b08069af6076": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "servo:commit:4c531db8421192a76a8b79f69c9c9d78508e0d22": {
   "first_seen": "2026-12-23",
@@ -4524,15 +7054,50 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:4d02d02c33b2e6c82a0ab7354da2cf5349ad0956": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "servo:commit:4f643e7f87f8ab4c45324ef483b4fcc2348fcad7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:5300b7e70b362e58cfd05eb291177da26de1c196": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "servo:commit:53098de8a55faf9efd11ac1fb9bf25633f44a52d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "servo:commit:54b2cbee2d31dc7d1c313ab9e510a2ab9d7acfa1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:5860b0cabaa61671a05fa2b89627381b2ef2c9f9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "servo:commit:698737d93cab254b55fcd6484e48b6cc8464859e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "servo:commit:6aab6441d8d3c777f9158cf13e868f8e2ac379e4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "servo:commit:6de1455c7311cbd1ae3de0a5ff6f5db754cd71f1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "servo:commit:6e8c6c31b3c57db3f813cef84aeac436acec5ddc": {
   "first_seen": "2026-12-23",
@@ -4544,15 +7109,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "servo:commit:74e17f9c485a629ff64305cb8cb082b7cbce6b13": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "servo:commit:793b3ab9302a9c4c275c98529b0641e76a6e844b": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "servo:commit:7a0e58195de931f578309693f2ebda3af8626bdf": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:7e190feb62de495d5e3c372c572894fd1657ff98": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "servo:commit:88cd1eb08805eef72436bb99d2297899b8cbba86": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "servo:commit:8a962d3d9b3dec44af969567ab49c0890fb07c0e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "servo:commit:9685059954c30ed7e21b4f1d1ec2f735a2d5fa63": {
   "first_seen": "2026-12-23",
@@ -4564,10 +7149,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:9d393448d8ff833e240454fedf018de043f693b0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "servo:commit:9d7087890bce3e699eed70fff455325bf824aebd": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "servo:commit:a2568465ba86efa7021a39779f36801da77b663a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "servo:commit:a2c0d6849e1975a00cbe830636aba2653a6e1e1f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "servo:commit:a3b5f4e670fa5387800ff0f473c407e90f3d26ee": {
   "first_seen": "2026-12-23",
@@ -4579,20 +7179,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "servo:commit:b18f46f20b71edf0d53e59d873c47bb0dd2e8228": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:b1af4b2b21bfcf4794df906d18fb9412827d6a4e": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "servo:commit:b1d58ffc630427cd88dfa1d758c3529dc53b42a4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "servo:commit:b5c82cf00d9c37bd2125b4a25f4f3475a4fac491": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "servo:commit:b6d996e6bfb65b73acda5b67b0fd1ead8ca7f0c5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:bcc48a0f0ec7705ffa8c7771aab561ff2b5d2825": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "servo:commit:c120b50be6aa7c0e7e8ca58886acd410a2ed9e43": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "servo:commit:cfaa37deb497630c9be51552fc066d385a77b1c8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "servo:commit:d105e75464bfc3fd34ff532b9c895ee54e3275a6": {
   "first_seen": "2026-12-23",
@@ -4624,10 +7249,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "servo:commit:f0c02de154a7f6f4c62de0d8d929e488cf667f54": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "servo:commit:f414f44ac6378faa8926456cf88c3b65174e84c8": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "servo:commit:f6f1d4bd8aad04af25629c375ef5387ac00bc5e3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "servo:commit:fca51e957d1f094c10190591821e605208ec4aff": {
   "first_seen": "2026-12-23",
@@ -4664,6 +7299,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:gpuweb/gpuweb#11083": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:gpuweb/gpuweb#11084": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:gpuweb/gpuweb#11088": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4693,6 +7338,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11110": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:gpuweb/gpuweb#11111": {
   "first_seen": "2026-12-23",
@@ -4799,6 +7449,31 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:public-agentprotocol/2026Nov/0065.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:public-agentprotocol/2026Nov/0066.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:public-agentprotocol/2026Nov/0083.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:public-agentprotocol/2026Nov/0096.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:public-agentprotocol/2026Nov/0097.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:public-agentprotocol/2026Nov/0099.html": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4813,6 +7488,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "w3c:public-webagents/2026Nov/0007.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:public-webai/2026Dec/0007.html": {
   "first_seen": "2026-12-23",
@@ -4834,10 +7514,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:public-webai/2026Nov/0026.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:public-webai/2026Nov/0030.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:public-webai/2026Nov/0033.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:public-webai/2026Nov/0034.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:public-webmachinelearning-wg/2026Dec/0000.html": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "w3c:public-webmachinelearning-wg/2026Nov/0002.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:public-webmachinelearning-wg/2026Nov/0003.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:public-webmachinelearning-wg/2026Nov/0005.html": {
   "first_seen": "2026-12-23",
@@ -4869,6 +7579,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c-fedid/FedCM#429": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:w3c-fedid/FedCM#849": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4883,6 +7598,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c-fedid/FedCM#864": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c-fedid/FedCM#865": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:w3c-fedid/FedCM#866": {
   "first_seen": "2026-12-23",
@@ -4954,6 +7679,31 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/trusted-types#620": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/trusted-types#621": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/trusted-types#622": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/trusted-types#623": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/trusted-types#624": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:w3c/webappsec-csp#279": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -4969,10 +7719,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webappsec-csp#553": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:w3c/webappsec-csp#658": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "w3c:w3c/webappsec-csp#826": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:w3c/webappsec-csp#834": {
   "first_seen": "2026-12-23",
@@ -4994,6 +7754,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webappsec-permissions-policy#594": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/webappsec-permissions-policy#605": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/webappsec#382": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:w3c/webauthn#1255": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5003,6 +7778,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c/webauthn#2430": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:w3c/webauthn#2494": {
   "first_seen": "2026-12-23",
@@ -5034,6 +7814,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "w3c:w3c/webdriver-bidi#1157": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:w3c/webdriver-bidi#1162": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5054,15 +7839,60 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webdriver-bidi#1199": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:w3c/webdriver-bidi#1213": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "w3c:w3c/webdriver-bidi#1215": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:w3c/webdriver-bidi#1216": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1217": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/webdriver-bidi#1218": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#1219": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#1220": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#1221": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#1222": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#1223": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:w3c/webdriver-bidi#1224": {
   "first_seen": "2026-12-23",
@@ -5169,6 +7999,41 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webdriver-bidi#443": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#504": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#666": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:w3c/webdriver-bidi#699": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/webdriver-bidi#714": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/webdriver-bidi#803": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:w3c/webdriver-bidi#951": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:w3c/webdriver-bidi#958": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5213,6 +8078,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3ctag/design-reviews#1308": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:w3ctag/design-reviews#1317": {
   "first_seen": "2026-12-23",
@@ -5274,10 +8144,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "w3c:webmachinelearning/webmcp#255": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:webmachinelearning/webmcp#257": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#262": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:webmachinelearning/webmcp#276": {
   "first_seen": "2026-12-23",
@@ -5304,6 +8184,26 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#331": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#341": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#343": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#348": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:webmachinelearning/webmcp#357": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5318,6 +8218,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#372": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#373": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:webmachinelearning/webmcp#374": {
   "first_seen": "2026-12-23",
@@ -5334,30 +8244,70 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#378": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:webmachinelearning/webmcp#384": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#385": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:webmachinelearning/webmcp#386": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "w3c:webmachinelearning/webmcp#387": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#388": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:webmachinelearning/webmcp#389": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#390": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:webmachinelearning/webmcp#391": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#392": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#393": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:webmachinelearning/webmcp#394": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#395": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:webmachinelearning/webmcp#396": {
   "first_seen": "2026-12-23",
@@ -5529,15 +8479,55 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "w3c:webmachinelearning/webmcp#54": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webmcp#62": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webmcp#8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:webmachinelearning/webmcp#83": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#84": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webnn#559": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#904": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:webmachinelearning/webnn#923": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webnn#927": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#930": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:webmachinelearning/webnn#939": {
   "first_seen": "2026-12-23",
@@ -5549,15 +8539,105 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "w3c:webmachinelearning/webnn#950": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#960": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:webmachinelearning/webnn#964": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#965": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#966": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:webmachinelearning/webnn#967": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "w3c:webmachinelearning/webnn#968": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#969": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:webmachinelearning/webnn#971": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webnn#973": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#975": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#976": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#977": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#978": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#979": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#980": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#981": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#982": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#983": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:webmachinelearning/webnn#984": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:webmachinelearning/webnn#985": {
   "first_seen": "2026-12-23",
@@ -5609,6 +8689,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:whatwg/html#12976": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:whatwg/html#13036": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:whatwg/html#13072": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5623,6 +8713,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13296": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:whatwg/html#13297": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:whatwg/html#13326": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "w3c:whatwg/html#13334": {
   "first_seen": "2026-12-23",
@@ -5684,6 +8789,31 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:WICG/connection-allowlists#11": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:WICG/connection-allowlists#45": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:WICG/connection-allowlists#46": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:WICG/connection-allowlists#47": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:WICG/connection-allowlists#48": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:WICG/connection-allowlists#49": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5693,6 +8823,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:WICG/connection-allowlists#7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:WICG/cross-origin-storage#44": {
   "first_seen": "2026-12-23",
@@ -5734,6 +8869,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:WICG/cross-origin-storage#96": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "w3c:WICG/cross-origin-storage#97": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5743,6 +8883,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "w3c:WICG/html-in-canvas#189": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "w3c:WICG/html-in-canvas#190": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "w3c:WICG/html-in-canvas#191": {
   "first_seen": "2026-12-23",
@@ -5759,6 +8909,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "w3c:WICG/proposals#320": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "w3c:WICG/proposals#322": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "w3c:WICG/proposals#323": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5774,10 +8934,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:136": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit-positions:issue:155": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:16": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit-positions:issue:173": {
   "first_seen": "2026-12-23",
@@ -5789,10 +8959,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit-positions:issue:183": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit-positions:issue:204": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:218": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit-positions:issue:242": {
   "first_seen": "2026-12-23",
@@ -5803,6 +8983,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:259": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit-positions:issue:292": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit-positions:issue:300": {
   "first_seen": "2026-12-23",
@@ -5833,6 +9023,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:41": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit-positions:issue:410": {
   "first_seen": "2026-12-23",
@@ -5914,6 +9109,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit-positions:issue:627": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit-positions:issue:630": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -5923,6 +9123,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:651": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit-positions:issue:689": {
   "first_seen": "2026-12-23",
@@ -5984,6 +9189,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit-positions:issue:744": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit-positions:issue:745": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6034,6 +9244,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:001a2a32dd55626530b8608a0d12004563987174": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:019d5835fdc9ce1936694bc4dad1375c48f77660": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6043,6 +9258,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:0257ff04207b0e00cba4f9fc51dc1ee679d7220a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:0403ac1da817c00e8eb30b4003b9038e500c5c5e": {
   "first_seen": "2026-12-23",
@@ -6054,6 +9274,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:054f990bedaa4e8f27640a086ff7370137d863c1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:0567393a825e100346ad15d0b19551cdea064151": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6064,10 +9289,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:095261730af33f5dccc7d227203a17f2126f772e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:0a0eae469793b6a89dabcb68856965cd7c071fd7": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:0b31f4bb2d292afd5bd2383c151d97d31635c9ef": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:0c303b7d568e63b4f1cde20f9d9031842189aba4": {
   "first_seen": "2026-12-23",
@@ -6078,6 +9313,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:0fa83259df5bb3c4fb4570ad82501565c4781b9b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:0fd91512cbf447c132c387dc94c3e1e8e0785eff": {
   "first_seen": "2026-12-23",
@@ -6093,6 +9333,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:11302aaef8a3bcb4d24341b39928b4e45b4b7b91": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:124742fbb93180433083eff0b72ac3390b398eb8": {
   "first_seen": "2026-12-23",
@@ -6114,10 +9359,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:1442d29f2111b447e221977cc70bb24c99bef4fc": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:145ca803088c7bf60540d77467c1cc584e5ce009": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:15d0083847dbb756bee346dd8e58d7f1d8c9ed4f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:160305fd671143714b25fcff477e891d5df16b05": {
   "first_seen": "2026-12-23",
@@ -6129,10 +9384,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:171f1409402cf4c4b5795dcfe9c28c64f2975726": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:176597f87771b6f41949f218864874574405d657": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:1856aae883580e2b92102195f3b780a3bfe04011": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:18ae8b1a84dd3272723915a0ff719af78042dc80": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:18eae32359aadd521272596db6da228c9aac30e8": {
   "first_seen": "2026-12-23",
@@ -6144,10 +9414,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:1bef1a4e59ae3cc9b6ba4173d0bf6f9a19f3ed4d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:1d1e812fbb31d310faa3937f80eb9c5528689d4a": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:200fe21d8b5edc46448d9e14b921a82e8e09bc43": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:20764d39be5816bda849ec9d0a7d18ce08bb8e29": {
   "first_seen": "2026-12-23",
@@ -6199,15 +9479,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:2b0d3c0d81a1f11c9ac0f06a03c24de089e602a3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:2bb8992f23abc4420cb71c0a8172095ae75eb6d6": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:2bde8cfd8ecdc1b0cbd17af00a4569a51283d7e1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:2d8b8ef2a476ddb8106b74e3fabb545185c01a64": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:2db39c80ac0e45d5b62ff0d917e7102047d3c9b3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:30669a6e9c3c60dd35a24891adcb91d9c4043387": {
   "first_seen": "2026-12-23",
@@ -6239,15 +9534,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:3279742cdcb54473412ae6b1f27ca05b9005711c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:33b8d92fb9992996bb9ec9fed2c4b026b5196e0c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:3469923a9430c1f5afb0c8fa0d3dfc4544b845b6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:35a490224c3122e1123089ad654204653586934a": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:36f7421696be700c8cdb82e4bed65c7e4d1a9006": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:39d44ee622db6eb8a6c82e830bbb12d523eb15a2": {
   "first_seen": "2026-12-23",
@@ -6268,6 +9578,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:3aaac3d6605685c4e933fd2bcf4b8b47b2c54c50": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:3c1a17b808f89d0d14202d9846eb2960dfdd33ca": {
   "first_seen": "2026-12-23",
@@ -6304,6 +9619,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:421dbcb42db46be1a79e0a3939708f0347f21a68": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:42cec750c9a760282b6e59480b72fc3c2720d6d9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:42e199ee09ad05d9eb4cbf2af5c2db1ec3f00ff3": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6323,6 +9648,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:47b2b7133b3bbceb4c28618ef1840e76dde133a8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:47c7a5771df7f7cb01f3a7b7b618600ae120544e": {
   "first_seen": "2026-12-23",
@@ -6349,10 +9679,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:49e191c892aa16e76b48ac0911696719ac5fc742": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:4a2978938ac930841339229ac82dafbc2f3f657e": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:4ae14f3c80901d7b0979e90e9994aa72abe840e7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:4b50d66de05b34b187ea7c0cc1383327e8b7fe99": {
   "first_seen": "2026-12-23",
@@ -6363,6 +9703,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:4c364bf395ebda03d93e9262509ae44d8cf53b14": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:4c58cab6293d21818a561c58470c9e35f3949dfc": {
   "first_seen": "2026-12-23",
@@ -6379,6 +9724,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:4e1e7098f8e549b1342aa6cbb416bd17444895d2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:4ec195fa1d15c57fd1689ec7f3c45d652c9c965c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6389,6 +9739,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:4f4c16bdbfb0cd73901f4e00713d5fdb2e8366a8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:51d086ca30d3e04d7aac2808b5b30ebe694db815": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6398,6 +9753,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:535226d6412f6fa4b7cb622c91b544e49065b9b6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:553b1cf47c1419f00380227d1306bf336fa894c6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:566643395fe6c7c82f3f96c582041467a0944126": {
   "first_seen": "2026-12-23",
@@ -6449,15 +9814,60 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:5b5a82bc8c394e084fdc73eb924aa078ae2e119b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:5b65d918e3c7b51b9d99b0409b33aa66a66d7ece": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:5bb9d69bf5ea3825994132a332da46b9d58bfbb9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:5cbcb2243cdfc8cee48c1cce81d3dfaf79e5a452": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:5d05e46afc12221d724c56fe00d5baff6252d60f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:5d391f5107b44cfcc68c05b4331baeb4e524493a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:5d5f89089474577e88e1afcfe19192b827e66ce0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:5e0595ab95c1766561889faba5ae09eb428ced5b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:5e12f2c5324c3c59ba813d8afb1916524d1663f4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:5e1c80bdd4b8937e9d4c556d255b37a3f622f509": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:5e2b53c5342ec0a7d6aa2ec90fe7793b46ba8bfa": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:5ea728cb92f259961b95c5c7cee2cc25727e8105": {
   "first_seen": "2026-12-23",
@@ -6469,10 +9879,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:5fb92adf43dcc854668e7e4879ff0064bd567c3d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:60dddd78c14d027788d406a3fdb4abfc1680b74c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:60ef62b88a38e2fbe372410d6f7ac0906d2e3914": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:6124958f841bb6300fbc64e97d7fc97d92658f7b": {
   "first_seen": "2026-12-23",
@@ -6483,6 +9903,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:61775a57f3159525449339ef7994ccbd5c40d177": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:623d3fef9ac0f1484021097b94e0ae37735dda32": {
   "first_seen": "2026-12-23",
@@ -6524,6 +9949,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:65ebf082cadea584e5b58345a03a013852a711a3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:679232e39392a2b6b7187a57274928ac39b6b411": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6564,6 +9994,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:69e7dc9d9b4e5001c933f9eafbce8ad9f8a03945": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:69f4099232c6d3105f500d9652f359642a8ef03b": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6574,10 +10009,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:6de6cc3912643ac18937bfa529d36aba7da42b5b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:6e05c3e92a35c409af9394b2ff998cf6bab6008c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:6f67fb39d40d45c5c94c6ab378b3037266a56fc4": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:7052f264f37ef67ed6d856ffbd13cf5208a79f1e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:70a2c249bccdf0d54d4009dbcdad31f60cf3df8b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:71141a72b9758880b153b134eac3d690469d1e1c": {
   "first_seen": "2026-12-23",
@@ -6594,10 +10049,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:734fc7cdb74324dfff2a327dd57d482046ac43f8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:736486a81e4f5452b785ab06452032c55ecce12d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:73b226af8b4b9cc86128f88abb24fc1f36358871": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:73cab1de00031abf97ed69267659f0244c18075d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:744b5b21697afbc2ce56f1df9c40bee7c1168bee": {
   "first_seen": "2026-12-23",
@@ -6619,10 +10089,50 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:77d35acf0052a9160c813368f0a6368d9a676929": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:7891c6794d2138e41362d57f02b720956b0fba4d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:7928c99535eee3eabec3bcf33bbbd8cd48b56720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:79643b983f3e2f6b2f8bf3e46b0da28fa3a70422": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:7b5ab047b76c24a17283442747c3b07ad0d9a532": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:7bbfbf2efb59b76f51ad06c3177ca8a6e63c8267": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:7c0cb59775e1316c438aec531d3d689be95ca394": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:7c416f57a0c08b65566dc9d9f1c1a771bd8d0964": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:7d8e3d4a7ae0349bfb16c95571e471ea1358f928": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:7d9c61ff8c205487b8da2d4d8656ba12a418019f": {
   "first_seen": "2026-12-23",
@@ -6638,6 +10148,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:7eab65997eb1b46b2350634a9de6c0d7bd10d28a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:806e19e2dcec9a612059da65340268034960a575": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:8113128bc79cc202beedf6726b8ffb2387fcd085": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:81840ab19080af1efb7b7d10c75f2469911d2d06": {
   "first_seen": "2026-12-23",
@@ -6659,6 +10184,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:853a9ec97e5e6a9dfe167f56729b9ee9c9e28721": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:854c97d43873a4bbcd564eae8b3c50601d8484e1": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6673,6 +10203,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:87ed7fa3078722a960c856277b37e0f3e722bc70": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:8908cdaf6b802b4b191c50c5817229385445b9a9": {
   "first_seen": "2026-12-23",
@@ -6704,6 +10239,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:8fc0b9a48baa1be9151541a3518d508ff61f6d73": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:92124e55ab208e233859f3a5c1b44c6e4adf00b0": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6734,6 +10274,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:951f15b8ac1c3d25dc0aeb5f3a7042d1aac02416": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:961ca15b0d2815757a2ded5a1e9527e283fe4f59": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6759,6 +10304,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:981c6d41e86883f4080f5c846919f93009ac5af6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:99f6cccd92de4709f574e039c559e1b065bb8ef8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:9a382233d94ca81d2f7ce7b5ed40ecc49c46455a": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6769,10 +10324,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:9c39dbeac0d35ce3859f739c4561cfd800942ec1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:9c8b36b3a0e4471d812129ed895bb80a4544eb98": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:a0973e9a0db6ca1cd3262864a06ccedfb1783f22": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:a1537a0723065a6b95ef8cd91d765eee50e808bd": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:a176e1d4054cd4d562dda24de059f43a0b033bb0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:a24aaa9411130390d286c1731262d1ee130529ed": {
   "first_seen": "2026-12-23",
@@ -6784,20 +10359,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:a46cac825f122ffd3b19b27e6f8ab79515c74142": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:a541c233bc1ba5344ed9311cb8b6cd8813f759e8": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:a5c6c5dbc8822662f41ee7b4f41721cc640224aa": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:a6076bc8a72a89dd573d9d7b8a8a2a4d85459e95": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:a8379955080f65eb72beb481072e8a3c59b31a43": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:a8c7082385ae716445474269e53db1f46a14e3b5": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:a8dc1702990babc6c958a4a8ec762fc755c7d4a6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:a961a93d4f4ed08769f8354a95888cccc6760ad8": {
   "first_seen": "2026-12-23",
@@ -6808,6 +10403,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:ab16b1d2a772a11f34df4748706b31f352e23d63": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:ac8b4457bbb25e3af737522139edf4ff216bdbbf": {
   "first_seen": "2026-12-23",
@@ -6823,6 +10423,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:ae9f4293fcf2834e3b4caa367b2c2e91c77f3e3c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:af750a9ff19f7d1e962c8097953779852e23db4a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:afaf7c74268c85391873c22802c32ba1c1042fe7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:afb587707f7d3582fee17a4579f822bc46b7b5c9": {
   "first_seen": "2026-12-23",
@@ -6859,6 +10474,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:b300fa9f5dd61841ff7c4cfe983ff92050680ef8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:b3c4bafe7a87f15648347d2de8f2cae6878cd01c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6869,10 +10489,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:b4c79564f4a43dd03d2cf63ae35ca8201228e252": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:b50ed3b1d249a1669a3b38dada1d7f3ad7490168": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:b5562d3817e4c264a0e8ed639d2853b0418c5c32": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:b624db22c62737cec2ed60d06c0353f68f6cdbf2": {
   "first_seen": "2026-12-23",
@@ -6904,6 +10534,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:b8ac5606a9bf790a9a20e613564edaa1f2334011": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:bb28ac35d841344d5f6bc79051fb66faa2d0a50d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6918,6 +10553,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:bc05eea6ff1f771dc9c5c7713726c826c3ade8fd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:bca8f2704e2af403682690ff8095df76bec9bdb9": {
   "first_seen": "2026-12-23",
@@ -6934,10 +10574,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:bdf1ae2aa9638537300bfe9c11eddadaeb0fbe84": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:bec63f8692f7f4326e5fb5b5cc52cfece746edab": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:c17a93ff875729e33e45e1b7bc8851ca0093bb23": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:c18fdd0281b523a0fe849deb527800020c385f5c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:c20a746745896b36942c7810f07d1b4ce15d7d8d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:c27308aa0db06a3d82fba02e177a42e1fb0b0f20": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:c2e6c93b8591b9dcf2a6a43c6ec18ec36781a698": {
   "first_seen": "2026-12-23",
@@ -6964,6 +10629,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:c8c1ea2d4b17d55b7a71cd74459eda313538d7f6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:c912bdf81e33598852a835ffda960ada84436b68": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -6973,6 +10643,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:c94885e41b87e0493bb4b85fb63acbf9b8f56197": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:ca22304bd2a993d0b659166d50ed06716c948118": {
   "first_seen": "2026-12-23",
@@ -6999,6 +10674,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:ceb729b5780f98dec23d33a3091290a92069f0bb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:cf6fa4ff40d221d23d517558e6735912b045688b": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7014,6 +10694,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:d015da6e16af5d4088899669d875f0ac6fc71f4d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:d09edf19184969c8562f8b25f974ac5c8bbe3132": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7023,6 +10708,21 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:d0f9fb7eb07fa20f88599e69fc5f0efc259937f8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:d0ff6b90441d616b416611e188149f2c4e0a620a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:d1aea81a8c0e442de621369da4c449de5e5fc28a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:d1bbebb71fb29abf25284950f3eaf06db5e215a4": {
   "first_seen": "2026-12-23",
@@ -7049,6 +10749,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:commit:d3f5e6c6160a0e026cdf3fb1e72bf065867d37a7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:d423774183ad24f8b1a3e49719af8b85fd807755": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7068,6 +10773,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:d5b102b967c143f2514523a52cf1de47cbc5886a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:d62ebc664507b483e01ed99360ee893ecff6c081": {
   "first_seen": "2026-12-23",
@@ -7104,6 +10814,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:df935aedc3cba1d2464bf080200c966c6e4e52b3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:e0171afefeb99af11084cf1066612c69819d27e2": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7113,6 +10828,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:commit:e1be84eb98563206b557261b0585adcfddfdbc9f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:e21d46645393ea234c60a39c04f51e648c0015fa": {
   "first_seen": "2026-12-23",
@@ -7139,6 +10859,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:e548c5b8780e613f206d4a1766312591bde4c9ce": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:e611784300ece0feb52b06c85995ffa70da7a665": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:e627a2f0b880cead0e79cbac52acb46300e3e7dc": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:e692cc1f7976967fe9400abbf41a71e7c311d046": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7164,10 +10899,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:e9ef61a3236a98c0f047f2e938c2a6000bd76b9f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:eb3ee0010529b220c4b27b5bb6dea137b2f8094d": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:eb4ff6cb85d2eab1c2a00ee4c4b90b483ceb6cf1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:commit:ed4a03568dfddb3432312ca391bbff5b513976da": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:commit:edfcd213ac1cae7fdcfabe2d431ba3398fb35bba": {
   "first_seen": "2026-12-23",
@@ -7188,6 +10938,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:commit:f2b5aa8604b79b2961aa434817d428a7a3957cce": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:f33152d373dd6304fd8760d8e2dbb9988f05dafb": {
   "first_seen": "2026-12-23",
@@ -7219,6 +10974,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:commit:f7891ea871bf8a939020374b8761ad45e5a832ff": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
+ "webkit:commit:f9968b516f1bbdebc35737f0b953c2c911a287b8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:commit:fa0a872ab3dbc0cf34fa8b5ff3d8350afb364a59": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7249,6 +11014,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:commit:fc91aa8caa75fc01f57bc7525d1a78799d13294a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:commit:fca14a7e60684fbd8fec08d8a265b08a944ed439": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7263,6 +11033,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
+ },
+ "webkit:commit:fe8d96c24ee72ecca093c61be05dd6c91b8b8878": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:commit:ff42a5b71df357932f1a43908661c7fc3353601c": {
   "first_seen": "2026-12-23",
@@ -7299,10 +11074,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:flag:CanvasColorTypeEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:flag:CrossOriginEmbedderPolicyCredentiallessEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSAlignmentBaselineOnInlineBoxesEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:flag:CSSAnchorNameHigherTreeEnabled": {
   "first_seen": "2026-12-23",
@@ -7359,6 +11144,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:flag:CSSPageOrientationEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:flag:CSSRec2100ColorSpacesEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7383,6 +11173,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:flag:DocumentPictureInPictureAPIEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:flag:ExemptAllowlistedCookiesFromItp": {
   "first_seen": "2026-12-23",
@@ -7424,10 +11219,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:flag:IgnoreAudioDecodingErrors": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:flag:ImageElementImmersiveEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:flag:LazyMediaLoadingEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:flag:ListMarkerPositionedPostLayoutEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-22",
+  "last_week": "2026-w47"
  },
  "webkit:flag:LoadWebArchiveWithEphemeralStorageEnabled": {
   "first_seen": "2026-12-23",
@@ -7444,6 +11254,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:flag:PrioritizedTaskSchedulingEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
  "webkit:flag:RemoteSnapshottingPrintProcessEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7454,10 +11269,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
  },
+ "webkit:flag:ScopedCustomElementRegistryEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-11-29",
+  "last_week": "2026-w48"
+ },
  "webkit:flag:ScopedViewTransitionsEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w50"
+ },
+ "webkit:flag:ScreenCaptureForTabEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
+ },
+ "webkit:flag:SiteIsolationHighValueFraudTargetDomainsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  },
  "webkit:flag:SpatialVideoRenderingEnabled": {
   "first_seen": "2026-12-23",
@@ -7473,6 +11303,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:flag:SVGSpatialMediaFragmentsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
  },
  "webkit:flag:UnifiedModelRenderingEnabled": {
   "first_seen": "2026-12-23",
@@ -7494,6 +11329,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w49"
  },
+ "webkit:flag:WebCodecsVideoFrameRotationEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w48"
+ },
  "webkit:flag:WebGPUImportLinearHDRHeadroomEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -7513,5 +11353,10 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:flag:WebXRAnchorsModuleEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w47"
  }
 }
