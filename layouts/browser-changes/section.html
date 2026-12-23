@@ -1,0 +1,26 @@
+{{ define "main" }}
+{{ partial "browser-changes-style.html" . }}
+<article>
+  <h1>{{ .Title }}</h1>
+  <p class="bc-counts">Weekly changes in browser engines and W3C discussion where AI meets the web. Agent generated, human reviewed. <a href="#how">How this report works</a>.</p>
+  {{- $weeks := site.Data.browserchanges.weeks | default dict }}
+  {{- $notes := site.Data.browserchanges.notes | default dict }}
+  <ul class="bc-list bc-weeks">
+    {{- range .Pages.ByDate.Reverse }}
+      {{- $w := index $weeks .Params.week }}
+      {{- $titles := (index $notes .Params.week | default dict).title | default dict }}
+    <li class="bc-entry">
+      <p class="bc-meta"><span>{{ dateFormat "2 January" .Params.window_start }} to {{ dateFormat "2 January 2006" .Params.window_end }}{{ with $w }}, {{ len .entries }} changes{{ end }}</span></p>
+      <h2 class="bc-headline"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+      {{- with .Params.highlights }}
+      <ul class="bc-week-items">{{ range . }}{{ with index $titles .key }}<li>{{ . | markdownify }}</li>{{ end }}{{ end }}</ul>
+      {{- end }}
+    </li>
+    {{- else }}
+    <li>No weeks published yet.</li>
+    {{- end }}
+  </ul>
+  <h2 class="bc-topic" id="how">How this report works</h2>
+  <div class="bc-intro">{{ .Content }}</div>
+</article>
+{{ end }}

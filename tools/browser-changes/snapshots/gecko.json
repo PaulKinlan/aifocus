@@ -1,0 +1,3094 @@
+{
+ "engine": "gecko",
+ "file": "modules/libpref/init/StaticPrefList.yaml",
+ "ref": "6451af9adfc88300b31c8e4181383b2315f1acf4",
+ "fetched_at": "2026-12-23T10:54:57.076Z",
+ "window_end": "2026-12-21",
+ "flags": {
+  "accessibility.AOM.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 247
+  },
+  "accessibility.anchorPositionedAsDetails.enabled": {
+   "status": "disabled",
+   "description": "Whether to enable automatic details relationships for anchor positioned content.",
+   "line": 254
+  },
+  "accessibility.ariaNotify.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 259
+  },
+  "accessibility.tagged_pdf_output.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 289
+  },
+  "alerts.useSystemBackend.windows.notificationserver.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 345
+  },
+  "apz.autoscroll.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 460
+  },
+  "apz.drag.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 531
+  },
+  "apz.drag.touch.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 536
+  },
+  "apz.fastpath_apz_aware_listener.enabled": {
+   "status": "enabled",
+   "description": "Fast-path notify APZ on non-passive APZ-aware listener registration, without waiting for the next paint.",
+   "line": 548
+  },
+  "apz.fixed-margin-override.enabled": {
+   "status": "disabled",
+   "description": "Test only.",
+   "line": 554
+  },
+  "apz.keyboard.enabled": {
+   "status": "@IS_NOT_MOBILE@",
+   "description": "",
+   "line": 704
+  },
+  "apz.minimap.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 739
+  },
+  "apz.mousemove_hittest_optimization.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 744
+  },
+  "apz.one_touch_pinch.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "",
+   "line": 749
+  },
+  "apz.overscroll.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 754
+  },
+  "apz.overscroll.test_async_scroll_offset.enabled": {
+   "status": "disabled",
+   "description": "The \"test async scroll offset\" (used via reftest-async-scroll or nsIDOMWindowUtils.setAsyncScrollOffset()) can be used to trigger overscroll. Used for tests only.",
+   "line": 762
+  },
+  "apz.paint_skipping.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 792
+  },
+  "apz.popups.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 828
+  },
+  "apz.popups_without_remote.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 833
+  },
+  "beacon.enabled": {
+   "status": "enabled",
+   "description": "Should navigator.sendBeacon() actually send requests? When false, sendBeacon() is still exposed and still reports success, but no request is sent.",
+   "line": 974
+  },
+  "browser.alerts.capture.enabled": {
+   "status": "enabled",
+   "description": "When set, every alert with an actionable (content) principal that is shown or closed is reported to the parent-process observer service, on the topics \"web-notification-shown\" and \"web-notification-closed\", with the nsIAlertNotification as the subject. Private-browsing alerts are never reported. Reporting is inert unless something registers for the topics; this is a kill switch for that capability",
+   "line": 1063
+  },
+  "browser.cache.disk.encryption.enabled": {
+   "status": "disabled",
+   "description": "Whether to encrypt HTTP disk cache data at rest. The key is a data encryption key held by the profile keystore (security/lockstore); the decrypted cache content only ever lives in memory. Off by default; takes effect on restart. Read via CacheCrypto::IsEnabled(), which caches the value on first use so it is stable for the session.",
+   "line": 1096
+  },
+  "browser.cache.disk.smart_size.enabled": {
+   "status": "enabled",
+   "description": "Does the user want smart-sizing?",
+   "line": 1145
+  },
+  "browser.contentanalysis.enabled": {
+   "status": "disabled",
+   "description": "Content analysis by external applications, e.g. data-loss prevention apps",
+   "line": 1296
+  },
+  "browser.contentanalysis.interception_point.clipboard.enabled": {
+   "status": "enabled",
+   "description": "Should Firefox use content analysis for clipboard operations? Note that this has no effect unless browser.contentanalysis.enabled is true.",
+   "line": 1413
+  },
+  "browser.contentanalysis.interception_point.clipboard_copy.enabled": {
+   "status": "disabled",
+   "description": "Should Firefox use content analysis when web content copies data to the clipboard? Note that this has no effect unless browser.contentanalysis.enabled is true. This defaults to false so as to not break existing content analysis configurations.",
+   "line": 1433
+  },
+  "browser.contentanalysis.interception_point.download.enabled": {
+   "status": "disabled",
+   "description": "Should Firefox use content analysis for download operations? Note that this has no effect unless browser.contentanalysis.enabled is true. This defaults to false so as to not break existing content analysis configurations.",
+   "line": 1453
+  },
+  "browser.contentanalysis.interception_point.drag_and_drop.enabled": {
+   "status": "enabled",
+   "description": "Should Firefox use content analysis for drag and drop operations? Note that this has no effect unless browser.contentanalysis.enabled is true.",
+   "line": 1461
+  },
+  "browser.contentanalysis.interception_point.file_upload.enabled": {
+   "status": "enabled",
+   "description": "Should Firefox use content analysis for file upload operations through a file dialog? Note that this has no effect unless browser.contentanalysis.enabled is true.",
+   "line": 1481
+  },
+  "browser.contentanalysis.interception_point.print.enabled": {
+   "status": "enabled",
+   "description": "Should Firefox use content analysis for print operations? Note that this has no effect unless browser.contentanalysis.enabled is true.",
+   "line": 1489
+  },
+  "browser.contentblocking.database.enabled": {
+   "status": "disabled",
+   "description": "Content blocking for Enhanced Tracking Protection",
+   "line": 1495
+  },
+  "browser.contentblocking.database.flushOnQuery.enabled": {
+   "status": "enabled",
+   "description": "If true, TrackingDBService read methods broadcast a flush request before querying, so live ContentBlockingLogs for long-lived top-level documents write their pending events to the database first. Has no effect unless browser.contentblocking.database.enabled is also true.",
+   "line": 1504
+  },
+  "browser.dom.window.dump.enabled": {
+   "status": "@IS_NOT_MOZILLA_OFFICIAL@",
+   "description": "",
+   "line": 1693
+  },
+  "browser.http.blank_page_with_error_response.enabled": {
+   "status": "disabled (#if !defined(ANDROID)); enabled (#else)",
+   "description": "If false, show internal error page for HTTP responses with error codes (4xx, 5xx) and \"Content-Length\": 0 instead of blank page See https://bugzilla.mozilla.org/show_bug.cgi?id=1325876#c32 for why this is disabled on Android.",
+   "line": 1801
+  },
+  "browser.newtabpage.enabled": {
+   "status": "enabled",
+   "description": "Indicates if about:newtab shows content (enabled) or just blank.",
+   "line": 1876
+  },
+  "browser.load-xul-position.enabled": {
+   "status": "disabled (#ifdef MOZ_WIDGET_GTK); enabled (#else)",
+   "description": "Whether to enable honoring the XUL window position. Historically, GTK has ignored it, but doing so causes some interesting edge cases on multi-monitor situations which Windows suffers from. It seems Linux WMs are better at auto-positioning the windows than Windows, tho. This still allows toggling it at runtime, both for testing and for users that care more about avoiding things like session restor",
+   "line": 1925
+  },
+  "browser.theme.windows.accent-color-in-tabs.enabled": {
+   "status": "disabled",
+   "description": "Whether the firefox titlebar respects the -moz-windows-accent-color-in-titlebar setting on the tab strip.",
+   "line": 1974
+  },
+  "browser.safebrowsing.blockedURIs.enabled": {
+   "status": "enabled",
+   "description": "Blocked plugin content",
+   "line": 1981
+  },
+  "browser.safebrowsing.malware.enabled": {
+   "status": "enabled",
+   "description": "Malware protection",
+   "line": 1987
+  },
+  "browser.safebrowsing.phishing.enabled": {
+   "status": "enabled",
+   "description": "Phishing protection",
+   "line": 1993
+  },
+  "browser.safebrowsing.globalCache.enabled": {
+   "status": "nightly",
+   "description": "Global Cache",
+   "line": 1999
+  },
+  "browser.safebrowsing.realTime.enabled": {
+   "status": "nightly",
+   "description": "SafeBrowsing Real-Time Lookup",
+   "line": 2005
+  },
+  "browser.safebrowsing.realTime.simulation.enabled": {
+   "status": "nightly",
+   "description": "SafeBrowsing Real-Time Request Simulation",
+   "line": 2017
+  },
+  "browser.smartwindow.aitab.enabled": {
+   "status": "enabled",
+   "description": "Gates about:smartpage, the viewer for pages Firefox generated on the user's request. Read from C++ on the load and history paths, so it is static. Kill switch only: the markets are set by browser.smartwindow.aitab.supportedRegions.",
+   "line": 2117
+  },
+  "browser.tabs.remote.testOnly.failPBrowserCreation.enabled": {
+   "status": "disabled",
+   "description": "Testing-only pref to cause PBrowser creation for a specific BrowsingContext to fail, to test the errored codepath.",
+   "line": 2206
+  },
+  "clipboard.readCrossOriginCustomFormats.enabled": {
+   "status": "disabled",
+   "description": "When false, web custom format flavors are only exposed to a reader that is same-origin with the data in the clipboard cache, or to an extension with the clipboardRead permission. Data written by other applications is treated as cross-origin. Writing web custom formats is unaffected.",
+   "line": 2449
+  },
+  "device.sensors.enabled": {
+   "status": "enabled",
+   "description": "Is support for the device sensors API enabled?",
+   "line": 2580
+  },
+  "device.sensors.ambientLight.enabled": {
+   "status": "disabled",
+   "description": "KaiOS-only, see https://bugzilla.mozilla.org/show_bug.cgi?id=1699707#c10",
+   "line": 2586
+  },
+  "device.sensors.motion.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 2591
+  },
+  "device.sensors.orientation.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 2596
+  },
+  "device.sensors.proximity.enabled": {
+   "status": "disabled",
+   "description": "KaiOS-only, see https://bugzilla.mozilla.org/show_bug.cgi?id=1699707#c10",
+   "line": 2602
+  },
+  "dom.audio_session.enabled": {
+   "status": "nightly",
+   "description": "Audio Session API: navigator.audioSession surface https://w3c.github.io/audio-session/",
+   "line": 2676
+  },
+  "dom.audio_session.block_start_during_interrupt.enabled": {
+   "status": "nightly",
+   "description": "While the platform has interrupted the tab's audio (an audio-focus loss that disallows any audible sound), block the page from starting or resuming audio (media element, Web Audio, Web Speech) on its own until the interrupt ends.",
+   "line": 2692
+  },
+  "dom.battery.enabled": {
+   "status": "enabled",
+   "description": "Is support for Navigator.getBattery enabled?",
+   "line": 2710
+  },
+  "dom.cache.privateBrowsing.enabled": {
+   "status": "enabled",
+   "description": "Enable CacheAPI in private browsing mode with encryption",
+   "line": 2735
+  },
+  "dom.caches.testing.enabled": {
+   "status": "disabled",
+   "description": "Exposes window.caches and skips SecureContext check. dom.serviceWorkers.testing.enabled also includes the same effect.",
+   "line": 2742
+  },
+  "dom.capture.enabled": {
+   "status": "disabled",
+   "description": "Disable capture attribute for input elements; only supported on GeckoView.",
+   "line": 2754
+  },
+  "dom.caretRangeFromPoint.enabled": {
+   "status": "enabled",
+   "description": "Similar to caretPositionFromPoint, but non-standard.",
+   "line": 2760
+  },
+  "dom.clipboard.customFormatSupport.enabled": {
+   "status": "enabled",
+   "description": "Master gate for the web custom format support in the Async Clipboard API.",
+   "line": 2772
+  },
+  "dom.cookie.testing.enabled": {
+   "status": "disabled",
+   "description": "Skip the security checks for document.cookie.",
+   "line": 2785
+  },
+  "dom.compression_streams.brotli.large_window.enabled": {
+   "status": "disabled",
+   "description": "Whether to enable large window for brotli on DecompressionStream.",
+   "line": 2801
+  },
+  "dom.compression_streams.zstd.enabled": {
+   "status": "disabled",
+   "description": "Compression Streams (zstd) (CompressionStream/DecompressionStream) Whether or not \"zstd\" is a supported format for these streams.",
+   "line": 2808
+  },
+  "dom.cookieStore.enabled": {
+   "status": "enabled",
+   "description": "Enable cookie-store API",
+   "line": 2814
+  },
+  "dom.css_pseudo_element.enabled": {
+   "status": "disabled",
+   "description": "Is support for CSSPseudoElement enabled?",
+   "line": 2820
+  },
+  "dom.delay.block_external_protocol_in_iframes.enabled": {
+   "status": "enabled",
+   "description": "Whether the above pref has any effect at all. Make sure cases like bug 1795380 work before trying to turn this off. See bug 1680721 for some other context that might be relevant.",
+   "line": 2835
+  },
+  "dom.document.domcontentloaded.synchronous.enabled": {
+   "status": "enabled",
+   "description": "Fire DOMContentLoaded at the end of parsing, instead of from a task.",
+   "line": 2863
+  },
+  "dom.document.edit_command.contentReadOnly.enabled": {
+   "status": "disabled",
+   "description": "Enable/disable Gecko specific edit commands",
+   "line": 2869
+  },
+  "dom.document.edit_command.insertBrOnReturn.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 2874
+  },
+  "dom.document.load_promises.enabled": {
+   "status": "disabled",
+   "description": "Enables document.parsed, document.contentLoaded and document.loaded. See https://github.com/whatwg/html/pull/1936",
+   "line": 2881
+  },
+  "dom.editcontext.enabled": {
+   "status": "disabled",
+   "description": "Whether to enable EditContext API https://w3c.github.io/edit-context/#dom-editcontext",
+   "line": 2924
+  },
+  "dom.element.set-html-unsafe.run-scripts.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 2935
+  },
+  "dom.element.transform-getters.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 2940
+  },
+  "dom.element.blocking.enabled": {
+   "status": "enabled",
+   "description": "Whether the blocking attribute implementation is enabled, see https://html.spec.whatwg.org/#blocking-attributes",
+   "line": 2947
+  },
+  "dom.template-for.enabled": {
+   "status": "enabled (#ifdef FUZZING); disabled (#else)",
+   "description": "",
+   "line": 2959
+  },
+  "dom.processing-instruction-attributes.enabled": {
+   "status": "enabled (#ifdef FUZZING); disabled (#else)",
+   "description": "ProcessingInstruction attribute accessors (https://dom.spec.whatwg.org/#interface-processinginstruction).",
+   "line": 2970
+  },
+  "dom.element.commandfor.on_details.enabled": {
+   "status": "disabled",
+   "description": "Whether the commandfor \"toggle\" and \"open\" details commands are enabled",
+   "line": 2981
+  },
+  "dom.mouse_capture.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 2986
+  },
+  "dom.performance.presentation_time.enabled": {
+   "status": "nightly",
+   "description": "Whether paint-timed entries (first-contentful-paint, largest-contentful-paint, container) record a presentation time and are only queued once their frame has been composited.",
+   "line": 3042
+  },
+  "dom.event.clipboardevents.enabled": {
+   "status": "enabled",
+   "description": "If this is true, it's allowed to fire \"cut\", \"copy\" and \"paste\" events. Additionally, \"input\" events may expose clipboard content when inputType is \"insertFromPaste\" or something.",
+   "line": 3069
+  },
+  "dom.event.dragexit.enabled": {
+   "status": "@IS_NOT_NIGHTLY_BUILD@",
+   "description": "",
+   "line": 3086
+  },
+  "dom.event.mouse.fractional_coordinates.trusted.enabled": {
+   "status": "disabled",
+   "description": "Whether the result of screenX, screenY, clientX, clientY, offsetX, offsetY, x and y of trusted MouseEvent and subclasses may be fractional values. Enabling this may cause backward compatibility issues. Note that this pref is referred only when `dom.event.pointer.fractional_coordinates.enabled` is `true`.",
+   "line": 3126
+  },
+  "dom.event.mouse.fractional_coordinates.untrusted.enabled": {
+   "status": "disabled",
+   "description": "Whether the result of screenX, screenY, clientX, clientY, offsetX, offsetY, x and y of untrusted MouseEvent and subclasses may be fractional values. I.e., this allows web apps to use fractional values with their own DOM events which have MouseEvent interface.  However, this might cause backward compatibility issues if web apps initializes untrusted events with quotients. Note that this pref is ref",
+   "line": 3138
+  },
+  "dom.event.mouse.xbuttons.enabled": {
+   "status": "enabled",
+   "description": "Whether to fire mousedown/mouseup/auxclick for X1/X2 mouse buttons.",
+   "line": 3144
+  },
+  "dom.event.pointer.fractional_coordinates.enabled": {
+   "status": "enabled",
+   "description": "Whether the result of screenX, screenY, clientX, clientY, offsetX, offsetY, x and y of PointerEvent may be fractional values (except `click`, `auxclick` and `contextmenu`)",
+   "line": 3159
+  },
+  "dom.event.pointer.rawupdate.enabled": {
+   "status": "enabled",
+   "description": "Whether pointerrawupdate event is enabled or disabled.",
+   "line": 3165
+  },
+  "dom.event.pointer.rawupdate.movement.enabled": {
+   "status": "enabled",
+   "description": "Whether pointerrawupdate's movementX and movementY are set to non-zero values.",
+   "line": 3171
+  },
+  "dom.events.dataTransfer.protected.enabled": {
+   "status": "disabled",
+   "description": "This pref controls whether or not the `protected` dataTransfer state is enabled. If the `protected` dataTransfer stae is disabled, then the DataTransfer will be read-only whenever it should be protected, and will not be disconnected after a drag event is completed.",
+   "line": 3230
+  },
+  "dom.events.dataTransfer.mozFile.enabled": {
+   "status": "enabled",
+   "description": "Whether to hide normal files (i.e. non-images) in dataTransfer inside the content process.",
+   "line": 3237
+  },
+  "dom.events.dataTransfer.imageAsFile.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 3242
+  },
+  "dom.events.dataTransfer.mozFileTypeCompatHack.enabled": {
+   "status": "enabled",
+   "description": "Whether to keep exposing application/x-moz-file in DataTransfer.types on pages whose script is known to require it.",
+   "line": 3256
+  },
+  "dom.events.textevent.enabled": {
+   "status": "enabled",
+   "description": "Expose Window.TextEvent and make the builtin editors dispatch `textInput` event as a default action of `beforeinput`.",
+   "line": 3295
+  },
+  "dom.execCommand.paste.enabled": {
+   "status": "enabled",
+   "description": "Whether to expose execCommand(\"paste\") to web content.",
+   "line": 3312
+  },
+  "dom.fetchKeepalive.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 3323
+  },
+  "dom.fetchObserver.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 3365
+  },
+  "dom.documentpip.enabled": {
+   "status": "disabled (#ifdef ANDROID); enabled (#else)",
+   "description": "Whether the Document PictureInPicture API is enabled https://wicg.github.io/document-picture-in-picture/#api",
+   "line": 3372
+  },
+  "dom.fullscreen.keyboard_lock.enabled": {
+   "status": "disabled (#ifdef ANDROID); enabled (#else)",
+   "description": "This pref enables the keyboardLock option for requestFullscreen.",
+   "line": 3445
+  },
+  "dom.gamepad.enabled": {
+   "status": "enabled",
+   "description": "Whether the Gamepad API is enabled",
+   "line": 3479
+  },
+  "dom.gamepad.hand.enabled": {
+   "status": "enabled",
+   "description": "Is Gamepad.hand enabled?",
+   "line": 3485
+  },
+  "dom.gamepad.pose.enabled": {
+   "status": "enabled",
+   "description": "Is Gamepad.pose enabled?",
+   "line": 3491
+  },
+  "dom.gamepad.haptic_actuators.enabled": {
+   "status": "enabled",
+   "description": "Is Gamepad.hapticActuators enabled?",
+   "line": 3497
+  },
+  "dom.gamepad.haptic_feedback.enabled": {
+   "status": "enabled",
+   "description": "Is Gamepad vibrate haptic feedback function enabled?",
+   "line": 3515
+  },
+  "dom.gamepad.non_standard_events.enabled": {
+   "status": "nightly and dev edition",
+   "description": "",
+   "line": 3520
+  },
+  "dom.gamepad.test.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 3525
+  },
+  "dom.geolocation.require_system_permission.enabled": {
+   "status": "enabled (#ifdef XP_WIN); disabled (#else)",
+   "description": "Whether to require system permission for geolocation access. See also `geo.prompt.open_system_prefs` for opening the system preferences dialog.",
+   "line": 3532
+  },
+  "dom.html_fragment_fast_path.enabled": {
+   "status": "nightly",
+   "description": "Whether innerHTML parses markup in a small subset of HTML without the full HTML parser.",
+   "line": 3543
+  },
+  "dom.image.sizes_auto.enabled": {
+   "status": "enabled",
+   "description": "<img loading=lazy sizes=auto> https://html.spec.whatwg.org/multipage/embedded-content.html#allows-auto-sizes",
+   "line": 3558
+  },
+  "dom.imagecapture.enabled": {
+   "status": "disabled",
+   "description": "W3C draft ImageCapture API",
+   "line": 3564
+  },
+  "dom.indexedDB.privateBrowsing.enabled": {
+   "status": "enabled",
+   "description": "Enable indexedDB in private browsing mode with encryption",
+   "line": 3624
+  },
+  "dom.input_events.canSuspendInBCG.enabled": {
+   "status": "disabled",
+   "description": "Whether we allow BrowsingContextGroup to suspend input events",
+   "line": 3692
+  },
+  "dom.intersection_observer.delay.enabled": {
+   "status": "enabled",
+   "description": "Whether to expose IntersectionObserver's delay option.",
+   "line": 3740
+  },
+  "dom.ipc.handle_type_restrictions.enabled": {
+   "status": "enabled",
+   "description": "Whether or not to restrict the HANDLE types which are allowed to be transferred over IPC.",
+   "line": 3753
+  },
+  "dom.ipc.processPriorityManager.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 3875
+  },
+  "dom.forms.html_color_picker.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 3953
+  },
+  "dom.forms.colorspace.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 3959
+  },
+  "dom.forms.alpha.enabled": {
+   "status": "nightly (#ifndef ANDROID); disabled (#else)",
+   "description": "",
+   "line": 3964
+  },
+  "dom.forms.always_allow_pointer_events.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 3973
+  },
+  "dom.forms.always_allow_key_and_focus_events.enabled": {
+   "status": "enabled",
+   "description": "Is support for key events and focus events on disabled elements enabled?",
+   "line": 3979
+  },
+  "dom.forms.retain_focus_on_disabled.enabled": {
+   "status": "disabled",
+   "description": "Retain existing focus when an element becomes disabled. https://github.com/whatwg/html/issues/13159",
+   "line": 3986
+  },
+  "dom.forms.fieldset_disable_only_descendants.enabled": {
+   "status": "enabled",
+   "description": "Whether to disable only the descendants or the parent fieldset element too Note that this still allows it to be selected by `:disable`.",
+   "line": 3993
+  },
+  "dom.input.showPicker_datalist.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable showPicker() support for datalist.",
+   "line": 3999
+  },
+  "dom.input.color_eyedropper.enabled": {
+   "status": "disabled",
+   "description": "Support for the `eyedropper` attribute on <input type=color>, letting the picker sample a color from the page. Experimental, no spec yet. See https://github.com/mozilla/explainers/blob/main/eyedropper-input.md.",
+   "line": 4023
+  },
+  "dom.location.ancestorOrigins.enabled": {
+   "status": "enabled",
+   "description": "If this is set to true, location.ancestorOrigins feature defined by the spec https://html.spec.whatwg.org/#concept-location-ancestor-origins-list is enabled",
+   "line": 4096
+  },
+  "dom.manifest.enabled": {
+   "status": "enabled",
+   "description": "Whether \"W3C Web Manifest\" processing is enabled",
+   "line": 4102
+  },
+  "dom.mapped_arraybuffer.enabled": {
+   "status": "enabled",
+   "description": "Enable mapped array buffer by default.",
+   "line": 4108
+  },
+  "dom.media.autoplay-policy-detection.enabled": {
+   "status": "enabled",
+   "description": "Autoplay Policy Detection https://w3c.github.io/autoplay/",
+   "line": 4114
+  },
+  "dom.media.muted-state.enabled": {
+   "status": "nightly",
+   "description": "Whether the muted content attribute acts as a live fallback for the muted state. Gated to Nightly while other engines have not shipped this behavior.",
+   "line": 4121
+  },
+  "dom.media.webcodecs.enabled": {
+   "status": "nightly (#if defined(MOZ_WIDGET_ANDROID)); enabled (#else)",
+   "description": "WebCodecs API",
+   "line": 4127
+  },
+  "dom.media.webcodecs.image-decoder.enabled": {
+   "status": "enabled",
+   "description": "WebCodecs API - Image decoder",
+   "line": 4137
+  },
+  "dom.media.webcodecs.h265.enabled": {
+   "status": "nightly",
+   "description": "WebCodecs API - H265",
+   "line": 4143
+  },
+  "dom.meta-viewport.enabled": {
+   "status": "disabled",
+   "description": "Enable meta-viewport support in remote APZ-enabled frames.",
+   "line": 4183
+  },
+  "dom.missing_prop_counters.enabled": {
+   "status": "enabled",
+   "description": "Are missing-property use counters for certain DOM attributes enabled?",
+   "line": 4207
+  },
+  "dom.modelcontext.enabled": {
+   "status": "disabled",
+   "description": "ModelContext API",
+   "line": 4213
+  },
+  "dom.modelcontext.testing.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 4218
+  },
+  "dom.multiple_import_maps.enabled": {
+   "status": "enabled",
+   "description": "Enable mutiple import maps.",
+   "line": 4224
+  },
+  "dom.navigation.webidl.enabled": {
+   "status": "enabled",
+   "description": "Whether the navigation API will be exposed.",
+   "line": 4250
+  },
+  "dom.navigation.api.strict.enabled": {
+   "status": "disabled",
+   "description": "Strict mode for navigation API. Known issues can be guarded using this pref to avoid crashing users while investigating the issue.",
+   "line": 4259
+  },
+  "dom.navigation.new_frame_load_behavior.enabled": {
+   "status": "enabled",
+   "description": "Use the new Navigation API history behaviour and load path for iframes.",
+   "line": 4265
+  },
+  "dom.netinfo.enabled": {
+   "status": "disabled",
+   "description": "Network Information API This feature is not available on Firefox desktop. It exposes too much user information. Let's be consistent and disable it on Android. But let's keep it around in case it becomes necessary for webcompat reasons https://bugzilla.mozilla.org/show_bug.cgi?id=1637922",
+   "line": 4276
+  },
+  "dom.noopener.newprocess.enabled": {
+   "status": "enabled",
+   "description": "Whether we should open noopener links in a new process.",
+   "line": 4282
+  },
+  "dom.object_embed.codebase.enabled": {
+   "status": "disabled",
+   "description": "Whether the codebase attribute in an <object> is used as the base URI.",
+   "line": 4288
+  },
+  "dom.object_embed.type_hint.enabled": {
+   "status": "disabled",
+   "description": "Whether the type attribute in an <object> is used as a hint for the Content-Type of the loading document.",
+   "line": 4295
+  },
+  "dom.origin-trials.enabled": {
+   "status": "enabled",
+   "description": "Whether origin trials are enabled.",
+   "line": 4301
+  },
+  "dom.origin-trials.test-key.enabled": {
+   "status": "disabled",
+   "description": "Whether we use the test key to verify tokens.",
+   "line": 4307
+  },
+  "dom.media-pip.enabled": {
+   "status": "disabled (#ifdef ANDROID); enabled (#else)",
+   "description": "Enable the Picture-in-Picture API",
+   "line": 4334
+  },
+  "dom.paintWorklet.enabled": {
+   "status": "disabled",
+   "description": "Is support for Window.paintWorklet enabled?",
+   "line": 4347
+  },
+  "dom.payments.request.enabled": {
+   "status": "disabled",
+   "description": "Enable/disable the PaymentRequest API",
+   "line": 4353
+  },
+  "dom.performance.time_to_contentful_paint.enabled": {
+   "status": "disabled",
+   "description": "Is support for PerformanceTiming.timeToContentfulPaint enabled?",
+   "line": 4384
+  },
+  "dom.performance.time_to_first_interactive.enabled": {
+   "status": "disabled",
+   "description": "Is support for PerformanceTiming.timeToFirstInteractive enabled?",
+   "line": 4390
+  },
+  "dom.performance.time_to_non_blank_paint.enabled": {
+   "status": "disabled",
+   "description": "Is support for PerformanceTiming.timeToNonBlankPaint enabled?",
+   "line": 4396
+  },
+  "dom.performance.deliverytype.enabled": {
+   "status": "enabled",
+   "description": "Is support for PerformanceResourceTiming/PerformanceNavigationTiming's deliveryType enabled? Independent of dom.speculation_rules.enabled.",
+   "line": 4403
+  },
+  "dom.permissions.testing.enabled": {
+   "status": "disabled",
+   "description": "Whether to opt out of system permission check for navigator.permissions.query on testing. This is because we cannot control the system permission state on CI.",
+   "line": 4416
+  },
+  "dom.pointer-lock.enabled": {
+   "status": "enabled",
+   "description": "Is support for Element.requestPointerLock enabled? This is added for accessibility purpose. When user has no way to exit pointer lock (e.g. no keyboard available), they can use this pref to disable the Pointer Lock API altogether.",
+   "line": 4425
+  },
+  "dom.pointer-lock.native-lock.enabled": {
+   "status": "enabled",
+   "description": "Whether to use the platform API to \"lock\" the native pointer for pointer lock.",
+   "line": 4432
+  },
+  "dom.postMessage.sharedArrayBuffer.bypassCOOP_COEP.insecure.enabled": {
+   "status": "disabled",
+   "description": "Overridden in all.js on RELEASE_OR_BETA in order to add the locked attribute.",
+   "line": 4446
+  },
+  "dom.prototype_document_cache.enabled": {
+   "status": "enabled",
+   "description": "This currently only affects XHTML. For XUL the cache is always allowed.",
+   "line": 4480
+  },
+  "dom.push.enabled": {
+   "status": "enabled",
+   "description": "Push",
+   "line": 4486
+  },
+  "dom.push.declarative.enabled": {
+   "status": "enabled",
+   "description": "Declarative Web Push https://w3c.github.io/push-api/#declarative-push-message",
+   "line": 4493
+  },
+  "dom.push.indicate_aesgcm_support.enabled": {
+   "status": "disabled",
+   "description": "Indicate the deprecated aesgcm support in PushManager.supportedContentEncodings. This does not affect actual aesgcm support, any new and existing subscriptions can still use aesgcm regardless of this pref.",
+   "line": 4502
+  },
+  "dom.push.window_pushmanager.enabled": {
+   "status": "enabled",
+   "description": "window.pushManager https://w3c.github.io/push-api/#extensions-to-the-serviceworkerregistration-interface",
+   "line": 4509
+  },
+  "dom.quota_exceeded_error.enabled": {
+   "status": "nightly",
+   "description": "Whether QuotaExceededError is a DOMException derived interface carrying `quota` and `requested`, rather than a plain DOMException.",
+   "line": 4516
+  },
+  "dom.quotaManager.backgroundTask.enabled": {
+   "status": "disabled (#ifdef XP_MACOSX); enabled (#else)",
+   "description": "Use a Background Task to delete files at shutdown.",
+   "line": 4808
+  },
+  "dom.quotaManager.encryption.enabled": {
+   "status": "disabled",
+   "description": "When true, newly initialized origins get at-rest encryption (not just private browsing). Existing origins keep their encryption state.",
+   "line": 4875
+  },
+  "dom.checkedUnsafePtr.dumpStacks.enabled": {
+   "status": "disabled",
+   "description": "Use to control to dump CheckedUnsafePtr creation stack and assignment stacks.",
+   "line": 4881
+  },
+  "dom.scoped-custom-element-registries.enabled": {
+   "status": "enabled",
+   "description": "Whether Scoped Custom Element Registries are enabled",
+   "line": 4887
+  },
+  "dom.reporting.enabled": {
+   "status": "enabled",
+   "description": "Reporting API.",
+   "line": 4907
+  },
+  "dom.reporting.testing.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 4912
+  },
+  "dom.reporting.permissionsPolicy.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 4917
+  },
+  "dom.reporting.crash.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 4922
+  },
+  "dom.reporting.header.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 4927
+  },
+  "dom.screenwakelock.enabled": {
+   "status": "enabled",
+   "description": "Enable Screen Wake Lock API",
+   "line": 4963
+  },
+  "dom.script_loader.bytecode_cache.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable the JavaScript start-up cache. This causes one of the first execution to record the bytecode of the JavaScript function used, and save it in the existing cache entry. On the following loads of the same script, the bytecode would be loaded from the cache instead of being generated once more.",
+   "line": 4972
+  },
+  "dom.script_loader.external_scripts.speculative_omt_parse.enabled": {
+   "status": "enabled",
+   "description": "Enable  speculative off main thread parsing of external scripts as soon as they are fetched.",
+   "line": 5046
+  },
+  "dom.script_loader.external_scripts.speculate_non_parser_inserted.enabled": {
+   "status": "disabled",
+   "description": "Speculatively compile non parser inserted scripts",
+   "line": 5052
+  },
+  "dom.script_loader.external_scripts.speculate_async.enabled": {
+   "status": "disabled",
+   "description": "Speculatively compile async scripts",
+   "line": 5058
+  },
+  "dom.script_loader.external_scripts.speculate_link_preload.enabled": {
+   "status": "enabled",
+   "description": "Speculatively compile link preload scripts",
+   "line": 5064
+  },
+  "dom.security.permissionsPolicy.header.enabled": {
+   "status": "disabled",
+   "description": "This pref enables Permissions-Policy header support.",
+   "line": 5197
+  },
+  "dom.security.permissionsPolicy.experimental.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5202
+  },
+  "dom.security.permissionsPolicy.webidl.enabled": {
+   "status": "disabled",
+   "description": "Expose the 'featurePolicy' attribute in document and HTMLIFrameElement",
+   "line": 5208
+  },
+  "dom.security.trusted_types.readiness_telemetry.enabled": {
+   "status": "disabled",
+   "description": "If true, record the security.trusted_types_readiness Glean metric when a document is destroyed. Bug 2072122: Trusted Types readiness experiment only, to be removed together with its Nimbus feature.",
+   "line": 5255
+  },
+  "dom.security.sanitizer.enabled": {
+   "status": "enabled",
+   "description": "pref controls `Sanitizer` API being exposed https://wicg.github.io/sanitizer-api/",
+   "line": 5393
+  },
+  "dom.security.credentialmanagement.digital.enabled": {
+   "status": "disabled",
+   "description": "pref controls `digital` credentials being exposed",
+   "line": 5412
+  },
+  "dom.security.credentialmanagement.identity.enabled": {
+   "status": "disabled",
+   "description": "pref controls `identity` credentials being exposed",
+   "line": 5418
+  },
+  "dom.security.credentialmanagement.identity.reject_delay.enabled": {
+   "status": "enabled",
+   "description": "pref controls whether we should delay identity credential rejections at all",
+   "line": 5438
+  },
+  "dom.security.framebusting_intervention.enabled": {
+   "status": "enabled",
+   "description": "Restrict top-level navigations from cross-origin frames.",
+   "line": 5450
+  },
+  "dom.select_events.textcontrols.selectionchange.enabled": {
+   "status": "enabled",
+   "description": "Whether or not selection events on text controls are enabled.",
+   "line": 5456
+  },
+  "dom.select_events.textcontrols.selectstart.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5461
+  },
+  "dom.select.showPicker.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5466
+  },
+  "dom.select.customizable_select.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5471
+  },
+  "dom.separate_event_queue_for_post_message.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5482
+  },
+  "dom.serviceworkers.loadingCachedScriptOnWorkerThread.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5487
+  },
+  "dom.serviceWorkers.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5492
+  },
+  "dom.serviceWorkers.navigationPreload.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5497
+  },
+  "dom.serviceWorkers.privateBrowsing.enabled": {
+   "status": "enabled",
+   "description": "Enable ServiceWorkers in Private Browsing Mode (PBM).  This requires dom.cache.privateBrowsing.enabled to be enabled as well.  Registrations are not persisted to disk; installed scripts are stored in Cache API storage which is encrypted in PBM.",
+   "line": 5533
+  },
+  "dom.serviceWorkers.testing.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5538
+  },
+  "dom.speculation_rules.enabled": {
+   "status": "nightly",
+   "description": "Whether support for Speculation Rules is enabled. https://html.spec.whatwg.org/#speculation-rules",
+   "line": 5555
+  },
+  "dom.storage.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5560
+  },
+  "dom.urlpattern.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5565
+  },
+  "dom.workers.pFetch.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5570
+  },
+  "dom.workers.throttling.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 5575
+  },
+  "dom.sitepermsaddon-provider.enabled": {
+   "status": "@IS_NOT_ANDROID@",
+   "description": "",
+   "line": 5598
+  },
+  "dom.storage_access.enabled": {
+   "status": "enabled",
+   "description": "Storage-access API.",
+   "line": 5628
+  },
+  "dom.storage_access.headers.enabled": {
+   "status": "enabled",
+   "description": "Enable Storage-Access-Headers",
+   "line": 5634
+  },
+  "dom.fs.enabled": {
+   "status": "enabled",
+   "description": "Whether the File System API is enabled",
+   "line": 5659
+  },
+  "dom.fs.privateBrowsing.enabled": {
+   "status": "disabled",
+   "description": "Whether OPFS is enabled in Private Browsing Mode. TODO: Before enabling, please handle crash safety in EncryptedRandomAccessStream::SetEOF, see bug 2072949 for details. Also, please fix bug 2087589.",
+   "line": 5680
+  },
+  "dom.targetBlankNoOpener.enabled": {
+   "status": "enabled",
+   "description": "For area and anchor elements with target=_blank and no rel set to opener/noopener.",
+   "line": 5787
+  },
+  "dom.testing.structuredclonetester.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5798
+  },
+  "dom.testing.testutils.enabled": {
+   "status": "disabled",
+   "description": "To enable TestUtils interface on WPT",
+   "line": 5804
+  },
+  "dom.headingoffset.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5809
+  },
+  "dom.textMetrics.actualBoundingBox.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5825
+  },
+  "dom.textMetrics.baselines.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5830
+  },
+  "dom.textMetrics.emHeight.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5835
+  },
+  "dom.textMetrics.fontBoundingBox.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5840
+  },
+  "dom.tcpsocket_in_child.enabled": {
+   "status": "disabled",
+   "description": "TCPSocket API",
+   "line": 5927
+  },
+  "dom.udpsocket.enabled": {
+   "status": "disabled",
+   "description": "UDPSocket API",
+   "line": 5933
+  },
+  "dom.vibrator.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 5968
+  },
+  "dom.viewTransitions.cross-document.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 5983
+  },
+  "dom.vr.enabled": {
+   "status": "disabled",
+   "description": "Is support for WebVR APIs enabled? Disabled everywhere, but not removed.",
+   "line": 6020
+  },
+  "dom.vr.autoactivate.enabled": {
+   "status": "disabled",
+   "description": "It is often desirable to automatically start vr presentation when a user puts on the VR headset.  This is done by emitting the Window.vrdisplayactivate event when the headset's sensors detect it being worn.  This can result in WebVR content taking over the headset when the user is using it outside the browser or inadvertent start of presentation due to the high sensitivity of the proximity sensor ",
+   "line": 6052
+  },
+  "dom.vr.oculus.enabled": {
+   "status": "enabled (#if defined(HAVE_64BIT_BUILD) && !defined(ANDROID)); disabled (#else)",
+   "description": "Oculus device",
+   "line": 6118
+  },
+  "dom.vr.oculus.invisible.enabled": {
+   "status": "enabled",
+   "description": "When enabled, Oculus sessions may be created with the ovrInit_Invisible flag if a page is using tracking but not presenting.  When a page begins presenting VR frames, the session will be re-initialized without the flag.  This eliminates the \"Firefox not responding\" warnings in the headset, but might not be compatible with all versions of the Oculus runtime.",
+   "line": 6135
+  },
+  "dom.vr.openvr.enabled": {
+   "status": "disabled (#if !defined(HAVE_64BIT_BUILD) && !defined(ANDROID)); enabled (#elif defined(XP_WIN) || defined(XP_MACOSX)); disabled (#else)",
+   "description": "OpenVR device",
+   "line": 6154
+  },
+  "dom.vr.osvr.enabled": {
+   "status": "disabled",
+   "description": "OSVR device",
+   "line": 6169
+  },
+  "dom.vr.poseprediction.enabled": {
+   "status": "enabled",
+   "description": "Pose prediction reduces latency effects by returning future predicted HMD poses to callers of the WebVR API.  This currently only has an effect for Oculus Rift on SDK 0.8 or greater.",
+   "line": 6177
+  },
+  "dom.vr.process.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); disabled (#else)",
+   "description": "Enable a separate process for VR module.",
+   "line": 6183
+  },
+  "dom.vr.puppet.enabled": {
+   "status": "disabled",
+   "description": "Puppet device, used for simulating VR hardware within tests and dev tools.",
+   "line": 6198
+  },
+  "dom.vr.webxr.enabled": {
+   "status": "disabled",
+   "description": "Is support for WebXR APIs enabled?",
+   "line": 6213
+  },
+  "dom.w3c_touch_events.legacy_apis.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "In case Touch API is enabled, this pref controls whether to support ontouch* event handlers, document.createTouch, document.createTouchList and document.createEvent(\"TouchEvent\").",
+   "line": 6283
+  },
+  "dom.webaudio.enabled": {
+   "status": "enabled",
+   "description": "Is support for the Web Audio API enabled?",
+   "line": 6296
+  },
+  "dom.webkitBlink.dirPicker.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6301
+  },
+  "dom.selection.mimic_chrome_tostring.enabled": {
+   "status": "enabled",
+   "description": "Mimic Chrome's window.getSelection().toString() behaviour",
+   "line": 6312
+  },
+  "dom.serializer.normalize_inline_style_when_copying.enabled": {
+   "status": "enabled",
+   "description": "If true, when copying, the inline style attribute is normalized by being serialized from its parsed declaration block.",
+   "line": 6319
+  },
+  "dom.shadowdom.new_caretPositionFromPoint_behavior.enabled": {
+   "status": "enabled",
+   "description": "When this pref is enabled: - Shadow DOM is not pierced by default anymore - The method accepts optional CaretPositionFromPointOptions to allow piercing certain ShadowRoots https://drafts.csswg.org/cssom-view/#dom-document-caretpositionfrompoint",
+   "line": 6330
+  },
+  "dom.shadowdom.referenceTarget.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 6335
+  },
+  "dom.webcomponents.lift-adoptedstylesheets-restriction.enabled": {
+   "status": "disabled",
+   "description": "Is the constructed flag error check disabled during adoptedStyleSheets setter? https://github.com/w3c/csswg-drafts/issues/10013",
+   "line": 6349
+  },
+  "dom.webcrypto.encapsulation.enabled": {
+   "status": "nightly",
+   "description": "Whether ML-KEM key encapsulation in WebCrypto is enabled.",
+   "line": 6355
+  },
+  "dom.webcrypto.mldsa.enabled": {
+   "status": "disabled",
+   "description": "Whether ML-DSA in WebCrypto is enabled.",
+   "line": 6361
+  },
+  "dom.webgpu.enabled": {
+   "status": "enabled (#if defined(XP_WIN) || defined(XP_MACOSX) && defined(MOZ_AARCH64)); nightly (#else)",
+   "description": "Is support for the WebGPU API enabled? When this condition changes, be sure to update the `run-if` / `skip-if` conditions in `dom/webgpu/tests/mochitest/*.toml` accordingly. preprocessor.py doesn't understand parentheses, but && is higher precedence than ||, meaning this pref defaults to true on any Windows architecture, or on aarch64 (Apple Silicon) MacOS.",
+   "line": 6374
+  },
+  "dom.webgpu.service-workers.enabled": {
+   "status": "enabled (#if defined(XP_WIN) || defined(XP_MACOSX) && defined(MOZ_AARCH64)); nightly (#else)",
+   "description": "Is support for the Web GPU API enabled on service workers?",
+   "line": 6395
+  },
+  "dom.webgpu.external-texture.enabled": {
+   "status": "enabled (#if defined(XP_WIN) || defined(XP_MACOSX)); disabled (#else)",
+   "description": "Whether WebGPU's GPUExternalTexture API is enabled.",
+   "line": 6432
+  },
+  "dom.webkitBlink.filesystem.enabled": {
+   "status": "enabled",
+   "description": "Is support for HTMLInputElement.webkitEntries enabled?",
+   "line": 6482
+  },
+  "dom.webmidi.enabled": {
+   "status": "@IS_NOT_MOBILE@",
+   "description": "Whether the WebMIDI API is enabled",
+   "line": 6488
+  },
+  "dom.webserial.enabled": {
+   "status": "@IS_NOT_MOBILE@",
+   "description": "Whether the WebSerial API is enabled",
+   "line": 6500
+  },
+  "dom.webserial.testing.enabled": {
+   "status": "disabled",
+   "description": "whether to use the TestSerialPlatformService",
+   "line": 6512
+  },
+  "dom.webnotifications.forbid_nested_first_party.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6517
+  },
+  "dom.webnotifications.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6522
+  },
+  "dom.webnotifications.navigate.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6527
+  },
+  "dom.webnotifications.privateBrowsing.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6532
+  },
+  "dom.webnotifications.requireinteraction.enabled": {
+   "status": "enabled (#if defined(XP_WIN) || defined(XP_LINUX)); nightly (#else)",
+   "description": "",
+   "line": 6542
+  },
+  "dom.webnotifications.silent.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6551
+  },
+  "dom.webnotifications.vibrate.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 6556
+  },
+  "dom.webnotifications.actions.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 6561
+  },
+  "dom.webnotifications.testing.force_storage_cleanup.enabled": {
+   "status": "disabled",
+   "description": "Forcing all notification requests do storage cleanup.",
+   "line": 6586
+  },
+  "dom.worker.remoteDebugger.enabled": {
+   "status": "nightly",
+   "description": "Selects which WorkerDebugger mechanism is used to expose a worker to the debugger (DevTools, WebDriver BiDi). When false (default), each content process registers its nsIWorkerDebugger on its own main thread (the legacy mechanism). When true, the worker registers a RemoteWorkerDebugger in the parent process main thread over IPC, so all workers are exposed through the parent-process WorkerDebuggerM",
+   "line": 6618
+  },
+  "dom.workers.testing.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 6623
+  },
+  "dom.webshare.enabled": {
+   "status": "nightly (#ifdef XP_WIN); disabled (#else)",
+   "description": "WebShare API - exposes navigator.share()",
+   "line": 6639
+  },
+  "dom.suspend_inactive.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "Whether we should suspend inactive tabs or not",
+   "line": 6661
+  },
+  "dom.origin_agent_cluster.enabled": {
+   "status": "enabled",
+   "description": "Whether or not the `Origin-Agent-Cluster` HTTP header is enabled.",
+   "line": 6716
+  },
+  "dom.document.name_getter_prevent_shadowing.enabled": {
+   "status": "nightly",
+   "description": "Whether to block the shadowing of known document properties.",
+   "line": 6729
+  },
+  "dom.about-blank-ckeditor-hack.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable about:blank async-load workaround for ckeditor.",
+   "line": 6735
+  },
+  "dom.about-blank-gwt-hack.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable about:blank async-load workaround for GWT's RichTextArea.",
+   "line": 6747
+  },
+  "dom.about-blank-polarion-gwt-hack.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable about:blank async-load workaround for Polarion's version of the GWT's RichTextArea.",
+   "line": 6754
+  },
+  "dom.about-blank-cyclos-gwt-hack.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable about:blank async-load workaround for Cyclos' richTextField.",
+   "line": 6760
+  },
+  "dom.about-blank-ze-hack.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable about:blank async-load workaround for ZE.",
+   "line": 6772
+  },
+  "dom.xslt.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable XSLT.",
+   "line": 6784
+  },
+  "extensions.content_web_accessible.enabled": {
+   "status": "disabled",
+   "description": "Pref that enforces the use of web_accessible_resources for content loads. This behavior is default for MV3.  The pref controls this for MV2.",
+   "line": 6891
+  },
+  "extensions.InstallTrigger.enabled": {
+   "status": "enabled",
+   "description": "Whether the InstallTrigger global should be enabled (kept for compatibility, as it is still used in the wild as an improper UA detection method)",
+   "line": 6898
+  },
+  "extensions.backgroundServiceWorker.enabled": {
+   "status": "disabled",
+   "description": "Whether the background.service_worker in the extension manifest.json file is enabled. all.js locks the pref to false when MOZ_WEBEXT_WEBIDL_ENABLED is false.",
+   "line": 6906
+  },
+  "extensions.webRequest.urlClassification.enabled": {
+   "status": "disabled",
+   "description": "Whether webRequest and proxy event details include urlClassification, and webRequest.UrlClassificationFlags is defined.",
+   "line": 6950
+  },
+  "extensions.webapi.enabled": {
+   "status": "@IS_NOT_ANDROID@",
+   "description": "Whether to expose the AddonManager web API.",
+   "line": 7014
+  },
+  "full-screen-api.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 7223
+  },
+  "full-screen-api.pointer-lock.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 7248
+  },
+  "general.smoothScroll.msdPhysics.enabled": {
+   "status": "nightly",
+   "description": "Alternative smooth scroll physics. (\"MSD\" = Mass-Spring-Damper)",
+   "line": 7454
+  },
+  "geo.enabled": {
+   "status": "enabled",
+   "description": "Is support for Navigator.geolocation enabled?",
+   "line": 7494
+  },
+  "gfx.angle.vulkan.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 7548
+  },
+  "gfx.apitrace.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 7553
+  },
+  "gfx.cairo_quartz_cg_layer.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 7596
+  },
+  "gfx.canvas.accelerated.aa-stroke.enabled": {
+   "status": "enabled",
+   "description": "Whether to use aa-stroke to accelerate stroked paths.",
+   "line": 7732
+  },
+  "gfx.canvas.colorspace.enabled": {
+   "status": "disabled",
+   "description": "Support for partial colorspace handling in Canvas",
+   "line": 7744
+  },
+  "gfx.egl.prefer-gles.enabled": {
+   "status": "enabled (#if defined(MOZ_WIDGET_GTK) && defined(MOZ_AARCH64)); disabled (#else)",
+   "description": "",
+   "line": 8140
+  },
+  "gfx.font-list-omt.enabled": {
+   "status": "enabled (#if defined(XP_MACOSX)); disabled (#else)",
+   "description": "",
+   "line": 8159
+  },
+  "gfx.font-path-set.enabled": {
+   "status": "nightly",
+   "description": "[Windows] Whether the set of installed font file paths is built in the parent process. When it is, the sandbox uses it to allow child processes to read installed font files, rather than adding individual rules for each font.",
+   "line": 8182
+  },
+  "gfx.font_rendering.opentype_svg.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 8230
+  },
+  "gfx.font_rendering.graphite.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 8306
+  },
+  "gfx.logging.texture-usage.enabled": {
+   "status": "disabled",
+   "description": "The maximums here are quite conservative, we can tighten them if problems show up.",
+   "line": 8342
+  },
+  "gfx.logging.peak-texture-usage.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 8347
+  },
+  "gfx.logging.slow-frames.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 8352
+  },
+  "gfx.perf-warnings.enabled": {
+   "status": "disabled",
+   "description": "Log severe performance warnings to the error console and profiles. This should be use to quickly find which slow paths are used by test cases.",
+   "line": 8414
+  },
+  "gfx.webrender.dcomp-win.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 8524
+  },
+  "gfx.webrender.triple-buffering.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 8529
+  },
+  "gfx.webrender.scissored-cache-clears.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 8933
+  },
+  "gfx.remote-texture.recycle.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 9358
+  },
+  "image.decode-immediately.enabled": {
+   "status": "disabled",
+   "description": "Decode all images automatically on load, ignoring our normal heuristics.",
+   "line": 9488
+  },
+  "image.testing.decode-sync.enabled": {
+   "status": "disabled",
+   "description": "Decode all images synchronously, intended to be used for reftests.",
+   "line": 9494
+  },
+  "image.downscale-during-decode.enabled": {
+   "status": "enabled",
+   "description": "Whether we attempt to downscale images during decoding.",
+   "line": 9500
+  },
+  "image.jpeg.dct-scaling.enabled": {
+   "status": "enabled",
+   "description": "Whether to use libjpeg-turbo DCT scaling to produce a reduced-size intermediate image before the downscaling filter.",
+   "line": 9507
+  },
+  "image.webp.scaled-decoding.enabled": {
+   "status": "enabled",
+   "description": "Whether to use libwebp's rescaler to produce a reduced-size intermediate image before the downscaling filter.",
+   "line": 9523
+  },
+  "image.avif.sequence.enabled": {
+   "status": "enabled",
+   "description": "Whether to allow decoding of animated AVIF sequences.",
+   "line": 9671
+  },
+  "image.jxl.enabled": {
+   "status": "enabled",
+   "description": "Whether we attempt to decode JXL images or not.",
+   "line": 9685
+  },
+  "layers.amd-switchable-gfx.enabled": {
+   "status": "enabled",
+   "description": "Whether we allow AMD switchable graphics.",
+   "line": 10867
+  },
+  "layers.async-pan-zoom.enabled": {
+   "status": "enabled",
+   "description": "Whether to use async panning and zooming.",
+   "line": 10873
+  },
+  "layers.deaa.enabled": {
+   "status": "disabled (#if defined(MOZ_WIDGET_ANDROID)); enabled (#else)",
+   "description": "Enable DEAA antialiasing for transformed layers in the compositor.",
+   "line": 10892
+  },
+  "layers.gpu-process.enabled": {
+   "status": "enabled (#if defined(XP_WIN) || defined(MOZ_WIDGET_ANDROID) || defined(XP_MACOSX)); false  # we'd like this to be @IS_NIGHTLY_BUILD@, see Bug 1927058 (#elif defined(MOZ_X11)); disabled (#else)",
+   "description": "",
+   "line": 10929
+  },
+  "layers.shared-buffer-provider.enabled": {
+   "status": "enabled",
+   "description": "Copy-on-write canvas.",
+   "line": 11057
+  },
+  "layout.accessiblecaret.enabled": {
+   "status": "disabled",
+   "description": "Debug-only pref to force enable the AccessibleCaret. If you want to control AccessibleCaret by mouse, you'll need to set \"layout.accessiblecaret.hide_carets_for_mouse_input\" to false.",
+   "line": 11081
+  },
+  "layout.accessiblecaret.magnifier.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "To support magnify glass, whether we dispatch additional chrome event such as dragcaret.",
+   "line": 11169
+  },
+  "layout.css.tree-counting-functions.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable CSS tree-counting functions (sibling-index(), sibling-count()). https://drafts.csswg.org/css-values-5/#tree-counting",
+   "line": 11227
+  },
+  "layout.css.alpha-color-function.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable the CSS alpha() color function. https://drafts.csswg.org/css-color-5/#relative-alpha",
+   "line": 11235
+  },
+  "layout.css.anchor-positioning.follows-transforms.enabled": {
+   "status": "enabled",
+   "description": "Whether anchor positioning takes the anchor element's transforms into account. https://drafts.csswg.org/css-anchor-position-1/#determining",
+   "line": 11243
+  },
+  "layout.css.appearance-base.enabled": {
+   "status": "disabled",
+   "description": "Whether to enable appearance: base for authors.",
+   "line": 11250
+  },
+  "layout.css.custom-media.enabled": {
+   "status": "disabled",
+   "description": "Whether to enable CSS @custom-media https://drafts.csswg.org/mediaqueries-5/ TODO(emilio): Needs more tests before enabling.",
+   "line": 11259
+  },
+  "layout.css.margin-trim.enabled": {
+   "status": "nightly",
+   "description": "Whether to enable the CSS margin-trim property https://drafts.csswg.org/css-box-4/#margin-trim",
+   "line": 11267
+  },
+  "layout.css.module-scripts.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable CSS Module Scripts support. https://html.spec.whatwg.org/#creating-a-css-module-script",
+   "line": 11275
+  },
+  "layout.css.display-animations.enabled": {
+   "status": "disabled",
+   "description": "Whether the `display` property is animatable (CSS Display Animations). https://github.com/w3c/csswg-drafts/issues/6429",
+   "line": 11282
+  },
+  "layout.css.starting-style-at-rules.enabled": {
+   "status": "enabled",
+   "description": "Whether @starting-style is enabled?",
+   "line": 11305
+  },
+  "layout.css.style-queries.enabled": {
+   "status": "enabled",
+   "description": "Whether style() container queries are enabled",
+   "line": 11312
+  },
+  "layout.css.counter-ancestor-scope.enabled": {
+   "status": "enabled",
+   "description": "Should we look for counter ancestor scopes first?",
+   "line": 11326
+  },
+  "layout.css.moz-control-character-visibility.enabled": {
+   "status": "disabled",
+   "description": "Whether the `-moz-control-character-visibility` property is exposed to content. Only for testing purposes.",
+   "line": 11341
+  },
+  "layout.css.moz-appearance.enabled": {
+   "status": "enabled",
+   "description": "Whether the `-moz-appearance` property is exposed to content.",
+   "line": 11348
+  },
+  "layout.css.moz-appearance.webidl.enabled": {
+   "status": "disabled",
+   "description": "Whether the `-moz-appearance` property is exposed to CSSStyleProperties.",
+   "line": 11355
+  },
+  "layout.css.cached-scrollbar-styles.enabled": {
+   "status": "enabled",
+   "description": "Is the codepath for using cached scrollbar styles enabled?",
+   "line": 11409
+  },
+  "layout.css.system-ui.enabled": {
+   "status": "enabled",
+   "description": "Whether the system-ui generic family is enabled.",
+   "line": 11421
+  },
+  "layout.css.background-clip.border-area.enabled": {
+   "status": "enabled",
+   "description": "Is support for CSS background-clip: border-area enabled?",
+   "line": 11441
+  },
+  "layout.css.backdrop-filter.enabled": {
+   "status": "enabled",
+   "description": "Is support for CSS backdrop-filter enabled?",
+   "line": 11448
+  },
+  "layout.css.basic-shape-shape.enabled": {
+   "status": "enabled",
+   "description": "Is support for shape() enabled?",
+   "line": 11460
+  },
+  "layout.css.border-shape.enabled": {
+   "status": "disabled",
+   "description": "Is support for CSS Borders 4 border-shape enabled?",
+   "line": 11467
+  },
+  "layout.css.corner-shape.enabled": {
+   "status": "nightly",
+   "description": "Is support for CSS Borders 4 corner-shape enabled?",
+   "line": 11474
+  },
+  "layout.css.color-mix-multi-color.enabled": {
+   "status": "enabled",
+   "description": "Is multiple color items upported for color-mix()?",
+   "line": 11481
+  },
+  "layout.css.convertFromNode.enabled": {
+   "status": "disabled",
+   "description": "Is support for GeometryUtils.convert*FromNode enabled?",
+   "line": 11495
+  },
+  "layout.css.ellipse-corners.enabled": {
+   "status": "nightly",
+   "description": "Is support for closest/farthest-corner enabled in ellipse()?",
+   "line": 11501
+  },
+  "layout.css.cross-fade.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 11507
+  },
+  "layout.css.fit-content-function.enabled": {
+   "status": "disabled",
+   "description": "Is support for fit-content() enabled?",
+   "line": 11514
+  },
+  "layout.css.flow-alignment.enabled": {
+   "status": "disabled",
+   "description": "Are the flow-start and flow-end alignment keywords enabled? https://github.com/w3c/csswg-drafts/issues/14052",
+   "line": 11522
+  },
+  "layout.css.getBoxQuads.enabled": {
+   "status": "disabled",
+   "description": "Is support for GeometryUtils.getBoxQuads enabled?",
+   "line": 11563
+  },
+  "layout.css.grid-subgrid-baselines.enabled": {
+   "status": "nightly",
+   "description": "Should we propagate baseline alignment information from a parent grid into its subgrids?",
+   "line": 11577
+  },
+  "layout.css.display-grid-lanes.enabled": {
+   "status": "disabled",
+   "description": "Enable the new css-grid-3 specification of grid-lanes. https://drafts.csswg.org/css-grid-3/",
+   "line": 11584
+  },
+  "layout.css.ident-function.enabled": {
+   "status": "enabled",
+   "description": "Is support for the ident() arbitrary substitution function enabled? https://drafts.csswg.org/css-values-5/#ident",
+   "line": 11592
+  },
+  "layout.css.inherit-function.enabled": {
+   "status": "nightly",
+   "description": "Is support for the inherit() arbitrary substitution function enabled? https://drafts.csswg.org/css-values-5/#funcdef-inherit",
+   "line": 11600
+  },
+  "layout.css.initial-letter.enabled": {
+   "status": "disabled",
+   "description": "Is support for CSS initial-letter property enabled?",
+   "line": 11607
+  },
+  "layout.css.intrinsic-min-max-block-size.enabled": {
+   "status": "disabled",
+   "description": "Is support for intrinsic sizing keywords (min-content, max-content, fit-content) on min-block-size and max-block-size enabled? See https://bugzilla.mozilla.org/show_bug.cgi?id=1672559",
+   "line": 11615
+  },
+  "layout.css.intrinsic-size-first-letter.enabled": {
+   "status": "enabled",
+   "description": "Is eager first-letter processing during intrinsic size computation enabled?",
+   "line": 11621
+  },
+  "layout.css.motion-path-url.enabled": {
+   "status": "enabled",
+   "description": "Is support for motion-path url enabled?",
+   "line": 11650
+  },
+  "layout.css.osx-font-smoothing.enabled": {
+   "status": "enabled (#if defined(XP_MACOSX)); disabled (#else)",
+   "description": "Is -moz-osx-font-smoothing enabled? (Only supported in OSX builds)",
+   "line": 11663
+  },
+  "layout.css.overflow-moz-hidden-unscrollable.enabled": {
+   "status": "disabled",
+   "description": "Is support for CSS overflow: -moz-hidden-unscrollable enabled",
+   "line": 11673
+  },
+  "layout.css.margin-rules.enabled": {
+   "status": "disabled",
+   "description": "Enables support for @margin rules.",
+   "line": 11680
+  },
+  "layout.css.properties-and-values.enabled": {
+   "status": "enabled",
+   "description": "Whether Properties and Values is enabled",
+   "line": 11687
+  },
+  "layout.css.at-scope.enabled": {
+   "status": "enabled",
+   "description": "Whether @scope rule is enabled",
+   "line": 11694
+  },
+  "layout.css.prefers-color-scheme.meta-tag.enabled": {
+   "status": "@IS_NIGHTLY_OR_DEV_EDITION@",
+   "description": "",
+   "line": 11700
+  },
+  "layout.css.prefers-reduced-transparency.enabled": {
+   "status": "disabled",
+   "description": "Dictates whether or not the prefers-reduced-transparency media query is enabled.",
+   "line": 11715
+  },
+  "layout.css.inverted-colors.enabled": {
+   "status": "disabled",
+   "description": "Dictates whether or not the inverted-colors media query is enabled.",
+   "line": 11722
+  },
+  "layout.css.webkit-input-placeholder.enabled": {
+   "status": "enabled",
+   "description": "Is support for ::-webkit-input-placeholder enabled?",
+   "line": 11765
+  },
+  "layout.css.progress-function.enabled": {
+   "status": "enabled",
+   "description": "Is support for the progress() function enabled? https://drafts.csswg.org/css-values-5/#progress",
+   "line": 11773
+  },
+  "layout.css.random.enabled": {
+   "status": "enabled",
+   "description": "Is support for the random() function enabled? https://drafts.csswg.org/css-values-5/#random",
+   "line": 11781
+  },
+  "layout.css.random-item.enabled": {
+   "status": "nightly",
+   "description": "Is support for the random-item() function enabled? https://drafts.csswg.org/css-values-5/#random-item",
+   "line": 11789
+  },
+  "layout.css.revert-rule.enabled": {
+   "status": "enabled",
+   "description": "Enable revert-rule: https://drafts.csswg.org/css-cascade-5/#revert-rule-keyword",
+   "line": 11796
+  },
+  "layout.css.ruby.intercharacter.enabled": {
+   "status": "disabled",
+   "description": "Are inter-character ruby annotations enabled?",
+   "line": 11809
+  },
+  "layout.css.scroll-driven-animations.enabled": {
+   "status": "enabled",
+   "description": "Whether the scroll-driven animations generated by CSS is enabled. This also include animation-timeline property.",
+   "line": 11848
+  },
+  "layout.css.scroll-state.enabled": {
+   "status": "disabled",
+   "description": "Whether container scroll-state queries are enabled.",
+   "line": 11871
+  },
+  "layout.css.supports.at-rule.enabled": {
+   "status": "enabled",
+   "description": "Is the at-rule() function in @supports enabled?",
+   "line": 11924
+  },
+  "layout.css.use-counters.enabled": {
+   "status": "enabled",
+   "description": "Are counters for implemented CSS properties enabled?",
+   "line": 11931
+  },
+  "layout.css.use-counters-unimplemented.enabled": {
+   "status": "enabled",
+   "description": "Are counters for unimplemented CSS properties enabled?",
+   "line": 11937
+  },
+  "layout.css.text-transform.uppercase-eszett.enabled": {
+   "status": "disabled",
+   "description": "Whether the \"modern\" uppercase mapping of ß to ẞ (rather than SS) is used.",
+   "line": 11956
+  },
+  "layout.css.text-autospace.enabled": {
+   "status": "enabled",
+   "description": "Is support for CSS text-autospace property enabled? https://drafts.csswg.org/css-text-4/#text-autospace-property",
+   "line": 11963
+  },
+  "layout.css.text-autospace-size.enabled": {
+   "status": "nightly",
+   "description": "Is support for CSS text-autospace-size property enabled? https://github.com/w3c/csswg-drafts/issues/8510#issuecomment-6438888621",
+   "line": 11970
+  },
+  "layout.css.text-box.enabled": {
+   "status": "enabled",
+   "description": "Is support for CSS text-box property enabled? https://drafts.csswg.org/css-inline-3/#text-box-shorthand",
+   "line": 11977
+  },
+  "layout.css.text-wrap-balance-after-clamp.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 11988
+  },
+  "layout.css.text-decoration-inset.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 11998
+  },
+  "layout.css.text-decoration-inset-percentage.enabled": {
+   "status": "disabled",
+   "description": "Support the percentage value for text-decoration-inset. https://github.com/w3c/csswg-drafts/issues/8403",
+   "line": 12006
+  },
+  "layout.css.link-parameters.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 12012
+  },
+  "layout.css.zoom.enabled": {
+   "status": "enabled",
+   "description": "Support for the css Zoom property.",
+   "line": 12019
+  },
+  "layout.css.quotes.match-parent.enabled": {
+   "status": "nightly",
+   "description": "Support the `match-parent` value of CSS `quotes`.",
+   "line": 12026
+  },
+  "layout.css.android-pip.enabled": {
+   "status": "enabled",
+   "description": "CSS for android picture-in-picture. See bug 1940052.",
+   "line": 12033
+  },
+  "layout.dynamic-reflow-roots.enabled": {
+   "status": "nightly",
+   "description": "Are dynamic reflow roots enabled?",
+   "line": 12108
+  },
+  "layout.flexbox.item-final-reflow-optimization.enabled": {
+   "status": "enabled",
+   "description": "Enables the mechanism to optimize away flex item's final reflow. Warning: Disabling the pref will impact the performance. This is useful only for debugging flexbox issues.",
+   "line": 12116
+  },
+  "layout.forms.input-type-search.enabled": {
+   "status": "disabled",
+   "description": "Enables the <input type=search> custom layout frame with a clear icon. Still needs tests and a web-exposed way to remove that icon, see bug 1654288.",
+   "line": 12123
+  },
+  "layout.forms.reveal-password-button.enabled": {
+   "status": "disabled",
+   "description": "Enables the Reveal Password button inside a <input type=password>.",
+   "line": 12129
+  },
+  "layout.forms.button-input-align-content-block.enabled": {
+   "status": "nightly",
+   "description": "Whether we respect <button> and <input> align-content on blocks. See https://github.com/w3c/csswg-drafts/issues/14190",
+   "line": 12136
+  },
+  "layout.forms.textarea-sizing-excludes-auto-scrollbar.enabled": {
+   "status": "enabled",
+   "description": "If enabled, textareas won't include 'overflow:auto' scrollbars in their block-axis size (usually height).",
+   "line": 12143
+  },
+  "layout.inline.improved-negative-margins.enabled": {
+   "status": "enabled",
+   "description": "Whether inlines try to handle negative margins more correctly. Remove me after shipping for a release or two.",
+   "line": 12188
+  },
+  "layout.interruptible-reflow.enabled": {
+   "status": "enabled",
+   "description": "Enable/disable interruptible reflow, which allows reflows to stop before completion (and display the partial results) when user events are pending.",
+   "line": 12196
+  },
+  "layout.css.scroll-anchoring.enabled": {
+   "status": "enabled",
+   "description": "Pref to control enabling scroll anchoring.",
+   "line": 12321
+  },
+  "layout.css.scroll-anchoring.suppressions.enabled": {
+   "status": "enabled",
+   "description": "Pref to control disabling scroll anchoring suppression triggers, see https://drafts.csswg.org/css-scroll-anchoring/#suppression-triggers Those triggers should be unnecessary after bug 1561450.",
+   "line": 12366
+  },
+  "layout.css.shared-memory-ua-sheets.enabled": {
+   "status": "enabled",
+   "description": "Are shared memory User Agent style sheets enabled?",
+   "line": 12385
+  },
+  "layout.css.stretch-size-keyword.enabled": {
+   "status": "disabled",
+   "description": "Is the CSS 'stretch' keyword enabled, for size-valued properties like 'width' and 'height'? (Note: this is unrelated to the 'stretch' value for the various alignment properties like 'align-self'; this pref has has no influence on the 'stretch' keyword for those alignment properties.)",
+   "line": 12394
+  },
+  "layout.css.webkit-fill-available.enabled": {
+   "status": "enabled",
+   "description": "Is the '-webkit-fill-available' keyword enabled, as an alias for 'stretch'? NOTE: This pref being 'true' is sufficient to enable this keyword in the 'width' and 'height' properties (and their logical aliases).  To enable the keyword for other properties, see the \"all-size-properties\" variant below.",
+   "line": 12405
+  },
+  "layout.css.webkit-fill-available.all-size-properties.enabled": {
+   "status": "disabled",
+   "description": "This pref is an additional gate on whether the '-webkit-fill-available' keyword is enabled for other size-valued CSS properties (beyond 'width' and 'height'). In such properties, -webkit-fill-available will not be accepted unless this pref *and* layout.css.webkit-fill-available.enabled are both set to 'true'.",
+   "line": 12416
+  },
+  "layout.css.line-clamp.enabled": {
+   "status": "nightly",
+   "description": "TODO(Bug 1540681): Merge with the prefixed version. Is support for the unprefixed 'line-clamp' property enabled?",
+   "line": 12424
+  },
+  "layout.css.fake-webkit-scrollbar.enabled": {
+   "status": "enabled",
+   "description": "Whether we refer ::-webkit-scrollbar's width/height properties to disable overlay scrollbars.",
+   "line": 12439
+  },
+  "layout.css.details-content.enabled": {
+   "status": "enabled",
+   "description": "Is support for the ::details-content pseudo-element enabled?",
+   "line": 12455
+  },
+  "layout.css.field-sizing.enabled": {
+   "status": "enabled",
+   "description": "field-sizing CSS property",
+   "line": 12468
+  },
+  "layout.css.moz-placeholder.content.enabled": {
+   "status": "disabled",
+   "description": "Whether :-moz-placeholder is supported in content.",
+   "line": 12474
+  },
+  "layout.css.modern-range-pseudos.enabled": {
+   "status": "disabled",
+   "description": "Whether the modern ::slider-* pseudos are enabled.",
+   "line": 12481
+  },
+  "layout.css.typed-om.enabled": {
+   "status": "enabled",
+   "description": "Is support for CSS Typed Object Model API enabled? This feature is still under development. The pref is enabled on Nightly so Firefox results show up on wpt.fyi alongside other engines, and to gather real-world feedback. Only interfaces that are implemented are exposed. Color interfaces are additionally gated by layout.css.typed-om-color.enabled.",
+   "line": 12493
+  },
+  "layout.css.typed-om-color.enabled": {
+   "status": "disabled",
+   "description": "Is support for CSS Typed Object Model color interfaces enabled? Additional gate on top of layout.css.typed-om.enabled. Color interfaces (CSSColorValue and related) require both prefs to be true. Kept separate so color work can progress independently from the rest of Typed OM.",
+   "line": 12504
+  },
+  "layout.framevisibility.enabled": {
+   "status": "enabled",
+   "description": "Whether frame visibility tracking is enabled globally.",
+   "line": 12511
+  },
+  "layout.scrolled-area-changed.content.enabled": {
+   "status": "disabled",
+   "description": "Whether the MozScrolledAreaChanged event is fired to content listeners.",
+   "line": 12640
+  },
+  "mathml.a.element.enabled": {
+   "status": "nightly",
+   "description": "Enable MathMLAnchorElement dom interface (MathML <a> element).",
+   "line": 12662
+  },
+  "mathml.scale_stretchy_operators.enabled": {
+   "status": "enabled",
+   "description": "Enable scale transform for stretchy MathML operators. See bug 414277.",
+   "line": 12668
+  },
+  "mathml.lspace_rspace_for_child_spacing_during_mrow_layout.enabled": {
+   "status": "nightly",
+   "description": "Whether to use lspace/rspace values for the spacing around an embellished operator inside MathML elements that use the same layout algorithm as the mrow element, or that generate an anonymous <mrow> box (mrow, math, mstyle, msqrt, mphantom, ...).",
+   "line": 12720
+  },
+  "media.lazy_loading.enabled": {
+   "status": "disabled",
+   "description": "Enable lazy loading for media elements (video and audio)",
+   "line": 12822
+  },
+  "media.mediacapabilities.codec-support-cache.enabled": {
+   "status": "disabled",
+   "description": "When true, MediaCapabilities answers non-WebRTC decoding support queries from the cached codec-support snapshot (PDMFactorySupport), waiting asynchronously for remote processes to report their support. When false, it falls back to the original behaviour of creating a decoder and querying it (video) or a synchronous PDMFactorySupport query (audio).",
+   "line": 12883
+  },
+  "media.mediacapabilities.webrtc.enabled": {
+   "status": "enabled",
+   "description": "Enable WebRTC type support in Media Capabilities API.",
+   "line": 12889
+  },
+  "media.mediacapabilities.legacy.enabled": {
+   "status": "disabled",
+   "description": "When true (or when the page host is in legacy.allowlist), Media Capabilities skips the colorGamut, transferFunction, and scalabilityMode validation paths that would otherwise reject \"inapplicable member\" or \"color space mismatch\".",
+   "line": 12905
+  },
+  "media.privatebrowsing.metadata.enabled": {
+   "status": "disabled",
+   "description": "Whether to expose media metadata to system media controls in private browsing mode",
+   "line": 12926
+  },
+  "media.resampling.enabled": {
+   "status": "disabled",
+   "description": "AudioSink",
+   "line": 12932
+  },
+  "media.forcestereo.enabled": {
+   "status": "disabled (#if defined(XP_WIN) || defined(XP_DARWIN) || defined(MOZ_PULSEAUDIO)); enabled (#else)",
+   "description": "libcubeb backend implements .get_preferred_channel_layout",
+   "line": 12938
+  },
+  "media.mediasource.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable MediaSource support.",
+   "line": 12950
+  },
+  "media.mediasource.vp9.enabled": {
+   "status": "@IS_NOT_MOBILE@",
+   "description": "Check if vp9 is enabled by default in mediasource. False on Android. If disabled, vp9 will only be enabled under some conditions: - h264 HW decoding is not supported - mp4 is not enabled - Device was deemed fast enough to decode VP9 via the VP9Benchmark utility - A VP9 HW decoder is present.",
+   "line": 12961
+  },
+  "media.mediasource.experimental.enabled": {
+   "status": "disabled",
+   "description": "Whether to enable MediaSource v2 support.",
+   "line": 12967
+  },
+  "media.mediasource.mp3.enabled": {
+   "status": "nightly",
+   "description": "Whether MediaSource supports the audio/mpeg byte stream format.",
+   "line": 12973
+  },
+  "media.mediasource.aac.enabled": {
+   "status": "nightly",
+   "description": "Whether MediaSource supports the audio/aac byte stream format.",
+   "line": 12979
+  },
+  "media.ruin-av-sync.enabled": {
+   "status": "disabled",
+   "description": "true for talos tests so that VideoSink passes on the most recently decoded frame to exercise the compositor even when the frame is out of date because the decoder is stressed. If this were true for normal playback, then presentation of such late decoded video frames would be out of sync with audio, and VideoPlaybackQuality metrics would provide no indication of the poor playback. [1] For normal pl",
+   "line": 12994
+  },
+  "media.eme.enabled": {
+   "status": "disabled (#if defined(XP_LINUX) && !defined(MOZ_WIDGET_ANDROID)); enabled (#else)",
+   "description": "Encrypted Media Extensions",
+   "line": 13000
+  },
+  "media.eme.hdcp-policy-check.enabled": {
+   "status": "enabled",
+   "description": "Is support for MediaKeys.getStatusForPolicy enabled?",
+   "line": 13048
+  },
+  "media.eme.mediadrm.origin-id.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "Enable per-origin provisioning for MediaDrm on Android",
+   "line": 13054
+  },
+  "media.clearkey.persistent-license.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 13071
+  },
+  "media.clearkey.test-key-systems.enabled": {
+   "status": "disabled",
+   "description": "Are test specific clearkey key systems enabled and exposed?",
+   "line": 13077
+  },
+  "media.ffvpx-hw.enabled": {
+   "status": "enabled (#if defined(MOZ_WIDGET_GTK)); @IS_NIGHTLY_OR_DEV_EDITION@ (#elif defined(XP_WIN)); enabled (#elif defined(ANDROID)); disabled (#else)",
+   "description": "",
+   "line": 13211
+  },
+  "media.rdd-process.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(ANDROID)); enabled (#elif defined(XP_LINUX)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "",
+   "line": 13256
+  },
+  "media.rdd-retryonfailure.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13277
+  },
+  "media.rdd-ffmpeg.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13303
+  },
+  "media.rdd-ffvpx.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(ANDROID)); enabled (#elif defined(XP_LINUX)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "",
+   "line": 13310
+  },
+  "media.rdd-wmf.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13332
+  },
+  "media.rdd-applemedia.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13339
+  },
+  "media.rdd-vorbis.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(ANDROID)); enabled (#elif defined(XP_LINUX)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "",
+   "line": 13345
+  },
+  "media.rdd-vpx.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(ANDROID)); enabled (#elif defined(XP_LINUX)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "",
+   "line": 13366
+  },
+  "media.rdd-wav.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(ANDROID)); enabled (#elif defined(XP_LINUX)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "",
+   "line": 13387
+  },
+  "media.rdd-opus.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(ANDROID)); enabled (#elif defined(XP_LINUX)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "",
+   "line": 13408
+  },
+  "media.utility-process.enabled": {
+   "status": "enabled (#if defined(XP_WIN)); enabled (#elif defined(XP_MACOSX)); enabled (#elif defined(XP_LINUX) || defined(ANDROID)); enabled (#elif defined(XP_FREEBSD)); enabled (#elif defined(XP_OPENBSD)); enabled (#elif defined(XP_SOLARIS)); disabled (#else)",
+   "description": "This pref is here to control whether we want to perform audio decoding by using the IPC actor within the Utility process rather than the RDD process. When it is set to true, then the utility process will take precedence over RDD to perform audio decoding.",
+   "line": 13438
+  },
+  "media.hevc.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13762
+  },
+  "media.hardware-video-decoding.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13772
+  },
+  "media.hardware-video-decoding-vulkan.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 13782
+  },
+  "media.hardware-video-decoding-vulkan.direct-export.enabled": {
+   "status": "disabled",
+   "description": "Whether to map Vulkan decoder output directly to DRM PRIME (zero-copy).",
+   "line": 13793
+  },
+  "media.hardware-video-encoding.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 13804
+  },
+  "media.decoder.recycle.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "Whether to check the decoder supports recycling.",
+   "line": 13815
+  },
+  "media.decoder.frame-color-metadata.enabled": {
+   "status": "disabled",
+   "description": "Whether to preserve color metadata from decoded video frames. Disabled by default until encoder color-space signaling is complete (Bug 1869825).",
+   "line": 13822
+  },
+  "media.decoder.skip-to-next-key-frame.enabled": {
+   "status": "enabled",
+   "description": "Should MFR try to skip to the next key frame?",
+   "line": 13828
+  },
+  "media.gmp.decoder.enabled": {
+   "status": "enabled",
+   "description": "True if we allow use of any decoders found in GMP plugins.",
+   "line": 13860
+  },
+  "media.gmp.encoder.enabled": {
+   "status": "disabled",
+   "description": "True if we allow use of any encoders found in GMP plugins.",
+   "line": 13884
+  },
+  "media.suspend-background-video.enabled": {
+   "status": "enabled",
+   "description": "Whether to suspend decoding of videos in background tabs.",
+   "line": 13902
+  },
+  "media.track.enabled": {
+   "status": "disabled",
+   "description": "AudioTrack and VideoTrack support",
+   "line": 13920
+  },
+  "media.captureStream.enabled": {
+   "status": "enabled",
+   "description": "This pref enables the HTMLMediaElement API captureStream.",
+   "line": 13926
+  },
+  "media.webspeech.synth.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14014
+  },
+  "media.encoder.webm.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14020
+  },
+  "media.video_stats.enabled": {
+   "status": "enabled",
+   "description": "Are video stats enabled? (Disabling can help prevent fingerprinting.)",
+   "line": 14046
+  },
+  "media.video.dropped_frame_stats.enabled": {
+   "status": "enabled",
+   "description": "forces the number of dropped frames to 0",
+   "line": 14052
+  },
+  "media.opus.enabled": {
+   "status": "enabled",
+   "description": "Opus",
+   "line": 14088
+  },
+  "media.wave.enabled": {
+   "status": "enabled",
+   "description": "Wave",
+   "line": 14094
+  },
+  "media.ogg.enabled": {
+   "status": "enabled",
+   "description": "Ogg",
+   "line": 14100
+  },
+  "media.webm.enabled": {
+   "status": "enabled",
+   "description": "WebM",
+   "line": 14106
+  },
+  "media.av1.enabled": {
+   "status": "enabled",
+   "description": "AV1",
+   "line": 14112
+  },
+  "media.mkv.enabled": {
+   "status": "enabled",
+   "description": "Matroska",
+   "line": 14118
+  },
+  "media.flac.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14138
+  },
+  "media.hls.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "Hls",
+   "line": 14144
+  },
+  "media.mp4.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14158
+  },
+  "media.mp4.frame-ends-across-fragments.enabled": {
+   "status": "nightly",
+   "description": "Whether the end of a video frame in fragmented MP4 is set to the start of the next frame in presentation order when that frame comes in a later fragment or append: the frame is extended to it, or cut back when a new frame starts inside it. Used by the MP4 parser and by the MSE track buffer.",
+   "line": 14172
+  },
+  "media.autoplay.block-event.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 14203
+  },
+  "media.media-capabilities.screen.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 14208
+  },
+  "media.navigator.enabled": {
+   "status": "enabled",
+   "description": "Enables navigator.mediaDevices and getUserMedia() support. See also media.peerconnection.enabled",
+   "line": 14227
+  },
+  "media.navigator.mozgetusermedia.enabled": {
+   "status": "enabled",
+   "description": "Expose the deprecated method navigator.mozGetUserMedia().",
+   "line": 14233
+  },
+  "media.devices.unfocused.enabled": {
+   "status": "disabled",
+   "description": "This pref turns off window-focus checks on the navigator.mediaDevices methods, for partner testing frameworks. Prefer \"focusmanager.testmode\", which is already set by default for web-platform tests.",
+   "line": 14242
+  },
+  "media.devices.insecure.enabled": {
+   "status": "disabled",
+   "description": "This pref turns off [SecureContext] on the navigator.mediaDevices object, for more compatible legacy behavior.",
+   "line": 14249
+  },
+  "media.getusermedia.insecure.enabled": {
+   "status": "disabled",
+   "description": "If the above pref is also enabled, this pref enabled getUserMedia() support in http, bypassing the instant NotAllowedError you get otherwise.",
+   "line": 14256
+  },
+  "media.getusermedia.browser.enabled": {
+   "status": "nightly",
+   "description": "Enable tab sharing",
+   "line": 14262
+  },
+  "media.getdisplaymedia.enabled": {
+   "status": "@IS_NOT_MOBILE@",
+   "description": "The getDisplayMedia method is always SecureContext regardless of the above two prefs. But it is not implemented on android, and can be turned off elsewhere.",
+   "line": 14269
+  },
+  "media.getdisplaymedia.previews.enabled": {
+   "status": "@IS_NOT_ANDROID@",
+   "description": "The getDisplayMedia prompt uses getDisplayMedia under the hood to show previews. This can be turned off if, e.g. on systems with known issues like X11, or if previews are not desired.",
+   "line": 14277
+  },
+  "media.getusermedia.camera.background.mute.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "Turn off any cameras (but not mics) while in the background. This is desirable on mobile.",
+   "line": 14313
+  },
+  "media.getusermedia.camera.macavf.enabled": {
+   "status": "enabled",
+   "description": "Use the libwebrtc AVFoundation camera backend on Mac by default. When disabled, an older forked capture module is used.",
+   "line": 14320
+  },
+  "media.getusermedia.microphone.prefer_voice_stream_with_processing.enabled": {
+   "status": "enabled",
+   "description": "Tell the audio backend to prefer a stream adapted for voice when processing is enabled through constraints (possibly defaults). Whether it has any effect depends on the backend.",
+   "line": 14359
+  },
+  "media.getusermedia.microphone.voice_stream_priming.enabled": {
+   "status": "@IS_XP_MACOSX@",
+   "description": "Tell the audio backend to create a voice stream for later re-use before asking the user for microphone permissions, if approving those permissions would result in a voice stream when created later on.",
+   "line": 14367
+  },
+  "media.devices.enumerate.legacy.enabled": {
+   "status": "disabled",
+   "description": "This pref turns on legacy (non-spec) exposure of camera and microphone information from enumerateDevices and devicechange ahead of successful getUserMedia calls. Should only be turned on to resolve web compat issues, since doing so reveals more user fingerprinting information to trackers. In this mode, camera and microphone device labels are exposed if the site has a persisted permission to either",
+   "line": 14380
+  },
+  "media.peerconnection.enabled": {
+   "status": "enabled",
+   "description": "Enables RTCPeerConnection support. Note that, when true, this pref enables navigator.mediaDevices and getUserMedia() support as well. See also media.navigator.enabled",
+   "line": 14422
+  },
+  "media.peerconnection.scripttransform.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14454
+  },
+  "media.allowed-to-play.enabled": {
+   "status": "nightly",
+   "description": "HTMLMediaElement.allowedToPlay should be exposed to web content when block autoplay rides the trains to release. Until then, Nightly only.",
+   "line": 14530
+  },
+  "media.seekToNextFrame.enabled": {
+   "status": "disabled",
+   "description": "Is support for HTMLMediaElement.seekToNextFrame enabled?",
+   "line": 14561
+  },
+  "media.setsinkid.enabled": {
+   "status": "false # bug 1473346 (#if defined(MOZ_WIDGET_ANDROID)); enabled (#else)",
+   "description": "Is the Audio Output Devices API enabled?",
+   "line": 14567
+  },
+  "media.audioFocus.webaudio.enabled": {
+   "status": "disabled",
+   "description": "When true, AudioContext yields to audio-focus competition by suspending itself on the Stop media-control key.",
+   "line": 14598
+  },
+  "media.hardwaremediakeys.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14603
+  },
+  "media.mediacontrol.webaudio.activation.enabled": {
+   "status": "nightly",
+   "description": "If this pref is on, a page that plays audio only through the Web Audio API can activate media control, which otherwise requires an HTMLMediaElement. The condition under which that should happen is still being specified, see https://github.com/w3c/mediasession/issues/378.",
+   "line": 14643
+  },
+  "media.webrtc.hw.h264.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14781
+  },
+  "media.webrtc.codec.video.av1.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14786
+  },
+  "media.webrtc.simulcast.av1.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14798
+  },
+  "media.webrtc.simulcast.h264.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14803
+  },
+  "media.webrtc.simulcast.vp9.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14808
+  },
+  "media.geckoview.audio_session_type.enabled": {
+   "status": "nightly",
+   "description": "",
+   "line": 14849
+  },
+  "media.mediacontrol.testingevents.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 14854
+  },
+  "media.macos.screenrecording.oscheck.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14860
+  },
+  "memory.phc.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 14958
+  },
+  "mousewheel.autodir.enabled": {
+   "status": "disabled",
+   "description": "Auto-dir is a feature which treats any single-wheel scroll as a scroll in the only one scrollable direction if the target has only one scrollable direction. For example, if the user scrolls a vertical wheel inside a target which is horizontally scrollable but vertical unscrollable, then the vertical scroll is converted to a horizontal scroll for that target. Note that auto-dir only takes effect fo",
+   "line": 15083
+  },
+  "mousewheel.system_scroll_override.enabled": {
+   "status": "enabled (#if defined(XP_WIN) || defined(MOZ_WIDGET_GTK)); disabled (#else)",
+   "description": "",
+   "line": 15107
+  },
+  "network.captive-portal-service.enabled": {
+   "status": "disabled",
+   "description": "Controls if captive portal checks are performed.",
+   "line": 15290
+  },
+  "network.cookie.CHIPS.enabled": {
+   "status": "enabled",
+   "description": "Whether to support CHIPS(Cookies Having Independent Partitioned State).",
+   "line": 15355
+  },
+  "network.http.idempotencyKey.enabled": {
+   "status": "disabled",
+   "description": "Include an idempotency-key header for POST requests",
+   "line": 15569
+  },
+  "network.http.priority_header.enabled": {
+   "status": "enabled",
+   "description": "Whether to add urgency and incremental to request headers",
+   "line": 15606
+  },
+  "network.http.network_error_logging.enabled": {
+   "status": "disabled",
+   "description": "Whether network error logging is enabled.",
+   "line": 15702
+  },
+  "network.http.windows-sso.enabled": {
+   "status": "disabled",
+   "description": "Whether or not we use Windows for SSO to Microsoft sites.",
+   "line": 15708
+  },
+  "network.http.microsoft-entra-sso.enabled": {
+   "status": "disabled",
+   "description": "Whether or not we use MS Entra SSO to network.microsoft-sso-authority-list sites.",
+   "line": 15722
+  },
+  "network.file.block_proc.enabled": {
+   "status": "enabled",
+   "description": "When true, file: and jar: URLs can't load paths under /proc.",
+   "line": 15896
+  },
+  "network.fetchpriority.enabled": {
+   "status": "enabled",
+   "description": "Indicates whether the `fetchpriority` attribute for elements which support it (e.g. `<script>`) is enabled.",
+   "line": 15903
+  },
+  "network.ai-scheme.enabled": {
+   "status": "disabled",
+   "description": "Enables loading ai: URLs, which serve AI-generated content.",
+   "line": 16173
+  },
+  "network.early-hints.enabled": {
+   "status": "enabled",
+   "description": "Enable 103 Early Hint status code (RFC 8297)",
+   "line": 16179
+  },
+  "network.early-hints.over-http-v1-1.enabled": {
+   "status": "enabled",
+   "description": "Enable sending 103 (Early Hints) responses over HTTP/1.1",
+   "line": 16185
+  },
+  "network.early-hints.preconnect.enabled": {
+   "status": "enabled",
+   "description": "Enable `Link: rel=preconnect` in 103 Early Hint response.",
+   "line": 16191
+  },
+  "network.traffic_analyzer.enabled": {
+   "status": "enabled",
+   "description": "Telemetry of traffic categories. Whether or not to enable HttpTrafficAnalyzer.",
+   "line": 16252
+  },
+  "network.lna.enabled": {
+   "status": "enabled",
+   "description": "This preference controls Local Network Access (LNA) feature.",
+   "line": 16504
+  },
+  "network.lna.websocket.enabled": {
+   "status": "enabled",
+   "description": "When this pref is false, skip all LNA checks for WebSocket connections. When true, WebSocket connections follow normal LNA rules.",
+   "line": 16538
+  },
+  "network.http.tailing.enabled": {
+   "status": "enabled",
+   "description": "Some requests during a page load are marked as \"tail\", mainly trackers, but not only. This pref controls whether such requests are put to the tail, behind other requests emerging during page loading process.",
+   "line": 16675
+  },
+  "network.http.stale_while_revalidate.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 16724
+  },
+  "network.trr.http3_stall_detection.enabled": {
+   "status": "enabled",
+   "description": "When true, an established HTTP/3 connection to the TRR server that has requests outstanding but receives no packets for network.trr.ping_timeout is treated as dead: HTTP/3 is excluded for the server and the requests are restarted, which sends them over HTTP/2.",
+   "line": 16845
+  },
+  "network.http.http2.enabled": {
+   "status": "enabled",
+   "description": "Try and use HTTP2 when using SSL",
+   "line": 17211
+  },
+  "network.http.http3.version_negotiation.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 17564
+  },
+  "network.dns.echconfig.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable echconfig.",
+   "line": 17753
+  },
+  "network.dns.http3_echconfig.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable echconfig for http3.",
+   "line": 17759
+  },
+  "network.trr.ddr.enabled": {
+   "status": "nightly",
+   "description": "When true, and no DoH provider is configured, DoHController may run RFC 9462 Discovery of Designated Resolvers (DDR) to find a DoH server designated by the network's unencrypted resolver.",
+   "line": 17847
+  },
+  "network.http.basic_http_auth.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 18022
+  },
+  "network.webtransport.enabled": {
+   "status": "enabled",
+   "description": "WebTransport",
+   "line": 18170
+  },
+  "network.webtransport.redirect.enabled": {
+   "status": "disabled",
+   "description": "WebTransport Redirect support",
+   "line": 18176
+  },
+  "network.webtransport.http2.enabled": {
+   "status": "disabled",
+   "description": "WebTransport over HTTP/2. Not fully implemented yet, so a WebTransport session is only accepted over HTTP/3 unless this is enabled.",
+   "line": 18183
+  },
+  "network.http.akamai_waf_telemetry.enabled": {
+   "status": "enabled",
+   "description": "Whether to collect telemetry about Akamai responses and Akamai WAF blocks.",
+   "line": 18296
+  },
+  "permissions.media.query.enabled": {
+   "status": "enabled",
+   "description": "Is support for Permissions.query enabled for camera and microphone?",
+   "line": 18391
+  },
+  "permissions.manager.remote.enabled": {
+   "status": "enabled",
+   "description": "Whether default permissions should be imported from remote settings in addition to importing them from browser/app/permissions.",
+   "line": 18398
+  },
+  "permissions.expireUnused.enabled": {
+   "status": "nightly",
+   "description": "Enable expiration of permissions that haven't been used recently.",
+   "line": 18404
+  },
+  "places.history.floodingPrevention.enabled": {
+   "status": "enabled",
+   "description": "Whether flooding prevention feature is enabled or not.",
+   "line": 18547
+  },
+  "print.save_as_pdf.links.enabled": {
+   "status": "enabled",
+   "description": "Whether we attempt to generate links in Save As PDF output.",
+   "line": 18637
+  },
+  "print.save_as_pdf.internal_destinations.enabled": {
+   "status": "enabled",
+   "description": "Whether we attempt to generate and use document-internal PDF destinations.",
+   "line": 18643
+  },
+  "print.save_as_pdf.use_page_rule_size_as_paper_size.enabled": {
+   "status": "enabled",
+   "description": "Whether we use the CSS @page size as the paper size in PDF output.",
+   "line": 18649
+  },
+  "print.macos.stream_to_destination_file.enabled": {
+   "status": "enabled",
+   "description": "Whether, when saving to a PDF file via the system print dialog, we write the PDF directly to the destination file rather than to a temporary file which is then moved into place.",
+   "line": 18658
+  },
+  "print.enabled": {
+   "status": "enabled",
+   "description": "Disabling this will no-op window.print()",
+   "line": 18703
+  },
+  "privacy.annotate_channels.strict_list.enabled": {
+   "status": "disabled",
+   "description": "Annotate trackers using the strict list. If set to false, the basic list will be used instead.",
+   "line": 18738
+  },
+  "privacy.annotate_channels.strict_list.pbmode.enabled": {
+   "status": "enabled",
+   "description": "Annotate trackers using the strict list in the private browsing mode. If set to false, the basic list will be used instead.",
+   "line": 18745
+  },
+  "privacy.clearSiteDataHeader.cache.enabled": {
+   "status": "enabled",
+   "description": "Enable the clearing of cache data using the clear-site-data header. If enabled, header values of \"cache\" and \"*\" will clear cached data from the origin",
+   "line": 18752
+  },
+  "privacy.containers.switchDuringNavigation.enabled": {
+   "status": "nightly",
+   "description": "Retarget a top-level navigation to a site bound to a container into a new tab in that container.",
+   "line": 18759
+  },
+  "privacy.trackingprotection.enabled": {
+   "status": "disabled",
+   "description": "Enforce tracking protection in all modes.",
+   "line": 18789
+  },
+  "privacy.trackingprotection.pbmode.enabled": {
+   "status": "enabled",
+   "description": "Enforce tracking protection in Private Browsing mode.",
+   "line": 18795
+  },
+  "privacy.trackingprotection.harmfuladdon.enabled": {
+   "status": "disabled",
+   "description": "Block harmful addon URLs.",
+   "line": 18807
+  },
+  "privacy.trackingprotection.fingerprinting.enabled": {
+   "status": "disabled",
+   "description": "Block 3rd party fingerprinting resources.",
+   "line": 18813
+  },
+  "privacy.trackingprotection.cryptomining.enabled": {
+   "status": "disabled",
+   "description": "Block 3rd party cryptomining resources.",
+   "line": 18819
+  },
+  "privacy.trackingprotection.socialtracking.enabled": {
+   "status": "disabled",
+   "description": "Block 3rd party socialtracking resources.",
+   "line": 18825
+  },
+  "privacy.socialtracking.block_cookies.enabled": {
+   "status": "enabled",
+   "description": "Consider socialtracking annotation as trackers (see ETP).",
+   "line": 18831
+  },
+  "privacy.trackingprotection.emailtracking.enabled": {
+   "status": "disabled",
+   "description": "Block 3rd party emailtracking resources in all mode.",
+   "line": 18837
+  },
+  "privacy.trackingprotection.emailtracking.pbmode.enabled": {
+   "status": "enabled",
+   "description": "Block 3rd party emailtracking resources in Private Browsing mode.",
+   "line": 18843
+  },
+  "privacy.trackingprotection.emailtracking.data_collection.enabled": {
+   "status": "enabled",
+   "description": "Collecting 3rd party emailtracking telemetry.",
+   "line": 18849
+  },
+  "privacy.trackingprotection.consentmanager.skip.enabled": {
+   "status": "disabled",
+   "description": "Skip blocking for consentmanager resources in all modes.",
+   "line": 18867
+  },
+  "privacy.trackingprotection.consentmanager.skip.pbmode.enabled": {
+   "status": "enabled",
+   "description": "Skip blocking for consentmanager resources in Private Browsing mode.",
+   "line": 18873
+  },
+  "privacy.trackingprotection.antifraud.skip.enabled": {
+   "status": "disabled",
+   "description": "Skip blocking for anti-fraud resources in all modes.",
+   "line": 18886
+  },
+  "privacy.trackingprotection.antifraud.skip.pbmode.enabled": {
+   "status": "enabled",
+   "description": "Skip blocking for anti-fraud resources in Private Browsing mode.",
+   "line": 18892
+  },
+  "privacy.trackingprotection.content.protection.enabled": {
+   "status": "disabled",
+   "description": "Enable content classifier service protection (blocking).",
+   "line": 18898
+  },
+  "privacy.trackingprotection.content.annotation.enabled": {
+   "status": "disabled",
+   "description": "Enable content classifier service annotation.",
+   "line": 18928
+  },
+  "privacy.trackingprotection.allow_list.baseline.enabled": {
+   "status": "enabled",
+   "description": "Enable the \"baseline\" allow-list for fixing severe site breakage (e.g. blank page).",
+   "line": 19008
+  },
+  "privacy.trackingprotection.allow_list.convenience.enabled": {
+   "status": "enabled",
+   "description": "Enable the \"convenience\" allow-list for less severe site breakage (e.g. embeds or images missing). \"convenience\" can only be enabled if \"baseline\" is enabled. When \"baseline\" is false this pref is ignored.",
+   "line": 19016
+  },
+  "privacy.trackingprotection.defer_annotation.enabled": {
+   "status": "disabled",
+   "description": "Allows content to defer the annotation url classification features completion until the data is being handled.",
+   "line": 19023
+  },
+  "privacy.donottrackheader.enabled": {
+   "status": "disabled",
+   "description": "Send \"do not track\" HTTP header, disabled by default.",
+   "line": 19040
+  },
+  "privacy.globalprivacycontrol.enabled": {
+   "status": "disabled",
+   "description": "Potentially send \"global privacy control\" HTTP header and set navigator property accordingly. Communicates user's desire to opt-out/in of websites or services selling or sharing the user's information, false by default. true - Send the header with a value of 1 to indicate opting-out false - Do not send header to indicate opting-in",
+   "line": 19051
+  },
+  "privacy.globalprivacycontrol.pbmode.enabled": {
+   "status": "disabled",
+   "description": "Controls whether or not GPC signals are sent in private browsing mode. This can be overridden by `privacy.globalprivacycontrol.enabled` as true.",
+   "line": 19058
+  },
+  "privacy.fingerprintingProtection.remoteOverrides.enabled": {
+   "status": "enabled",
+   "description": "Disables FPP Remote settings bucket. Allows user to stop overriding of FPP overrides",
+   "line": 19119
+  },
+  "privacy.resistFingerprinting.randomization.daily_reset.enabled": {
+   "status": "enabled",
+   "description": "Enable resetting the fingerprinting randomization key daily for normal windwos.",
+   "line": 19175
+  },
+  "privacy.resistFingerprinting.randomization.daily_reset.private.enabled": {
+   "status": "enabled",
+   "description": "Enable resetting the fingerprinting randomization key daily for private windwos.",
+   "line": 19181
+  },
+  "privacy.window.name.update.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 19306
+  },
+  "privacy.query_stripping.strip_on_share.enabled": {
+   "status": "disabled",
+   "description": "Enables / disables the strip on share feature which strips query parameters when copying/sharing in-content links or from the url bar.",
+   "line": 19320
+  },
+  "privacy.query_stripping.enabled": {
+   "status": "disabled",
+   "description": "Enables / disables the URL query string stripping in normal browsing mode which strips query parameters from loading URIs to prevent bounce (redirect) tracking.",
+   "line": 19328
+  },
+  "security.csp.reporting.enabled": {
+   "status": "enabled",
+   "description": "Enable/disable CSP reporting (report-uri and report-to)",
+   "line": 19469
+  },
+  "security.csp.strict-dynamic-url.enabled": {
+   "status": "disabled",
+   "description": "Enable support for the CSP 'strict-dynamic-url' keyword.",
+   "line": 19475
+  },
+  "security.csp.url-hashes.enabled": {
+   "status": "disabled",
+   "description": "Enable support for CSP url hashes (url-hash-source, e.g. 'url-sha256-...').",
+   "line": 19481
+  },
+  "security.browser_xhtml_csp.enabled": {
+   "status": "enabled",
+   "description": "Whether to apply the <meta http=\"Content-Security-Policy\"> to browser.xhtml",
+   "line": 19510
+  },
+  "security.chrome_baseline_csp.enabled": {
+   "status": "disabled (#if defined(MOZ_THUNDERBIRD)); enabled (#else)",
+   "description": "Whether all chrome: documents will automatically get a baseline CSP",
+   "line": 19516
+  },
+  "security.enterprise_roots.enabled": {
+   "status": "enabled",
+   "description": "Whether or not to import and trust third party root certificates from the OS.",
+   "line": 19920
+  },
+  "security.utility_pkcs11_module_process.enabled": {
+   "status": "disabled",
+   "description": "If true, load PKCS#11 third-party modules in a dedicated utility process rather than the main process. Don't use directly in C++. Use PKCS11ModuleDB::UtilityProcessEnabled(). (A custom mirror-once-like mechanism is used to avoid use of this pref causing all mirror-once prefs to cache their values too early in startup.)",
+   "line": 19947
+  },
+  "security.qwacs.enabled": {
+   "status": "enabled",
+   "description": "Whether or not QWACs (qualified website authentication certificates) processing is enabled.",
+   "line": 20059
+  },
+  "security.lockstore.unlock.enabled": {
+   "status": "disabled",
+   "description": "Keep the lockstore profile KEK tied to the primary password: migrate it when the primary password changes, and prompt for the primary password at startup to unlock it.",
+   "line": 20309
+  },
+  "security.storage.encryption.sqlite.enabled": {
+   "status": "disabled",
+   "description": "INTERNAL -- DO NOT ENABLE. Master switch for SQLite database encryption via obfsvfs; enabling without the rest of the key-management stack will corrupt profiles by reopening existing unencrypted databases expecting ciphertext. Read at Connection::initialize, not hot-reloadable.",
+   "line": 20318
+  },
+  "security.integrity_policy.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 20338
+  },
+  "security.integrity_policy.stylesheet.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 20343
+  },
+  "security.waict.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 20348
+  },
+  "security.connection_allowlists.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 20363
+  },
+  "signon.usernameOnlyForm.enabled": {
+   "status": "enabled",
+   "description": "Prefs starting with \"signon.\"",
+   "line": 20392
+  },
+  "storage.sqlite.exclusiveLock.enabled": {
+   "status": "@IS_NOT_MOBILE@",
+   "description": "Whether to use a non-exclusive VFS. By default we use the unix-excl VFS, for the following reasons: 1. It improves compatibility with NFS shares, whose implementation is incompatible with SQLite's locking requirements (reliable fcntl), and in particular with WAL journaling. Bug 433129 attempted to automatically identify such file-systems, but a reliable way was not found and the fallback locking i",
+   "line": 20430
+  },
+  "svg.context-properties.content.enabled": {
+   "status": "disabled",
+   "description": "This pref controls whether the 'context-fill' and 'context-stroke' keywords can be used in SVG-as-an-image in the content processes to use the fill/ stroke specified on the element that embeds the image. (These keywords are always enabled in the chrome process, regardless of this pref.) Also, these keywords are currently not part of any spec, which is partly why we disable them for web content.",
+   "line": 20445
+  },
+  "svg.foreignObject.parent-process.enabled": {
+   "status": "disabled",
+   "description": "Whether foreignObject can be used in the parent process",
+   "line": 20470
+  },
+  "test.events.async.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 20604
+  },
+  "threads.use_low_power.enabled": {
+   "status": "enabled (#ifdef XP_MACOSX); nightly (#else)",
+   "description": "If the service is available, set threads to low-power mode when in the background.",
+   "line": 20626
+  },
+  "threads.lower_mainthread_priority_in_background.enabled": {
+   "status": "enabled (#ifdef XP_MACOSX); nightly (#else)",
+   "description": "If the process priority is set to background, put the main thread in the background. Currently off by default.",
+   "line": 20638
+  },
+  "toolkit.perfetto.enabled": {
+   "status": "disabled",
+   "description": "Enable perfetto on Android",
+   "line": 20705
+  },
+  "ui.touch.radius.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "",
+   "line": 20973
+  },
+  "ui.mouse.radius.enabled": {
+   "status": "@IS_ANDROID@",
+   "description": "",
+   "line": 21021
+  },
+  "webgl.dxgl.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 21255
+  },
+  "widget.macos.pip-player-accessibility-frontmost.enabled": {
+   "status": "enabled",
+   "description": "Whether the Picture-in-Picture player answers an accessibility \"make this application frontmost\" request itself while it is our only window on the active Space, instead of handing it to AppKit, whose handling of that request pulls the user off the fullscreen Space the player is floating over (bug 1688932). With this off every such request reaches AppKit as before.",
+   "line": 21721
+  },
+  "widget.gtk.global-menu.enabled": {
+   "status": "disabled",
+   "description": "Whether native GTK global menubar support is enabled. Disabled because there are some minor bugs and it needs deeper integration with the front-end.",
+   "line": 21744
+  },
+  "widget.gtk.global-menu.wayland.enabled": {
+   "status": "disabled",
+   "description": "Whether GTK global menubar support is enabled using wayland's experimental dbus_annotation protocol: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/merge_requests/52 Disabled until it has a final shape and it is available in compositors.",
+   "line": 21753
+  },
+  "widget.gtk.overlay-scrollbars.enabled": {
+   "status": "enabled",
+   "description": "Whether we use overlay scrollbars on GTK.",
+   "line": 21766
+  },
+  "widget.gtk.hide-pointer-while-typing.enabled": {
+   "status": "enabled",
+   "description": "Whether we hide the pointer while typing on Linux",
+   "line": 21772
+  },
+  "widget.gtk.theme-scrollbar-colors.enabled": {
+   "status": "enabled",
+   "description": "Whether we honor the scrollbar colors from the gtk theme.",
+   "line": 21778
+  },
+  "widget.gtk.libadwaita-colors.enabled": {
+   "status": "enabled",
+   "description": "Whether libadwaita colors are used rather than the default ones.",
+   "line": 21784
+  },
+  "widget.gtk.x11-key-repeat-throttle.enabled": {
+   "status": "disabled",
+   "description": "Whether to throttle X11 key press events that look like auto-repeat. Disabling this can fix dropped characters with barcode scanners and other fast input devices (bug 1098981).",
+   "line": 21805
+  },
+  "widget.gtk.rounded-bottom-corners.enabled": {
+   "status": "enabled",
+   "description": "Whether we enable rounded bottom corners on GTK by default. The implementation is a bit hacky (see details in bug 1850827) so behind a pref for emergency purposes.",
+   "line": 21814
+  },
+  "widget.gtk.legacy-cursors.enabled": {
+   "status": "disabled",
+   "description": "Whether to use gtk legacy cursor API.",
+   "line": 21861
+  },
+  "widget.content.gtk-high-contrast.enabled": {
+   "status": "enabled",
+   "description": "Whether to use gtk high contrast themes to disable content styling like on windows high contrast mode.",
+   "line": 21874
+  },
+  "widget.wayland.fractional-scale.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 21886
+  },
+  "widget.wayland.coordinates-scale.enabled": {
+   "status": "disabled",
+   "description": "Enable experimental xx-fractional-scale-v2",
+   "line": 21892
+  },
+  "widget.wayland.opaque-region.enabled": {
+   "status": "enabled",
+   "description": "Use opaque region for MozContainer wl_surface",
+   "line": 21898
+  },
+  "widget.wayland.vsync.enabled": {
+   "status": "enabled",
+   "description": "Use frame callback based vsync",
+   "line": 21904
+  },
+  "widget.wayland.experimental.pip.enabled": {
+   "status": "enabled",
+   "description": "Whether experimental PiP support for Wayland is enabled via the xx_pip_v1 protocol.",
+   "line": 21911
+  },
+  "widget.wayland.session-management.enabled": {
+   "status": "enabled",
+   "description": "Use xdg-session-management-v1 for session restore on Wayland.",
+   "line": 21924
+  },
+  "widget.dmabuf.enabled": {
+   "status": "enabled",
+   "description": "Whether to use DMABuf backend.",
+   "line": 21947
+  },
+  "widget.dmabuf-feedback.enabled": {
+   "status": "disabled",
+   "description": "Get DMABuf format feedback from compositor. For testing only",
+   "line": 21970
+  },
+  "widget.dmabuf-webgl.enabled": {
+   "status": "enabled",
+   "description": "Use DMABuf backend for WebGL.",
+   "line": 21977
+  },
+  "widget.windows.share.wait_action.enabled": {
+   "status": "disabled",
+   "description": "WindowsUIUtils::Share to wait for user action on Windows share dialog `true` means the promise resolves when user completes or cancels the share action. This can be unsafe since selecting copy action fires no DataPackage event as of 21H1. `false` means the promise resolves when the share data is passed to DataPackage. This affects the behavior of `navigator.share()`.",
+   "line": 22103
+  },
+  "widget.windows.window_occlusion_tracking.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 22108
+  },
+  "widget.windows.overlay-scrollbars.enabled": {
+   "status": "enabled",
+   "description": "Whether overlay scrollbars respect the system settings. Note that these can be overridden by the ui.useOverlayScrollbars pref.",
+   "line": 22115
+  },
+  "widget.windows.uwp-system-colors.enabled": {
+   "status": "enabled",
+   "description": "Whether we allow accessing the UWP system color pallete.",
+   "line": 22121
+  },
+  "widget.windows.pip-decorations.enabled": {
+   "status": "disabled",
+   "description": "Whether PiP windows have window decorations (borders and shadows). Off for now while we fix bug 1934760 and related issues.",
+   "line": 22128
+  },
+  "widget.windows.window_occlusion_tracking_display_state.enabled": {
+   "status": "disabled",
+   "description": "",
+   "line": 22142
+  },
+  "widget.windows.window_occlusion_tracking_session_lock.enabled": {
+   "status": "enabled",
+   "description": "",
+   "line": 22147
+  },
+  "widget.windows.pen.tilt_override.enabled": {
+   "status": "disabled",
+   "description": "tiltX and tiltY are supported only by expensive pen tablet devices.  For testing the feature, enabling this pref overrides tiltX and tiltY values to non-zero values.",
+   "line": 22155
+  },
+  "widget.windows.pen.twist_override.enabled": {
+   "status": "disabled",
+   "description": "twist is supported only by expensive pen tablet devices.  For testing the feature, enabling this overrides twist value to non-zero values.",
+   "line": 22162
+  },
+  "widget.windows.windowsappsdk.enabled": {
+   "status": "enabled",
+   "description": "Whether to use the Windows App SDK to disable the minimize/maximize/close buttons. This should only be disabled if crashes are happening, because it will make double minimize/maximize/close buttons draw. Note that this preference is disregarded when running on Windows 11 H2 or earlier (which includes Windows 10), as we never use the Windows App SDK on those versions.",
+   "line": 22311
+  },
+  "widget.swipe.touchscreen.enabled": {
+   "status": "enabled",
+   "description": "Whether to enable swipe-to-nav on touchscreen.",
+   "line": 22324
+  },
+  "widget.swipe.haptic-feedback.enabled": {
+   "status": "disabled",
+   "description": "Whether to provide haptic feedback when crossing the swipe navigation threshold.",
+   "line": 22330
+  },
+  "widget.clipboard.use-cached-data.enabled": {
+   "status": "enabled (#if defined(XP_MACOSX)); disabled (#else)",
+   "description": "Whether the clipboard cached are used while getting system clipboard data.",
+   "line": 22376
+  }
+ }
+}

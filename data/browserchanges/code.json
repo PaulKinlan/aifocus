@@ -1,0 +1,200 @@
+{
+  "_comment": "Commits and releases read each week, beyond the flag files. 'browsers': WebKit is read whole; Gecko and Chromium are read by path because both land thousands of commits a week. A commit is kept when it matches a topic in topics.json and is not housekeeping. 'topics' adds topics to everything from that path. 'libraries': AI libraries that run in the browser. 'web_only' keeps only commits that mention the web build, for repositories that mostly target native platforms. 'releases' is a pattern a release tag must match, or false. 'match' keeps only titles matching a pattern, for paths that are mostly browser UI. 'ignore' drops titles matching a pattern.",
+  "browsers": [
+    {
+      "engine": "webkit",
+      "label": "WebKit",
+      "repo": "WebKit/WebKit",
+      "branch": "main",
+      "paths": [
+        {
+          "path": ""
+        }
+      ],
+      "ignore": "^\\[?(Site Isolation|AX|iOS|audit-spi)\\b|Web Inspector|AGENTS\\.md|SPI\\b|spatial|import|^ANGLE|^REGRESSION|Swift Testing|debugger|constant timeout"
+    },
+    {
+      "engine": "gecko",
+      "label": "Gecko",
+      "repo": "mozilla-firefox/firefox",
+      "branch": "main",
+      "paths": [
+        {
+          "path": "dom"
+        },
+        {
+          "path": "js/src/wasm"
+        },
+        {
+          "path": "netwerk/protocol"
+        },
+        {
+          "path": "remote",
+          "topics": [
+            "agents"
+          ]
+        },
+        {
+          "path": "toolkit/components/ml",
+          "topics": [
+            "built-in-ai"
+          ]
+        },
+        {
+          "path": "toolkit/components/ai",
+          "topics": [
+            "built-in-ai"
+          ]
+        },
+        {
+          "path": "toolkit/components/translations",
+          "topics": [
+            "built-in-ai"
+          ]
+        },
+        {
+          "path": "browser/components/aiwindow",
+          "match": "smart ?pages?|\\bai: |tool|sandbox|page text|sensitive|permission|onnx|model"
+        }
+      ]
+    },
+    {
+      "engine": "chromium",
+      "label": "Chromium",
+      "repo": "chromium/chromium",
+      "branch": "main",
+      "paths": [
+        {
+          "path": "third_party/blink/renderer/modules/ai",
+          "topics": [
+            "built-in-ai"
+          ]
+        },
+        {
+          "path": "third_party/blink/renderer/modules/ml",
+          "topics": [
+            "compute"
+          ]
+        },
+        {
+          "path": "third_party/blink/renderer/modules/content_extraction",
+          "topics": [
+            "agents"
+          ]
+        },
+        {
+          "path": "third_party/blink/renderer/core/script_tools",
+          "topics": [
+            "agents"
+          ]
+        },
+        {
+          "path": "services/on_device_model",
+          "topics": [
+            "built-in-ai"
+          ]
+        },
+        {
+          "path": "services/webnn",
+          "topics": [
+            "compute"
+          ]
+        },
+        {
+          "path": "chrome/browser/ai",
+          "topics": [
+            "built-in-ai"
+          ]
+        },
+        {
+          "path": "chrome/browser/actor",
+          "match": "execute_?js|trusted types|\\bcsp\\b|iframe|sandbox|webmcp|origin|redact|permission|sensitive"
+        },
+        {
+          "path": "components/optimization_guide"
+        }
+      ]
+    }
+  ],
+  "libraries": [
+    {
+      "label": "Transformers.js (Hugging Face)",
+      "repo": "huggingface/transformers.js",
+      "branch": "main",
+      "releases": "^v?\\d"
+    },
+    {
+      "label": "ONNX Runtime Web",
+      "repo": "microsoft/onnxruntime",
+      "branch": "main",
+      "web_only": true,
+      "releases": "^v\\d"
+    },
+    {
+      "label": "LiteRT (formerly TensorFlow Lite)",
+      "repo": "google-ai-edge/LiteRT",
+      "branch": "main",
+      "web_only": true,
+      "releases": "^v\\d"
+    },
+    {
+      "label": "LiteRT-LM",
+      "repo": "google-ai-edge/LiteRT-LM",
+      "branch": "main",
+      "web_only": true,
+      "releases": "^v\\d"
+    },
+    {
+      "label": "MediaPipe",
+      "repo": "google-ai-edge/mediapipe",
+      "branch": "master",
+      "web_only": true,
+      "releases": "^v\\d"
+    },
+    {
+      "label": "TensorFlow.js",
+      "repo": "tensorflow/tfjs",
+      "branch": "master",
+      "releases": "^(tfjs-)?v\\d"
+    },
+    {
+      "label": "WebLLM",
+      "repo": "mlc-ai/web-llm",
+      "branch": "main",
+      "releases": "^v\\d"
+    },
+    {
+      "label": "wllama",
+      "repo": "ngxson/wllama",
+      "branch": "master",
+      "releases": "^v?\\d"
+    },
+    {
+      "label": "llama.cpp",
+      "repo": "ggml-org/llama.cpp",
+      "branch": "master",
+      "web_only": true,
+      "releases": false
+    },
+    {
+      "label": "whisper.cpp",
+      "repo": "ggml-org/whisper.cpp",
+      "branch": "master",
+      "web_only": true,
+      "releases": "^v\\d"
+    },
+    {
+      "label": "jax-js",
+      "repo": "ekzhang/jax-js",
+      "branch": "main",
+      "releases": "^(jax/)?v\\d"
+    },
+    {
+      "label": "Candle (Hugging Face)",
+      "repo": "huggingface/candle",
+      "branch": "main",
+      "web_only": true,
+      "releases": "^v?\\d"
+    }
+  ]
+}

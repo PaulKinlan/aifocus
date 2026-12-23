@@ -1,0 +1,66 @@
+<style>
+  .bc-breadcrumb { margin-bottom: 0.75rem; font-size: 0.92rem; color: var(--muted); }
+  .bc-counts { margin: 0.5rem 0 1.5rem; color: var(--muted); font-size: 0.95rem; }
+  .bc-intro { font-family: Georgia, "Times New Roman", Times, serif; font-size: 1.15rem; line-height: 1.65; margin-bottom: 1.5rem; }
+
+  /* Labels and record data use the interface face; prose keeps the article serif. */
+  .bc-counts, .bc-provenance, .bc-topic-related, .bc-meta, .bc-name, .bc-status, .bc-desc, .bc-dates, .bc-sources, .bc-jump, .bc-other > summary, .bc-record, .bc-notes {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .bc-provenance { margin: 0 0 1.5rem; font-size: 0.9rem; line-height: 1.55; color: var(--muted); }
+  .bc-provenance strong { color: var(--color); }
+
+  .bc-jump { margin: 0 0 2.5rem; padding: 0.9rem 0; border-block: 1px solid color-mix(in srgb, var(--line) 45%, transparent); font-size: 0.92rem; }
+  .bc-jump ul { display: flex; flex-wrap: wrap; gap: 0 1.1rem; list-style: none; margin: 0; padding: 0; }
+  article .bc-jump :is(ul, li) { margin: 0; font: inherit; }
+  .bc-jump a { display: inline-block; padding: 0.3rem 0; }
+  .bc-jump a::first-letter, .bc-topic::first-letter { text-transform: uppercase; }
+  .bc-jump span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .bc-topic { margin: 3rem 0 0.5rem; scroll-margin-top: 1rem; }
+  .bc-topic small { font-size: 0.6em; color: var(--muted); }
+  .bc-topic-related { font-size: 0.9rem; line-height: 1.5; color: var(--muted); margin-bottom: 0.5rem; }
+
+  .bc-list { list-style: none; padding: 0; margin: 0; }
+  .bc-entry { margin: 0; padding: 1rem 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); overflow-wrap: anywhere; }
+  .bc-entry:last-child { border-bottom: 0; }
+  .bc-explained { padding: 1.75rem 0; }
+  .bc-entry p { margin: 0 0 0.35rem; }
+
+  .bc-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.7rem; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+  /* One hue per browser engine, so a scan down the page shows who changed what. */
+  .bc-engine { --bc-hue: var(--muted); display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--color); }
+  .bc-engine::before { content: ""; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--bc-hue); }
+  .bc-engine[data-engine="chromium"] { --bc-hue: #2f7de1; }
+  .bc-engine[data-engine="gecko"] { --bc-hue: #e8730c; }
+  .bc-engine[data-engine="webkit"] { --bc-hue: #8a5cd6; }
+  .bc-engine[data-engine="ladybird"] { --bc-hue: #d63a4a; }
+  .bc-engine[data-engine="servo"] { --bc-hue: #1f9d74; }
+  .bc-engine[data-engine="library"] { --bc-hue: #b08a00; }
+  .bc-engine:is([data-engine="w3c"], [data-engine="library"])::before { border-radius: 1px; }
+
+  .bc-share { margin-left: auto; padding: 0.15rem 0 0.15rem 0.75rem; }
+  .bc-shared { color: var(--muted); }
+  .bc-entry { scroll-margin-top: 1rem; }
+  .bc-entry:target { outline: 2px solid var(--link); outline-offset: 0.5rem; border-radius: var(--radius); }
+
+  .bc-headline { margin: 0.2rem 0 0.7rem; font-size: 1.4rem; line-height: 1.3; text-wrap: pretty; }
+  .bc-headline code { font-size: 0.85em; }
+  .bc-explained .bc-note, .bc-explained .bc-what, .bc-explained .bc-why { font-family: Georgia, "Times New Roman", Times, serif; font-size: 1.05rem; line-height: 1.6; margin-bottom: 0.8rem; }
+  .bc-explained .bc-why { background: var(--bg-secondary); border-radius: var(--radius); padding: 0.8rem 1rem; margin-bottom: 1rem; }
+
+  .bc-name { font-size: 0.92rem; line-height: 1.5; }
+  .bc-explained .bc-name, .bc-status, .bc-desc, .bc-dates { font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+  .bc-status strong { color: var(--color); font-weight: 600; }
+  .bc-entry .bc-sources { display: flex; flex-wrap: wrap; gap: 0 1.1rem; list-style: none; margin: 0; padding: 0; font-size: 0.88rem; line-height: 1.5; }
+  article .bc-sources li { margin: 0; font: inherit; }
+  .bc-sources a { display: inline-block; padding: 0.2rem 0; }
+  .bc-record { font-size: 0.88rem; }
+  .bc-record summary { cursor: pointer; color: var(--muted); padding: 0.2rem 0; }
+
+  .bc-other > summary { cursor: pointer; font-size: 0.95rem; font-weight: 600; padding: 0.7rem 0; }
+  .bc-notes { font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+  .bc-weeks .bc-entry { padding: 1.5rem 0; }
+  .bc-week-items { margin: 0; padding-left: 1.2rem; font-family: Georgia, "Times New Roman", Times, serif; line-height: 1.55; }
+  .bc-week-items li { margin: 0 0 0.25rem; }
+</style>

@@ -1,0 +1,5492 @@
+{
+ "engine": "webkit",
+ "file": "Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml",
+ "ref": "575de1a77abffc6c15f78935f14848559d3b62bb",
+ "fetched_at": "2026-12-23T10:54:57.090Z",
+ "window_end": "2026-12-21",
+ "flags": {
+  "ARIAActionsSupportEnabled": {
+   "status": "testable",
+   "description": "Enable support for aria-actions",
+   "line": 102,
+   "category": "dom",
+   "title": "aria-actions"
+  },
+  "AVExperienceControllerFullscreenEnabled": {
+   "status": "internal",
+   "description": "Enable fullscreen video via AVExperienceController",
+   "line": 110,
+   "category": "media",
+   "title": "AVExperienceController Fullscreen"
+  },
+  "AVFoundationEnabled": {
+   "status": "embedder",
+   "description": "Enable AVFoundation",
+   "line": 124,
+   "title": "AVFoundation"
+  },
+  "AXCustomColorModeEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 138
+  },
+  "AcceleratedCompositingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 147
+  },
+  "AcceleratedCompositingForFixedPositionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 153
+  },
+  "AcceleratedDrawingEnabled": {
+   "status": "internal",
+   "description": "Enable GraphicsLayer accelerated drawing",
+   "line": 161,
+   "title": "GraphicsLayer accelerated drawing"
+  },
+  "AcceleratedFiltersEnabled": {
+   "status": "unstable",
+   "description": "Accelerated CSS and SVG filter rendering",
+   "line": 174,
+   "title": "Accelerated Filter Rendering"
+  },
+  "AcceleratedImageBufferLimit": {
+   "status": "embedder",
+   "description": "Number of accelerated image buffers the GPU process holds before it allocates unaccelerated ones instead",
+   "line": 183,
+   "title": "Accelerated Image Buffer Limit"
+  },
+  "AccentColorEnabled": {
+   "status": "stable",
+   "description": "Enable accent-color CSS property",
+   "line": 193,
+   "category": "css",
+   "title": "CSS Accent Color"
+  },
+  "AccessHandleEnabled": {
+   "status": "mature",
+   "description": "Enable AccessHandle API",
+   "line": 206,
+   "category": "dom",
+   "title": "AccessHandle API"
+  },
+  "AccessibilityFormErrorDetectionEnabled": {
+   "status": "internal",
+   "description": "Detect and report form submissions that may have failed validation",
+   "line": 218,
+   "title": "Form Error Detection"
+  },
+  "AccessibilityTextStitchingEnabled": {
+   "status": "embedder",
+   "description": "Stitch adjacent text elements into one in the accessibility tree",
+   "line": 228,
+   "title": "Enable Accessibility Text Stitching"
+  },
+  "AccessibilityThreadHitTestingEnabled": {
+   "status": "internal",
+   "description": "Serve accessibility hit tests off the main-thread",
+   "line": 238,
+   "title": "Off Main-Thread Accessibility Hit Testing"
+  },
+  "AggressiveTileRetentionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 247
+  },
+  "AllowContentSecurityPolicySourceStarToMatchAnyProtocol": {
+   "status": "embedder",
+   "description": "",
+   "line": 252
+  },
+  "AllowFileAccessFromFileURLs": {
+   "status": "embedder",
+   "description": "",
+   "line": 261
+  },
+  "AllowMediaContentTypesRequiringHardwareSupportAsFallback": {
+   "status": "embedder",
+   "description": "Allow Media Content Types Requirining Hardware As Fallback",
+   "line": 268,
+   "title": "Allow Media Content Types Requirining Hardware As Fallback"
+  },
+  "AllowMultiElementImplicitSubmission": {
+   "status": "embedder",
+   "description": "",
+   "line": 279
+  },
+  "AllowMultipleCommitLayerTreePending": {
+   "status": "internal",
+   "description": "Allow requesting CommitLayerTree before the previous has completed",
+   "line": 285,
+   "category": "dom",
+   "title": "Allow requesting CommitLayerTree before the previous has completed"
+  },
+  "AllowPrivacySensitiveOperationsInNonPersistentDataStores": {
+   "status": "embedder",
+   "description": "Allow Privacy-Sensitive Operations in Non-Persistent Data Stores",
+   "line": 295,
+   "title": "Allow Privacy-Sensitive Operations in Non-Persistent Data Stores"
+  },
+  "AllowTestOnlyIPC": {
+   "status": "embedder",
+   "description": "",
+   "line": 303
+  },
+  "AllowTestOnlyMockContentFilterIPC": {
+   "status": "embedder",
+   "description": "",
+   "line": 310
+  },
+  "AllowTestOnlyOriginAccessAllowListIPC": {
+   "status": "embedder",
+   "description": "",
+   "line": 317
+  },
+  "AllowTopNavigationToDataURLs": {
+   "status": "embedder",
+   "description": "",
+   "line": 324,
+   "title": "Allow top navigation to data: URLs"
+  },
+  "AllowUniversalAccessFromFileURLs": {
+   "status": "developer",
+   "description": "",
+   "line": 332,
+   "title": "Allow universal access from file: URLs",
+   "category": "security"
+  },
+  "AllowViewportShrinkToFitContent": {
+   "status": "internal",
+   "description": "Allow the viewport shrink to fit content heuristic when appropriate",
+   "line": 342,
+   "title": "Allow Viewport Shrink to Fit Content"
+  },
+  "AllowWebGLInWorkers": {
+   "status": "stable",
+   "description": "",
+   "line": 352,
+   "category": "dom",
+   "title": "Allow WebGL in Web Workers"
+  },
+  "AllowsAirPlayForMediaPlayback": {
+   "status": "embedder",
+   "description": "",
+   "line": 363
+  },
+  "AllowsInlineMediaPlayback": {
+   "status": "embedder",
+   "description": "",
+   "line": 370
+  },
+  "AllowsInlineMediaPlaybackAfterFullscreen": {
+   "status": "embedder",
+   "description": "",
+   "line": 381
+  },
+  "AllowsPictureInPictureMediaPlayback": {
+   "status": "embedder",
+   "description": "",
+   "line": 392
+  },
+  "AlternateFullScreenControlDesignEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 409
+  },
+  "AltitudeAngleEnabled": {
+   "status": "stable",
+   "description": "Enable the `altitudeAngle` property of the PointerEvents API",
+   "line": 419,
+   "category": "dom",
+   "title": "altitudeAngle PointerEvent Property"
+  },
+  "AlwaysAllowLocalWebarchive": {
+   "status": "internal",
+   "description": "Enable always allowing loading local Web Archive",
+   "line": 430,
+   "category": "dom",
+   "title": "Always allow loading local Web Archive"
+  },
+  "AlwaysUseFindOverlayInUIProcess": {
+   "status": "internal",
+   "description": "Draw the find-in-page overlay in the UI process regardless of site isolation",
+   "line": 439,
+   "category": "none",
+   "title": "Always Use Find Overlay in UI Process"
+  },
+  "AlwaysUseTouchEventRegions": {
+   "status": "internal",
+   "description": "Use touch event regions regardless of site isolation enablement",
+   "line": 448,
+   "title": "Always use touch event regions"
+  },
+  "AlwaysZoomOnDoubleTap": {
+   "status": "internal",
+   "description": "Double taps zoom, even if we dispatched a click anywhere",
+   "line": 460,
+   "title": "DTTZ always"
+  },
+  "AnimatedImageAsyncDecodingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 469
+  },
+  "AnimationTriggersEnabled": {
+   "status": "stable",
+   "description": "Support for the timeline-trigger, animation-trigger and event-trigger CSS properties",
+   "line": 475,
+   "category": "animation",
+   "title": "Animation Triggers"
+  },
+  "AnonymousBlockGenerationDisabled": {
+   "status": "unstable",
+   "description": "Disable anonymous block generation for mixed blocks",
+   "line": 483,
+   "category": "css",
+   "title": "Disable anonymous block generation"
+  },
+  "AppBadgeEnabled": {
+   "status": "unstable",
+   "description": "Enable App Badge",
+   "line": 492,
+   "category": "dom",
+   "title": "App Badge"
+  },
+  "AppHighlightsEnabled": {
+   "status": "unstable",
+   "description": "Enable App Highlights",
+   "line": 503,
+   "category": "css",
+   "title": "App Highlights"
+  },
+  "AppKitTouchTextSelectionUIEnabled": {
+   "status": "internal",
+   "description": "Use AppKit's selection UI for text selected with direct touch",
+   "line": 512,
+   "title": "Touch Text Selection UI"
+  },
+  "AppleMailPaginationQuirkEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 523
+  },
+  "ApplePayCapabilityDisclosureAllowed": {
+   "status": "embedder",
+   "description": "",
+   "line": 534
+  },
+  "ApplePayDelegatedWebCheckoutEnabled": {
+   "status": "internal",
+   "description": "Enable the Apple Pay delegated web checkout API",
+   "line": 540,
+   "title": "Apple Pay Delegated Web Checkout"
+  },
+  "ApplePayEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 552
+  },
+  "ApplePayReferenceSessionEnabled": {
+   "status": "unstable",
+   "description": "Enable the Apple Pay reference session API",
+   "line": 567,
+   "title": "Apple Pay Reference Session"
+  },
+  "AsyncAudioSessionActivationEnabled": {
+   "status": "stable",
+   "description": "Use async IPC for audio session activation",
+   "line": 577,
+   "category": "media",
+   "title": "Async Audio Session Activation"
+  },
+  "AsyncClipboardAPIEnabled": {
+   "status": "mature",
+   "description": "Enable the async clipboard API",
+   "line": 587,
+   "title": "Async clipboard API"
+  },
+  "AsyncClipboardRichContentEnabled": {
+   "status": "internal",
+   "description": "Enable rich content types in the async clipboard API",
+   "line": 598,
+   "title": "Async clipboard rich content"
+  },
+  "AsyncFrameScrollingEnabled": {
+   "status": "internal",
+   "description": "Perform frame scrolling off the main thread",
+   "line": 609,
+   "title": "Async Frame Scrolling"
+  },
+  "AsyncOverflowScrollingEnabled": {
+   "status": "internal",
+   "description": "Perform overflow scrolling off the main thread",
+   "line": 623,
+   "title": "Async Overflow Scrolling"
+  },
+  "AsyncStackTraceEnabled": {
+   "status": "stable",
+   "description": "Enable async stack traces",
+   "line": 637,
+   "category": "javascript",
+   "title": "Async Stack Traces"
+  },
+  "AsynchronousSpellCheckingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 648
+  },
+  "AttachmentElementEnabled": {
+   "status": "embedder",
+   "description": "Allow the insertion of attachment elements",
+   "line": 653,
+   "title": "Attachment Element"
+  },
+  "AttachmentInlineProgressEnabled": {
+   "status": "Attachmentinlineprogress_feature_status",
+   "description": "Use the inline download progress design for wide-layout attachments",
+   "line": 666,
+   "category": "dom",
+   "title": "Attachment inline download progress"
+  },
+  "AttachmentWideLayoutEnabled": {
+   "status": "embedder",
+   "description": "Use horizontal wide-layout attachment style, requires Attachment Element",
+   "line": 679,
+   "title": "Attachment wide-layout styling"
+  },
+  "AudioContextSetSinkIdEnabled": {
+   "status": "testable",
+   "description": "Enable AudioContext.setSinkId() for audio output device selection",
+   "line": 687,
+   "category": "media",
+   "title": "AudioContext setSinkId"
+  },
+  "AudioControlsScaleWithPageZoom": {
+   "status": "embedder",
+   "description": "",
+   "line": 700,
+   "category": "media"
+  },
+  "AudioDecodingInContentProcessEnabled": {
+   "status": "stable",
+   "description": "Decode audio in software in the content process and send the decoded samples to the GPU process",
+   "line": 709,
+   "category": "media",
+   "title": "Audio decoding in content process"
+  },
+  "AudioDescriptionsEnabled": {
+   "status": "stable",
+   "description": "Enable standard audio descriptions for video",
+   "line": 718,
+   "category": "media",
+   "title": "Audio descriptions for video - Standard"
+  },
+  "AuthorAndUserStylesEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 728
+  },
+  "AutomaticLiveResizeEnabled": {
+   "status": "internal",
+   "description": "Automatically synchronize web view resize with painting",
+   "line": 736,
+   "title": "Enable Automatic Live Resize"
+  },
+  "AutomaticallyAdjustsViewScaleUsingMinimumEffectiveDeviceWidth": {
+   "status": "internal",
+   "description": "Automatically Adjust View Scale to Fit Min. Effective Device Width",
+   "line": 745,
+   "title": "Automatically Adjust View Scale"
+  },
+  "AutomaticallyForceEnableScrollingIfNeededToRevealUI": {
+   "status": "embedder",
+   "description": "",
+   "line": 756
+  },
+  "AwaitDictionaryEnabled": {
+   "status": "testable",
+   "description": "Expose the Promise.allKeyed and Promise.allSettledKeyed methods.",
+   "line": 761,
+   "category": "javascript",
+   "title": "Await Dictionary"
+  },
+  "AzimuthAngleEnabled": {
+   "status": "stable",
+   "description": "Enable the `azimuthAngle` property of the PointerEvents API",
+   "line": 772,
+   "category": "dom",
+   "title": "azimuthAngle PointerEvent Property"
+  },
+  "BackForwardCacheWithMediaEnabled": {
+   "status": "stable",
+   "description": "Enable back/forward cache for pages with media",
+   "line": 783,
+   "category": "media",
+   "title": "Back/Forward Cache with Media"
+  },
+  "BackgroundFetchAPIEnabled": {
+   "status": "testable",
+   "description": "Enable background-fetch API",
+   "line": 792,
+   "category": "networking",
+   "title": "Enable background-fetch API"
+  },
+  "BackgroundWebContentRunningBoardThrottlingEnabled": {
+   "status": "unstable",
+   "description": "Enable background web content throttling via RunningBoard",
+   "line": 804,
+   "category": "networking",
+   "title": "Enable background web content throttling via RunningBoard"
+  },
+  "BackspaceKeyNavigationEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 816
+  },
+  "BeaconAPIEnabled": {
+   "status": "mature",
+   "description": "Beacon API",
+   "line": 825,
+   "title": "Beacon API"
+  },
+  "BidiContentAwarePasteEnabled": {
+   "status": "internal",
+   "description": "Bidi content aware paste",
+   "line": 834,
+   "title": "Bidi Content Aware Paste"
+  },
+  "BigIntMathMethodsEnabled": {
+   "status": "testable",
+   "description": "Enable BigInt math helper methods.",
+   "line": 845,
+   "category": "javascript",
+   "title": "BigInt Math Methods"
+  },
+  "BlobFileAccessEnforcementEnabled": {
+   "status": "embedder",
+   "description": "Validate file backed blobs were created by the correct web process",
+   "line": 856,
+   "category": "security",
+   "title": "Enforce blob backed file access valid for web process"
+  },
+  "BlockMediaLayerRehostingInWebContentProcess": {
+   "status": "internal",
+   "description": "GPU Process: Block Media Layer Re-hosting in WebContent process",
+   "line": 868,
+   "category": "media",
+   "title": "GPU Process: Block Media Layer Re-hosting"
+  },
+  "BroadcastChannelEnabled": {
+   "status": "stable",
+   "description": "BroadcastChannel API",
+   "line": 880,
+   "category": "dom",
+   "title": "BroadcastChannel API"
+  },
+  "BuiltInNotificationsEnabled": {
+   "status": "unstable",
+   "description": "Enable built-in WebKit managed notifications",
+   "line": 893,
+   "category": "dom",
+   "title": "Built-In Web Notifications"
+  },
+  "CSS3DTransformBackfaceVisibilityInteroperabilityEnabled": {
+   "status": "preview",
+   "description": "Enable 3D transform behavior for backface-visibility that is specification-compliant but backwards incompatible",
+   "line": 909,
+   "category": "css",
+   "title": "CSS 3D Transform Interoperability for backface-visibility"
+  },
+  "CSSAlignmentBaselineOnInlineBoxesEnabled": {
+   "status": "testable",
+   "description": "Enable CSS alignment-baseline on inline boxes",
+   "line": 917,
+   "category": "css",
+   "title": "CSS alignment-baseline on inline boxes"
+  },
+  "CSSAnchorNameHigherTreeEnabled": {
+   "status": "stable",
+   "description": "anchor() in a shadow tree can reference an anchor-name declared in an ancestor tree, per the CSSWG 2025-11-13 resolution on w3c/csswg-drafts#9408.",
+   "line": 926,
+   "category": "css",
+   "title": "CSS anchor() can resolve anchor-name from an ancestor tree"
+  },
+  "CSSAppearanceBaseEnabled": {
+   "status": "testable",
+   "description": "Enable base value for CSS appearance",
+   "line": 934,
+   "category": "css",
+   "title": "CSS appearance: base"
+  },
+  "CSSAxisRelativePositionKeywordsEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS Values and Units Module Level 5 axis relative keywords in <position>",
+   "line": 942,
+   "category": "css",
+   "title": "CSS axis relative keywords in <position>"
+  },
+  "CSSBaselineSourceEnabled": {
+   "status": "testable",
+   "description": "Enable CSS baseline-source",
+   "line": 950,
+   "category": "css",
+   "title": "CSS baseline-source"
+  },
+  "CSSBorderRadiusSideShorthandsEnabled": {
+   "status": "stable",
+   "description": "Enable support for the border-radius side shorthand physical & logical properties",
+   "line": 958,
+   "category": "css",
+   "title": "CSS border-*-radius side shorthands"
+  },
+  "CSSBorderShapeEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS border-shape property",
+   "line": 966,
+   "category": "css",
+   "title": "CSS border-shape property"
+  },
+  "CSSCalcMixEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS calc-mix()",
+   "line": 974,
+   "category": "css",
+   "title": "CSS calc-mix()"
+  },
+  "CSSCalcSizeFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS calc-size()",
+   "line": 982,
+   "category": "css",
+   "title": "CSS calc-size()"
+  },
+  "CSSClassPrefixSelectorEnabled": {
+   "status": "stable",
+   "description": "Enable the CSS class prefix selector (.foo-*)",
+   "line": 990,
+   "category": "css",
+   "title": "CSS class prefix selector"
+  },
+  "CSSColorLayersEnabled": {
+   "status": "preview",
+   "description": "Enable support for CSS color-layers()",
+   "line": 998,
+   "category": "css",
+   "title": "CSS color-layers()"
+  },
+  "CSSConstrainedDynamicRangeLimitEnabled": {
+   "status": "testable",
+   "description": "Enable support for CSS dynamic-range-limit value constrained",
+   "line": 1006,
+   "category": "css",
+   "title": "CSS dynamic-range-limit: constrained"
+  },
+  "CSSContentReplacementForBeforeAfterEnabled": {
+   "status": "internal",
+   "description": "Make ::before and ::after with 'content: <image>' replaced elements rather than containers of a replaced element",
+   "line": 1014,
+   "category": "css",
+   "title": "CSS content replacement on ::before/::after"
+  },
+  "CSSContentReplacementForPseudoElementsEnabled": {
+   "status": "stable",
+   "description": "Make pseudo-elements other than ::before and ::after (e.g. ::checkmark, ::picker-icon) with 'content: <image>' replaced elements rather than containers of a replaced element",
+   "line": 1022,
+   "category": "css",
+   "title": "CSS content replacement on pseudo-elements"
+  },
+  "CSSCornerShapeEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS corner-shape property",
+   "line": 1030,
+   "category": "css",
+   "title": "CSS corner-shape property"
+  },
+  "CSSCornersShorthandEnabled": {
+   "status": "testable",
+   "description": "Enable support for the CSS corner and corner-* shorthands",
+   "line": 1038,
+   "category": "css",
+   "title": "CSS corner shorthands"
+  },
+  "CSSCounterStyleAtRuleImageSymbolsEnabled": {
+   "status": "testable",
+   "description": "Enable support for <image> symbols in CSS @counter-style rules",
+   "line": 1046,
+   "category": "css",
+   "title": "CSS @counter-style <image> symbols"
+  },
+  "CSSDPropertyEnabled": {
+   "status": "stable",
+   "description": "Enable support for the CSS d property and SVG d presentation attribute",
+   "line": 1054,
+   "category": "css",
+   "title": "CSS d property"
+  },
+  "CSSDisplayVisibilityEnabled": {
+   "status": "stable",
+   "description": "Enable the display-visibility CSS property",
+   "line": 1062,
+   "category": "css",
+   "title": "CSS display-visibility property"
+  },
+  "CSSDynamicRangeLimitMixEnabled": {
+   "status": "testable",
+   "description": "Enable support for CSS dynamic-range-limit-mix(), but animation stays unsupported",
+   "line": 1070,
+   "category": "css",
+   "title": "CSS dynamic-range-limit-mix()"
+  },
+  "CSSFieldSizingEnabled": {
+   "status": "stable",
+   "description": "Enable field-sizing CSS property",
+   "line": 1078,
+   "category": "css",
+   "title": "CSS field-sizing property"
+  },
+  "CSSFitContentFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS fit-content() in the sizing properties",
+   "line": 1086,
+   "category": "css",
+   "title": "CSS fit-content() sizing function"
+  },
+  "CSSFlexWrapBalanceEnabled": {
+   "status": "testable",
+   "description": "Enable the balance value for flex-wrap",
+   "line": 1094,
+   "category": "css",
+   "title": "CSS flex-wrap: balance"
+  },
+  "CSSFontFaceMetricOverrideDescriptorsEnabled": {
+   "status": "stable",
+   "description": "Enable CSS @font-face metric override descriptors",
+   "line": 1102,
+   "category": "css",
+   "title": "CSS @font-face metric override descriptors"
+  },
+  "CSSFontPaletteMixFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable the CSS palette-mix() function",
+   "line": 1110,
+   "category": "css",
+   "title": "CSS palette-mix() function"
+  },
+  "CSSFontSynthesisStyleObliqueOnlyEnabled": {
+   "status": "stable",
+   "description": "Enable the oblique-only value for the font-synthesis-style CSS property",
+   "line": 1118,
+   "category": "css",
+   "title": "CSS font-synthesis-style: oblique-only"
+  },
+  "CSSFontVariantEmojiEnabled": {
+   "status": "preview",
+   "description": "Enable the font-variant-emoji CSS property",
+   "line": 1126,
+   "category": "css",
+   "title": "CSS font-variant-emoji property"
+  },
+  "CSSFreeformGradientsEnabled": {
+   "status": "unstable",
+   "description": "Enable support for CSS freeform gradients.",
+   "line": 1138,
+   "category": "css",
+   "title": "CSS freeform gradients"
+  },
+  "CSSFunctionAtRuleEnabled": {
+   "status": "stable",
+   "description": "Enable CSS @function rule",
+   "line": 1146,
+   "category": "css",
+   "title": "CSS @function"
+  },
+  "CSSIdentFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable the CSS Values 5 ident() function",
+   "line": 1154,
+   "category": "css",
+   "title": "CSS ident() function"
+  },
+  "CSSIfFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable CSS Values 5 if() conditional substitution function",
+   "line": 1162,
+   "category": "css",
+   "title": "CSS if() function"
+  },
+  "CSSInheritFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable the CSS Values 5 inherit() function",
+   "line": 1170,
+   "category": "css",
+   "title": "CSS inherit() function"
+  },
+  "CSSInputSecurityEnabled": {
+   "status": "testable",
+   "description": "Enable input-security CSS property",
+   "line": 1178,
+   "category": "css",
+   "title": "CSS Input Security"
+  },
+  "CSSInternalAutoBaseParsingEnabled": {
+   "status": "internal",
+   "description": "Enable parsing -internal-auto-base() in author sheet",
+   "line": 1186,
+   "category": "css",
+   "title": "CSS -internal-auto-base() in author sheet"
+  },
+  "CSSLineClampEnabled": {
+   "status": "stable",
+   "description": "Enable CSS line-clamp",
+   "line": 1194,
+   "category": "css",
+   "title": "CSS line-clamp"
+  },
+  "CSSLineClampLonghandsEnabled": {
+   "status": "preview",
+   "description": "Enable the CSS continue, max-lines and block-ellipsis properties",
+   "line": 1202,
+   "category": "css",
+   "title": "CSS continue, max-lines and block-ellipsis"
+  },
+  "CSSLineFitEdgeEnabled": {
+   "status": "unstable",
+   "description": "Enable CSS line-fit-edge",
+   "line": 1210,
+   "category": "css",
+   "title": "CSS line-fit-edge"
+  },
+  "CSSLinkParametersEnabled": {
+   "status": "stable",
+   "description": "Enable passing CSS link parameters to linked resources",
+   "line": 1218,
+   "category": "css",
+   "title": "CSS Linked Parameters"
+  },
+  "CSSMarkerContentEnabled": {
+   "status": "stable",
+   "description": "Enable the content property on the ::marker pseudo-element",
+   "line": 1226,
+   "category": "css",
+   "title": "CSS content on ::marker"
+  },
+  "CSSMathDepthEnabled": {
+   "status": "stable",
+   "description": "Enable support for math-depth from MathML Core.",
+   "line": 1235,
+   "category": "css",
+   "title": "CSS math-depth"
+  },
+  "CSSMeshGradientsEnabled": {
+   "status": "unstable",
+   "description": "Enable support for CSS mesh gradients.",
+   "line": 1243,
+   "category": "css",
+   "title": "CSS mesh gradients"
+  },
+  "CSSModuleScriptsEnabled": {
+   "status": "stable",
+   "description": "Enable importing CSS into JavaScript using 'import'",
+   "line": 1251,
+   "category": "css",
+   "title": "CSS Module Scripts"
+  },
+  "CSSObjectViewBoxEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS object-view-box property",
+   "line": 1261,
+   "category": "css",
+   "title": "CSS object-view-box property"
+  },
+  "CSSOverflowClipMarginEnabled": {
+   "status": "testable",
+   "description": "Enable CSS overflow-clip-margin",
+   "line": 1269,
+   "category": "css",
+   "title": "CSS overflow-clip-margin"
+  },
+  "CSSPageOrientationEnabled": {
+   "status": "testable",
+   "description": "Enable the CSS page-orientation descriptor in @page",
+   "line": 1277,
+   "category": "css",
+   "title": "CSS @page page-orientation"
+  },
+  "CSSPaintingAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the CSS Painting API",
+   "line": 1285,
+   "category": "css",
+   "title": "CSS Painting API"
+  },
+  "CSSPickerPseudoElementEnabled": {
+   "status": "internal",
+   "description": "Enable the CSS ::picker() pseudo-element",
+   "line": 1297,
+   "category": "css",
+   "title": "CSS ::picker() pseudo-element"
+  },
+  "CSSRandomFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS Values and Units Module Level 5 random()",
+   "line": 1307,
+   "category": "css",
+   "title": "CSS random()"
+  },
+  "CSSRandomItemFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS Values and Units Module Level 5 random-item()",
+   "line": 1315,
+   "category": "css",
+   "title": "CSS random-item()"
+  },
+  "CSSRec2100ColorSpacesEnabled": {
+   "status": "testable",
+   "description": "Enable support for the rec2100-pq, rec2100-hlg and rec2100-linear color spaces in CSS color()",
+   "line": 1323,
+   "category": "css",
+   "title": "CSS rec2100 color spaces"
+  },
+  "CSSRhythmicSizingEnabled": {
+   "status": "testable",
+   "description": "Enable CSS Rhythmic Sizing properties",
+   "line": 1331,
+   "category": "css",
+   "title": "CSS Rhythmic Sizing"
+  },
+  "CSSRubyDisplayTypesInAuthorStylesEnabled": {
+   "status": "unstable",
+   "description": "Enable CSS Ruby Display types in author styles",
+   "line": 1339,
+   "category": "css",
+   "title": "CSS Ruby Display Types in Author Styles"
+  },
+  "CSSScrollAnchoringEnabled": {
+   "status": "stable",
+   "description": "Enable CSS Scroll Anchoring",
+   "line": 1347,
+   "category": "css",
+   "title": "CSS Scroll Anchoring"
+  },
+  "CSSScrollAxisLockEnabled": {
+   "status": "testable",
+   "description": "Enable scroll-axis-lock property",
+   "line": 1356,
+   "category": "css",
+   "title": "CSS Scroll Axis Lock"
+  },
+  "CSSScrollStateContainerQueriesEnabled": {
+   "status": "testable",
+   "description": "Enable scroll-state value for container-type CSS property",
+   "line": 1364,
+   "category": "css",
+   "title": "CSS Scroll State Container Queries"
+  },
+  "CSSScrollbarColorEnabled": {
+   "status": "stable",
+   "description": "Enable scrollbar-color CSS property",
+   "line": 1372,
+   "category": "css",
+   "title": "CSS scrollbar-color property"
+  },
+  "CSSScrollbarGutterEnabled": {
+   "status": "stable",
+   "description": "Enable scrollbar-gutter CSS property",
+   "line": 1382,
+   "category": "css",
+   "title": "CSS scrollbar-gutter property"
+  },
+  "CSSScrollbarWidthEnabled": {
+   "status": "stable",
+   "description": "Enable scrollbar-width CSS property",
+   "line": 1392,
+   "category": "css",
+   "title": "CSS scrollbar-width property"
+  },
+  "CSSSelectorJITCompilerEnabled": {
+   "status": "internal",
+   "description": "Enable the JIT compiler for CSS selectors",
+   "line": 1402,
+   "category": "css",
+   "title": "CSS Selector JIT Compiler"
+  },
+  "CSSSingleAxisScrollContainersEnabled": {
+   "status": "testable",
+   "description": "Allow overflow: clip in the other axis of a scroll container",
+   "line": 1411,
+   "category": "css",
+   "title": "CSS single-axis scroll containers"
+  },
+  "CSSSizeShorthandEnabled": {
+   "status": "preview",
+   "description": "Enable the size, min-size and max-size shorthands for the width, height, min-width, min-height, max-width and max-height properties",
+   "line": 1419,
+   "category": "css",
+   "title": "CSS size shorthands"
+  },
+  "CSSStretchFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS stretch() in the sizing properties",
+   "line": 1427,
+   "category": "css",
+   "title": "CSS stretch() sizing function"
+  },
+  "CSSSymbolsFunctionEnabled": {
+   "status": "stable",
+   "description": "Enable the CSS Counter Styles symbols() function",
+   "line": 1435,
+   "category": "css",
+   "title": "CSS symbols() function"
+  },
+  "CSSTextDecorationInsetEnabled": {
+   "status": "stable",
+   "description": "Enable the text-decoration-inset property, defined in CSS Text Decoration 4",
+   "line": 1443,
+   "category": "css",
+   "title": "CSS text-decoration-inset property"
+  },
+  "CSSTextGroupAlignEnabled": {
+   "status": "testable",
+   "description": "Enable text-group-align CSS property",
+   "line": 1452,
+   "category": "css",
+   "title": "CSS text-group-align property"
+  },
+  "CSSTextJustifyEnabled": {
+   "status": "testable",
+   "description": "Enable the property text-justify, defined in CSS Text 3",
+   "line": 1460,
+   "category": "css",
+   "title": "CSS text-justify property"
+  },
+  "CSSTextScaleMetaEnabled": {
+   "status": "testable",
+   "description": "Enable parsing of the text-scale meta element, defined in CSS Fonts 5",
+   "line": 1468,
+   "category": "css",
+   "title": "CSS text-scale meta tag"
+  },
+  "CSSTextSpacingTrimEnabled": {
+   "status": "testable",
+   "description": "Enable the property text-spacing-trim, defined in CSS Text 4",
+   "line": 1476,
+   "category": "css",
+   "title": "CSS text-spacing-trim property"
+  },
+  "CSSTextTransformMathAutoEnabled": {
+   "status": "testable",
+   "description": "Enable the math-auto text transform.",
+   "line": 1484,
+   "category": "css",
+   "title": "CSS text-transform: math-auto"
+  },
+  "CSSTextWrapPrettyEnabled": {
+   "status": "stable",
+   "description": "Enable the pretty value for text-wrap-style",
+   "line": 1496,
+   "category": "css",
+   "title": "CSS text-wrap: pretty"
+  },
+  "CSSToggleFunctionEnabled": {
+   "status": "testable",
+   "description": "Enable CSS Values 5 toggle() function",
+   "line": 1504,
+   "category": "css",
+   "title": "CSS toggle() function"
+  },
+  "CSSTransformStyleSeparatedEnabled": {
+   "status": "testable",
+   "description": "Enable transform-style: separated property to access the separated graphics layer",
+   "line": 1512,
+   "category": "css",
+   "title": "CSS transform-style: separated"
+  },
+  "CSSTreeCountingFunctionsEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS Values and Units Module Level 5 tree counting functions sibling-count() and sibling-index()",
+   "line": 1521,
+   "category": "css",
+   "title": "CSS Tree Counting Functions"
+  },
+  "CSSTypedOMColorEnabled": {
+   "status": "testable",
+   "description": "Enable the CSS Typed OM Color support",
+   "line": 1529,
+   "category": "css",
+   "title": "CSS Typed OM: Color Support"
+  },
+  "CSSURLIntegrityModifierEnabled": {
+   "status": "stable",
+   "description": "Enable support for CSS Values and Units Module Level 5 URL integrity() modifier",
+   "line": 1537,
+   "category": "css",
+   "title": "CSS URL Modifiers: integrity()"
+  },
+  "CSSUnprefixedBackdropFilterEnabled": {
+   "status": "Backdropfilter_feature_status",
+   "description": "Enable unprefixed backdrop-filter CSS property",
+   "line": 1545,
+   "category": "css",
+   "title": "CSS Unprefixed Backdrop Filter"
+  },
+  "CSSUserSelectEnabled": {
+   "status": "stable",
+   "description": "Enable the unprefixed user-select CSS property",
+   "line": 1556,
+   "category": "css",
+   "title": "CSS Unprefixed User Select"
+  },
+  "CSSWhiteSpaceTrimEnabled": {
+   "status": "stable",
+   "description": "Enable the property white-space-trim, defined in CSS Text 4",
+   "line": 1564,
+   "category": "css",
+   "title": "CSS white-space-trim property"
+  },
+  "CSSWordBreakAutoPhraseEnabled": {
+   "status": "preview",
+   "description": "Enables the auto-phrase value of the word-break CSS property",
+   "line": 1573,
+   "category": "css",
+   "title": "word-break: auto-phrase enabled"
+  },
+  "CSSWrapInsideEnabled": {
+   "status": "stable",
+   "description": "Enable the wrap-inside property, defined in CSS Text 4",
+   "line": 1582,
+   "category": "css",
+   "title": "CSS wrap-inside property"
+  },
+  "CacheAPIEnabled": {
+   "status": "embedder",
+   "description": "Cache API",
+   "line": 1592,
+   "title": "Cache API"
+  },
+  "CachedAssemblerDataCapacityLimitEnabled": {
+   "status": "internal",
+   "description": "Do not keep per-thread JIT assembler buffers larger than maximumCachedAssemblerDataCapacity cached for reuse",
+   "line": 1604,
+   "title": "Limit Cached JIT Assembler Buffer Size"
+  },
+  "CanvasColorSpaceEnabled": {
+   "status": "stable",
+   "description": "Enable use of predefined canvas color spaces",
+   "line": 1614,
+   "category": "dom",
+   "title": "Canvas Color Spaces"
+  },
+  "CanvasColorSpaceRec2100Enabled": {
+   "status": "testable",
+   "description": "Enable use of the rec2100-hlg/pq/linear predefined color spaces",
+   "line": 1625,
+   "category": "dom",
+   "title": "Canvas Rec. 2100 Color Spaces"
+  },
+  "CanvasColorTypeEnabled": {
+   "status": "Supporthdr2dcanvas_feature_status",
+   "description": "Allow different color types and pixel formats in 2D canvas",
+   "line": 1634,
+   "category": "dom",
+   "title": "Canvas Color Types and ImageData Pixel Formats"
+  },
+  "CanvasFiltersEnabled": {
+   "status": "testable",
+   "description": "Canvas Filters",
+   "line": 1648,
+   "category": "dom",
+   "title": "Canvas Filters"
+  },
+  "CanvasFingerprintingQuirkEnabled": {
+   "status": "stable",
+   "description": "",
+   "line": 1657,
+   "category": "dom",
+   "title": "Enable Canvas fingerprinting-related quirk"
+  },
+  "CanvasLayersEnabled": {
+   "status": "testable",
+   "description": "Enable Canvas Layers",
+   "line": 1666,
+   "category": "dom",
+   "title": "Canvas Layers"
+  },
+  "CanvasUsesAcceleratedDrawing": {
+   "status": "embedder",
+   "description": "",
+   "line": 1674,
+   "title": "Canvas uses accelerated drawing"
+  },
+  "CaptionDisplaySettingsEnabled": {
+   "status": "internal",
+   "description": "Enable Caption Display Settings API",
+   "line": 1686,
+   "category": "media",
+   "title": "Caption Display Settings API"
+  },
+  "CaptureAudioInGPUProcessEnabled": {
+   "status": "internal",
+   "description": "Enable audio capture in GPU Process",
+   "line": 1698,
+   "category": "media",
+   "title": "GPU Process: Audio Capture"
+  },
+  "CaptureDevicePreviewInPromptEnabled": {
+   "status": "internal",
+   "description": "Show a live camera preview, microphone level meter, and device menus in the getUserMedia permission prompt",
+   "line": 1708,
+   "category": "media",
+   "title": "Capture Device Preview In Permission Prompt"
+  },
+  "CaptureVideoInGPUProcessEnabled": {
+   "status": "internal",
+   "description": "Enable video capture in GPU Process",
+   "line": 1718,
+   "category": "media",
+   "title": "GPU Process: Video Capture"
+  },
+  "CaretBrowsingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 1730
+  },
+  "ChildProcessDebuggabilityEnabled": {
+   "status": "internal",
+   "description": "Enable stopping child processes with a debugger",
+   "line": 1736,
+   "title": "Child Process Debuggability"
+  },
+  "ClearSiteDataExecutionContextsSupportEnabled": {
+   "status": "testable",
+   "description": "Enable Clear-Site-Data: 'executionContexts' support",
+   "line": 1745,
+   "category": "networking",
+   "title": "Clear-Site-Data: 'executionContexts' support"
+  },
+  "ClearSiteDataHTTPHeaderEnabled": {
+   "status": "stable",
+   "description": "Enable Clear-Site-Data HTTP Header support",
+   "line": 1753,
+   "category": "networking",
+   "title": "Clear-Site-Data HTTP Header"
+  },
+  "CloseWatcherEnabled": {
+   "status": "stable",
+   "description": "Enable Close Watcher API including dialog closedby attribute",
+   "line": 1763,
+   "category": "html",
+   "title": "Close Watcher API"
+  },
+  "ColorFilterEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 1771
+  },
+  "CompositingBordersVisible": {
+   "status": "internal",
+   "description": "",
+   "line": 1778,
+   "title": "Compositing borders visible"
+  },
+  "CompositingRepaintCountersVisible": {
+   "status": "internal",
+   "description": "",
+   "line": 1790,
+   "title": "Compositing repaint counters visible"
+  },
+  "CompressionDictionaryEnabled": {
+   "status": "testable",
+   "description": "Enable compression dictionary transport",
+   "line": 1801,
+   "category": "networking",
+   "title": "Compression Dictionary Transport"
+  },
+  "CompressionStreamEnabled": {
+   "status": "stable",
+   "description": "Enable Compression Stream API",
+   "line": 1812,
+   "category": "dom",
+   "title": "Compression Stream API"
+  },
+  "ConsistentQueryParameterFilteringInternalQuirkEnabled": {
+   "status": "internal",
+   "description": "Enable internal consistent query parameter filtering",
+   "line": 1822,
+   "category": "dom",
+   "title": "Consistent Query Parameter Filtering Internal"
+  },
+  "ConsistentQueryParameterFilteringQuirkEnabled": {
+   "status": "stable",
+   "description": "Enable consistent query parameter filtering",
+   "line": 1830,
+   "category": "dom",
+   "title": "Consistent Query Parameter Filtering"
+  },
+  "ContactPickerAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the Contact Picker API",
+   "line": 1838,
+   "category": "dom",
+   "title": "Contact Picker API"
+  },
+  "ContentChangeObserverEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 1849
+  },
+  "ContentDispositionAttachmentSandboxEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 1858
+  },
+  "ContentInsetBackgroundFillEnabled": {
+   "status": "internal",
+   "description": "Fill content insets with background colors",
+   "line": 1873,
+   "title": "Content Inset Background Fill"
+  },
+  "ContentSecurityPolicyExtensionModeAppliesToAllSchemesForTesting": {
+   "status": "internal",
+   "description": "Apply the extension Content Security Policy mode to documents regardless of their scheme",
+   "line": 1882,
+   "category": "security",
+   "title": "Apply Extension CSP Mode To All Schemes (For Testing)"
+  },
+  "ContentSizeCategoryTextScaleEnabled": {
+   "status": "embedder",
+   "description": "Scale font sizes with the user's content size category in pages with <meta name=text-scale content=scale>",
+   "line": 1890,
+   "title": "Text scale from the content size category"
+  },
+  "ContextMenuQRCodeDetectionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 1900
+  },
+  "CookieEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 1907,
+   "title": "Cookies Enabled"
+  },
+  "CookieStoreAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Cookie Store API",
+   "line": 1914,
+   "category": "dom",
+   "title": "Cookie Store API"
+  },
+  "CookieStoreManagerEnabled": {
+   "status": "testable",
+   "description": "Enable Cookie Store API CookieStoreManager which controls cookie change subscriptions for Service Workers",
+   "line": 1928,
+   "category": "dom",
+   "title": "Cookie Store API CookieStoreManager"
+  },
+  "CoreMathMLDeprecateLegacyMathvariant": {
+   "status": "testable",
+   "description": "Align the mathvariant attribute with MathML Core, disabling all variants except italic.",
+   "line": 1939,
+   "category": "dom",
+   "title": "Deprecate legacy mathvariant"
+  },
+  "CoreMathMLEnabled": {
+   "status": "unstable",
+   "description": "Disable features removed from the MathML Core spec.",
+   "line": 1948,
+   "category": "dom",
+   "title": "MathML Core"
+  },
+  "CrossOriginEmbedderPolicyCredentiallessEnabled": {
+   "status": "stable",
+   "description": "Support for credentialless Cross-Origin-Embedder-Policy and Document-Isolation-Policy values",
+   "line": 1961,
+   "category": "security",
+   "title": "Cross-Origin-Embedder-Policy: credentialless"
+  },
+  "CrossOriginEmbedderPolicyEnabled": {
+   "status": "stable",
+   "description": "Support for Cross-Origin-Embedder-Policy (COEP) header",
+   "line": 1974,
+   "category": "security",
+   "title": "Cross-Origin-Embedder-Policy (COEP) header"
+  },
+  "CrossOriginOpenerPolicyEnabled": {
+   "status": "stable",
+   "description": "Support for Cross-Origin-Opener-Policy (COOP) header",
+   "line": 1984,
+   "category": "security",
+   "title": "Cross-Origin-Opener-Policy (COOP) header"
+  },
+  "CursiveFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 1994
+  },
+  "CustomPasteboardDataEnabled": {
+   "status": "embedder",
+   "description": "Enable custom clipboard types and better security model for clipboard API.",
+   "line": 2008,
+   "title": "Custom pasteboard data"
+  },
+  "DOMAudioSessionEnabled": {
+   "status": "mature",
+   "description": "Enable AudioSession API",
+   "line": 2020,
+   "category": "media",
+   "title": "AudioSession API"
+  },
+  "DOMAudioSessionFullEnabled": {
+   "status": "testable",
+   "description": "Enable AudioSession full API",
+   "line": 2031,
+   "category": "media",
+   "title": "AudioSession full API"
+  },
+  "DOMPasteAccessRequestsEnabled": {
+   "status": "internal",
+   "description": "Enable DOM Paste Access Requests",
+   "line": 2040,
+   "category": "dom",
+   "title": "DOM Paste Access Requests"
+  },
+  "DOMPasteAllowed": {
+   "status": "embedder",
+   "description": "",
+   "line": 2052
+  },
+  "DOMTestingAPIsEnabled": {
+   "status": "internal",
+   "description": "Enable additional testing APIs for DOM objects",
+   "line": 2058,
+   "category": "dom",
+   "title": "Additional Testing APIs for DOM Objects"
+  },
+  "DOMTimersThrottlingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2066,
+   "title": "DOM timer throttling enabled"
+  },
+  "DamageRectangleThreshold": {
+   "status": "unstable",
+   "description": "Maximum number of damage rectangles to track before damaged regions are unified into their bounding box",
+   "line": 2073,
+   "category": "dom",
+   "title": "Damage Rectangle Threshold"
+  },
+  "DataDetectorTypes": {
+   "status": "embedder",
+   "description": "",
+   "line": 2082
+  },
+  "DataListElementEnabled": {
+   "status": "mature",
+   "description": "Enable datalist elements",
+   "line": 2090,
+   "title": "DataList Element"
+  },
+  "DataTransferItemsEnabled": {
+   "status": "embedder",
+   "description": "Enables DataTransferItem in the clipboard API",
+   "line": 2102,
+   "title": "Data Transfer Items"
+  },
+  "DatabasesEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2113
+  },
+  "DateTimeInputsEditableComponentsEnabled": {
+   "status": "embedder",
+   "description": "Enable multiple editable components in date/time inputs",
+   "line": 2121,
+   "title": "Date/Time inputs have editable components"
+  },
+  "DeclarativeWebPush": {
+   "status": "stable",
+   "description": "Enable Declarative Web Push",
+   "line": 2132,
+   "category": "dom",
+   "title": "Declarative Web Push"
+  },
+  "DefaultFixedFontSize": {
+   "status": "embedder",
+   "description": "",
+   "line": 2144
+  },
+  "DefaultFontSize": {
+   "status": "embedder",
+   "description": "",
+   "line": 2150
+  },
+  "DefaultTextEncodingName": {
+   "status": "embedder",
+   "description": "",
+   "line": 2156
+  },
+  "DetachableMediaSourceEnabled": {
+   "status": "developer",
+   "description": "Detachable Media Source API",
+   "line": 2164,
+   "category": "media",
+   "title": "Detachable Media Source"
+  },
+  "DeveloperExtrasEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2173
+  },
+  "DeviceHeight": {
+   "status": "embedder",
+   "description": "",
+   "line": 2181
+  },
+  "DeviceOrientationEventEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2186
+  },
+  "DeviceOrientationPermissionAPIEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2196
+  },
+  "DevicePostureAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the Device Posture API",
+   "line": 2206,
+   "category": "dom",
+   "title": "Device Posture API"
+  },
+  "DeviceWidth": {
+   "status": "embedder",
+   "description": "",
+   "line": 2215
+  },
+  "DiagnosticLoggingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2220,
+   "title": "Diagnostic logging enabled"
+  },
+  "DigitalCredentialsEnabled": {
+   "status": "stable",
+   "description": "Enable the Digital Credentials API",
+   "line": 2226,
+   "category": "dom",
+   "title": "Digital Credentials API"
+  },
+  "DigitalCredentialsOpenID4VPEnabled": {
+   "status": "internal",
+   "description": "Enable the OpenID4VP presentation protocols for the Digital Credentials API",
+   "line": 2241,
+   "category": "dom",
+   "title": "OpenID4VP for Digital Credentials API"
+  },
+  "DirectoryUploadEnabled": {
+   "status": "embedder",
+   "description": "input.webkitdirectory / dataTransferItem.webkitGetAsEntry()",
+   "line": 2254,
+   "title": "Directory Upload"
+  },
+  "DisableScreenSizeOverride": {
+   "status": "internal",
+   "description": "",
+   "line": 2266,
+   "title": "Disable screen size override"
+  },
+  "DisabledAdaptationsMetaTagEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2275
+  },
+  "DocumentIsolationPolicyEnabled": {
+   "status": "stable",
+   "description": "Support for the Document-Isolation-Policy header",
+   "line": 2284,
+   "category": "security",
+   "title": "Document-Isolation-Policy header"
+  },
+  "DocumentPictureInPictureAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the Document Picture-in-Picture API",
+   "line": 2293,
+   "category": "media",
+   "title": "Document Picture-in-Picture API"
+  },
+  "DocumentURLMutationByDefaultEnabled": {
+   "status": "internal",
+   "description": "Hide matching path, subdomain, fragment, and query components of the document URL from specific scripts",
+   "line": 2304,
+   "category": "networking",
+   "title": "Document URL Mutation"
+  },
+  "DownloadAttributeEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2316
+  },
+  "DynamicSiteInterventionsEnabled": {
+   "status": "unstable",
+   "description": "Enable dynamic site interventions for broken websites",
+   "line": 2323,
+   "category": "none",
+   "title": "Dynamic Site Interventions"
+  },
+  "EditableLinkBehavior": {
+   "status": "embedder",
+   "description": "",
+   "line": 2331
+  },
+  "EmbedElementEnabled": {
+   "status": "mature",
+   "description": "Embed Element",
+   "line": 2340,
+   "title": "Embed Element"
+  },
+  "EnableAccessibilityOnDemand": {
+   "status": "internal",
+   "description": "Enable Accessibility On Demand",
+   "line": 2349,
+   "category": "networking",
+   "title": "Enable Accessibility On Demand"
+  },
+  "EnableDebuggingFeaturesInSandbox": {
+   "status": "internal",
+   "description": "Enable debugging features in sandbox",
+   "line": 2361,
+   "category": "security",
+   "title": "Enable debugging features in sandbox"
+  },
+  "EnableElementCurrentCSSZoom": {
+   "status": "stable",
+   "description": "Enable Element.currentCSSZoom",
+   "line": 2372,
+   "category": "dom",
+   "title": "Enable Element.currentCSSZoom"
+  },
+  "EnableInheritURIQueryComponent": {
+   "status": "embedder",
+   "description": "",
+   "line": 2382
+  },
+  "EnableOpaqueLoadingForMedia": {
+   "status": "internal",
+   "description": "Enable opaque loading for media",
+   "line": 2387,
+   "category": "media",
+   "title": "Opaque loading for media"
+  },
+  "EncryptedMediaAPIEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2397
+  },
+  "EnhancedSecurityBaselineJITEnabled": {
+   "status": "internal",
+   "description": "Enables the Baseline JIT and WebAssembly BBQ JIT in Enhanced Security processes where the platform allows JIT",
+   "line": 2410,
+   "category": "security",
+   "title": "Enhanced Security Baseline JIT"
+  },
+  "EnhancedSecurityEnabledByDefault": {
+   "status": "internal",
+   "description": "Enables Enhanced Security by default for WebViews that do not explicitly set it",
+   "line": 2420,
+   "category": "security",
+   "title": "Enhanced Security enabled by default"
+  },
+  "EnhancedSecurityEnabledByDefaultForSystemApps": {
+   "status": "internal",
+   "description": "Enables Enhanced Security by default for WebViews that do not explicitly set it in Apple apps that ship with the OS, excluding web browsers",
+   "line": 2434,
+   "category": "security",
+   "title": "Enhanced Security enabled by default for system apps"
+  },
+  "EnhancedSecurityForceDisabled": {
+   "status": "internal",
+   "description": "Disables Enhanced Security for all navigations",
+   "line": 2445,
+   "category": "security",
+   "title": "Force disable Enhanced Security"
+  },
+  "EnhancedSecurityHeuristicsEnabled": {
+   "status": "stable",
+   "description": "Triggers EnhancedSecurity when insecure HTTP loads occur",
+   "line": 2454,
+   "category": "security",
+   "title": "Enable EnhancedSecurity Heuristics"
+  },
+  "EnhancedSecurityLinksEnabled": {
+   "status": "stable",
+   "description": "Enables additional Enhanced Security support for certain links",
+   "line": 2466,
+   "category": "security",
+   "title": "Enhanced Security for links"
+  },
+  "EnterKeyHintEnabled": {
+   "status": "internal",
+   "description": "Enable the enterKeyHint HTML attribute",
+   "line": 2479,
+   "category": "dom",
+   "title": "Enter Key Hint"
+  },
+  "EnumeratedARIAAttributeReflectionEnabled": {
+   "status": "developer",
+   "description": "Enable enumerated ARIA attributes",
+   "line": 2491,
+   "category": "javascript",
+   "title": "Enumerated ARIA Attribute Reflection"
+  },
+  "EnumeratingAllNetworkInterfacesEnabled": {
+   "status": "internal",
+   "description": "",
+   "line": 2499,
+   "title": "Enable Enumerating All Network Interfaces"
+  },
+  "EnumeratingVisibleNetworkInterfacesEnabled": {
+   "status": "internal",
+   "description": "",
+   "line": 2506,
+   "title": "Enable Enumerating Visible Network Interfaces"
+  },
+  "EventHandlerDrivenSmoothKeyboardScrollingEnabled": {
+   "status": "internal",
+   "description": "Enable EventHandler driven smooth keyboard scrolling",
+   "line": 2513,
+   "category": "dom",
+   "title": "EventHandler driven smooth keyboard scrolling"
+  },
+  "EventTimingEnabled": {
+   "status": "stable",
+   "description": "Enable the Event Timing API and supporting instrumentation",
+   "line": 2525,
+   "category": "dom",
+   "title": "Event Timing API"
+  },
+  "ExemptAllowlistedCookiesFromItp": {
+   "status": "testable",
+   "description": "Exempt allowlisted cookies and local storage from ITP data deletion",
+   "line": 2535,
+   "category": "privacy",
+   "title": "Exempt Allowlisted Cookies From ITP Data Removal"
+  },
+  "ExperimentalSandboxEnabled": {
+   "status": "internal",
+   "description": "Enable experimental sandbox features",
+   "line": 2545,
+   "category": "security",
+   "title": "Enable experimental sandbox features"
+  },
+  "ExplicitResourceManagementEnabled": {
+   "status": "stable",
+   "description": "Enable explicit resource management builtins and syntax.",
+   "line": 2555,
+   "category": "javascript",
+   "title": "Explicit Resource Management"
+  },
+  "ExposeCaptureDevicesAfterCaptureEnabled": {
+   "status": "internal",
+   "description": "Expose all capture devices when one is used",
+   "line": 2566,
+   "category": "media",
+   "title": "Expose all capture devices when one is used"
+  },
+  "ExposeDefaultSpeakerAsSpecificDeviceEnabled": {
+   "status": "internal",
+   "description": "Expose the system default speaker as a specific device",
+   "line": 2578,
+   "category": "media",
+   "title": "Expose the system default speaker as a specific device"
+  },
+  "ExposeRollAngleAsTwistEnabled": {
+   "status": "unstable",
+   "description": "Expose Apple Pencil rotation for the `twist` PointerEvent Property",
+   "line": 2588,
+   "category": "dom",
+   "title": "Expose Apple Pencil rotation for twist PointerEvent Property"
+  },
+  "ExposeSpeakersEnabled": {
+   "status": "internal",
+   "description": "Allow speaker device selection",
+   "line": 2597,
+   "category": "media",
+   "title": "Allow speaker device selection"
+  },
+  "ExposeSpeakersWithoutMicrophoneEnabled": {
+   "status": "internal",
+   "description": "Allow selection of speaker device without related microphone",
+   "line": 2610,
+   "category": "media",
+   "title": "Allow selection of speaker device without related microphone"
+  },
+  "ExtendedAV1SoftwareDecoderEnabled": {
+   "status": "testable",
+   "description": "Enable 10-bit, monochrome, 4:2:2 and 4:4:4 AV1 software decoding",
+   "line": 2623,
+   "category": "media",
+   "title": "Extended AV1 software decoder"
+  },
+  "ExtendedAudioDescriptionsEnabled": {
+   "status": "stable",
+   "description": "Enable extended audio descriptions for video",
+   "line": 2632,
+   "category": "media",
+   "title": "Audio descriptions for video - Extended"
+  },
+  "ExtendedProofreadingEnabled": {
+   "status": "internal",
+   "description": "Enable Extended Proofreading",
+   "line": 2642,
+   "title": "Extended Proofreading"
+  },
+  "ExtensibleSSOEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2653
+  },
+  "FTPEnabled": {
+   "status": "developer",
+   "description": "FTP support enabled",
+   "line": 2661,
+   "category": "networking",
+   "title": "FTP support enabled"
+  },
+  "FacebookLiveRecordingQuirkEnabled": {
+   "status": "internal",
+   "description": "Enable Facebook Live Recording Quirk",
+   "line": 2669,
+   "title": "Facebook Live Recording Quirk"
+  },
+  "FantasyFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 2678
+  },
+  "FasterClicksEnabled": {
+   "status": "internal",
+   "description": "Support faster clicks on zoomable pages",
+   "line": 2689,
+   "category": "dom",
+   "title": "Fast clicks"
+  },
+  "FetchLaterAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the fetchLater() deferred fetch API",
+   "line": 2699,
+   "category": "networking",
+   "title": "fetchLater() API"
+  },
+  "FetchUploadStreamsEnabled": {
+   "status": "stable",
+   "description": "Enable ReadableStream request bodies for fetch(). HTTP/2 (or later) required.",
+   "line": 2708,
+   "category": "networking",
+   "title": "Fetch upload streams"
+  },
+  "FileReaderAPIEnabled": {
+   "status": "embedder",
+   "description": "FileReader API",
+   "line": 2719,
+   "title": "FileReader API"
+  },
+  "FileSystemEnabled": {
+   "status": "mature",
+   "description": "Enable File System API",
+   "line": 2728,
+   "category": "dom",
+   "title": "File System API"
+  },
+  "FileSystemHandleSerializationEnabled": {
+   "status": "stable",
+   "description": "Enable FileSystemHandle for postMessage() and structuredClone()",
+   "line": 2743,
+   "category": "dom",
+   "title": "File System Handle Serialization"
+  },
+  "FileSystemWritableStreamEnabled": {
+   "status": "stable",
+   "description": "Enable File System WritableStream API",
+   "line": 2757,
+   "category": "dom",
+   "title": "File System WritableStream"
+  },
+  "FilterLinkDecorationByDefaultEnabled": {
+   "status": "Linktrackingprotection_feature_status",
+   "description": "Enable Filtering Link Decoration",
+   "line": 2772,
+   "category": "networking",
+   "title": "Filter Link Decoration"
+  },
+  "FindInVideoEnabled": {
+   "status": "testable",
+   "description": "Include video subtitle/caption cues in Find-in-Page results",
+   "line": 2782,
+   "category": "media",
+   "title": "Find in Video"
+  },
+  "FindOverlayInUIProcessEnabled": {
+   "status": "internal",
+   "description": "Draw the find-in-page overlay in the UI process for views with site isolation",
+   "line": 2791,
+   "category": "none",
+   "title": "Find Overlay in UI Process"
+  },
+  "FixedFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 2801
+  },
+  "FontFaceSetConstructorEnabled": {
+   "status": "developer",
+   "description": "Legacy FontFaceSet Constructor API",
+   "line": 2812,
+   "category": "dom",
+   "title": "Legacy FontFaceSet Constructor API"
+  },
+  "ForceAlwaysUserScalable": {
+   "status": "internal",
+   "description": "",
+   "line": 2822,
+   "title": "Force always user-scalable"
+  },
+  "ForceCompositingMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 2831
+  },
+  "ForceEnhancedSecurity": {
+   "status": "internal",
+   "description": "Force all navigations to use Enhanced Security",
+   "line": 2837,
+   "title": "Force Enhanced Security Mode"
+  },
+  "ForceLockdownFontParserEnabled": {
+   "status": "internal",
+   "description": "Forcing the Lockdown Mode Safe Font Parser independently from Lockdown Mode state",
+   "line": 2848,
+   "title": "Force Lockdown Mode Safe Font Parser",
+   "category": "security"
+  },
+  "ForceLockdownMode": {
+   "status": "internal",
+   "description": "Force all web content processes to use Lockdown Mode",
+   "line": 2859,
+   "category": "security",
+   "title": "Force Lockdown Mode"
+  },
+  "ForceWebGLUsesLowPower": {
+   "status": "embedder",
+   "description": "",
+   "line": 2871
+  },
+  "FormControlRefreshEnabled": {
+   "status": "internal",
+   "description": "Enable form control refresh for Cocoa platforms",
+   "line": 2878,
+   "title": "Form control refresh for Cocoa platforms"
+  },
+  "FullScreenEnabled": {
+   "status": "embedder",
+   "description": "Fullscreen API",
+   "line": 2889,
+   "title": "Fullscreen API"
+  },
+  "FullScreenKeyboardLock": {
+   "status": "unstable",
+   "description": "Fullscreen API based Keyboard Lock",
+   "line": 2904,
+   "category": "dom",
+   "title": "Fullscreen API based Keyboard Lock"
+  },
+  "FullscreenRequirementForScreenOrientationLockingEnabled": {
+   "status": "embedder",
+   "description": "Require being in Fullscreen to lock screen orientation",
+   "line": 2913,
+   "title": "Require being in Fullscreen to lock screen orientation"
+  },
+  "FullscreenSafeAreaQuirkEnabled": {
+   "status": "internal",
+   "description": "Fullscreen safe area quirk enabled",
+   "line": 2920,
+   "title": "Fullscreen safe area quirk enabled"
+  },
+  "FullscreenSceneAspectRatioLockingEnabled": {
+   "status": "internal",
+   "description": "Enable scene aspect ratio locking in Fullscreen",
+   "line": 2928,
+   "title": "Fullscreen scene aspect ratio locking"
+  },
+  "FullscreenSceneDimmingEnabled": {
+   "status": "internal",
+   "description": "Enable scene dimming in Fullscreen",
+   "line": 2936,
+   "title": "Fullscreen scene dimming"
+  },
+  "GStreamerEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 2944
+  },
+  "GamepadTriggerRumbleEnabled": {
+   "status": "testable",
+   "description": "Support for Gamepad trigger vibration",
+   "line": 2953,
+   "category": "dom",
+   "title": "Gamepad trigger vibration support"
+  },
+  "GamepadVibrationActuatorEnabled": {
+   "status": "stable",
+   "description": "Support for Gamepad.vibrationActuator",
+   "line": 2962,
+   "category": "dom",
+   "title": "Gamepad.vibrationActuator support"
+  },
+  "GamepadsEnabled": {
+   "status": "embedder",
+   "description": "Web Gamepad API support",
+   "line": 2973,
+   "title": "Gamepads"
+  },
+  "GenericCueAPIEnabled": {
+   "status": "mature",
+   "description": "Enable Generic Text Track Cue API",
+   "line": 2988,
+   "title": "Generic Text Track Cue API"
+  },
+  "GeolocationAPIEnabled": {
+   "status": "embedder",
+   "description": "Enable Geolocation API",
+   "line": 2998,
+   "title": "Geolocation API"
+  },
+  "GeolocationApproximateEnabled": {
+   "status": "unstable",
+   "description": "Enable approximate (coarse) geolocation via PositionOptions.accuracyMode",
+   "line": 3008,
+   "category": "dom",
+   "title": "Approximate Geolocation"
+  },
+  "GetBoundingClientRectZoomedEnabled": {
+   "status": "stable",
+   "description": "Get(Bounding)ClientRect API return a zoomed rect",
+   "line": 3016,
+   "category": "dom",
+   "title": "Get(Bounding)ClientRect API zoomed"
+  },
+  "GetUserMediaRequiresFocus": {
+   "status": "internal",
+   "description": "Require focus to start getUserMedia",
+   "line": 3028,
+   "category": "media",
+   "title": "Require focus to start getUserMedia"
+  },
+  "GlobalPrivacyControlEnabled": {
+   "status": "embedder",
+   "description": "Enable Global Privacy Control (GPC) signal",
+   "line": 3037,
+   "title": "Global Privacy Control"
+  },
+  "GoogleAntiFlickerOptimizationQuirkEnabled": {
+   "status": "mature",
+   "description": "Quirk to prevent delayed initial painting on sites using Google's Anti-Flicker optimization",
+   "line": 3045,
+   "title": "Quirk to prevent delayed initial painting on sites using Google's Anti-Flicker optimization"
+  },
+  "GraphicsContextFiltersEnabled": {
+   "status": "stable",
+   "description": "GraphicsContext Filter Rendering",
+   "line": 3052,
+   "category": "media",
+   "title": "GraphicsContext Filter Rendering"
+  },
+  "GridFormattingContextIntegrationEnabled": {
+   "status": "stable",
+   "description": "Enable next-generation grid layout integration (GFC)",
+   "line": 3062,
+   "category": "dom",
+   "title": "Next-generation grid layout integration (GFC)"
+  },
+  "GridLanesEnabled": {
+   "status": "stable",
+   "description": "Enable CSS display: grid-lanes",
+   "line": 3071,
+   "category": "css",
+   "title": "CSS display: grid-lanes"
+  },
+  "HDRAcceleratedApplyGainMapEnabled": {
+   "status": "stable",
+   "description": "Enable HDR Accelerated Apply GainMap",
+   "line": 3079,
+   "category": "css",
+   "title": "HDR Accelerated Apply GainMap"
+  },
+  "HTMLEnhancedSelectAlwaysCloneOptionsIntoSelectedContent": {
+   "status": "stable",
+   "description": "Always clone <option>s into <selectedcontent>, even when the <select> is not multiple",
+   "line": 3088,
+   "category": "dom",
+   "title": "Enhanced HTML select element: always clone <option>s into <selectedcontent>"
+  },
+  "HTMLEnhancedSelectEnabled": {
+   "status": "stable",
+   "description": "Enable enhanced HTML select element",
+   "line": 3096,
+   "category": "dom",
+   "title": "Enhanced HTML select element"
+  },
+  "HTMLEnhancedSelectMultipleAndListBoxEnabled": {
+   "status": "stable",
+   "description": "Enable enhanced HTML select element for the multiple attribute and for list box rendering",
+   "line": 3104,
+   "category": "dom",
+   "title": "Enhanced HTML select element for multiple and list box"
+  },
+  "HTMLEnhancedSelectMultipleDropdownBoxEnabled": {
+   "status": "stable",
+   "description": "Render a select element with the multiple attribute and a size of 1 as a dropdown box",
+   "line": 3112,
+   "category": "dom",
+   "title": "Enhanced HTML select element for multiple dropdown box"
+  },
+  "HTMLEnhancedSelectParsingQuirkEnabled": {
+   "status": "internal",
+   "description": "Enable enhanced HTML select element parsing quirk for specific applications",
+   "line": 3123,
+   "category": "dom",
+   "title": "Enhanced HTML select element parsing quirk"
+  },
+  "HTMLInCanvasEnabled": {
+   "status": "preview",
+   "description": "Enable HTML-in-Canvas",
+   "line": 3135,
+   "category": "dom",
+   "title": "HTML-in-Canvas"
+  },
+  "HTMLProcessingInstructionEnabled": {
+   "status": "testable",
+   "description": "Enable processing instructions in HTML",
+   "line": 3144,
+   "category": "dom",
+   "title": "HTML processing instructions"
+  },
+  "HTTPEquivEnabled": {
+   "status": "mature",
+   "description": "Enable http-equiv attribute",
+   "line": 3152,
+   "title": "http-equiv"
+  },
+  "HTTPSByDefaultEnabled": {
+   "status": "testable",
+   "description": "Enable HTTPS-by-default (HTTPS-First)",
+   "line": 3160,
+   "category": "security",
+   "title": "HTTPS-by-default (HTTPS-First)"
+  },
+  "HardwareAccelerationEnabled": {
+   "status": "internal",
+   "description": "Enable hardware acceleration",
+   "line": 3169,
+   "title": "Hardware acceleration"
+  },
+  "HeadingOffsetEnabled": {
+   "status": "stable",
+   "description": "Enable HTML headingoffset & headingreset attribute support",
+   "line": 3177,
+   "category": "html",
+   "title": "HTML headingoffset & headingreset attributes"
+  },
+  "HiddenPageCSSAnimationSuspensionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3185
+  },
+  "HiddenPageDOMTimerThrottlingAutoIncreases": {
+   "status": "embedder",
+   "description": "",
+   "line": 3195,
+   "title": "Hidden page DOM timer throttling auto-increases"
+  },
+  "HiddenPageDOMTimerThrottlingEnabled": {
+   "status": "embedder",
+   "description": "Enable hidden page DOM timer throttling",
+   "line": 3202,
+   "title": "Hidden page DOM timer throttling"
+  },
+  "HiddenUntilFoundEnabled": {
+   "status": "stable",
+   "description": "Enable support for hidden=until-found",
+   "line": 3214,
+   "category": "html",
+   "title": "hidden=until-found"
+  },
+  "HighlightsFromPointEnabled": {
+   "status": "stable",
+   "description": "Enable the CSS Custom Highlight API highlightsFromPoint() method",
+   "line": 3222,
+   "category": "css",
+   "title": "CSS Custom Highlight API: highlightsFromPoint()"
+  },
+  "HorizontalBannerViewOverlaysEnabled": {
+   "status": "internal",
+   "description": "Horizontal Banner View Overlays",
+   "line": 3230,
+   "title": "Horizontal Banner View Overlays"
+  },
+  "HostedBlurMaterialInMediaControlsEnabled": {
+   "status": "internal",
+   "description": "Enable hosted blur material in media controls",
+   "line": 3240,
+   "title": "Hosted blur material in media controls"
+  },
+  "ICECandidateFilteringEnabled": {
+   "status": "internal",
+   "description": "Enable ICE Candidate Filtering",
+   "line": 3250,
+   "category": "dom",
+   "title": "Enable ICE Candidate Filtering"
+  },
+  "IFrameResourceMonitorNetworkUsageThresholdForTesting": {
+   "status": "internal",
+   "description": "Test override for the iframe resource monitor network usage threshold in bytes (0 means use production default)",
+   "line": 3260,
+   "category": "networking",
+   "title": "Frame Resource Monitor Network Usage Threshold For Testing"
+  },
+  "IFrameResourceMonitorNetworkUsageThresholdRandomnessForTesting": {
+   "status": "internal",
+   "description": "Test override for the iframe resource monitor network usage threshold randomness factor (only applied when the threshold-for-testing preference is set)",
+   "line": 3270,
+   "category": "networking",
+   "title": "Frame Resource Monitor Network Usage Threshold Randomness For Testing"
+  },
+  "IFrameResourceMonitoringEnabled": {
+   "status": "internal",
+   "description": "Enable Usage Monitoring of Frame Resource Support",
+   "line": 3279,
+   "category": "networking",
+   "title": "Frame Resource Monitoring Support"
+  },
+  "IFrameResourceMonitoringTestingSettingsEnabled": {
+   "status": "internal",
+   "description": "Use Resource Monitoring Settings for testing",
+   "line": 3289,
+   "category": "networking",
+   "title": "Frame Resource Monitoring Settings For Testing"
+  },
+  "IOSurfaceLosslessCompressionEnabled": {
+   "status": "internal",
+   "description": "Use losslessly compressed IOSurfaces",
+   "line": 3299,
+   "title": "IOSurface Lossless Compression"
+  },
+  "IPAddressAndLocalhostMixedContentUpgradeTestingEnabled": {
+   "status": "testable",
+   "description": "Enable Upgrading IP addresses and localhost in mixed content",
+   "line": 3310,
+   "category": "security",
+   "title": "Upgrade IP addresses and localhost in mixed content"
+  },
+  "IPCTestingAPIEnabled": {
+   "status": "internal",
+   "description": "Enable IPC Testing API for JavaScript",
+   "line": 3318,
+   "category": "security",
+   "title": "IPC Testing API"
+  },
+  "IgnoreAudioDecodingErrors": {
+   "status": "stable",
+   "description": "Keep playing when audio fails to decode",
+   "line": 3328,
+   "category": "media",
+   "title": "Ignore audio decoding errors"
+  },
+  "IgnoreIframeEmbeddingProtectionsEnabled": {
+   "status": "internal",
+   "description": "Ignores X-Frame-Options and CSP ancestors",
+   "line": 3337,
+   "category": "security",
+   "title": "Ignore iframe Embedding Protections"
+  },
+  "IgnoreInvalidMessageWhenIPCTestingAPIEnabled": {
+   "status": "internal",
+   "description": "Prevents invalid IPC messages from terminating the caller",
+   "line": 3346,
+   "category": "security",
+   "title": "Ignore Invalid IPC Messages For Testing"
+  },
+  "ImageAnalysisDuringFindInPageEnabled": {
+   "status": "unstable",
+   "description": "Trigger image analysis when performing Find-in-Page",
+   "line": 3356,
+   "title": "Image Analysis for Find-in-Page"
+  },
+  "ImageCaptureEnabled": {
+   "status": "stable",
+   "description": "Enable Image Capture API",
+   "line": 3364,
+   "category": "media",
+   "title": "Image Capture API"
+  },
+  "ImageControlsEnabled": {
+   "status": "unstable",
+   "description": "Enable image controls",
+   "line": 3376,
+   "category": "dom",
+   "title": "Image Controls"
+  },
+  "ImageElementImmersiveEnabled": {
+   "status": "Imageelementimmersive_feature_status",
+   "description": "Enable <img> element immersive API",
+   "line": 3385,
+   "category": "javascript",
+   "title": "Immersive <img> API"
+  },
+  "ImportDeferEnabled": {
+   "status": "stable",
+   "description": "Enable deferred module import.",
+   "line": 3399,
+   "category": "javascript",
+   "title": "Import Defer"
+  },
+  "ImportTextEnabled": {
+   "status": "stable",
+   "description": "Enable text module import.",
+   "line": 3410,
+   "category": "javascript",
+   "title": "Import Text"
+  },
+  "InactiveMediaCaptureStreamRepromptIntervalInMinutes": {
+   "status": "embedder",
+   "description": "",
+   "line": 3421
+  },
+  "InactiveMediaCaptureStreamRepromptWithoutUserGestureIntervalInMinutes": {
+   "status": "embedder",
+   "description": "",
+   "line": 3428
+  },
+  "IncludeIgnoredInCoreAXTree": {
+   "status": "internal",
+   "description": "When true, accessibility-is-ignored is not used to build the core, platform-agnostic accessibility tree, and instead is expected to be applied at any platform-exposed layer.",
+   "line": 3435,
+   "title": "Include ignored elements in core accessibility tree"
+  },
+  "IncompleteImageBorderEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3443
+  },
+  "IncrementalPDFLoadingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3449
+  },
+  "IncrementalRenderingSuppressionTimeout": {
+   "status": "embedder",
+   "description": "",
+   "line": 3457
+  },
+  "IndexedDBAPIEnabled": {
+   "status": "embedder",
+   "description": "IndexedDB API",
+   "line": 3464,
+   "title": "IndexedDB API"
+  },
+  "IndexedDBGetAllRecordsAndGetAllOptionsEnabled": {
+   "status": "stable",
+   "description": "Enable the getAllRecords() API on IDBObjectStore/IDBIndex and enable getAll()/getAllKeys() to accept IDBGetAllOptions and support direction",
+   "line": 3475,
+   "category": "dom",
+   "title": "IndexedDB getAllRecords() API and IDBGetAllOptions"
+  },
+  "IndexedDBSQLiteMemoryBackingStoreEnabled": {
+   "status": "stable",
+   "description": "Use SQLite in-memory database for ephemeral IndexedDB instead of MemoryIDBBackingStore",
+   "line": 3483,
+   "category": "dom",
+   "title": "IndexedDB SQLite Memory Backing Store"
+  },
+  "InlineMediaPlaybackRequiresPlaysInlineAttribute": {
+   "status": "embedder",
+   "description": "",
+   "line": 3492
+  },
+  "InputMethodUsesCorrectKeyEventOrder": {
+   "status": "unstable",
+   "description": "",
+   "line": 3501,
+   "category": "dom",
+   "title": "Correct key event ordering with composition events"
+  },
+  "InputTypeColorEnabled": {
+   "status": "mature",
+   "description": "Enable input elements of type color",
+   "line": 3510,
+   "title": "Color Inputs"
+  },
+  "InputTypeDateEnabled": {
+   "status": "mature",
+   "description": "Enable input elements of type date",
+   "line": 3524,
+   "title": "Date Input"
+  },
+  "InputTypeDateTimeLocalEnabled": {
+   "status": "mature",
+   "description": "Enable input elements of type datetime-local",
+   "line": 3539,
+   "title": "datetime-local Inputs"
+  },
+  "InputTypeMonthEnabled": {
+   "status": "embedder",
+   "description": "Enable input elements of type month",
+   "line": 3554,
+   "title": "Month Input"
+  },
+  "InputTypeTimeEnabled": {
+   "status": "mature",
+   "description": "Enable input elements of type time",
+   "line": 3570,
+   "title": "Time Input"
+  },
+  "InputTypeWeekEnabled": {
+   "status": "embedder",
+   "description": "Enable input elements of type week",
+   "line": 3585,
+   "title": "Week Input"
+  },
+  "InspectorAttachedHeight": {
+   "status": "embedder",
+   "description": "",
+   "line": 3599
+  },
+  "InspectorAttachedWidth": {
+   "status": "embedder",
+   "description": "",
+   "line": 3605
+  },
+  "InspectorAttachmentSide": {
+   "status": "embedder",
+   "description": "",
+   "line": 3611
+  },
+  "InspectorMaximumResourcesContentSize": {
+   "status": "embedder",
+   "description": "",
+   "line": 3617
+  },
+  "InspectorStartsAttached": {
+   "status": "embedder",
+   "description": "",
+   "line": 3625
+  },
+  "InspectorSupportsShowingCertificate": {
+   "status": "embedder",
+   "description": "",
+   "line": 3631
+  },
+  "InspectorWindowFrame": {
+   "status": "embedder",
+   "description": "",
+   "line": 3639
+  },
+  "InteractionRegionInlinePadding": {
+   "status": "embedder",
+   "description": "",
+   "line": 3645
+  },
+  "InteractionRegionMinimumCornerRadius": {
+   "status": "embedder",
+   "description": "",
+   "line": 3650
+  },
+  "InteractionRegionsEnabled": {
+   "status": "internal",
+   "description": "Generate and visualize interaction regions",
+   "line": 3655,
+   "category": "dom",
+   "title": "Interaction Regions"
+  },
+  "InteractiveFormValidationEnabled": {
+   "status": "embedder",
+   "description": "HTML interactive form validation",
+   "line": 3667,
+   "title": "HTML Interactive Form Validation"
+  },
+  "InterruptAudioOnPageVisibilityChangeEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3678
+  },
+  "InterruptVideoOnPageVisibilityChangeEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3688
+  },
+  "InvisibleAutoplayNotPermitted": {
+   "status": "embedder",
+   "description": "",
+   "line": 3697
+  },
+  "IsARIANotifyEnabled": {
+   "status": "internal",
+   "description": "Enable ariaNotify support",
+   "line": 3707,
+   "title": "ariaNotify()"
+  },
+  "IsAccessibilityIsolatedTreeEnabled": {
+   "status": "embedder",
+   "description": "Enable an accessibility hierarchy for VoiceOver that can be accessed on a secondary thread for improved performance",
+   "line": 3716,
+   "title": "Isolated Accessibility Tree Mode"
+  },
+  "IsAriaLiveRegionManagementEnabled": {
+   "status": "internal",
+   "description": "Turn on ARIA live-region management within WebKit",
+   "line": 3729,
+   "title": "ARIA Live Regions in WebKit"
+  },
+  "IsFirstPartyWebsiteDataRemovalDisabled": {
+   "status": "developer",
+   "description": "Disable removal of all non-cookie website data after seven days of no user interaction when Intelligent Tracking Prevention is enabled",
+   "line": 3739,
+   "category": "privacy",
+   "title": "Disable Removal of Non-Cookie Data After 7 Days of No User Interaction (ITP)"
+  },
+  "IsFirstPartyWebsiteDataRemovalLiveOnTestingEnabled": {
+   "status": "developer",
+   "description": "Remove all non-cookie website data after just one hour of no user interaction when Intelligent Tracking Prevention is enabled",
+   "line": 3748,
+   "category": "privacy",
+   "title": "[ITP Live-On] 1 Hour Timeout For Non-Cookie Data Removal"
+  },
+  "IsFirstPartyWebsiteDataRemovalReproTestingEnabled": {
+   "status": "developer",
+   "description": "Remove all non-cookie website data after just 30 seconds of no user interaction when Intelligent Tracking Prevention is enabled",
+   "line": 3757,
+   "category": "privacy",
+   "title": "[ITP Repro] 30 Second Timeout For Non-Cookie Data Removal"
+  },
+  "IsSameSiteStrictEnforcementEnabled": {
+   "status": "unstable",
+   "description": "Enable SameSite strict enforcement to mitigate bounce tracking",
+   "line": 3766,
+   "category": "privacy",
+   "title": "SameSite strict enforcement (ITP)"
+  },
+  "IsThirdPartyCookieBlockingDisabled": {
+   "status": "developer",
+   "description": "Disable full third-party cookie blocking when Intelligent Tracking Prevention is enabled",
+   "line": 3775,
+   "category": "privacy",
+   "title": "Disable Full 3rd-Party Cookie Blocking (ITP)"
+  },
+  "IteratorChunkingEnabled": {
+   "status": "stable",
+   "description": "Expose the Iterator.prototype.chunks and Iterator.prototype.windows methods.",
+   "line": 3783,
+   "category": "javascript",
+   "title": "Iterator Chunking"
+  },
+  "IteratorIncludesEnabled": {
+   "status": "stable",
+   "description": "Expose the Iterator.includes method.",
+   "line": 3794,
+   "category": "javascript",
+   "title": "Iterator Includes"
+  },
+  "IteratorJoinEnabled": {
+   "status": "stable",
+   "description": "Expose the Iterator.prototype.join method.",
+   "line": 3805,
+   "category": "javascript",
+   "title": "Iterator Join"
+  },
+  "IteratorSequencingEnabled": {
+   "status": "stable",
+   "description": "Expose the Iterator.concat method.",
+   "line": 3816,
+   "category": "javascript",
+   "title": "Iterator Sequencing"
+  },
+  "ItpDebugModeEnabled": {
+   "status": "developer",
+   "description": "Intelligent Tracking Prevention Debug Mode",
+   "line": 3828,
+   "category": "privacy",
+   "title": "ITP Debug Mode"
+  },
+  "JSONSourceTextAccessEnabled": {
+   "status": "stable",
+   "description": "Expose JSON source text access feature.",
+   "line": 3836,
+   "category": "javascript",
+   "title": "JSON Source Text Access"
+  },
+  "JSPIEnabled": {
+   "status": "stable",
+   "description": "Enable the implementation of JavaScript Promise Integration.",
+   "line": 3847,
+   "category": "javascript",
+   "title": "JavaScript Promise Integration"
+  },
+  "JavaScriptCanAccessClipboard": {
+   "status": "embedder",
+   "description": "",
+   "line": 3858
+  },
+  "JavaScriptCanOpenWindowsAutomatically": {
+   "status": "embedder",
+   "description": "",
+   "line": 3863
+  },
+  "JavaScriptEnabled": {
+   "status": "mature",
+   "description": "Enable JavaScript",
+   "line": 3874,
+   "title": "JavaScript"
+  },
+  "JavaScriptMarkupEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3887
+  },
+  "JavaScriptRuntimeFlags": {
+   "status": "embedder",
+   "description": "",
+   "line": 3893
+  },
+  "JointIterationEnabled": {
+   "status": "stable",
+   "description": "Expose the Iterator.zip and Iterator.zipKeyed methods",
+   "line": 3902,
+   "category": "javascript",
+   "title": "Joint Iteration"
+  },
+  "KeyboardDismissalGestureEnabled": {
+   "status": "internal",
+   "description": "Enable the keyboard dismissal gesture",
+   "line": 3913,
+   "title": "Keyboard Dismissal Gesture"
+  },
+  "LargeImageAsyncDecodingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 3924
+  },
+  "LargestContentfulPaintEnabled": {
+   "status": "stable",
+   "description": "Enable Largest Contentful Paint performance entries",
+   "line": 3931,
+   "category": "dom",
+   "title": "Largest Contentful Paint"
+  },
+  "LayerBasedSVGEngineEnabled": {
+   "status": "unstable",
+   "description": "Enable next-generation layer-based SVG Engine (LBSE)",
+   "line": 3940,
+   "title": "Layer-based SVG Engine (LBSE)"
+  },
+  "LayerBasedSVGEngineForceLayerCreationEnabled": {
+   "status": "internal",
+   "description": "Force the layer-based SVG Engine (LBSE) to create a RenderLayer for every SVG renderer (debugging only)",
+   "line": 3948,
+   "title": "LBSE: Force layer creation for all SVG renderers"
+  },
+  "LayoutFallbackWidth": {
+   "status": "embedder",
+   "description": "",
+   "line": 3956
+  },
+  "LayoutViewportHeightExpansionFactor": {
+   "status": "embedder",
+   "description": "",
+   "line": 3961
+  },
+  "LazyIframeLoadingEnabled": {
+   "status": "mature",
+   "description": "Enable lazy iframe loading support",
+   "line": 3972,
+   "category": "html",
+   "title": "Lazy iframe loading"
+  },
+  "LazyImageLoadingEnabled": {
+   "status": "stable",
+   "description": "Enable lazy image loading support",
+   "line": 3982,
+   "category": "html",
+   "title": "Lazy image loading"
+  },
+  "LazyMediaLoadingEnabled": {
+   "status": "stable",
+   "description": "Enable lazy loading for audio and video elements via the loading attribute",
+   "line": 3992,
+   "category": "html",
+   "title": "Lazy media loading"
+  },
+  "LegacyEncryptedMediaAPIEnabled": {
+   "status": "embedder",
+   "description": "Enable legacy EME API",
+   "line": 4002,
+   "title": "Enable Legacy EME API"
+  },
+  "LegacyLineLayoutVisualCoverageEnabled": {
+   "status": "internal",
+   "description": "Enable legacy line layout visual coverage",
+   "line": 4013,
+   "category": "dom",
+   "title": "Legacy line layout visual coverage"
+  },
+  "LegacyOverflowScrollingTouchEnabled": {
+   "status": "internal",
+   "description": "Support the legacy -webkit-overflow-scrolling CSS property",
+   "line": 4023,
+   "title": "Legacy -webkit-overflow-scrolling property"
+  },
+  "LegacyPluginQuirkForMailSignaturesEnabled": {
+   "status": "internal",
+   "description": "Quirk to get Mail to load signatures correctly with WebKitLegacy",
+   "line": 4032,
+   "title": "Quirk to get Mail to load signatures correctly with WebKitLegacy"
+  },
+  "LegacyWebRTCOfferOptionsEnabled": {
+   "status": "embedder",
+   "description": "Enable RTCPeerConnection Legacy offer options (offerToReceiveAudio, offerToReceiveVideo)",
+   "line": 4039,
+   "title": "WebRTC Peer Connection Legacy Offer options"
+  },
+  "LimitedMatroskaSupportEnabled": {
+   "status": "developer",
+   "description": "Enable H264 and PCM with WebM Player and MediaRecorder",
+   "line": 4051,
+   "category": "media",
+   "title": "Limited Matroska Support"
+  },
+  "LinearMediaPlayerEnabled": {
+   "status": "internal",
+   "description": "Enable LinearMediaPlayer for fullscreen video",
+   "line": 4060,
+   "category": "media",
+   "title": "Linear Media Player"
+  },
+  "LinkPreconnect": {
+   "status": "embedder",
+   "description": "",
+   "line": 4071
+  },
+  "LinkPreconnectEarlyHintsEnabled": {
+   "status": "stable",
+   "description": "Enable link rel=preconnect via early hints",
+   "line": 4081,
+   "category": "networking",
+   "title": "Link rel=preconnect via HTTP early hints"
+  },
+  "LinkPrefetchEnabled": {
+   "status": "testable",
+   "description": "Enable LinkedPrefetch",
+   "line": 4093,
+   "category": "networking",
+   "title": "LinkPrefetch"
+  },
+  "LinkPreloadEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4101
+  },
+  "LinkSanitizerEnabled": {
+   "status": "unstable",
+   "description": "Enable link sanitizer",
+   "line": 4108,
+   "category": "networking",
+   "title": "Link Sanitizer"
+  },
+  "LoadDeferringEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4116
+  },
+  "LoadsImagesAutomatically": {
+   "status": "embedder",
+   "description": "",
+   "line": 4126
+  },
+  "LocalFileContentSniffingEnabled": {
+   "status": "internal",
+   "description": "Enable Local File Content Sniffing",
+   "line": 4135,
+   "category": "networking",
+   "title": "Local File Content Sniffing"
+  },
+  "LocalNetworkAccessEnabled": {
+   "status": "unstable",
+   "description": "Enable Local Network Access",
+   "line": 4144,
+   "category": "networking",
+   "title": "Local Network Access"
+  },
+  "LocalStorageEnabled": {
+   "status": "mature",
+   "description": "Enable Local Storage",
+   "line": 4154,
+   "title": "Local Storage"
+  },
+  "LockdownFontParserEnabled": {
+   "status": "stable",
+   "description": "Try parsing Web fonts with safe font parser in Lockdown Mode",
+   "line": 4166,
+   "title": "Lockdown Mode Safe Fonts",
+   "category": "security"
+  },
+  "LoginStatusAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the proposed Login Status API",
+   "line": 4177,
+   "category": "dom",
+   "title": "Login Status API"
+  },
+  "LoginStatusAPIRequiresWebAuthnEnabled": {
+   "status": "internal",
+   "description": "Require a recent WebAuthn authentication to set login status",
+   "line": 4185,
+   "category": "dom",
+   "title": "Require WebAuthn with the Login Status API"
+  },
+  "LogsPageMessagesToSystemConsoleEnabled": {
+   "status": "internal",
+   "description": "Enable logging page messages to system console",
+   "line": 4194,
+   "category": "dom",
+   "title": "Log page messages to system console"
+  },
+  "LongRunningMediaCaptureStreamRepromptIntervalInHours": {
+   "status": "embedder",
+   "description": "",
+   "line": 4203
+  },
+  "LowPowerVideoAudioBufferSizeEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4209
+  },
+  "MainContentUserGestureOverrideEnabled": {
+   "status": "embedder",
+   "description": "Enable main content user gesture override",
+   "line": 4218,
+   "title": "Main content user gesture override"
+  },
+  "ManageCaptureStatusBarInGPUProcessEnabled": {
+   "status": "internal",
+   "description": "Enable Capture Status Bar management in GPU Process",
+   "line": 4225,
+   "category": "media",
+   "title": "GPU Process: Capture Status Bar management"
+  },
+  "ManagedMediaSourceEnabled": {
+   "status": "mature",
+   "description": "Managed Media Source API",
+   "line": 4236,
+   "category": "media",
+   "title": "Managed Media Source API"
+  },
+  "ManagedMediaSourceHighThreshold": {
+   "status": "embedder",
+   "description": "",
+   "line": 4252
+  },
+  "ManagedMediaSourceLowThreshold": {
+   "status": "embedder",
+   "description": "",
+   "line": 4259
+  },
+  "ManagedMediaSourceNeedsAirPlay": {
+   "status": "mature",
+   "description": "Managed Media Source Requires AirPlay source",
+   "line": 4266,
+   "category": "media",
+   "title": "Managed Media Source Requires AirPlay source"
+  },
+  "MathFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 4277
+  },
+  "MathMLAnchorElementEnabled": {
+   "status": "testable",
+   "description": "Enable support for the MathML <a> element and IDL interface.",
+   "line": 4284,
+   "category": "dom",
+   "title": "MathML <a> element"
+  },
+  "MathMLDisableHrefOnNonAnchorElement": {
+   "status": "testable",
+   "description": "The only MathML element on which href is allowed is <a>.",
+   "line": 4292,
+   "category": "dom",
+   "title": "Disable href attribute on MathML elements"
+  },
+  "MathMLEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4300
+  },
+  "MaxParseDuration": {
+   "status": "embedder",
+   "description": "",
+   "line": 4308
+  },
+  "MaximumNestedInlineFormattingContextCount": {
+   "status": "embedder",
+   "description": "",
+   "line": 4314
+  },
+  "MediaAudioCodecIDsAllowedInLockdownMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 4323
+  },
+  "MediaCapabilitiesEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4329
+  },
+  "MediaCapabilitiesExtensionsEnabled": {
+   "status": "mature",
+   "description": "Media Capabilities Extensions",
+   "line": 4337,
+   "category": "media",
+   "title": "Media Capabilities Extensions"
+  },
+  "MediaCapabilityGrantsEnabled": {
+   "status": "embedder",
+   "description": "Enable granting and revoking of media capabilities",
+   "line": 4347,
+   "title": "Media Capability Grants"
+  },
+  "MediaCaptionFormatTypesAllowedInLockdownMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 4359
+  },
+  "MediaCaptureRequiresSecureConnection": {
+   "status": "internal",
+   "description": "Limit Media Capture to Secure Sites",
+   "line": 4365,
+   "category": "media",
+   "title": "Limit Media Capture to Secure Sites"
+  },
+  "MediaCodecTypesAllowedInLockdownMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 4375
+  },
+  "MediaContainerTypesAllowedInLockdownMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 4381
+  },
+  "MediaContentTypesRequiringHardwareSupport": {
+   "status": "embedder",
+   "description": "",
+   "line": 4387
+  },
+  "MediaControlsContextMenusEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4394
+  },
+  "MediaControlsMacInlineSizeSpecsEnabled": {
+   "status": "preview",
+   "description": "Adopt new size specs for media controls",
+   "line": 4405,
+   "category": "media",
+   "title": "Mac Inline Media Controls Specs"
+  },
+  "MediaControlsScaleWithPageZoom": {
+   "status": "embedder",
+   "description": "",
+   "line": 4416
+  },
+  "MediaDataLoadsAutomatically": {
+   "status": "embedder",
+   "description": "",
+   "line": 4424
+  },
+  "MediaDevicesEnabled": {
+   "status": "embedder",
+   "description": "Enable media devices",
+   "line": 4432,
+   "title": "Media devices"
+  },
+  "MediaEnabled": {
+   "status": "embedder",
+   "description": "Enable HTML media elements <audio>, <video> and <track>",
+   "line": 4445,
+   "title": "HTML Media Elements"
+  },
+  "MediaPlaybackEnabled": {
+   "status": "embedder",
+   "description": "Enable media playback functionalities",
+   "line": 4453,
+   "title": "Media Playback Functionalities"
+  },
+  "MediaPreferredFullscreenWidth": {
+   "status": "embedder",
+   "description": "",
+   "line": 4463
+  },
+  "MediaPreloadingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4468
+  },
+  "MediaRecorderEnabled": {
+   "status": "mature",
+   "description": "MediaRecorder",
+   "line": 4474,
+   "category": "media",
+   "title": "MediaRecorder"
+  },
+  "MediaRecorderEnabledWebM": {
+   "status": "stable",
+   "description": "Enable WebM support with MediaRecorder",
+   "line": 4492,
+   "category": "media",
+   "title": "MediaRecorder WebM"
+  },
+  "MediaResourceLoadTimeoutForTesting": {
+   "status": "internal",
+   "description": "Test override for the timeout applied to each media resource load serviced by WebKit, in milliseconds (0 means use production default)",
+   "line": 4507,
+   "category": "media",
+   "title": "Media Resource Load Timeout For Testing"
+  },
+  "MediaSessionCallToActionEnabled": {
+   "status": "internal",
+   "description": "Enable the MediaSession call-to-action action, shown as a button in Picture-in-Picture",
+   "line": 4517,
+   "category": "media",
+   "title": "MediaSession call-to-action"
+  },
+  "MediaSessionCaptureToggleAPIEnabled": {
+   "status": "stable",
+   "description": "Enable MediaSession capture related API",
+   "line": 4526,
+   "category": "media",
+   "title": "MediaSession capture related API"
+  },
+  "MediaSessionCoordinatorEnabled": {
+   "status": "mature",
+   "description": "Enable experimental MediaSession coordinator API",
+   "line": 4538,
+   "category": "media",
+   "title": "Experimental MediaSession coordinator API"
+  },
+  "MediaSessionEnabled": {
+   "status": "mature",
+   "description": "Media Session API",
+   "line": 4553,
+   "title": "Media Session API"
+  },
+  "MediaSessionExtendedActionsEnabled": {
+   "status": "testable",
+   "description": "Enable MediaSession hangup, previousslide, nextslide, and enterpictureinpicture actions",
+   "line": 4562,
+   "category": "media",
+   "title": "MediaSession extended actions"
+  },
+  "MediaSessionPlaylistEnabled": {
+   "status": "mature",
+   "description": "Enable experimental MediaSession playlist API",
+   "line": 4570,
+   "category": "media",
+   "title": "Experimental MediaSession playlist API"
+  },
+  "MediaSourceEnabled": {
+   "status": "embedder",
+   "description": "Media Source API",
+   "line": 4582,
+   "category": "media",
+   "title": "Media Source API"
+  },
+  "MediaSourceInWorkerEnabled": {
+   "status": "stable",
+   "description": "MediaSource in a Worker",
+   "line": 4598,
+   "category": "media",
+   "title": "MediaSource in a Worker"
+  },
+  "MediaSourcePrefersDecompressionSession": {
+   "status": "stable",
+   "description": "MediaSource prefers DecompressionSession",
+   "line": 4612,
+   "category": "media",
+   "title": "MediaSource prefers DecompressionSession"
+  },
+  "MediaStreamTrackHandleEnabled": {
+   "status": "preview",
+   "description": "Enable MediaStreamTrackHandle",
+   "line": 4625,
+   "category": "media",
+   "title": "MediaStreamTrackHandle"
+  },
+  "MediaStreamTrackProcessingEnabled": {
+   "status": "mature",
+   "description": "Enable MediaStreamTrack Processing",
+   "line": 4634,
+   "category": "media",
+   "title": "MediaStreamTrack Processing"
+  },
+  "MediaUserGestureInheritsFromDocument": {
+   "status": "embedder",
+   "description": "",
+   "line": 4646
+  },
+  "MediaVideoCodecIDsAllowedInLockdownMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 4651
+  },
+  "MediaVideoCodecIDsDecodedInContentProcess": {
+   "status": "embedder",
+   "description": "",
+   "line": 4657
+  },
+  "MetaViewportInteractiveWidgetEnabled": {
+   "status": "stable",
+   "description": "Enable the interactive-widget attribute on the viewport meta element",
+   "line": 4663,
+   "category": "css",
+   "title": "Meta Viewport Interactive Widget"
+  },
+  "MinimumFontSize": {
+   "status": "embedder",
+   "description": "",
+   "line": 4675
+  },
+  "MinimumLogicalFontSize": {
+   "status": "embedder",
+   "description": "",
+   "line": 4681
+  },
+  "MinimumZoomFontSize": {
+   "status": "embedder",
+   "description": "",
+   "line": 4689
+  },
+  "MockCaptureDevicesEnabled": {
+   "status": "internal",
+   "description": "Enable Mock Capture Devices",
+   "line": 4698,
+   "category": "media",
+   "title": "Enable Mock Capture Devices"
+  },
+  "MockCaptureDevicesPromptEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4713
+  },
+  "MockScrollbarsControllerEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4719
+  },
+  "MockScrollbarsEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4724
+  },
+  "MockVolumetricSceneEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4731
+  },
+  "ModelDocumentEnabled": {
+   "status": "testable",
+   "description": "Enable HTML <model> element for model documents",
+   "line": 4738,
+   "category": "html",
+   "title": "HTML <model> elements for stand-alone document"
+  },
+  "ModelElementEnabled": {
+   "status": "Modelelement_feature_status",
+   "description": "Enable HTML <model> element",
+   "line": 4749,
+   "category": "html",
+   "title": "HTML <model> element"
+  },
+  "ModelElementImmersiveEnabled": {
+   "status": "stable",
+   "description": "Enable <model> element immersive API",
+   "line": 4763,
+   "category": "javascript",
+   "title": "Immersive <model> API"
+  },
+  "ModelElementSTLEnabled": {
+   "status": "Modelelementstl_feature_status",
+   "description": "Enable loading STL models in the HTML <model> element",
+   "line": 4777,
+   "category": "html",
+   "title": "STL in HTML <model> element"
+  },
+  "ModelNoPortalAttributeEnabled": {
+   "status": "unstable",
+   "description": "Enable Model noportal attribute support",
+   "line": 4790,
+   "title": "Model noportal attribute"
+  },
+  "ModelProcessEnabled": {
+   "status": "stable",
+   "description": "Load <model> content in a separate process",
+   "line": 4800,
+   "category": "dom",
+   "title": "Enable Model Process"
+  },
+  "MomentumScrollingAnimatorEnabled": {
+   "status": "internal",
+   "description": "Generate momentum events in WebKit instead of using those delivered by the system",
+   "line": 4811,
+   "title": "Momentum Scrolling Animator"
+  },
+  "MoreCurrencyDisplayChoicesEnabled": {
+   "status": "testable",
+   "description": "Enable more currencyDisplay choices for Intl.NumberFormat",
+   "line": 4820,
+   "category": "javascript",
+   "title": "More Currency Display Choices"
+  },
+  "MouseEventsSimulationEnabled": {
+   "status": "internal",
+   "description": "Enable mouse events dispatch along with touch events on iOS",
+   "line": 4831,
+   "category": "dom",
+   "title": "Mouse events simulation"
+  },
+  "MoveBeforeEnabled": {
+   "status": "testable",
+   "description": "",
+   "line": 4840,
+   "category": "dom",
+   "title": "DOM moveBefore()"
+  },
+  "MultiProcessBackForwardCacheEnabled": {
+   "status": "testable",
+   "description": "Enable back/forward cache when site isolation is active",
+   "line": 4847,
+   "category": "security",
+   "title": "Multi-Process Back/Forward Cache"
+  },
+  "MutationEventsEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 4855,
+   "title": "DOM mutation events"
+  },
+  "MuteCameraOnMicrophoneInterruptionEnabled": {
+   "status": "internal",
+   "description": "Mute Camera on Microphone Interruption",
+   "line": 4863,
+   "category": "media",
+   "title": "Mute Camera on Microphone Interruption"
+  },
+  "NavigationAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Navigation API",
+   "line": 4876,
+   "category": "dom",
+   "title": "Navigation API"
+  },
+  "NavigationAPIPrecommitHandlerEnabled": {
+   "status": "stable",
+   "description": "Enable Navigation API Precommit Handler",
+   "line": 4887,
+   "category": "dom",
+   "title": "Navigation API Precommit Handler"
+  },
+  "NavigatorUserAgentDataJavaScriptAPIEnabled": {
+   "status": "internal",
+   "description": "Enable the navigator.userAgentData JavaScript API",
+   "line": 4898,
+   "category": "dom",
+   "title": "Navigator userAgentData JavaScript API"
+  },
+  "NavigatorWebDriverActivePolicy": {
+   "status": "embedder",
+   "description": "",
+   "line": 4906
+  },
+  "NeedsAdobeFrameReloadingQuirk": {
+   "status": "embedder",
+   "description": "",
+   "line": 4914
+  },
+  "NeedsFrameNameFallbackToIdQuirk": {
+   "status": "embedder",
+   "description": "",
+   "line": 4926
+  },
+  "NeedsInAppBrowserPrivacyQuirks": {
+   "status": "internal",
+   "description": "Enable quirks needed to support In-App Browser privacy",
+   "line": 4935,
+   "category": "dom",
+   "title": "Needs In-App Browser Privacy Quirks"
+  },
+  "NeedsKeyboardEventDisambiguationQuirks": {
+   "status": "embedder",
+   "description": "",
+   "line": 4946
+  },
+  "NeedsSiteSpecificQuirks": {
+   "status": "embedder",
+   "description": "Enable site-specific quirks",
+   "line": 4959,
+   "title": "Needs Site-Specific Quirks"
+  },
+  "NeedsStorageAccessFromFileURLsQuirk": {
+   "status": "embedder",
+   "description": "",
+   "line": 4970,
+   "title": "Needs storage access from file URLs quirk"
+  },
+  "NotificationEventEnabled": {
+   "status": "internal",
+   "description": "NotificationEvent and ServiceWorkerRegistration.showNotification() support",
+   "line": 4976,
+   "category": "dom",
+   "title": "NotificationEvent support"
+  },
+  "NotificationsEnabled": {
+   "status": "stable",
+   "description": "Enable the Notifications API",
+   "line": 4991,
+   "category": "dom",
+   "title": "Notifications"
+  },
+  "ObservableEnabled": {
+   "status": "testable",
+   "description": "Support for the Observable API",
+   "line": 5007,
+   "category": "dom",
+   "title": "Observable API"
+  },
+  "OffscreenCanvasEnabled": {
+   "status": "stable",
+   "description": "Support for the OffscreenCanvas APIs",
+   "line": 5015,
+   "category": "dom",
+   "title": "OffscreenCanvas"
+  },
+  "OffscreenCanvasInWorkersEnabled": {
+   "status": "stable",
+   "description": "Support for the OffscreenCanvas APIs in Workers",
+   "line": 5029,
+   "category": "dom",
+   "title": "OffscreenCanvas in Workers"
+  },
+  "OpenPseudoClassEnabled": {
+   "status": "stable",
+   "description": "Enable the :open CSS pseudo-class",
+   "line": 5044,
+   "title": ":open pseudo-class",
+   "category": "css"
+  },
+  "OpenXRDMABufRelaxedForTesting": {
+   "status": "internal",
+   "description": "During testing, allows relaxing the requirement that the GL display used by the OpenXR coordinator has MESA_image_dma_buf_export",
+   "line": 5052,
+   "title": "OpenXR DMA-BUF requirement relaxed for testing"
+  },
+  "OpportunisticSweepingAndGarbageCollectionEnabled": {
+   "status": "internal",
+   "description": "Enable Opportunistic Sweeping and GC",
+   "line": 5062,
+   "title": "Opportunistic Sweeping and GC",
+   "category": "javascript"
+  },
+  "OptInPartitionedCookiesEnabled": {
+   "status": "stable",
+   "description": "Enable opt-in partitioned cookies",
+   "line": 5072,
+   "category": "dom",
+   "title": "Opt-in partitioned cookies (CHIPS)"
+  },
+  "OriginAPIEnabled": {
+   "status": "stable",
+   "description": "Enable the Origin API",
+   "line": 5081,
+   "category": "dom",
+   "title": "Origin API"
+  },
+  "OriginAgentClusterEnabled": {
+   "status": "stable",
+   "description": "Support for the Origin-Agent-Cluster HTTP response header and window.originAgentCluster getter",
+   "line": 5089,
+   "category": "security",
+   "title": "Origin-Agent-Cluster header"
+  },
+  "OverlayRegionsEnabled": {
+   "status": "testable",
+   "description": "Generate and visualize overlay regions",
+   "line": 5097,
+   "category": "dom",
+   "title": "Overlay Regions"
+  },
+  "OverscrollBehaviorEnabled": {
+   "status": "stable",
+   "description": "Enable CSS overscroll-behavior",
+   "line": 5107,
+   "category": "css",
+   "title": "CSS Overscroll Behavior"
+  },
+  "PDFJSViewerEnabled": {
+   "status": "testable",
+   "description": "Enable PDF.js viewer",
+   "line": 5118,
+   "category": "html",
+   "title": "Enable PDF.js viewer"
+  },
+  "PDFPluginEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 5133
+  },
+  "PDFPluginHUDEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 5144
+  },
+  "PDFPluginPageNumberIndicatorEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 5154
+  },
+  "PageVisibilityBasedProcessSuppressionEnabled": {
+   "status": "internal",
+   "description": "Enable page visibility-based process suppression",
+   "line": 5162,
+   "category": "dom",
+   "title": "Page visibility-based process suppression"
+  },
+  "PassiveTouchListenersAsDefaultOnDocument": {
+   "status": "embedder",
+   "description": "",
+   "line": 5171
+  },
+  "PassiveWheelListenersAsDefaultOnDocument": {
+   "status": "embedder",
+   "description": "Force wheel event listeners registered on the window, document or body to be passive",
+   "line": 5179,
+   "title": "Wheel Event listeners on the root made passive"
+  },
+  "PasswordEchoDuration": {
+   "status": "embedder",
+   "description": "",
+   "line": 5189
+  },
+  "PasswordEchoEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 5201
+  },
+  "PasswordFieldScreenCaptureProtectionEnabled": {
+   "status": "internal",
+   "description": "Hide password fields from screenshots, screen sharing and screen recording",
+   "line": 5213,
+   "category": "html",
+   "title": "Password field screen capture protection"
+  },
+  "PeerConnectionEnabled": {
+   "status": "embedder",
+   "description": "Enable RTCPeerConnection",
+   "line": 5225,
+   "title": "WebRTC Peer Connection"
+  },
+  "PeerConnectionVideoScalingAdaptationDisabled": {
+   "status": "embedder",
+   "description": "Disable RTCPeerConnection Video Scaling Adaptation",
+   "line": 5242,
+   "title": "WebRTC Peer Connection Video Scaling Adaptation"
+  },
+  "PerEdgeViewportFitEnabled": {
+   "status": "stable",
+   "description": "Enable the viewport-fit-top, viewport-fit-left, viewport-fit-bottom and viewport-fit-right attributes on the viewport meta element",
+   "line": 5250,
+   "category": "css",
+   "title": "Per-edge viewport-fit"
+  },
+  "PerElementSpeakerSelectionEnabled": {
+   "status": "internal",
+   "description": "Allow per media element speaker device selection",
+   "line": 5263,
+   "category": "media",
+   "title": "Allow per media element speaker device selection"
+  },
+  "PermissionsAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Permissions API",
+   "line": 5281,
+   "category": "dom",
+   "title": "Permissions API"
+  },
+  "PhoneNumberPossessionEnabled": {
+   "status": "embedder",
+   "description": "Enable requesting phone number possession credentials with navigator.credentials.get()",
+   "line": 5295,
+   "category": "dom",
+   "title": "Phone Number Possession credentials"
+  },
+  "PhotoPickerPrefersOriginalImageFormat": {
+   "status": "internal",
+   "description": "Prefer the original image format when selecting photos for file upload",
+   "line": 5310,
+   "title": "Photo Picker Prefers Original Image Format"
+  },
+  "PictographFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 5319
+  },
+  "PictureInPictureAPIEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 5333
+  },
+  "PictureInPicturePlaybackStateEnabled": {
+   "status": "internal",
+   "description": "Picture-in-Picture Playback State Enabled",
+   "line": 5346,
+   "title": "Picture-in-Picture Playback State Enabled"
+  },
+  "PitchCorrectionAlgorithm": {
+   "status": "embedder",
+   "description": "",
+   "line": 5358
+  },
+  "PointerLockEnabled": {
+   "status": "internal",
+   "description": "Enable the Pointer Lock API",
+   "line": 5367,
+   "category": "dom",
+   "title": "Pointer Lock API"
+  },
+  "PopoverAttributeEnabled": {
+   "status": "stable",
+   "description": "Enable HTML popover attribute support",
+   "line": 5380,
+   "category": "html",
+   "title": "HTML popover attribute"
+  },
+  "PopoverHintEnabled": {
+   "status": "stable",
+   "description": "Enable popover='hint' type support",
+   "line": 5390,
+   "category": "html",
+   "title": "HTML popover hint type"
+  },
+  "PreferFasterClickOverDoubleTap": {
+   "status": "internal",
+   "description": "Prefer a faster click over a double tap",
+   "line": 5398,
+   "category": "dom",
+   "title": "Fast clicks beat DTTZ"
+  },
+  "PreferPageRenderingUpdatesNear60FPSEnabled": {
+   "status": "stable",
+   "description": "Prefer page rendering updates near 60 frames per second rather than using the display's refresh rate",
+   "line": 5410,
+   "category": "dom",
+   "title": "Prefer Page Rendering Updates near 60fps"
+  },
+  "PreferSpatialAudioExperience": {
+   "status": "internal",
+   "description": "Prefer Spatial Audio Experience over Spatial Tracking Labels",
+   "line": 5420,
+   "category": "media",
+   "title": "Prefer Spatial Audio Experience over Spatial Tracking Labels"
+  },
+  "PrioritizedTaskSchedulingEnabled": {
+   "status": "unstable",
+   "description": "Enable the Prioritized Task Scheduling API (scheduler.postTask() and scheduler.yield())",
+   "line": 5433,
+   "category": "dom",
+   "title": "Prioritized Task Scheduling API"
+  },
+  "PrivateClickMeasurementDebugModeEnabled": {
+   "status": "developer",
+   "description": "Enable Private Click Measurement Debug Mode",
+   "line": 5441,
+   "category": "privacy",
+   "title": "Private Click Measurement Debug Mode"
+  },
+  "PrivateClickMeasurementEnabled": {
+   "status": "embedder",
+   "description": "Enable Private Click Measurement for Cross-Site Link Navigations",
+   "line": 5449,
+   "title": "Private Click Measurement"
+  },
+  "PrivateClickMeasurementFraudPreventionEnabled": {
+   "status": "stable",
+   "description": "Enable Private Click Measurement Fraud Prevention",
+   "line": 5458,
+   "category": "privacy",
+   "title": "Private Click Measurement Fraud Prevention"
+  },
+  "PrivateClickMeasurementPrivateRelayEnforcementEnabled": {
+   "status": "developer",
+   "description": "Require Private Click Measurement reports to be sent over Private Relay even when Private Click Measurement Debug Mode is enabled",
+   "line": 5469,
+   "category": "privacy",
+   "title": "Private Click Measurement Private Relay Enforcement. Only applies when Debug Mode is enabled"
+  },
+  "PrivateTokenUsageByThirdPartyEnabled": {
+   "status": "stable",
+   "description": "Enable private token usage by third party",
+   "line": 5477,
+   "category": "privacy",
+   "title": "Private Token usage by third party"
+  },
+  "ProcessSwapOnCrossSiteNavigationEnabled": {
+   "status": "stable",
+   "description": "Swap WebContent Processes on cross-site navigations",
+   "line": 5487,
+   "category": "networking",
+   "title": "Swap Processes on Cross-Site Navigation"
+  },
+  "PromiseIsPromiseEnabled": {
+   "status": "testable",
+   "description": "Expose the Promise.isPromise method.",
+   "line": 5498,
+   "category": "javascript",
+   "title": "Promise.isPromise"
+  },
+  "PropagateDamagingInformation": {
+   "status": "testable",
+   "description": "Propagate Damaging Information",
+   "line": 5509,
+   "category": "dom",
+   "title": "Propagate Damaging Information"
+  },
+  "PunchOutWhiteBackgroundsInDarkMode": {
+   "status": "embedder",
+   "description": "",
+   "line": 5522
+  },
+  "PushAPIEnabled": {
+   "status": "embedder",
+   "description": "Enable Push API",
+   "line": 5528,
+   "category": "dom",
+   "title": "Push API"
+  },
+  "RTCEncodedStreamsQuirkEnabled": {
+   "status": "internal",
+   "description": "Enable RTC Encoded Streams Quirk",
+   "line": 5541,
+   "title": "RTC Encoded Streams Quirk"
+  },
+  "ReadableByteStreamAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Readable Byte Streams",
+   "line": 5550,
+   "category": "dom",
+   "title": "ReadableByteStream"
+  },
+  "ReadableStreamFromEnabled": {
+   "status": "stable",
+   "description": "Enable ReadableStream.from",
+   "line": 5558,
+   "category": "dom",
+   "title": "ReadableStream.from"
+  },
+  "ReadableStreamIterableEnabled": {
+   "status": "stable",
+   "description": "Enable ReadableStream async iterable",
+   "line": 5566,
+   "category": "dom",
+   "title": "ReadableStream async iterable"
+  },
+  "ReadableStreamTransferEnabled": {
+   "status": "stable",
+   "description": "Enable ReadableStream/WritableStream/TransformStream transfer",
+   "line": 5574,
+   "category": "dom",
+   "title": "ReadableStream/WritableStream/TransformStream transfer"
+  },
+  "RegExpBufferBoundariesEnabled": {
+   "status": "testable",
+   "description": "Allow the use in regular expressions of \\\\\\\\A, \\\\\\\\z and \\\\\\\\Z from the RegExp Buffer Boundaries proposal",
+   "line": 5582,
+   "category": "javascript",
+   "title": "RegExp Buffer Boundaries"
+  },
+  "RemoteMediaSessionManagerEnabled": {
+   "status": "unstable",
+   "description": "Enable MediaSessionManager in the UI process",
+   "line": 5593,
+   "category": "media",
+   "title": "Remote MediaSessionManager"
+  },
+  "RemotePlaybackEnabled": {
+   "status": "mature",
+   "description": "Enable Remote Playback API",
+   "line": 5605,
+   "title": "Remote Playback API"
+  },
+  "RemoteSnapshottingEnabled": {
+   "status": "stable",
+   "description": "",
+   "line": 5618,
+   "category": "media",
+   "title": "Remote Snapshotting"
+  },
+  "RemoteSnapshottingPrintProcessEnabled": {
+   "status": "stable",
+   "description": "Draw remote snapshot PDFs in a dedicated print process",
+   "line": 5629,
+   "category": "media",
+   "title": "Remote Snapshotting Print Process"
+  },
+  "RemoveBackgroundEnabled": {
+   "status": "internal",
+   "description": "Enable Remove Background",
+   "line": 5639,
+   "category": "dom",
+   "title": "Remove Background"
+  },
+  "ReplayCGDisplayListsIntoBackingStore": {
+   "status": "internal",
+   "description": "Replay Dynamic Content Scaling Display Lists into layer contents for testing",
+   "line": 5652,
+   "title": "Dynamic Content Scaling: Replay for Testing"
+  },
+  "RequestIdleCallbackEnabled": {
+   "status": "stable",
+   "description": "Enable requestIdleCallback support",
+   "line": 5661,
+   "category": "dom",
+   "title": "requestIdleCallback"
+  },
+  "RequestStorageAccessThrowsExceptionUntilReload": {
+   "status": "unstable",
+   "description": "requestStorageAccess throws execption until reload",
+   "line": 5669,
+   "category": "dom",
+   "title": "requestStorageAccess throws execption until reload"
+  },
+  "RequestVideoFrameCallbackEnabled": {
+   "status": "mature",
+   "description": "Enable RequestVideoFrameCallback API",
+   "line": 5677,
+   "category": "media",
+   "title": "RequestVideoFrameCallback"
+  },
+  "RequiresPageVisibilityForVideoToBeNowPlaying": {
+   "status": "embedder",
+   "description": "",
+   "line": 5691
+  },
+  "RequiresPageVisibilityToPlayAudio": {
+   "status": "embedder",
+   "description": "",
+   "line": 5699
+  },
+  "RequiresUserGestureForAudioPlayback": {
+   "status": "embedder",
+   "description": "",
+   "line": 5704
+  },
+  "RequiresUserGestureForMediaPlayback": {
+   "status": "embedder",
+   "description": "",
+   "line": 5713
+  },
+  "RequiresUserGestureForVideoPlayback": {
+   "status": "embedder",
+   "description": "",
+   "line": 5724
+  },
+  "RequiresUserGestureToLoadVideo": {
+   "status": "embedder",
+   "description": "",
+   "line": 5730
+  },
+  "RequiresUserGestureToStartAudiblePlaybackWhenHidden": {
+   "status": "embedder",
+   "description": "",
+   "line": 5742
+  },
+  "ResourceLoadSchedulingEnabled": {
+   "status": "internal",
+   "description": "Network process side priority and visibility based resource load scheduling",
+   "line": 5749,
+   "category": "networking",
+   "title": "Resource Load Scheduling"
+  },
+  "ResourceUsageOverlayVisible": {
+   "status": "internal",
+   "description": "Make resource usage overlay visible",
+   "line": 5759,
+   "category": "networking",
+   "title": "Resource usage overlay"
+  },
+  "RespondToThermalPressureAggressively": {
+   "status": "internal",
+   "description": "Enable responding to thermal pressure aggressively",
+   "line": 5770,
+   "title": "Respond to thermal pressure aggressively"
+  },
+  "RubberBandingForSubScrollableRegionsEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 5778
+  },
+  "SKAttributionEnabled": {
+   "status": "embedder",
+   "description": "SKAttribution",
+   "line": 5786,
+   "title": "SKAttribution"
+  },
+  "SVGExternalResourcesEnabled": {
+   "status": "stable",
+   "description": "Enable referencing SVG resources (paint servers, etc.) via external or data: URLs",
+   "line": 5793,
+   "category": "css",
+   "title": "SVG external resources"
+  },
+  "SVGSpatialMediaFragmentsEnabled": {
+   "status": "preview",
+   "description": "Enable #xywh= spatial media fragments on SVG documents",
+   "line": 5801,
+   "category": "css",
+   "title": "SVG spatial media fragments"
+  },
+  "SWVPDecodersAlwaysEnabled": {
+   "status": "internal",
+   "description": "Always enable VPx software decoders",
+   "line": 5809,
+   "category": "media",
+   "title": "Always enable VPx software decoders"
+  },
+  "SafeBrowsingEnabled": {
+   "status": "embedder",
+   "description": "Enable Safe Browsing",
+   "line": 5821,
+   "title": "Safe Browsing"
+  },
+  "SampledPageTopColorMaxDifference": {
+   "status": "embedder",
+   "description": "",
+   "line": 5829
+  },
+  "SampledPageTopColorMinHeight": {
+   "status": "embedder",
+   "description": "",
+   "line": 5834
+  },
+  "SansSerifFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 5839
+  },
+  "ScopedViewTransitionsEnabled": {
+   "status": "testable",
+   "description": "Enable Element.startViewTransition() and scoped view transitions",
+   "line": 5848,
+   "category": "css",
+   "title": "Scoped View Transitions"
+  },
+  "ScreenCaptureEnabled": {
+   "status": "mature",
+   "description": "Enable ScreenCapture",
+   "line": 5858,
+   "category": "media",
+   "title": "ScreenCapture"
+  },
+  "ScreenCaptureForTabEnabled": {
+   "status": "unstable",
+   "description": "Enable sharing a tab with getDisplayMedia",
+   "line": 5869,
+   "category": "media",
+   "title": "Screen Capture for Tab"
+  },
+  "ScreenOrientationAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Screen Orientation API",
+   "line": 5878,
+   "category": "dom",
+   "title": "Screen Orientation API"
+  },
+  "ScreenOrientationLockingAPIEnabled": {
+   "status": "testable",
+   "description": "Enable Screen Orientation API (Locking / Unlocking)",
+   "line": 5891,
+   "category": "dom",
+   "title": "Screen Orientation API (Locking / Unlocking)"
+  },
+  "ScreenTimeEnabled": {
+   "status": "internal",
+   "description": "Enable Screen Time",
+   "line": 5899,
+   "title": "Screen Time"
+  },
+  "ScreenWakeLockAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Screen Wake Lock API",
+   "line": 5909,
+   "category": "dom",
+   "title": "Screen Wake Lock API"
+  },
+  "ScriptSourceProfilingEnabled": {
+   "status": "internal",
+   "description": "",
+   "line": 5919,
+   "title": "Script source profiling"
+  },
+  "ScriptTrackingPrivacyLoggingEnabled": {
+   "status": "internal",
+   "description": "Script tracking privacy logging enabled",
+   "line": 5929,
+   "title": "Script Tracking Privacy Logging"
+  },
+  "ScriptTrackingPrivacyNetworkRequestBlockingEnabled": {
+   "status": "internal",
+   "description": "Block network requests to known tracking domains",
+   "line": 5937,
+   "title": "Script Tracking Privacy Network Requests Blocking"
+  },
+  "ScriptTrackingPrivacyProtectionsEnabled": {
+   "status": "internal",
+   "description": "Script tracking privacy protections enabled",
+   "line": 5945,
+   "title": "Script Tracking Privacy Protections"
+  },
+  "ScrollAnimatorEnabled": {
+   "status": "embedder",
+   "description": "Enable scroll animator",
+   "line": 5953,
+   "title": "Scroll animator"
+  },
+  "ScrollToTextFragmentEnabled": {
+   "status": "stable",
+   "description": "Enable Scroll To Text Fragment",
+   "line": 5964,
+   "category": "dom",
+   "title": "Scroll To Text Fragment"
+  },
+  "ScrollToTextFragmentFeatureDetectionEnabled": {
+   "status": "stable",
+   "description": "Enable Scroll To Text Fragment Feature Detection",
+   "line": 5974,
+   "category": "dom",
+   "title": "Scroll To Text Fragment Feature Detection"
+  },
+  "ScrollToTextFragmentGenerationEnabled": {
+   "status": "stable",
+   "description": "Enable Scroll To Text Fragment Generation Menu",
+   "line": 5984,
+   "category": "dom",
+   "title": "Scroll To Text Fragment Generation"
+  },
+  "ScrollToTextFragmentIndicatorEnabled": {
+   "status": "embedder",
+   "description": "Enable Scroll To Text Fragment Indicator",
+   "line": 5994,
+   "title": "Scroll To Text Fragment Indicator"
+  },
+  "ScrollToTextFragmentMarkingEnabled": {
+   "status": "embedder",
+   "description": "Enable Scroll To Text Fragment Marking",
+   "line": 6001,
+   "title": "Scroll To Text Fragment Marking"
+  },
+  "ScrollViewAdaptiveDecelerationTrackingEnabled": {
+   "status": "internal",
+   "description": "Use adaptive deceleration tracking behavior for scroll views",
+   "line": 6008,
+   "title": "Adaptive Deceleration Tracking"
+  },
+  "ScrollendEventEnabled": {
+   "status": "stable",
+   "description": "Enable scrollend event",
+   "line": 6017,
+   "category": "dom",
+   "title": "scrollend event"
+  },
+  "ScrollingPerformanceTestingEnabled": {
+   "status": "internal",
+   "description": "Enable behaviors used by scrolling performance tests",
+   "line": 6027,
+   "title": "Scroll Performance Testing Enabled"
+  },
+  "SearchInputResultsAttributeEnabled": {
+   "status": "embedder",
+   "description": "Enable the legacy WebKit-only ::-webkit-search-results-button saved-searches dropdown opt-in",
+   "line": 6037,
+   "title": "<input type=search> results=N attribute"
+  },
+  "SecureContextChecksEnabled": {
+   "status": "internal",
+   "description": "Allow access to HTTPS-only Web APIs over HTTP",
+   "line": 6048,
+   "category": "security",
+   "title": "Secure Context Checks"
+  },
+  "SecurityOverridesEnabled": {
+   "status": "internal",
+   "description": "Applies preference overrides when available",
+   "line": 6056,
+   "category": "security",
+   "title": "Security Overrides"
+  },
+  "SelectShowPickerEnabled": {
+   "status": "testable",
+   "description": "Enable showPicker() method on <select>",
+   "line": 6068,
+   "category": "dom",
+   "title": "<select> showPicker() method"
+  },
+  "SelectTrailingWhitespaceEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6077
+  },
+  "SelectionFlippingEnabled": {
+   "status": "embedder",
+   "description": "Enable Selection Flipping",
+   "line": 6083,
+   "title": "Selection Flipping"
+  },
+  "SelectionHonorsOverflowScrolling": {
+   "status": "internal",
+   "description": "Selection honors overflow scrolling",
+   "line": 6093,
+   "title": "Selection Honors Overflow Scrolling"
+  },
+  "SelectionPaintWithoutOverlapEnabled": {
+   "status": "internal",
+   "description": "Paint each pixel of the selection highlight at most once",
+   "line": 6106,
+   "category": "dom",
+   "title": "Selection Paint Without Overlap"
+  },
+  "SerifFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 6115
+  },
+  "ServiceControlsEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6124
+  },
+  "ServiceWorkerEntitlementDisabledForTesting": {
+   "status": "embedder",
+   "description": "",
+   "line": 6130
+  },
+  "ServiceWorkerInstallEventEnabled": {
+   "status": "stable",
+   "description": "Enable Service Worker Install Event API",
+   "line": 6136,
+   "category": "networking",
+   "title": "Service Worker Install Event"
+  },
+  "ServiceWorkerNavigationPreloadEnabled": {
+   "status": "stable",
+   "description": "Enable Service Worker Navigation Preload API",
+   "line": 6149,
+   "category": "networking",
+   "title": "Service Worker Navigation Preload"
+  },
+  "ServiceWorkersEnabled": {
+   "status": "stable",
+   "description": "Enable Service Workers",
+   "line": 6163,
+   "category": "dom",
+   "title": "Service Workers"
+  },
+  "ServiceWorkersUserGestureEnabled": {
+   "status": "internal",
+   "description": "Validate UserGesture requirements in Service Workers",
+   "line": 6178,
+   "category": "dom",
+   "title": "Validate UserGesture requirements in Service Workers"
+  },
+  "SessionStorageEnabled": {
+   "status": "mature",
+   "description": "Enable Session Storage",
+   "line": 6188,
+   "title": "Session Storage"
+  },
+  "ShadowRootReferenceTargetEnabled": {
+   "status": "testable",
+   "description": "Enable setting a referenceTarget on shadow roots",
+   "line": 6199,
+   "category": "dom",
+   "title": "referenceTarget"
+  },
+  "ShadowRootReferenceTargetEnabledForAriaOwns": {
+   "status": "testable",
+   "description": "Enable referenceTarget support for aria-owns and ariaOwnsElements",
+   "line": 6208,
+   "category": "dom",
+   "title": "referenceTarget support for aria-owns"
+  },
+  "ShapeDetection": {
+   "status": "testable",
+   "description": "Enable the Shape Detection API",
+   "line": 6219,
+   "category": "media",
+   "title": "Shape Detection API"
+  },
+  "SharedWorkerEnabled": {
+   "status": "stable",
+   "description": "Enabled SharedWorker API",
+   "line": 6230,
+   "category": "dom",
+   "title": "SharedWorker"
+  },
+  "ShouldAllowUserInstalledFonts": {
+   "status": "embedder",
+   "description": "",
+   "line": 6243
+  },
+  "ShouldConvertInvalidURLsToBlank": {
+   "status": "embedder",
+   "description": "",
+   "line": 6249
+  },
+  "ShouldConvertPositionStyleOnCopy": {
+   "status": "embedder",
+   "description": "",
+   "line": 6256
+  },
+  "ShouldDecidePolicyBeforeLoadingQuickLookPreview": {
+   "status": "embedder",
+   "description": "",
+   "line": 6261
+  },
+  "ShouldDisplayCaptions": {
+   "status": "embedder",
+   "description": "",
+   "line": 6266
+  },
+  "ShouldDisplaySubtitles": {
+   "status": "embedder",
+   "description": "",
+   "line": 6272
+  },
+  "ShouldDisplayTextDescriptions": {
+   "status": "embedder",
+   "description": "",
+   "line": 6278
+  },
+  "ShouldDropNearSuspendedAssertionAfterDelay": {
+   "status": "internal",
+   "description": "Causes processes to fully suspend after a delay",
+   "line": 6284,
+   "title": "Drop Near-Suspended Assertion After Delay"
+  },
+  "ShouldEnableTextAutosizingBoost": {
+   "status": "embedder",
+   "description": "",
+   "line": 6293
+  },
+  "ShouldIgnoreMetaViewport": {
+   "status": "embedder",
+   "description": "",
+   "line": 6300
+  },
+  "ShouldPrintBackgrounds": {
+   "status": "embedder",
+   "description": "",
+   "line": 6305
+  },
+  "ShouldReportDesktopClassPointingDevice": {
+   "status": "embedder",
+   "description": "Report a mouse-like pointing device to the hover and pointer media features",
+   "line": 6319,
+   "title": "Report Desktop Class Pointing Device"
+  },
+  "ShouldReportViewportSizeAsScreenSize": {
+   "status": "embedder",
+   "description": "Report the viewport size instead of the real screen size",
+   "line": 6327,
+   "title": "Report Viewport Size As Screen Size"
+  },
+  "ShouldReportZeroMaxTouchPoints": {
+   "status": "embedder",
+   "description": "Report navigator.maxTouchPoints as 0",
+   "line": 6335,
+   "title": "Report Zero Max Touch Points"
+  },
+  "ShouldRespectImageOrientation": {
+   "status": "embedder",
+   "description": "",
+   "line": 6344
+  },
+  "ShouldRestrictBaseURLSchemes": {
+   "status": "embedder",
+   "description": "",
+   "line": 6354
+  },
+  "ShouldSuppressTextInputFromEditingDuringProvisionalNavigation": {
+   "status": "embedder",
+   "description": "",
+   "line": 6361
+  },
+  "ShouldTakeNearSuspendedAssertions": {
+   "status": "internal",
+   "description": "Take WebKit:NearSuspended assertions on background web content processes",
+   "line": 6366,
+   "category": "dom",
+   "title": "Take WebKit:NearSuspended assertions on background web content processes"
+  },
+  "ShouldUseServiceWorkerShortTimeout": {
+   "status": "embedder",
+   "description": "",
+   "line": 6379
+  },
+  "ShowFrameProcessBordersEnabled": {
+   "status": "internal",
+   "description": "",
+   "line": 6384,
+   "title": "Show frame process borders"
+  },
+  "ShowMediaStatsContextMenuItemEnabled": {
+   "status": "developer",
+   "description": "Adds a 'Media Stats' context menu item to <video> when the Develop menu is enabled",
+   "line": 6394,
+   "category": "media",
+   "title": "Show Media Stats"
+  },
+  "ShowModalDialogEnabled": {
+   "status": "developer",
+   "description": "Legacy showModalDialog() API",
+   "line": 6402,
+   "category": "dom",
+   "title": "Legacy showModalDialog() API"
+  },
+  "ShowOnScreenKeyboardOnViewFocus": {
+   "status": "embedder",
+   "description": "",
+   "line": 6415
+  },
+  "ShowsToolTipOverTruncatedText": {
+   "status": "embedder",
+   "description": "",
+   "line": 6421
+  },
+  "ShowsURLsInToolTipsEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6426
+  },
+  "ShrinksStandaloneImagesToFit": {
+   "status": "embedder",
+   "description": "",
+   "line": 6433
+  },
+  "SiteIsolationEnabled": {
+   "status": "unstable",
+   "description": "Put cross-origin iframes in a different process",
+   "line": 6440,
+   "category": "security",
+   "title": "Site Isolation"
+  },
+  "SiteIsolationHighValueFraudTargetDomainsEnabled": {
+   "status": "internal",
+   "description": "Exclude sites on the high-value fraud target domains list from the shared web process",
+   "line": 6450,
+   "category": "security",
+   "title": "High-value fraud target domains for Site Isolation"
+  },
+  "SiteIsolationInPlaceBackForwardCacheEnabled": {
+   "status": "unstable",
+   "description": "Keep the outgoing document in its process's existing page when the main frame changes process within its browsing context group",
+   "line": 6458,
+   "category": "security",
+   "title": "Site Isolation: in-place back/forward cache"
+  },
+  "SiteIsolationSharedProcessEnabled": {
+   "status": "internal",
+   "description": "Put cross-site frames in a shared Web process",
+   "line": 6466,
+   "category": "security",
+   "title": "Shared process for Site Isolation"
+  },
+  "SiteIsolationSharedProcessEnhancedSecurityEnabled": {
+   "status": "internal",
+   "description": "Use Enhanced Security for the Site Isolation shared Web process",
+   "line": 6476,
+   "category": "security",
+   "title": "Site Isolation: Enhanced Security for shared process"
+  },
+  "SlowFrameIndicatorVisible": {
+   "status": "internal",
+   "description": "Make slow frame indicator visible",
+   "line": 6486,
+   "title": "Slow frame indicator"
+  },
+  "SmartInsertDeleteEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6496
+  },
+  "SmartListsAvailable": {
+   "status": "embedder",
+   "description": "Allow Smart Lists to be enabled",
+   "line": 6502,
+   "category": "dom",
+   "title": "Smart Lists"
+  },
+  "SourceBufferChangeTypeEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6510
+  },
+  "SpatialImageControlsEnabled": {
+   "status": "preview",
+   "description": "Spatial image controls API",
+   "line": 6519,
+   "category": "media",
+   "title": "Spatial image controls API"
+  },
+  "SpatialNavigationEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6531
+  },
+  "SpatialPortalEnabled": {
+   "status": "testable",
+   "description": "Enable the spatial: portal CSS property",
+   "line": 6536,
+   "category": "css",
+   "title": "Spatial CSS Portals"
+  },
+  "SpatialVideoRenderingEnabled": {
+   "status": "stable",
+   "description": "Render projected/spatial (APMP) video onto a draggable projection in the media controls",
+   "line": 6547,
+   "category": "media",
+   "title": "Spatial Video Rendering"
+  },
+  "SpeakerSelectionRequiresUserGesture": {
+   "status": "internal",
+   "description": "Require a user gesture for speaker selection",
+   "line": 6556,
+   "category": "media",
+   "title": "Require a user gesture for speaker selection"
+  },
+  "SpeculationRulesPrefetchEnabled": {
+   "status": "preview",
+   "description": "SpeculationRules prefetch",
+   "line": 6565,
+   "category": "html",
+   "title": "SpeculationRules prefetch"
+  },
+  "SpeechRecognitionEnabled": {
+   "status": "mature",
+   "description": "Enable SpeechRecognition of WebSpeech API",
+   "line": 6577,
+   "title": "SpeechRecognition API"
+  },
+  "SpeechSynthesisAPIEnabled": {
+   "status": "embedder",
+   "description": "SpeechSynthesis API",
+   "line": 6592,
+   "title": "SpeechSynthesis API"
+  },
+  "SpringTimingFunctionEnabled": {
+   "status": "unstable",
+   "description": "CSS Spring Animation prototype",
+   "line": 6603,
+   "category": "css",
+   "title": "CSS Spring Animations"
+  },
+  "Standalone": {
+   "status": "embedder",
+   "description": "",
+   "line": 6615
+  },
+  "StandardFontFamily": {
+   "status": "embedder",
+   "description": "",
+   "line": 6621
+  },
+  "StickyUserActivationAcrossSameOriginNavigationsEnabled": {
+   "status": "testable",
+   "description": "Preserve sticky user activation when navigating to a same-origin page (per whatwg/html#11454)",
+   "line": 6632,
+   "category": "dom",
+   "title": "Sticky user activation across same-origin navigations"
+  },
+  "StorageAPIEnabled": {
+   "status": "stable",
+   "description": "Enable Storage API",
+   "line": 6640,
+   "category": "dom",
+   "title": "Storage API"
+  },
+  "StorageAPIEstimateEnabled": {
+   "status": "stable",
+   "description": "Enable Storage API Estimate",
+   "line": 6652,
+   "category": "dom",
+   "title": "Storage API Estimate"
+  },
+  "StorageAccessAPIEnabled": {
+   "status": "embedder",
+   "description": "Enable the Storage Access API for cross-site cookie access",
+   "line": 6664,
+   "title": "Storage Access API"
+  },
+  "StorageAccessAPIPerPageScopeEnabled": {
+   "status": "unstable",
+   "description": "When enabled, storage access granted to one frame is shared with all same-origin frames on the page",
+   "line": 6673,
+   "category": "dom",
+   "title": "Storage Access API Per-Page Scope"
+  },
+  "StorageBlockingPolicy": {
+   "status": "embedder",
+   "description": "",
+   "line": 6682,
+   "title": "Storage Blocking Policy"
+  },
+  "SupportHDRCompositorTonemappingEnabled": {
+   "status": "testable",
+   "description": "Support HDR tonemapping during compositing",
+   "line": 6694,
+   "category": "media",
+   "title": "Support HDR Compositor tonemapping"
+  },
+  "SupportHDRDisplayEnabled": {
+   "status": "Supporthdrdisplay_feature_status",
+   "description": "Support HDR Display",
+   "line": 6703,
+   "category": "media",
+   "title": "Support HDR Display"
+  },
+  "SuppressesIncrementalRendering": {
+   "status": "embedder",
+   "description": "",
+   "line": 6715
+  },
+  "SwitchControlEnabled": {
+   "status": "stable",
+   "description": "Enable HTML switch control",
+   "line": 6720,
+   "category": "html",
+   "title": "HTML switch control"
+  },
+  "SystemLayoutDirection": {
+   "status": "embedder",
+   "description": "",
+   "line": 6731
+  },
+  "SystemPreviewEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6738
+  },
+  "SystemTextExtractionEnabled": {
+   "status": "internal",
+   "description": "Enable System Text Extraction",
+   "line": 6747,
+   "title": "System Text Extraction"
+  },
+  "TabsToLinks": {
+   "status": "embedder",
+   "description": "",
+   "line": 6756
+  },
+  "TargetTextPseudoElementEnabled": {
+   "status": "stable",
+   "description": "Enable the ::target-text CSS pseudo-element",
+   "line": 6766,
+   "category": "css",
+   "title": "::target-text pseudo-element"
+  },
+  "TelephoneNumberParsingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6776
+  },
+  "TemporalEnabled": {
+   "status": "stable",
+   "description": "Expose the Temporal object.",
+   "line": 6782,
+   "category": "javascript",
+   "title": "Temporal"
+  },
+  "TemporaryTileCohortRetentionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6793
+  },
+  "TextAnimationsEnabled": {
+   "status": "internal",
+   "description": "Text Animations",
+   "line": 6802,
+   "title": "Text Animations"
+  },
+  "TextAreasAreResizable": {
+   "status": "embedder",
+   "description": "",
+   "line": 6810
+  },
+  "TextAutosizingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6820
+  },
+  "TextAutosizingEnabledAtLargeInitialScale": {
+   "status": "embedder",
+   "description": "Enable Text Autosizing at Large Initial Scale",
+   "line": 6828,
+   "title": "Enable Text Autosizing at Large Initial Scale"
+  },
+  "TextAutosizingUsesIdempotentMode": {
+   "status": "embedder",
+   "description": "Use idempotent text autosizing mode",
+   "line": 6840,
+   "title": "Idempotent Text Autosizing"
+  },
+  "TextEffectsEnabled": {
+   "status": "internal",
+   "description": "Text Effects",
+   "line": 6852,
+   "title": "Text Effects"
+  },
+  "TextExtractionDebugUIEnabled": {
+   "status": "internal",
+   "description": "Enable Text Extraction Debug UI",
+   "line": 6860,
+   "title": "Text Extraction Debug UI"
+  },
+  "TextExtractionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6868
+  },
+  "TextExtractionFilterEnabled": {
+   "status": "internal",
+   "description": "Enable Text Extraction Filter",
+   "line": 6876,
+   "title": "Text Extraction Filter"
+  },
+  "TextInputClientSelectionUpdatesEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6886
+  },
+  "TextInteractionEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6893
+  },
+  "TextRecognitionInVideosEnabled": {
+   "status": "internal",
+   "description": "Enable Text Recognition in Videos",
+   "line": 6900,
+   "category": "media",
+   "title": "Text Recognition in Videos"
+  },
+  "TextShapingAcrossInlineBoxes": {
+   "status": "stable",
+   "description": "Enable Text Shaping Across Inline Boxes",
+   "line": 6915,
+   "category": "css",
+   "title": "Text Shaping Across Inline Boxes"
+  },
+  "TextTracksInMSEEnabled": {
+   "status": "testable",
+   "description": "Enable Text Tracks in Media Source Extension",
+   "line": 6924,
+   "category": "media",
+   "title": "Text Tracks in MSE"
+  },
+  "ThreadedScrollDrivenAnimationsEnabled": {
+   "status": "stable",
+   "description": "Run qualifying scroll-driven animations on a separate thread",
+   "line": 6933,
+   "category": "animation",
+   "title": "Threaded Scroll-driven Animations"
+  },
+  "ThreadedScrollingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 6944
+  },
+  "ThreadedTimeBasedAnimationsAtHighFrameRateEnabled": {
+   "status": "stable",
+   "description": "Run qualifying time-based animations on a separate thread at a high frame rate",
+   "line": 6950,
+   "category": "animation",
+   "title": "Threaded Time-based Animations at High Frame Rate"
+  },
+  "ThreadedTimeBasedAnimationsEnabled": {
+   "status": "stable",
+   "description": "Run qualifying time-based animations on a separate thread",
+   "line": 6959,
+   "category": "animation",
+   "title": "Threaded Time-based Animations"
+  },
+  "TiledScrollingIndicatorVisible": {
+   "status": "internal",
+   "description": "Make tiled scrolling indicator visible",
+   "line": 6971,
+   "title": "Tiled scrolling indicator"
+  },
+  "TopContentInsetBackgroundCanChangeAfterScrolling": {
+   "status": "internal",
+   "description": "Top content inset background can change after scrolling",
+   "line": 6980,
+   "title": "Top Content Inset Background Can Change After Scrolling"
+  },
+  "TouchEventDOMAttributesEnabled": {
+   "status": "embedder",
+   "description": "Enable Touch Event DOM Attributes",
+   "line": 6989,
+   "title": "Touch Event DOM Attributes"
+  },
+  "TouchInputCompatibilityEnabled": {
+   "status": "testable",
+   "description": "Touch Input Compatibility",
+   "line": 6998,
+   "category": "dom",
+   "title": "Touch Input Compatibility"
+  },
+  "TrackConfigurationEnabled": {
+   "status": "testable",
+   "description": "Track Configuration API",
+   "line": 7007,
+   "category": "media",
+   "title": "Track Configuration API"
+  },
+  "TreatsAnyTextCSSLinkAsStylesheet": {
+   "status": "embedder",
+   "description": "",
+   "line": 7015
+  },
+  "TrustedTypesEnabled": {
+   "status": "stable",
+   "description": "Enable Trusted Types",
+   "line": 7024,
+   "category": "dom",
+   "title": "Trusted Types"
+  },
+  "TwoUpPDFDisplayModeSupportEnabled": {
+   "status": "internal",
+   "description": "Enable support for two-up PDF display on iOS",
+   "line": 7035,
+   "title": "Two-Up PDF Display Mode Support"
+  },
+  "UndoManagerAPIEnabled": {
+   "status": "unstable",
+   "description": "Enable the UndoManager DOM API",
+   "line": 7046,
+   "category": "dom",
+   "title": "UndoManager DOM API"
+  },
+  "UnifiedMacZoomEnabled": {
+   "status": "internal",
+   "description": "Use the iOS dynamic zoom mechanism on macOS, delegating page scale to the UI process",
+   "line": 7054,
+   "category": "none",
+   "title": "Unified Dynamic Zoom"
+  },
+  "UnifiedModelRenderingEnabled": {
+   "status": "Unifiedmodelrendering_feature_status",
+   "description": "Adopt a new cross-platform approach for rendering <model> on the web",
+   "line": 7065,
+   "category": "dom",
+   "title": "Unified <model> rendering"
+  },
+  "UnifiedPDFEnabled": {
+   "status": "mature",
+   "description": "Enable Unified PDF Viewer",
+   "line": 7074,
+   "category": "security",
+   "title": "Unified PDF Viewer"
+  },
+  "UnifyDamagedRegions": {
+   "status": "unstable",
+   "description": "Unify Damaged Regions",
+   "line": 7085,
+   "category": "dom",
+   "title": "Unify Damaged Regions"
+  },
+  "UnloadEventEnabled": {
+   "status": "embedder",
+   "description": "Dispatch the legacy unload event when a document is unloaded",
+   "line": 7098,
+   "category": "dom",
+   "title": "Unload event"
+  },
+  "UpdateSceneGeometryEnabled": {
+   "status": "internal",
+   "description": "Allows for changes to scene geometry",
+   "line": 7109,
+   "title": "Enable Update Scene Geometry"
+  },
+  "UpgradeKnownHostsToHTTPSEnabled": {
+   "status": "internal",
+   "description": "Upgrade known hosts to HTTPS",
+   "line": 7120,
+   "category": "networking",
+   "title": "Upgrade known hosts to HTTPS"
+  },
+  "UseAVCaptureDeviceRotationCoordinatorAPI": {
+   "status": "internal",
+   "description": "Use AVCaptureDeviceRotationCoordinator API",
+   "line": 7129,
+   "title": "Use AVCaptureDeviceRotationCoordinator API"
+  },
+  "UseAlternatePDFHUD": {
+   "status": "mature",
+   "description": "Use the alternate PDF HUD",
+   "line": 7138,
+   "category": "html",
+   "title": "Alternate PDF HUD"
+  },
+  "UseAsyncUIKitInteractions": {
+   "status": "internal",
+   "description": "Use Async UIKit Interactions",
+   "line": 7148,
+   "title": "Async UIKit Interactions"
+  },
+  "UseCGDisplayListsForDOMRendering": {
+   "status": "internal",
+   "description": "Use Dynamic Content Scaling for DOM rendering",
+   "line": 7158,
+   "title": "Dynamic Content Scaling: DOM Rendering"
+  },
+  "UseDamagingInformationForCompositing": {
+   "status": "testable",
+   "description": "Use the Damaging Information to optimize compositing",
+   "line": 7168,
+   "category": "dom",
+   "title": "Use the Damaging Information to optimize compositing"
+  },
+  "UseGPUProcessForCanvasRenderingEnabled": {
+   "status": "stable",
+   "description": "Enable canvas rendering in GPU Process",
+   "line": 7181,
+   "category": "dom",
+   "title": "GPU Process: Canvas Rendering"
+  },
+  "UseGPUProcessForDOMRenderingEnabled": {
+   "status": "stable",
+   "description": "Enable DOM rendering in GPU Process",
+   "line": 7194,
+   "category": "dom",
+   "title": "GPU Process: DOM Rendering"
+  },
+  "UseGPUProcessForDisplayCapture": {
+   "status": "mature",
+   "description": "Display capture in GPU Process",
+   "line": 7205,
+   "category": "media",
+   "title": "GPU Process: Screen and Window capture"
+  },
+  "UseGPUProcessForMediaEnabled": {
+   "status": "embedder",
+   "description": "Do all media loading and playback in the GPU Process",
+   "line": 7215,
+   "title": "GPU Process: Media"
+  },
+  "UseGPUProcessForWebGLEnabled": {
+   "status": "internal",
+   "description": "Process all WebGL operations in GPU Process",
+   "line": 7228,
+   "title": "GPU Process: WebGL"
+  },
+  "UseGiantTiles": {
+   "status": "embedder",
+   "description": "",
+   "line": 7241,
+   "title": "Use giant tiles"
+  },
+  "UseImageDocumentForSubframePDF": {
+   "status": "embedder",
+   "description": "",
+   "line": 7247
+  },
+  "UseMicrophoneMuteStatusAPI": {
+   "status": "testable",
+   "description": "Use Microphone Mute Status API",
+   "line": 7254,
+   "category": "media",
+   "title": "Use Microphone Mute Status API"
+  },
+  "UsePreHTML5ParserQuirks": {
+   "status": "embedder",
+   "description": "",
+   "line": 7264
+  },
+  "UseSystemAppearance": {
+   "status": "embedder",
+   "description": "",
+   "line": 7273
+  },
+  "UseUIProcessForBackForwardItemLoading": {
+   "status": "unstable",
+   "description": "Enable UIProcess-side BackForwardListFrameItem lookup for child frames during Back/Forward navigation",
+   "line": 7279,
+   "title": "Use UIProcess for Back/Forward Item Loading"
+  },
+  "UserActivationAPIEnabled": {
+   "status": "stable",
+   "description": "Enable User Activation API",
+   "line": 7287,
+   "category": "dom",
+   "title": "User Activation API"
+  },
+  "UserGesturePromisePropagationEnabled": {
+   "status": "internal",
+   "description": "UserGesture Promise Propagation",
+   "line": 7297,
+   "category": "dom",
+   "title": "UserGesture Promise Propagation"
+  },
+  "UserInterfaceDirectionPolicy": {
+   "status": "embedder",
+   "description": "",
+   "line": 7306
+  },
+  "UsesBackForwardCache": {
+   "status": "embedder",
+   "description": "",
+   "line": 7312
+  },
+  "UsesEncodingDetector": {
+   "status": "embedder",
+   "description": "",
+   "line": 7321
+  },
+  "UsesSingleWebProcess": {
+   "status": "embedder",
+   "description": "",
+   "line": 7326
+  },
+  "VP9DecoderEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 7333
+  },
+  "VerifyWindowOpenUserGestureFromUIProcess": {
+   "status": "testable",
+   "description": "Verifies that the user gesture for window.open came from the UI process",
+   "line": 7341,
+   "category": "security",
+   "title": "Verify window.open user gesture"
+  },
+  "VerticalFormControlsEnabled": {
+   "status": "stable",
+   "description": "Enable support for form controls in vertical writing mode",
+   "line": 7349,
+   "category": "html",
+   "title": "Vertical form control support"
+  },
+  "VideoFullsceenPrefersMostVisibleHeuristic": {
+   "status": "stable",
+   "description": "Prefers most visible video in element fullscreen.",
+   "line": 7359,
+   "category": "media",
+   "title": "Prefers most visible video in element fullscreen."
+  },
+  "VideoFullscreenRequiresElementFullscreen": {
+   "status": "embedder",
+   "description": "",
+   "line": 7370
+  },
+  "VideoPresentationManagerEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 7379
+  },
+  "VideoPresentationModeAPIEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 7387
+  },
+  "VideoQualityIncludesDisplayCompositingEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 7395
+  },
+  "VideoRendererProtectedFallbackDisabled": {
+   "status": "stable",
+   "description": "VideoMediaSampleRenderer fallback to AVSBDL for protected content disabled",
+   "line": 7401,
+   "category": "media",
+   "title": "VideoMediaSampleRenderer fallback to AVSBDL for protected content disabled"
+  },
+  "VideoRendererUseDecompressionSessionForProtected": {
+   "status": "preview",
+   "description": "VideoMediaSampleRenderer use DecompressionSession for protected content",
+   "line": 7413,
+   "category": "media",
+   "title": "VideoMediaSampleRenderer use DecompressionSession for protected content"
+  },
+  "VideoSoftwareDecodingInContentProcessEnabled": {
+   "status": "stable",
+   "description": "Decode the video codecs listed in MediaVideoCodecIDsDecodedInContentProcess in software in the content process and send the decoded frames to the GPU process",
+   "line": 7426,
+   "category": "media",
+   "title": "Video software decoding in content process"
+  },
+  "ViewGestureDebuggingEnabled": {
+   "status": "embedder",
+   "description": "Enable view gesture debugging",
+   "line": 7435,
+   "title": "View gesture debugging"
+  },
+  "ViewportSegmentsAPIEnabled": {
+   "status": "testable",
+   "description": "Enable the Viewport Segments API",
+   "line": 7443,
+   "category": "dom",
+   "title": "Viewport Segments API"
+  },
+  "VisibleDebugOverlayRegions": {
+   "status": "embedder",
+   "description": "",
+   "line": 7452
+  },
+  "VisualTranslationEnabled": {
+   "status": "internal",
+   "description": "Enable Visual Translation",
+   "line": 7460,
+   "category": "dom",
+   "title": "Visual Translation"
+  },
+  "VisualViewportAPIEnabled": {
+   "status": "mature",
+   "description": "Enable Visual Viewport API",
+   "line": 7473,
+   "title": "Visual Viewport API"
+  },
+  "VisualViewportEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 7485
+  },
+  "VisuallyContiguousBidiTextSelectionEnabled": {
+   "status": "internal",
+   "description": "Visually contiguous bidi selection",
+   "line": 7495,
+   "title": "Visually Contiguous Bidi Selection"
+  },
+  "WantsBalancedSetDefersLoadingBehavior": {
+   "status": "embedder",
+   "description": "",
+   "line": 7505
+  },
+  "WasmJSStringBuiltinsEnabled": {
+   "status": "stable",
+   "description": "Enable the implementation of the JS String Builtins proposal.",
+   "line": 7510,
+   "category": "javascript",
+   "title": "WebAssembly JS String Builtins"
+  },
+  "WasmJSTypesEnabled": {
+   "status": "testable",
+   "description": "Enable the js-types proposal: type() on WebAssembly.Memory/Table/Global/Tag, and the type field on WebAssembly.Module.imports/exports descriptors.",
+   "line": 7522,
+   "category": "javascript",
+   "title": "WebAssembly JS Types"
+  },
+  "WasmMemory64Enabled": {
+   "status": "stable",
+   "description": "Allow the Memory64 proposal for WebAssembly.",
+   "line": 7533,
+   "category": "javascript",
+   "title": "WebAssembly Memory64"
+  },
+  "WasmMemoryToBufferAPIsEnabled": {
+   "status": "stable",
+   "description": "Enable the toFixedLengthBuffer() and toResizableBuffer() Wasm Memory.prototype functions.",
+   "line": 7545,
+   "category": "javascript",
+   "title": "WebAssembly Memory to Buffer APIs"
+  },
+  "WasmMultiMemoryEnabled": {
+   "status": "stable",
+   "description": "Allow wasm code to access multiple linear memories",
+   "line": 7557,
+   "category": "javascript",
+   "title": "WebAssembly Multi-Memory"
+  },
+  "WasmRelaxedSIMDEnabled": {
+   "status": "stable",
+   "description": "Allow the relaxed simd instructions and types from the wasm relaxed simd spec.",
+   "line": 7569,
+   "category": "javascript",
+   "title": "WebAssembly Relaxed SIMD"
+  },
+  "WasmSIMDEnabled": {
+   "status": "stable",
+   "description": "Allow the new simd instructions and types from the wasm simd spec.",
+   "line": 7581,
+   "category": "javascript",
+   "title": "WebAssembly SIMD"
+  },
+  "WasmTailCallsEnabled": {
+   "status": "stable",
+   "description": "Allow the new instructions from the wasm tail calls spec.",
+   "line": 7593,
+   "category": "javascript",
+   "title": "WebAssembly Tail Calls"
+  },
+  "WasmWideArithmeticEnabled": {
+   "status": "stable",
+   "description": "Allow the wide arithmetic instructions from the wasm wide-arithmetic spec.",
+   "line": 7605,
+   "category": "javascript",
+   "title": "WebAssembly Wide Arithmetic"
+  },
+  "WebAPIStatisticsEnabled": {
+   "status": "unstable",
+   "description": "Enable Web API Statistics",
+   "line": 7617,
+   "category": "dom",
+   "title": "Web API Statistics"
+  },
+  "WebAnimationsCustomEffectsEnabled": {
+   "status": "preview",
+   "description": "Support for the CustomEffect interface",
+   "line": 7625,
+   "category": "animation",
+   "title": "Web Animations custom effects"
+  },
+  "WebAnimationsCustomFrameRateEnabled": {
+   "status": "testable",
+   "description": "Support for specifying a custom frame rate for Web Animations",
+   "line": 7633,
+   "category": "animation",
+   "title": "Web Animations custom frame rate"
+  },
+  "WebArchiveDebugModeEnabled": {
+   "status": "embedder",
+   "description": "Enable web archive debug mode",
+   "line": 7641,
+   "title": "Web Archive debug mode"
+  },
+  "WebArchiveTestingModeEnabled": {
+   "status": "internal",
+   "description": "Enable web archive testing mode",
+   "line": 7650,
+   "category": "dom",
+   "title": "Web Archive testing mode"
+  },
+  "WebAssemblyDebuggerEnabled": {
+   "status": "developer",
+   "description": "Enable LLDB debugging support for WebAssembly (requires new tab)",
+   "line": 7659,
+   "category": "javascript",
+   "title": "Experimental WebAssembly Debugger (Disables JIT)"
+  },
+  "WebAssemblyESMIntegrationEnabled": {
+   "status": "testable",
+   "description": "Support for allowing WebAssembly modules to integrate as ES modules",
+   "line": 7668,
+   "category": "javascript",
+   "title": "WebAssembly ES module integration support"
+  },
+  "WebAudioEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 7677
+  },
+  "WebAuthenticationASEnabled": {
+   "status": "embedder",
+   "description": "Enable Modern Web Authentication support though AuthenticationServices",
+   "line": 7690,
+   "title": "Web Authentication AuthenticationServices"
+  },
+  "WebAuthenticationCrossDeviceFallbackURLEnabled": {
+   "status": "embedder",
+   "description": "Enable the Web Authentication crossDeviceFallbackUrl extension",
+   "line": 7700,
+   "category": "dom",
+   "title": "Web Authentication cross-device fallback URL"
+  },
+  "WebAuthenticationEnabled": {
+   "status": "embedder",
+   "description": "Enable Web Authentication support",
+   "line": 7712,
+   "title": "Web Authentication"
+  },
+  "WebCodecsAV1Enabled": {
+   "status": "preview",
+   "description": "Enable WebCodecs AV1 codec",
+   "line": 7726,
+   "category": "media",
+   "title": "WebCodecs AV1 codec"
+  },
+  "WebCodecsAudioEnabled": {
+   "status": "stable",
+   "description": "Enable WebCodecs Audio API",
+   "line": 7740,
+   "category": "media",
+   "title": "WebCodecs Audio API"
+  },
+  "WebCodecsHEVCEnabled": {
+   "status": "mature",
+   "description": "Enable WebCodecs HEVC codec",
+   "line": 7752,
+   "category": "media",
+   "title": "WebCodecs HEVC codec"
+  },
+  "WebCodecsHighBitDepthEnabled": {
+   "status": "stable",
+   "description": "Enable WebCodecs 10 and 12 bit video pixel formats",
+   "line": 7766,
+   "category": "media",
+   "title": "WebCodecs high bit depth video"
+  },
+  "WebCodecsImageEnabled": {
+   "status": "stable",
+   "description": "Enable WebCodecs Image API",
+   "line": 7776,
+   "category": "media",
+   "title": "WebCodecs Image API"
+  },
+  "WebCodecsVideoEnabled": {
+   "status": "mature",
+   "description": "Enable WebCodecs Video API",
+   "line": 7788,
+   "category": "media",
+   "title": "WebCodecs Video API"
+  },
+  "WebCodecsVideoFrameRotationEnabled": {
+   "status": "stable",
+   "description": "Enable the rotation attribute and init members of WebCodecs VideoFrame",
+   "line": 7810,
+   "category": "media",
+   "title": "WebCodecs VideoFrame rotation"
+  },
+  "WebContentRestrictionsAskToEnabled": {
+   "status": "unstable",
+   "description": "Enable Ask To for WebContentRestrictions",
+   "line": 7821,
+   "title": "Web Content Restrictions Ask To"
+  },
+  "WebContentRestrictionsTransitiveTrustEnabled": {
+   "status": "stable",
+   "description": "Enable Transitive Trust for WebContentRestrictions",
+   "line": 7833,
+   "category": "security",
+   "title": "Web Content Restrictions Transitive Trust"
+  },
+  "WebExtensionBookmarksEnabled": {
+   "status": "testable",
+   "description": "Enable support for WebExtensions using the Bookmarks API",
+   "line": 7845,
+   "category": "extensions",
+   "title": "WebExtension Bookmarks API"
+  },
+  "WebExtensionNotificationsEnabled": {
+   "status": "testable",
+   "description": "Enable support for WebExtensions using the Notifications API",
+   "line": 7854,
+   "category": "extensions",
+   "title": "WebExtension Notifications API"
+  },
+  "WebExtensionOffscreenEnabled": {
+   "status": "stable",
+   "description": "Enable support for WebExtensions using the Offscreen API",
+   "line": 7863,
+   "category": "extensions",
+   "title": "WebExtension Offscreen API"
+  },
+  "WebExtensionSidebarEnabled": {
+   "status": "testable",
+   "description": "Enable support for WebExtensions using the sidebarAction / sidePanel family of APIs",
+   "line": 7872,
+   "category": "extensions",
+   "title": "WebExtension sidebarAction and sidePanel APIs"
+  },
+  "WebGLDraftExtensionsEnabled": {
+   "status": "testable",
+   "description": "Enable WebGL extensions that are still in draft status",
+   "line": 7881,
+   "category": "dom",
+   "title": "WebGL Draft Extensions"
+  },
+  "WebGLEnabled": {
+   "status": "mature",
+   "description": "Enable WebGL",
+   "line": 7890,
+   "title": "WebGL"
+  },
+  "WebGLOnWebGPUEnabled": {
+   "status": "internal",
+   "description": "Run WebGL with ANGLE in the Web Process on WebGPU, which runs in the GPU Process",
+   "line": 7903,
+   "category": "dom",
+   "title": "WebGL on WebGPU"
+  },
+  "WebGLTimerQueriesEnabled": {
+   "status": "developer",
+   "description": "Enable WebGL extensions that provide GPU timer queries",
+   "line": 7914,
+   "category": "dom",
+   "title": "WebGL Timer Queries"
+  },
+  "WebGPUEnabled": {
+   "status": "Webgpu_feature_status",
+   "description": "Enable WebGPU",
+   "line": 7922,
+   "category": "dom",
+   "title": "WebGPU"
+  },
+  "WebGPUHDREnabled": {
+   "status": "Webgpuhdr_feature_status",
+   "description": "WebGPU High Dynamic Range through canvas configuration tone mapping mode",
+   "line": 7936,
+   "category": "dom",
+   "title": "WebGPU support for HDR"
+  },
+  "WebGPUImportLinearHDRHeadroomEnabled": {
+   "status": "testable",
+   "description": "Prototype of linearHDRHeadroom for GPUDevice.importExternalTexture and GPUQueue.copyExternalImageToTexture",
+   "line": 7949,
+   "category": "dom",
+   "title": "WebGPU linearHDRHeadroom for imported or copied video"
+  },
+  "WebInspectorEngineeringSettingsAllowed": {
+   "status": "internal",
+   "description": "",
+   "line": 7959,
+   "category": "dom",
+   "title": "WebInspector engineering settings allowed"
+  },
+  "WebInspectorGlobalDebuggerPauseEnabled": {
+   "status": "internal",
+   "description": "While Web Inspector is paused in a frame, hold the frames of the same page that run in other processes (requires Site Isolation)",
+   "line": 7967,
+   "category": "javascript",
+   "title": "Web Inspector: hold frames in other processes while debugging"
+  },
+  "WebLocksAPIEnabled": {
+   "status": "stable",
+   "description": "Web Locks API",
+   "line": 7976,
+   "category": "dom",
+   "title": "Web Locks API"
+  },
+  "WebProcessGPUProcessTimeoutForTesting": {
+   "status": "internal",
+   "description": "Test override for the GPU process IPC timeout, in seconds (0 keeps the default)",
+   "line": 7990,
+   "title": "Web Process GPU Process Timeout For Testing"
+  },
+  "WebRTCAV1CodecEnabled": {
+   "status": "stable",
+   "description": "Enable WebRTC AV1 codec",
+   "line": 7999,
+   "category": "media",
+   "title": "WebRTC AV1 codec"
+  },
+  "WebRTCAudioLatencyAdaptationEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC Audio Latency Adaptation",
+   "line": 8012,
+   "category": "media",
+   "title": "WebRTC Audio Latency Adaptation"
+  },
+  "WebRTCDNSResolutionBySocketEnabled": {
+   "status": "testable",
+   "description": "Enable WebRTC DNS Resolution By Socket",
+   "line": 8022,
+   "category": "media",
+   "title": "WebRTC DNS Resolution By Socket"
+  },
+  "WebRTCDTMFEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC DTMF",
+   "line": 8031,
+   "category": "media",
+   "title": "WebRTC DTMF"
+  },
+  "WebRTCEncodedTransformEnabled": {
+   "status": "mature",
+   "description": "Enable WebRTC Encoded Transform API",
+   "line": 8040,
+   "category": "media",
+   "title": "WebRTC Encoded Transform API"
+  },
+  "WebRTCH264HardwareEncoderEnabled": {
+   "status": "internal",
+   "description": "Enable H264 Hardware encoder",
+   "line": 8058,
+   "category": "media",
+   "title": "WebRTC H264 Hardware encoder"
+  },
+  "WebRTCH265CodecEnabled": {
+   "status": "mature",
+   "description": "Enable WebRTC HEVC codec",
+   "line": 8069,
+   "category": "media",
+   "title": "WebRTC HEVC codec"
+  },
+  "WebRTCInterfaceMonitoringViaNWEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC interface monitoring via NW",
+   "line": 8082,
+   "category": "media",
+   "title": "WebRTC interface monitoring via NW"
+  },
+  "WebRTCL4SEnabled": {
+   "status": "testable",
+   "description": "Enable WebRTC L4S support",
+   "line": 8092,
+   "category": "media",
+   "title": "WebRTC L4S support"
+  },
+  "WebRTCMediaPipelineAdditionalLoggingEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC Media Pipeline Additional Logging",
+   "line": 8101,
+   "category": "media",
+   "title": "WebRTC Media Pipeline Additional Logging"
+  },
+  "WebRTCPlatformCodecsInGPUProcessEnabled": {
+   "status": "embedder",
+   "description": "Enable WebRTC Platform Codecs in GPU Process",
+   "line": 8110,
+   "title": "GPU Process: WebRTC Platform Codecs"
+  },
+  "WebRTCPostQuantumKeyAgreementEnabled": {
+   "status": "stable",
+   "description": "Enable X25519MLKEM768 for WebRTC DTLS key agreement",
+   "line": 8122,
+   "category": "media",
+   "title": "WebRTC post-quantum DTLS key agreement"
+  },
+  "WebRTCRelayBypassDisabled": {
+   "status": "testable",
+   "description": "Disable WebRTC private relay bypass",
+   "line": 8131,
+   "category": "media",
+   "title": "Disable WebRTC private relay bypass"
+  },
+  "WebRTCRemoteVideoFrameEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC Remote Video Frame",
+   "line": 8140,
+   "category": "media",
+   "title": "WebRTC Remote Video Frame"
+  },
+  "WebRTCSFrameTransformEnabled": {
+   "status": "testable",
+   "description": "Enable WebRTC SFrame Transform API",
+   "line": 8153,
+   "category": "media",
+   "title": "WebRTC SFrame Transform API"
+  },
+  "WebRTCSocketsProxyingEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC Sockets Proxying",
+   "line": 8162,
+   "category": "media",
+   "title": "WebRTC Sockets Proxying"
+  },
+  "WebRTCSocketsServiceClassEnabled": {
+   "status": "internal",
+   "description": "Enable setting WebRTC Sockets Service Class",
+   "line": 8173,
+   "category": "media",
+   "title": "WebRTC Sockets Service Class"
+  },
+  "WebRTCUDPPortRange": {
+   "status": "embedder",
+   "description": "Set a UDP port range for WebRTC. If set to 0:0, the port range is determined by the OS",
+   "line": 8184,
+   "category": "media",
+   "title": "WebRTC UDP Port Range"
+  },
+  "WebRTCVP9Profile0CodecEnabled": {
+   "status": "internal",
+   "description": "Enable WebRTC VP9 profile 0 codec",
+   "line": 8193,
+   "category": "media",
+   "title": "WebRTC VP9 profile 0 codec"
+  },
+  "WebRTCVP9Profile2CodecEnabled": {
+   "status": "mature",
+   "description": "Enable WebRTC VP9 profile 2 codec",
+   "line": 8202,
+   "category": "media",
+   "title": "WebRTC VP9 profile 2 codec"
+  },
+  "WebRTCWebCoreVideoDecoderEnabled": {
+   "status": "preview",
+   "description": "Enable WebRTC video decoding using WebCore VideoDecoder objects",
+   "line": 8215,
+   "category": "media",
+   "title": "WebRTC decoding with WebCore video decoders"
+  },
+  "WebSQLEnabled": {
+   "status": "embedder",
+   "description": "Enable WebSQL",
+   "line": 8224,
+   "title": "Enable WebSQL"
+  },
+  "WebSecurityEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 8234
+  },
+  "WebShareEnabled": {
+   "status": "embedder",
+   "description": "Enable support for share sheet via Web Share API",
+   "line": 8241,
+   "title": "Web Share"
+  },
+  "WebShareFileAPIEnabled": {
+   "status": "stable",
+   "description": "Enable level 2 of Web Share API",
+   "line": 8256,
+   "category": "dom",
+   "title": "Web Share API Level 2"
+  },
+  "WebSocketEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 8268
+  },
+  "WebTransportEnabled": {
+   "status": "developer",
+   "description": "Enable WebTransport",
+   "line": 8279,
+   "category": "networking",
+   "title": "WebTransport"
+  },
+  "WebXRAnchorsModuleEnabled": {
+   "status": "testable",
+   "description": "Adds support for the Anchors Module for WebXR",
+   "line": 8293,
+   "category": "dom",
+   "title": "WebXR Anchors Module"
+  },
+  "WebXRAugmentedRealityModuleEnabled": {
+   "status": "testable",
+   "description": "Adds support for the WebXR Augmented Reality Module",
+   "line": 8304,
+   "category": "dom",
+   "title": "WebXR Augmented Reality Module"
+  },
+  "WebXREnabled": {
+   "status": "Webxr_feature_status",
+   "description": "Adds support for accessing virtual reality (VR) and augmented reality (AR) devices, including sensors and head-mounted displays, on the Web",
+   "line": 8315,
+   "category": "dom",
+   "title": "WebXR Device API"
+  },
+  "WebXRGamepadsModuleEnabled": {
+   "status": "stable",
+   "description": "Adds support for the WebXR Gamepads Module",
+   "line": 8329,
+   "category": "dom",
+   "title": "WebXR Gamepads Module"
+  },
+  "WebXRHandInputModuleEnabled": {
+   "status": "stable",
+   "description": "Adds support for the Hands Input Module for WebXR",
+   "line": 8338,
+   "category": "dom",
+   "title": "WebXR Hand Input Module"
+  },
+  "WebXRHitTestModuleEnabled": {
+   "status": "testable",
+   "description": "Adds support for the Hit Test Module for WebXR",
+   "line": 8347,
+   "category": "dom",
+   "title": "WebXR Hit Test Module"
+  },
+  "WebXRLayersAPIEnabled": {
+   "status": "Webxr_layers_feature_status",
+   "description": "Adds support for the WebXR Layers API",
+   "line": 8356,
+   "category": "dom",
+   "title": "WebXR Layers API"
+  },
+  "WebXRPlaneDetectionModuleEnabled": {
+   "status": "testable",
+   "description": "Adds support for the Plane Detection Module for WebXR",
+   "line": 8368,
+   "category": "dom",
+   "title": "WebXR Plane Detection Module"
+  },
+  "WebXRWebGPUBindingsEnabled": {
+   "status": "Webgpu_webxr_feature_status",
+   "description": "Adds WebGPU support for WebXR",
+   "line": 8381,
+   "category": "dom",
+   "title": "WebGPU support for WebXR"
+  },
+  "WheelEventGesturesBecomeNonBlocking": {
+   "status": "mature",
+   "description": "preventDefault() is only allowed on the first wheel event in a gesture",
+   "line": 8394,
+   "title": "Wheel Event gestures become non-blocking"
+  },
+  "WindowFocusRestricted": {
+   "status": "embedder",
+   "description": "",
+   "line": 8404
+  },
+  "WirelessPlaybackMediaPlayerEnabled": {
+   "status": "internal",
+   "description": "Enable wireless playback via MediaPlayerPrivateWirelessPlayback",
+   "line": 8415,
+   "category": "media",
+   "title": "Wireless Playback Media Player"
+  },
+  "WirelessPlaybackTargetAPIEnabled": {
+   "status": "embedder",
+   "description": "",
+   "line": 8428
+  },
+  "WorkerInSharedWorkerEnabled": {
+   "status": "stable",
+   "description": "Allow creating dedicated workers from shared workers",
+   "line": 8435,
+   "category": "dom",
+   "title": "Worker in SharedWorker"
+  },
+  "WorkerParseErrorReportingEnabled": {
+   "status": "stable",
+   "description": "Report worker script parse errors on the Worker object",
+   "line": 8443,
+   "category": "dom",
+   "title": "Worker parse error reporting"
+  },
+  "WriteRichTextDataWhenCopyingOrDragging": {
+   "status": "internal",
+   "description": "Write RTF, RTFD and attributed strings to the pasteboard when copying or dragging",
+   "line": 8451,
+   "title": "Write RTF on Copy"
+  },
+  "XSLTEnabled": {
+   "status": "internal",
+   "description": "Enables support for XSLT",
+   "line": 8463,
+   "title": "XSLT Support Enabled"
+  },
+  "ZoomOnDoubleTapWhenRoot": {
+   "status": "internal",
+   "description": "Double taps zoom, even if we dispatched a click on the root nodes",
+   "line": 8475,
+   "title": "DTTZ also when root"
+  }
+ }
+}

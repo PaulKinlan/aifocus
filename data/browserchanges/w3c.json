@@ -1,0 +1,36 @@
+{
+  "_comment": "Where the weekly report reads W3C discussion. Repos without 'matched_only' are focused enough that every active thread is listed under 'topics'; repos with it are broad, so only threads whose title or labels match topics.json are kept. Lists are public mailing list names on lists.w3.org.",
+  "repos": [
+    {"repo": "webmachinelearning/webmcp", "group": "Web Machine Learning CG", "topics": ["agents"]},
+    {"repo": "webmachinelearning/prompt-api", "group": "Web Machine Learning CG", "topics": ["built-in-ai"]},
+    {"repo": "webmachinelearning/writing-assistance-apis", "group": "Web Machine Learning CG", "topics": ["built-in-ai"]},
+    {"repo": "webmachinelearning/translation-api", "group": "Web Machine Learning CG", "topics": ["built-in-ai"]},
+    {"repo": "webmachinelearning/proposals", "group": "Web Machine Learning CG", "topics": ["built-in-ai"]},
+    {"repo": "webmachinelearning/webnn", "group": "Web Machine Learning WG", "topics": ["compute"]},
+    {"repo": "WICG/connection-allowlists", "group": "Web Incubator CG", "topics": ["sandboxing"]},
+    {"repo": "WICG/html-in-canvas", "group": "Web Incubator CG", "topics": ["generated-ui"]},
+    {"repo": "WICG/cross-origin-storage", "group": "Web Incubator CG", "topics": ["storage"]},
+    {"repo": "WICG/proposals", "group": "Web Incubator CG", "matched_only": true},
+    {"repo": "w3c/webappsec-csp", "group": "Web Application Security WG", "topics": ["sandboxing"]},
+    {"repo": "w3c/webappsec-permissions-policy", "group": "Web Application Security WG", "topics": ["sandboxing"]},
+    {"repo": "w3c/trusted-types", "group": "Web Application Security WG", "topics": ["sandboxing"]},
+    {"repo": "w3c/webappsec", "group": "Web Application Security WG", "topics": ["sandboxing"]},
+    {"repo": "w3c/webdriver-bidi", "group": "Browser Testing and Tools WG", "topics": ["agents"]},
+    {"repo": "w3c-fedid/FedCM", "group": "Federated Identity WG", "topics": ["identity"]},
+    {"repo": "w3c/webauthn", "group": "Web Authentication WG", "matched_only": true},
+    {"repo": "gpuweb/gpuweb", "group": "GPU for the Web WG", "matched_only": true},
+    {"repo": "w3c/csswg-drafts", "group": "CSS WG", "matched_only": true},
+    {"repo": "w3ctag/design-reviews", "group": "Technical Architecture Group", "matched_only": true},
+    {"repo": "w3c/strategy", "group": "W3C strategy", "matched_only": true},
+    {"repo": "whatwg/html", "group": "WHATWG HTML", "matched_only": true}
+  ],
+  "lists": [
+    {"list": "public-webmachinelearning", "group": "Web Machine Learning CG", "topics": ["built-in-ai", "agents"]},
+    {"list": "public-webmachinelearning-wg", "group": "Web Machine Learning WG", "topics": ["compute"]},
+    {"list": "public-webai", "group": "Web & AI IG", "topics": ["agents"]},
+    {"list": "public-agentprotocol", "group": "AI Agent Protocol CG", "topics": ["agents"]},
+    {"list": "public-webagents", "group": "Autonomous Agents on the Web CG", "topics": ["agents"]},
+    {"list": "public-webappsec", "group": "Web Application Security WG", "matched_only": true},
+    {"list": "public-webapps", "group": "Web Applications WG", "matched_only": true}
+  ]
+}
