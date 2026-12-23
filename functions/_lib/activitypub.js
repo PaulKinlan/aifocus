@@ -631,7 +631,10 @@ function deliveryCandidates(essays, known, { now }) {
 //      to a server when someone on it first follows: Mastodon does not read the
 //      outbox, so a profile shows only the posts its server has been sent.
 //      Older essays keep their original published date.
-//   4. Up to DELIVERY_BATCH due deliveries are sent, new essays first. Failures
+//   4. Up to DELIVERY_BATCH due deliveries are sent, oldest essay first:
+//      Mastodon lists a profile in arrival order, not by published date. A new
+//      essay goes ahead of other servers' back catalogues, but waits for the
+//      back catalogue of its own server. Failures
 //      retry with backoff up to DELIVERY_MAX_ATTEMPTS. A 4xx is final except
 //      401 (the server could not fetch our key), 408 and 429.
 export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn = fetch, essays } = {}) {
@@ -691,14 +694,22 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
       .bind(now, now, now),
   ]);
 
+  const oldestFirst = [...catalog]
+    .sort((a, b) => String(publishedIso(a.date) || "").localeCompare(String(publishedIso(b.date) || "")))
+    .map((e) => e.href);
   const { results: due = [] } = await db
     .prepare(
       `SELECT d.id, d.href, d.inbox, d.attempts FROM ap_deliveries d
        JOIN ap_posts p ON p.href = d.href
+       LEFT JOIN json_each(?) o ON o.value = d.href
        WHERE d.status = 'pending' AND d.next_at <= ?
-       ORDER BY (p.status = 'queued') DESC, d.id LIMIT ?`
+       ORDER BY (p.status = 'queued' AND NOT EXISTS (
+           SELECT 1 FROM ap_deliveries b JOIN ap_posts bp ON bp.href = b.href
+           WHERE b.inbox = d.inbox AND b.status = 'pending' AND bp.status <> 'queued')) DESC,
+         o.key, d.id
+       LIMIT ?`
     )
-    .bind(now, DELIVERY_BATCH)
+    .bind(JSON.stringify(oldestFirst), now, DELIVERY_BATCH)
     .all();
 
   let sent = 0;

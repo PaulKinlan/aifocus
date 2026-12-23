@@ -250,16 +250,37 @@ test("a new follower's server gets the back catalogue once, with original dates"
   assert.equal(sent.at(-1).url, "https://s2.example/users/u2/inbox");
 });
 
-test("a new essay goes ahead of the back catalogue", async () => {
+test("each server receives essays oldest first, across runs", async () => {
   const env = siteEnv();
   const { sent, fetchFn } = recorder();
-  const old = Array.from({ length: DELIVERY_BATCH + 5 }, (_, i) => essay(`/old-${i}/`, "2025-01-05"));
+  // Path order is the reverse of date order.
+  const old = Array.from({ length: DELIVERY_BATCH + 5 }, (_, i) =>
+    essay(`/old-${String(99 - i)}/`, new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10)),
+  );
   await deliverNewEssays(env, { essays: old, now: NOW });
   await addFollower(env, 1);
+  const essays = [essay("/2026/12/new/", "2026-12-22", "New essay"), ...old];
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW, fetchFn })).sent, DELIVERY_BATCH);
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW + 1, fetchFn })).sent, 6);
+  const dates = sent.map((s) => s.body.object.published);
+  assert.deepEqual(dates, [...dates].sort());
+  assert.equal(sent.at(-1).body.object.url, `${ORIGIN}/2026/12/new/`);
+});
+
+test("a new essay goes ahead of another server's back catalogue", async () => {
+  const env = siteEnv();
+  const { sent, fetchFn } = recorder();
+  const old = Array.from({ length: DELIVERY_BATCH }, (_, i) => essay(`/old-${i}/`, "2025-01-05"));
+  await deliverNewEssays(env, { essays: old, now: NOW });
+  await addFollower(env, 1);
+  assert.equal((await deliverNewEssays(env, { essays: old, now: NOW, fetchFn })).sent, DELIVERY_BATCH);
+  sent.length = 0;
+
+  await addFollower(env, 2);
   const fresh = essay("/2026/12/new/", "2026-12-22", "New essay");
   const run = await deliverNewEssays(env, { essays: [...old, fresh], now: NOW, fetchFn });
   assert.deepEqual(run.queued.map((q) => q.href), ["/2026/12/new/"]);
-  assert.equal(run.sent, DELIVERY_BATCH);
+  assert.equal(sent[0].url, "https://s1.example/users/u1/inbox");
   const { object, type } = sent[0].body;
   assert.equal(type, "Create");
   assert.equal(object.type, "Note");
@@ -267,9 +288,9 @@ test("a new essay goes ahead of the back catalogue", async () => {
   assert.equal(object.url, `${ORIGIN}/2026/12/new/`);
   assert.equal(object.published, "2026-12-22T09:00:00Z");
   assert.match(object.content, /<strong>New essay<\/strong>/);
+  await deliverNewEssays(env, { essays: [...old, fresh], now: NOW + 1, fetchFn });
   const post = await env.READER_DB.prepare("SELECT status FROM ap_posts WHERE href = ?").bind(fresh.href).first();
   assert.equal(post.status, "sent");
-  assert.equal((await deliverNewEssays(env, { essays: [...old, fresh], now: NOW + 1, fetchFn })).sent, 6);
 });
 
 test("delivery retries server errors with backoff and gives up on 4xx", async () => {
