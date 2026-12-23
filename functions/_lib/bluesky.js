@@ -550,7 +550,9 @@ export async function loadLabs(env, origin) {
         track: String(item?.track || "").trim(),
         labStatus: String(item?.status || "experiment").trim(),
         hook: "",
-        ogThumbPath: null,
+        // Labs have no generated share card yet; the post uses the site card
+        // (loadEssayThumb falls back to it), so preview that instead of null.
+        ogThumbPath: "/images/card.jpeg",
       };
     })
     .filter(Boolean);
@@ -1224,14 +1226,27 @@ export async function publishEssay(
     disableQuotes = false,
     force = false,
     dryRun = false,
+    createdAt = null,
+    catalog: preloadedCatalog = null,
     fetchFn,
     resolveHandleFn = resolveHandle,
   } = {},
 ) {
   const db = requireDb(env);
   const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const catalog = await loadCatalog(env, siteOrigin);
+  const catalog = Array.isArray(preloadedCatalog) ? preloadedCatalog : await loadCatalog(env, siteOrigin);
   const item = findCatalogItem(catalog, href);
+  // Backfilled posts keep the essay's publish date as createdAt; Bluesky
+  // sorts on the earlier of createdAt and indexedAt, so they land in the
+  // profile's history and not at the top of followers' timelines.
+  let backdatedMs = null;
+  if (createdAt) {
+    const t = Date.parse(String(createdAt));
+    if (!Number.isFinite(t)) return { ok: false, status: 400, error: `Invalid createdAt: ${createdAt}` };
+    backdatedMs = Math.min(t, Date.now());
+  }
+  const postTimestamp = (offsetMs = 0) =>
+    new Date(backdatedMs !== null ? backdatedMs + offsetMs : Date.now()).toISOString();
   if (!item) return { ok: false, status: 404, error: `Unknown catalog href: ${href}` };
 
   const gateMode = validateThreadgateOption(threadgate);
@@ -1332,7 +1347,7 @@ export async function publishEssay(
       text: composed.text,
       ...(composed.facets.length ? { facets: composed.facets } : {}),
       ...(built.embed ? { embed: built.embed } : {}),
-      createdAt: new Date().toISOString(),
+      createdAt: postTimestamp(0),
       langs: ["en"],
     };
 
@@ -1348,7 +1363,7 @@ export async function publishEssay(
           root: { uri: root.uri, cid: root.cid },
           parent: { uri: prev.uri, cid: prev.cid },
         },
-        createdAt: new Date().toISOString(),
+        createdAt: postTimestamp(threadUris.length * 1000),
         langs: ["en"],
       };
       const nextRef = await commitFeedPost(session, replyRec, state);
@@ -1389,6 +1404,7 @@ export async function publishEssay(
         ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
         threadgate: gateMode,
         disableQuotes: Boolean(disableQuotes),
+        ...(backdatedMs !== null ? { backdatedTo: new Date(backdatedMs).toISOString() } : {}),
         ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
         ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
       },
@@ -2017,7 +2033,10 @@ export async function getBlueskyStatus(env, origin) {
   const readyItems = [];
   for (const item of catalog) {
     const row = byHref.get(item.href);
-    if (!row || row.status === "failed") {
+    // Labs are never posted automatically, so unposted labs ('seeded' back
+    // catalog included) stay in the ready queue until published or skipped.
+    const unpostedLab = item.kind === "lab" && row?.status === "seeded";
+    if (!row || row.status === "failed" || unpostedLab) {
       const composed = await composeEssayPost(item, { env, resolveHandleFn: null });
       readyItems.push({
         href: item.href,
@@ -2032,6 +2051,8 @@ export async function getBlueskyStatus(env, origin) {
         error: row?.error || null,
         suggestedText: composed.text,
         graphemes: composed.graphemes,
+        cardTitle: composed.embed.external.title,
+        cardDescription: composed.embed.external.description,
       });
     }
   }

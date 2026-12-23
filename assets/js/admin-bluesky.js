@@ -197,6 +197,8 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
   let readyFilter = "all";
   let lastActionNote = "";
   let settingsExpanded = false;
+  const openPanels = new Set();
+  const closedPanels = new Set();
   let composerState = {
     posts: [""],
     embedType: "none",
@@ -253,11 +255,11 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
 
     const section = el("section", { className: "bsky-section" });
     section.append(
-      el("h2", {}, `Ready to publish (${allReady.length})`),
+      el("h2", {}, `Ready to post (${allReady.length})`),
       el(
         "p",
         { className: "bsky-note" },
-        "No automatic posting cron is active. Newly deployed essays and labs appear here for review, thread expansion, and manual publishing.",
+        "Labs wait here until you post or skip them. New essays post automatically when auto-post is on; any that fail show here with the error. Tap an item to review its post.",
       ),
     );
 
@@ -317,27 +319,58 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
     const list = el("ol", { className: "mod-list" });
 
     for (const item of visible) {
-      const li = el("li", { className: "mod-item" });
+      const li = el("li", { className: "mod-item bsky-ready-item" });
+      const statusText = item.status === "failed"
+        ? `failed (attempts: ${item.attempts})`
+        : item.status === "seeded"
+          ? "not posted yet"
+          : item.status || "new";
+      const summaryRow = el(
+        "summary",
+        { className: "bsky-ready-summary" },
+        el("span", { className: "bsky-badge" }, item.kind || "essay"),
+        el("strong", {}, item.title || item.href),
+        el(
+          "span",
+          { className: "bsky-note" },
+          [item.date ? item.date.slice(0, 10) : "", item.track || "", statusText].filter(Boolean).join(" · "),
+        ),
+      );
       const meta = el(
         "p",
         { className: "mod-meta" },
-        el("span", { className: "bsky-badge" }, item.kind || "essay"),
-        internalLink(item.href, item.title || item.href),
-        item.track ? el("span", {}, item.track) : null,
-        item.date ? el("span", {}, item.date.slice(0, 10)) : null,
-        el("span", {}, item.status === "failed" ? `failed (attempts: ${item.attempts})` : item.status || "new"),
+        internalLink(item.href, "Open page"),
         item.error ? el("span", { className: "bsky-error" }, item.error) : null,
       );
 
       const safeThumb = safePostPath(item.ogThumbPath);
       const thumbImg = safeThumb
         ? el("img", {
-            className: "bsky-card-preview",
             src: safeThumb,
-            alt: `Share card preview for ${item.title || item.href}`,
+            alt: "",
             loading: "lazy",
           })
         : null;
+      const previewText = el("p", { className: "bsky-preview-text" });
+      const previewCard = el(
+        "div",
+        { className: "bsky-preview-card" },
+        thumbImg,
+        el(
+          "div",
+          { className: "bsky-preview-card-body" },
+          el("strong", {}, item.cardTitle || item.title || item.href),
+          item.cardDescription ? el("span", {}, item.cardDescription) : null,
+          el("span", { className: "bsky-note" }, (safeHref(item.url) || "").replace(/^https:\/\//, "")),
+        ),
+      );
+      const postPreview = el(
+        "div",
+        { className: "bsky-preview", "aria-label": "How the post will look" },
+        el("p", { className: "bsky-note" }, "Preview"),
+        previewText,
+        previewCard,
+      );
 
       const textarea = el("textarea", {
         className: "bsky-textarea",
@@ -345,9 +378,19 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         value: item.suggestedText || "",
       });
       const countNode = el("span", { className: "bsky-count" });
-      const includeCardInput = el("input", { type: "checkbox", checked: true });
+      const includeCardInput = el("input", {
+        type: "checkbox",
+        checked: true,
+        onChange: () => {
+          previewCard.hidden = !includeCardInput.checked;
+        },
+      });
       const includeCardLabel = el("label", { className: "bsky-row" }, includeCardInput, el("span", {}, "Attach link card"));
-      const previewPre = el("pre", { className: "bsky-pre", hidden: true });
+      const syncPreview = () => {
+        previewText.textContent = textarea.value;
+      };
+      textarea.addEventListener("input", syncPreview);
+      syncPreview();
 
       const extraPosts = [];
       let itemThreadgate = "everyone";
@@ -359,9 +402,8 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       });
       const followUpListEl = el("div", { className: "bsky-col" });
 
-      const publishBtn = el("button", { type: "button" }, "Publish");
-      const dryRunBtn = el("button", { type: "button" }, "Dry run");
-      const skipBtn = el("button", { type: "button" }, "Skip");
+      const publishBtn = el("button", { type: "button", className: "bsky-primary" }, "Post to Bluesky");
+      const skipBtn = el("button", { type: "button" }, item.kind === "lab" ? "Don't post this lab" : "Skip");
 
       const syncValid = () => {
         const leadLen = graphemeLength(textarea.value);
@@ -371,7 +413,6 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         });
         const bad = leadLen === 0 || leadLen > MAX_GRAPHEMES || followInvalid;
         publishBtn.disabled = bad;
-        dryRunBtn.disabled = bad;
       };
 
       const renderFollowUps = () => {
@@ -443,14 +484,15 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
 
       attachGraphemeCounter(textarea, countNode, syncValid);
 
-      const runEssayPublish = async (dryRun) => {
+      const runEssayPublish = async () => {
         const cleanHref = safePostPath(item.href);
         if (!cleanHref) {
           setNote("Invalid item path.", true);
           return;
         }
+        if (!window.confirm(`Post "${item.title || cleanHref}" to Bluesky now?`)) return;
         publishBtn.disabled = true;
-        dryRunBtn.disabled = true;
+        publishBtn.textContent = "Posting...";
         try {
           const out = await requestJson("/api/admin/bluesky/publish", {
             method: "POST",
@@ -464,25 +506,18 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
               threadgate: itemThreadgate,
               disableQuotes: itemDisableQuotes,
               force: item.status === "failed" || item.status === "deleted",
-              dryRun,
             },
           });
-          if (dryRun) {
-            previewPre.hidden = false;
-            previewPre.textContent = JSON.stringify(out, null, 2);
-            setNote(`Dry run complete for ${cleanHref}.`);
-          } else {
-            await reload(`Published ${cleanHref} (${out.entry?.atUri || "done"}).`);
-          }
+          await reload(`Posted ${item.title || cleanHref} to Bluesky.`);
         } catch (err) {
-          setNote(`Publish failed: ${err.message}`, true);
+          setNote(`Post failed: ${err.message}`, true);
+          publishBtn.textContent = "Post to Bluesky";
         } finally {
           syncValid();
         }
       };
 
-      publishBtn.addEventListener("click", () => runEssayPublish(false));
-      dryRunBtn.addEventListener("click", () => runEssayPublish(true));
+      publishBtn.addEventListener("click", () => runEssayPublish());
       skipBtn.addEventListener("click", async () => {
         const cleanHref = safePostPath(item.href);
         if (!cleanHref) {
@@ -502,8 +537,18 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         }
       });
 
-      const actions = el("div", { className: "mod-actions" }, publishBtn, dryRunBtn, skipBtn);
-      li.append(meta, thumbImg, textarea, el("div", { className: "bsky-row" }, countNode, includeCardLabel), optionsDetails, actions, previewPre);
+      const actions = el("div", { className: "mod-actions bsky-actions" }, publishBtn, skipBtn);
+      const body = el(
+        "div",
+        { className: "bsky-col" },
+        meta,
+        el("label", { className: "bsky-col" }, "Post text", textarea),
+        el("div", { className: "bsky-row" }, countNode, includeCardLabel),
+        postPreview,
+        optionsDetails,
+        actions,
+      );
+      li.append(el("details", { className: "bsky-ready-details" }, summaryRow, body));
       list.append(li);
     }
 
@@ -516,7 +561,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           showAllReady = !showAllReady;
           reload();
         },
-      }, showAllReady ? "Show first 10 items" : `Show all ${filtered.length} ready items`);
+      }, showAllReady ? "Show fewer" : `Show all ${filtered.length}`);
       section.append(el("div", { className: "mod-actions" }, toggleBtn));
     }
 
@@ -1561,13 +1606,184 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       actions.append(syncBtn, crawlBtn);
     }
 
-    const feedback = el("p", { id: "bsky-feedback", className: "bsky-note", role: "status" }, lastActionNote);
-    section.append(actions, feedback);
+    section.append(actions);
     return section;
   }
 
+  // Collapsible wrapper that keeps its open state across reloads.
+  function collapsible(key, title, content, defaultOpen = false) {
+    const open = openPanels.has(key) || (defaultOpen && !closedPanels.has(key));
+    const details = el("details", { className: "bsky-details", open });
+    details.addEventListener("toggle", () => {
+      if (details.open) {
+        openPanels.add(key);
+        closedPanels.delete(key);
+      } else {
+        openPanels.delete(key);
+        closedPanels.add(key);
+      }
+    });
+    details.append(el("summary", {}, title), content);
+    return details;
+  }
+
+  function renderBackfillCard(backfill, reload) {
+    const card = el("div", { className: "bsky-card" });
+    if (!backfill) {
+      card.append(el("h3", {}, "Older essays"), el("p", { className: "bsky-note" }, "Back-catalog status is unavailable."));
+      return card;
+    }
+    const remaining = Number(backfill.remaining || 0);
+    card.append(el("h3", {}, "Older essays"));
+    if (!remaining) {
+      card.append(el("p", {}, `All ${backfill.totalEssays} essays are on Bluesky.`));
+      return card;
+    }
+    card.append(
+      el(
+        "p",
+        {},
+        `${remaining} of ${backfill.totalEssays} essays are not on Bluesky yet. Posting them keeps each essay's original publish date, so they fill in the account's history and do not appear as new posts at the top of followers' timelines.`,
+      ),
+    );
+    if (Array.isArray(backfill.nextUp) && backfill.nextUp.length) {
+      card.append(
+        el("p", { className: "bsky-note" }, "Oldest first, starting with:"),
+        el("ul", { className: "bsky-compact-list" }, backfill.nextUp.map((e) => el("li", {}, `${String(e.date || "").slice(0, 10)} · ${e.title}`))),
+      );
+    }
+    const progress = el("p", { className: "bsky-note", role: "status" });
+    const runBtn = el("button", { type: "button", className: "bsky-primary" }, `Post ${remaining} older essays`);
+    runBtn.addEventListener("click", async () => {
+      if (!window.confirm(`Post ${remaining} older essays to @aifoc.us with their original dates? This takes a few minutes; keep this page open.`)) return;
+      runBtn.disabled = true;
+      let done = 0;
+      try {
+        for (;;) {
+          const res = await requestJson("/api/admin/bluesky/backfill", { method: "POST", body: {} });
+          done += res.posted?.length || 0;
+          progress.textContent = `Posted ${done} of ${remaining}...`;
+          if (!res.posted?.length || !res.remaining) break;
+        }
+        await reload(`Posted ${done} older essays to Bluesky.`);
+      } catch (err) {
+        const failed = err.payload?.failed?.[0];
+        await reload(`Stopped after ${done + (err.payload?.posted?.length || 0)} posts: ${failed ? `${failed.href}: ${failed.error}` : err.message}`);
+      }
+    });
+    card.append(el("div", { className: "mod-actions bsky-actions" }, runBtn), progress);
+    return card;
+  }
+
+  function renderAutopostCard(autopost, reload) {
+    const enabled = autopost?.enabled !== false;
+    const btn = el("button", { type: "button" }, enabled ? "Turn auto-post off" : "Turn auto-post on");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        await requestJson("/api/admin/bluesky/autopost", { method: "POST", body: { enabled: !enabled } });
+        await reload(`Auto-post is ${enabled ? "off" : "on"}.`);
+      } catch (err) {
+        setNote(`Could not change auto-post: ${err.message}`, true);
+        btn.disabled = false;
+      }
+    });
+    return el(
+      "div",
+      { className: "bsky-card" },
+      el("h3", {}, `Auto-post new essays: ${enabled ? "on" : "off"}`),
+      el(
+        "p",
+        {},
+        enabled
+          ? "A new essay is posted to @aifoc.us within about 15 minutes of being deployed. Labs are never posted automatically; they wait in the list below."
+          : "New essays are not posted automatically. They appear in the list below for you to post.",
+      ),
+      el("div", { className: "mod-actions bsky-actions" }, btn),
+    );
+  }
+
+  function renderResponsesCard(responses, reload) {
+    const card = el("div", { className: "bsky-card" });
+    const pending = Array.isArray(responses?.pending) ? responses.pending : [];
+    const people = Array.isArray(responses?.people) ? responses.people : [];
+    card.append(el("h3", {}, `Bluesky replies to review (${pending.length})`));
+    if (responses?.schemaMissing) {
+      card.append(el("p", { className: "bsky-note" }, "Reply review needs D1 migration 0015_bluesky_responses.sql."));
+      return card;
+    }
+    card.append(
+      el(
+        "p",
+        { className: "bsky-note" },
+        "Replies, quote posts and mentions from people you have not allowed wait here before they show on the page. Allow a person to show everything they post from now on.",
+      ),
+    );
+
+    const act = async (button, body, message) => {
+      button.disabled = true;
+      try {
+        await requestJson("/api/admin/bluesky/responses", { method: "POST", body });
+        await reload(message);
+      } catch (err) {
+        setNote(`Action failed: ${err.message}`, true);
+        button.disabled = false;
+      }
+    };
+
+    if (pending.length) {
+      const list = el("ol", { className: "mod-list" });
+      for (const r of pending) {
+        const who = r.author_name ? `${r.author_name} (@${r.author_handle || r.author_did})` : `@${r.author_handle || r.author_did}`;
+        const kindLabel = r.kind === "quote" ? "quoted" : r.kind === "mention" ? "shared" : "replied on";
+        const person = { did: r.author_did, handle: r.author_handle || null, displayName: r.author_name || null };
+        const showBtn = el("button", { type: "button", className: "bsky-primary" }, "Show");
+        const allowBtn = el("button", { type: "button" }, "Always show this person");
+        const hideBtn = el("button", { type: "button" }, "Hide");
+        const blockBtn = el("button", { type: "button" }, "Block person");
+        showBtn.addEventListener("click", () => act(showBtn, { uri: r.uri, status: "approved" }, "Reply shown."));
+        hideBtn.addEventListener("click", () => act(hideBtn, { uri: r.uri, status: "hidden" }, "Reply hidden."));
+        allowBtn.addEventListener("click", () => act(allowBtn, { ...person, person: "trusted" }, `${who} is allowed.`));
+        blockBtn.addEventListener("click", () => {
+          if (window.confirm(`Block ${who}? Nothing they post will show on the site.`)) {
+            act(blockBtn, { ...person, person: "blocked" }, `${who} is blocked.`);
+          }
+        });
+        list.append(
+          el(
+            "li",
+            { className: "mod-item" },
+            el("p", { className: "mod-meta" }, el("strong", {}, who), el("span", {}, kindLabel), internalLink(r.post, r.post), r.web_url ? extLink(r.web_url, "View on Bluesky") : null),
+            el("p", {}, r.text || "(no text)"),
+            el("div", { className: "mod-actions bsky-actions" }, showBtn, allowBtn, hideBtn, blockBtn),
+          ),
+        );
+      }
+      card.append(list);
+    } else {
+      card.append(el("p", {}, "Nothing waiting."));
+    }
+
+    if (people.length) {
+      const peopleList = el("ul", { className: "mod-list" });
+      for (const p of people) {
+        const label = p.display_name ? `${p.display_name} (@${p.handle || p.did})` : `@${p.handle || p.did}`;
+        const removeBtn = el("button", { type: "button" }, "Remove");
+        removeBtn.addEventListener("click", () => act(removeBtn, { did: p.did, person: null }, `${label} removed.`));
+        peopleList.append(el("li", { className: "mod-item bsky-row" }, el("span", { className: "bsky-badge" }, p.status), el("span", {}, label), removeBtn));
+      }
+      card.append(collapsible("people", `Allowed and blocked people (${people.length})`, peopleList));
+    }
+    return card;
+  }
+
   async function load(noteOverride) {
-    const data = await requestJson("/api/admin/bluesky");
+    const [data, backfill, autopost, responses] = await Promise.all([
+      requestJson("/api/admin/bluesky"),
+      requestJson("/api/admin/bluesky/backfill").catch(() => null),
+      requestJson("/api/admin/bluesky/autopost").catch(() => null),
+      requestJson("/api/admin/bluesky/responses").catch(() => null),
+    ]);
     let pdsData = null;
     if (data.selfHosted?.available) {
       pdsData = await requestJson("/api/admin/pds").catch(() => null);
@@ -1580,11 +1796,20 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
     }
 
     const reload = (msg) => load(msg);
+    const feedback = el("p", { id: "bsky-feedback", className: "bsky-note bsky-feedback", role: "status" }, lastActionNote);
     container.replaceChildren(
-      renderSummarySection(data, reload),
+      feedback,
+      el(
+        "section",
+        { className: "bsky-section bsky-cards" },
+        renderResponsesCard(responses, reload),
+        renderBackfillCard(backfill, reload),
+        renderAutopostCard(autopost, reload),
+      ),
       renderReadySection(data, reload),
-      renderComposerSection(data, reload),
-      renderHistoryAndCatalog(data, reload),
+      collapsible("composer", "Write a custom post", renderComposerSection(data, reload)),
+      collapsible("history", "Posted history and all essays and labs", renderHistoryAndCatalog(data, reload)),
+      collapsible("account", "Account status and tools", renderSummarySection(data, reload)),
       renderSettingsSection(data, pdsData, reload),
     );
   }

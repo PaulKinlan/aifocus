@@ -39,6 +39,20 @@ import {
   syncAllStandardDocuments,
 } from "../functions/_lib/bluesky.js";
 import { getEssayBlueskyDiscussion } from "../functions/_lib/bluesky-social.js";
+import {
+  autopostCandidates,
+  autopostNewEssays,
+  backfillEssays,
+  backfillTimestamp,
+  getBackfillStatus,
+  setAutopostEnabled,
+} from "../functions/_lib/bluesky-automation.js";
+import { moderateDiscussion } from "../functions/_lib/bluesky-moderation.js";
+import { onRequestGet as onBackfillGet, onRequestPost as onBackfillPost } from "../functions/api/admin/bluesky/backfill.js";
+import { onRequestGet as onAutopostSettingGet, onRequestPost as onAutopostSettingPost } from "../functions/api/admin/bluesky/autopost.js";
+import { onRequestGet as onResponsesGet, onRequestPost as onResponsesPost } from "../functions/api/admin/bluesky/responses.js";
+import { onRequestPost as onPublicAutopost } from "../functions/api/bluesky/autopost.js";
+import { runAutopost } from "../workers/cron/src/index.js";
 
 import { onRequest as onMiddleware } from "../functions/_middleware.js";
 import { onRequest as onOAuthRoute } from "../functions/oauth/[[path]].js";
@@ -68,7 +82,7 @@ import { onRequestPost as onOAuthDisconnect } from "../functions/api/admin/atpro
 import { onRequestPost as onDomainDid } from "../functions/api/admin/atproto/did.js";
 
 const ORIGIN = "https://aifoc.us";
-const MIGRATIONS = ["0004_og_hooks.sql", "0009_admin_actions.sql", "0012_bluesky.sql", "0013_bluesky_enhancements.sql"].map((f) =>
+const MIGRATIONS = ["0004_og_hooks.sql", "0009_admin_actions.sql", "0012_bluesky.sql", "0013_bluesky_enhancements.sql", "0015_bluesky_responses.sql"].map((f) =>
   fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)),
 );
 
@@ -1192,6 +1206,12 @@ test("getEssayBlueskyDiscussion and GET /api/reader/bluesky aggregate thread, qu
   const routeBody = await routeRes.json();
   assert.equal(routeBody.cached, true);
   assert.equal(routeBody.totals.likes, 14);
+  // Responses from people who are not allow-listed wait for review.
+  assert.equal(routeBody.replies.length, 0);
+  assert.equal(routeBody.quotes.length, 0);
+  assert.equal(routeBody.mentions.length, 0);
+  const pendingRows = await db.prepare("SELECT uri, kind FROM bluesky_responses WHERE status = 'pending' ORDER BY uri").all();
+  assert.equal(pendingRows.results.length, 4);
 
   const badRes = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=//evil.example/x`), env });
   assert.equal(badRes.status, 400);
@@ -1209,4 +1229,209 @@ test("getEssayBlueskyDiscussion and GET /api/reader/bluesky aggregate thread, qu
   assert.equal(degraded.canonicalPost.atUri, canonicalAtUri);
   assert.deepEqual(degraded.replies, []);
   assert.deepEqual(degraded.mentions, []);
+});
+
+// --- Backfill, auto-post, reply moderation (migration 0015) -----------------
+
+function addSettingsTable(db) {
+  return db.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)").run();
+}
+
+test("backfillEssays posts seeded essays oldest first with their original publish dates", async () => {
+  const { db, pds, env } = makeEnv({ labs: LABS });
+  await seedBlueskyBaseline(env, ORIGIN);
+
+  assert.equal(backfillTimestamp("2026-12-01"), "2026-12-01T09:00:00.000Z");
+  assert.equal(backfillTimestamp("2026-12-01T10:00:00Z"), "2026-12-01T10:00:00.000Z");
+  assert.equal(backfillTimestamp("not a date"), null);
+
+  const status = await getBackfillStatus(env, { origin: ORIGIN });
+  assert.equal(status.totalEssays, 2);
+  assert.equal(status.remaining, 2);
+  assert.equal(status.nextUp[0].href, "/setting-goals/");
+
+  const dry = await backfillEssays(env, { origin: ORIGIN, limit: 1, dryRun: true });
+  assert.equal(dry.remaining, 2);
+  assert.deepEqual(dry.batch.map((b) => b.href), ["/setting-goals/"]);
+  assert.equal(pds.records.size, 0);
+
+  const first = await backfillEssays(env, { origin: ORIGIN, limit: 1 });
+  assert.equal(first.ok, true);
+  assert.equal(first.posted.length, 1);
+  assert.equal(first.remaining, 1);
+  const posts = [...pds.records.entries()].filter(([k]) => k.startsWith("app.bsky.feed.post/"));
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0][1].record.createdAt, "2026-12-01T10:00:00.000Z");
+
+  const second = await backfillEssays(env, { origin: ORIGIN });
+  assert.equal(second.posted.length, 1);
+  assert.equal(second.remaining, 0);
+
+  // Labs are never part of the backfill.
+  const labRows = await db.prepare("SELECT status FROM bluesky_posts WHERE kind = 'lab'").all();
+  assert.ok(labRows.results.every((r) => r.status === "seeded"));
+  const row = await db.prepare("SELECT meta_json FROM bluesky_posts WHERE href = '/slice-for-agents/'").first();
+  assert.equal(JSON.parse(row.meta_json).backdatedTo, "2026-12-03T10:00:00.000Z");
+
+  // Unposted labs stay in the admin ready queue, with a card preview.
+  const st = await getBlueskyStatus(env, ORIGIN);
+  const readyLabs = st.ready.filter((r) => r.kind === "lab");
+  assert.equal(readyLabs.length, 2);
+  assert.equal(readyLabs[0].ogThumbPath, "/images/card.jpeg");
+  assert.ok(readyLabs[0].cardDescription);
+});
+
+test("autopostNewEssays posts one new recent essay, never labs, and respects the off switch", async () => {
+  const { db, pds, env } = makeEnv({ labs: LABS });
+  await addSettingsTable(db);
+  const now = Date.parse("2026-12-05T00:00:00Z");
+
+  // No baseline yet: nothing is posted.
+  const noBaseline = await autopostNewEssays(env, { origin: ORIGIN, now });
+  assert.equal(noBaseline.skipped, "baseline-not-seeded");
+
+  // Baseline holds only /setting-goals/; /slice-for-agents/ and both labs are new.
+  await db
+    .prepare("INSERT INTO bluesky_posts (href, kind, title, status, created_at, updated_at) VALUES ('/setting-goals/', 'essay', 'x', 'seeded', 0, 0)")
+    .run();
+  const catalog = [
+    { href: "/setting-goals/", kind: "essay", date: "2026-12-01" },
+    { href: "/slice-for-agents/", kind: "essay", date: "2026-12-03" },
+    { href: "/old-essay/", kind: "essay", date: "2026-01-01" },
+    { href: "/labs/x/", kind: "lab", date: "2026-12-04" },
+  ];
+  const ledger = new Map([["/setting-goals/", { status: "seeded" }]]);
+  assert.deepEqual(autopostCandidates(catalog, ledger, { now }).map((c) => c.href), ["/slice-for-agents/"]);
+
+  await setAutopostEnabled(env, false);
+  const off = await autopostNewEssays(env, { origin: ORIGIN, now });
+  assert.equal(off.enabled, false);
+  assert.equal(pds.records.size, 0);
+
+  await setAutopostEnabled(env, true);
+  const on = await autopostNewEssays(env, { origin: ORIGIN, now });
+  assert.equal(on.ok, true);
+  assert.deepEqual(on.posted.map((p) => p.href), ["/slice-for-agents/"]);
+  const again = await autopostNewEssays(env, { origin: ORIGIN, now });
+  assert.deepEqual(again.posted, []);
+  const labRows = await db.prepare("SELECT COUNT(*) AS n FROM bluesky_posts WHERE kind = 'lab'").first();
+  assert.equal(labRows.n, 0);
+
+  // Public route: production origin only, optional bearer token.
+  const preview = await onPublicAutopost({ request: new Request("https://abc.aifocus.pages.dev/api/bluesky/autopost", { method: "POST" }), env });
+  assert.equal(preview.status, 403);
+  const tokenEnv = { ...env, AUTOPOST_TOKEN: "s3cret" };
+  const noToken = await onPublicAutopost({ request: new Request(`${ORIGIN}/api/bluesky/autopost`, { method: "POST" }), env: tokenEnv });
+  assert.equal(noToken.status, 403);
+  const withToken = await onPublicAutopost({
+    request: new Request(`${ORIGIN}/api/bluesky/autopost`, { method: "POST", headers: { Authorization: "Bearer s3cret" } }),
+    env: tokenEnv,
+  });
+  assert.equal(withToken.status, 200);
+
+  // The cron Worker calls the endpoint with the token when one is set.
+  const calls = [];
+  const out = await runAutopost({ SITE_ORIGIN: ORIGIN, AUTOPOST_TOKEN: "s3cret" }, async (url, init) => {
+    calls.push({ url, init });
+    return new Response("{}", { status: 200 });
+  });
+  assert.equal(out.status, 200);
+  assert.equal(calls[0].url, `${ORIGIN}/api/bluesky/autopost`);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer s3cret");
+});
+
+test("moderateDiscussion shows owners, trusted people and approved responses; records the rest as pending", async () => {
+  const { db, env } = makeEnv();
+  const author = (did, handle) => ({ did, handle, name: handle });
+  const payload = {
+    post: "/setting-goals/",
+    replies: [
+      {
+        uri: "at://did:plc:bob/app.bsky.feed.post/1",
+        author: author("did:plc:bob", "bob.example"),
+        text: "first",
+        replies: [{ uri: "at://did:web:aifoc.us/app.bsky.feed.post/2", author: author("did:web:aifoc.us", "aifoc.us"), text: "thanks", replies: [] }],
+      },
+      { uri: "at://did:plc:spam/app.bsky.feed.post/3", author: author("did:plc:spam", "spam.example"), text: "buy", replies: [] },
+    ],
+    quotes: [],
+    mentions: [
+      {
+        uri: "at://did:plc:pyiweakbkw2vqgku25f5fy5u/app.bsky.feed.post/4",
+        author: author("did:plc:pyiweakbkw2vqgku25f5fy5u", "paul.kinlan.me"),
+        text: "new essay",
+        replies: [{ uri: "at://did:plc:carol/app.bsky.feed.post/5", author: author("did:plc:carol", "carol.example"), text: "nice", replies: [] }],
+      },
+    ],
+    totals: { likes: 1, mentions: 1 },
+  };
+
+  const first = await moderateDiscussion(env, payload);
+  assert.equal(first.replies.length, 0); // bob pending, so the owner's reply under it is dropped too
+  assert.equal(first.mentions.length, 1);
+  assert.equal(first.mentions[0].replies.length, 0);
+  const pending = await db.prepare("SELECT uri, kind, post FROM bluesky_responses ORDER BY uri").all();
+  assert.deepEqual(pending.results.map((r) => r.kind), ["reply", "reply", "reply"]);
+  assert.ok(pending.results.every((r) => r.post === "/setting-goals/"));
+
+  // Admin: approve one response, trust one person, block another.
+  resetAccessCache();
+  const { sign, fetchImpl } = await makeSigner();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fetchImpl;
+  try {
+    const aenv = { ...env, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+    const jwt = await sign({ aud: AUD, iss: `https://${TEAM}`, exp: Math.floor(Date.now() / 1000) + 600, email: "paul@aifoc.us" });
+    const auth = { "Cf-Access-Jwt-Assertion": jwt };
+
+    assert.equal((await onResponsesGet({ request: adminReq("/api/admin/bluesky/responses"), env: aenv })).status, 403);
+    assert.equal(
+      (await onResponsesPost({ request: adminReq("/api/admin/bluesky/responses", { method: "POST", body: { uri: "x", status: "approved" }, headers: auth, origin: "https://evil.example" }), env: aenv })).status,
+      403,
+    );
+    const list = await (await onResponsesGet({ request: adminReq("/api/admin/bluesky/responses", { headers: auth }), env: aenv })).json();
+    assert.equal(list.pending.length, 3);
+    assert.equal(list.people.length, 2); // seeded owner accounts
+
+    const approve = await onResponsesPost({ request: adminReq("/api/admin/bluesky/responses", { method: "POST", body: { uri: "at://did:plc:bob/app.bsky.feed.post/1", status: "approved" }, headers: auth }), env: aenv });
+    assert.equal(approve.status, 200);
+    const trust = await onResponsesPost({ request: adminReq("/api/admin/bluesky/responses", { method: "POST", body: { did: "did:plc:carol", handle: "carol.example", person: "trusted" }, headers: auth }), env: aenv });
+    assert.equal(trust.status, 200);
+    const block = await onResponsesPost({ request: adminReq("/api/admin/bluesky/responses", { method: "POST", body: { did: "did:plc:spam", person: "blocked" }, headers: auth }), env: aenv });
+    assert.equal(block.status, 200);
+    const blockOwner = await onResponsesPost({ request: adminReq("/api/admin/bluesky/responses", { method: "POST", body: { did: "did:web:aifoc.us", person: "blocked" }, headers: auth }), env: aenv });
+    assert.equal(blockOwner.status, 400);
+    const badStatus = await onResponsesPost({ request: adminReq("/api/admin/bluesky/responses", { method: "POST", body: { uri: "at://did:plc:bob/app.bsky.feed.post/1", status: "deleted" }, headers: auth }), env: aenv });
+    assert.equal(badStatus.status, 400);
+
+    const audit = await db.prepare("SELECT COUNT(*) AS n FROM admin_actions WHERE action IN ('bluesky_response', 'bluesky_person')").first();
+    assert.equal(audit.n, 3);
+
+    // Backfill and auto-post admin routes need Access too.
+    assert.equal((await onBackfillGet({ request: adminReq("/api/admin/bluesky/backfill"), env: aenv })).status, 403);
+    assert.equal((await onBackfillPost({ request: adminReq("/api/admin/bluesky/backfill", { method: "POST", body: {} }), env: aenv })).status, 403);
+    assert.equal((await onAutopostSettingGet({ request: adminReq("/api/admin/bluesky/autopost"), env: aenv })).status, 403);
+    assert.equal(
+      (await onAutopostSettingPost({ request: adminReq("/api/admin/bluesky/autopost", { method: "POST", body: { enabled: false }, headers: auth, origin: "https://evil.example" }), env: aenv })).status,
+      403,
+    );
+    const dryRes = await onBackfillPost({ request: adminReq("/api/admin/bluesky/backfill", { method: "POST", body: { dryRun: true }, headers: auth }), env: aenv });
+    assert.equal(dryRes.status, 200);
+  } finally {
+    globalThis.fetch = realFetch;
+    resetAccessCache();
+  }
+
+  const second = await moderateDiscussion(env, payload);
+  assert.equal(second.replies.length, 1);
+  assert.equal(second.replies[0].uri, "at://did:plc:bob/app.bsky.feed.post/1");
+  assert.equal(second.replies[0].replies.length, 1); // owner reply now visible under approved parent
+  assert.equal(second.mentions[0].replies.length, 1); // carol trusted
+  const states = await db.prepare("SELECT uri, status FROM bluesky_responses ORDER BY uri").all();
+  assert.deepEqual(Object.fromEntries(states.results.map((r) => [r.uri, r.status])), {
+    "at://did:plc:bob/app.bsky.feed.post/1": "approved",
+    "at://did:plc:carol/app.bsky.feed.post/5": "approved",
+    "at://did:plc:spam/app.bsky.feed.post/3": "hidden",
+  });
 });
