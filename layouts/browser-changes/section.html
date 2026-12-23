@@ -23,4 +23,10 @@
   <h2 class="bc-topic" id="how">How this report works</h2>
   <div class="bc-intro">{{ .Content }}</div>
 </article>
+<section class="subscribe-callout" aria-labelledby="subscribe-heading-bc-section">
+  <h2 id="subscribe-heading-bc-section" class="subscribe-callout-badge">AI Focus Newsletter</h2>
+  <p class="subscribe-callout-copy">Get AI Focus essays and optional weekly Browser Changes reports on Chromium, Gecko, WebKit, and W3C AI discussions by email.</p>
+  {{ partial "subscribe.html" (dict "id" "bc-section" "labelledby" "subscribe-heading-bc-section" "tag" "section:browser-changes" "browserChangesChecked" true) }}
+  <p class="subscribe-callout-meta">No spam. Unsubscribe or change topics anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
+</section>
 {{ end }}

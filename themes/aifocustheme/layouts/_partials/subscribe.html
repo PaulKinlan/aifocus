@@ -5,6 +5,7 @@ Buttondown newsletter subscribe form. Pass an optional dict with:
   - `labelledby`: ID of the visible heading naming the form
   - `tag`: placement tag sent to Buttondown so signups can be attributed
   - `compact`: when true, renders the single-row inline strip variant with a visually-hidden label
+  - `browserChangesChecked`: when true, pre-checks the optional `browser-changes` weekly digest box
 
 Usage:
   {{ partial "subscribe.html" (dict "id" "home-intro" "labelledby" "subscribe-heading-home-intro" "tag" "home:intro") }}
@@ -19,12 +20,14 @@ https://webmachinelearning.github.io/webmcp/
 {{- $labelledby := "" -}}
 {{- $tag := "" -}}
 {{- $compact := false -}}
+{{- $browserChangesChecked := false -}}
 {{- if reflect.IsMap . -}}
   {{- with .id }}{{ $id = . }}{{ end -}}
   {{- with .label }}{{ $label = . }}{{ end -}}
   {{- with .labelledby }}{{ $labelledby = . }}{{ end -}}
   {{- with .tag }}{{ $tag = . }}{{ end -}}
   {{- with .compact }}{{ $compact = . }}{{ end -}}
+  {{- with .browserChangesChecked }}{{ $browserChangesChecked = . }}{{ end -}}
 {{- else if eq .Type "posts" -}}
   {{- $tag = printf "post:%s" (.Slug | default .File.ContentBaseName) -}}
 {{- end -}}
@@ -56,5 +59,12 @@ https://webmachinelearning.github.io/webmcp/
     />
     <button type="submit" class="subscribe-submit">Subscribe</button>
   </div>
+  {{- if not $compact }}
+  {{- $bcId := printf "subscribe-bc-%s" $id }}
+  <div class="subscribe-option">
+    <input type="checkbox" id="{{ $bcId }}" name="tag" value="browser-changes"{{ if $browserChangesChecked }} checked{{ end }} />
+    <label for="{{ $bcId }}">Also send me weekly <strong>Browser Changes</strong> digests (Chromium, Gecko, WebKit &amp; W3C AI updates)</label>
+  </div>
+  {{- end }}
   <p id="{{ $errorId }}" class="subscribe-error">Enter an email address like you@example.com.</p>
 </form>

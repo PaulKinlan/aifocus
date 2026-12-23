@@ -98,6 +98,12 @@
   <p class="bc-notes">Data: <a href="https://github.com/PaulKinlan/aifocus/blob/main/data/browserchanges/weeks/{{ .Params.week }}.json">{{ .Params.week }}.json</a> · method: <a href="https://github.com/PaulKinlan/aifocus/blob/main/tools/browser-changes/README.md">how this report is collected</a></p>
   {{- end }}
 </article>
+<section class="subscribe-callout" aria-labelledby="subscribe-heading-bc-week">
+  <h2 id="subscribe-heading-bc-week" class="subscribe-callout-badge">AI Focus Newsletter</h2>
+  <p class="subscribe-callout-copy">Get AI Focus essays and optional weekly Browser Changes reports on Chromium, Gecko, WebKit, and W3C AI discussions by email.</p>
+  {{ partial "subscribe.html" (dict "id" "bc-week" "labelledby" "subscribe-heading-bc-week" "tag" (printf "browser-changes:%s" (.Params.week | default .File.ContentBaseName)) "browserChangesChecked" true) }}
+  <p class="subscribe-callout-meta">No spam. Unsubscribe or change topics anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
+</section>
 {{- with resources.Get "js/browser-changes.js" }}
   {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/browser-changes.js" }}
   {{- with . | js.Build $opts | fingerprint }}
