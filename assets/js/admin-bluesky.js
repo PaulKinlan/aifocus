@@ -164,6 +164,10 @@ function formatDateTime(msOrIso) {
   return d.toISOString().replace("T", " ").slice(0, 16) + " UTC";
 }
 
+function formatLocalTime(ms) {
+  return new Date(ms).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+}
+
 function buildStat(label, value) {
   return el("div", { className: "bsky-stat" }, el("strong", {}, label), el("span", {}, String(value ?? "-")));
 }
@@ -259,7 +263,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       el(
         "p",
         { className: "bsky-note" },
-        "Labs wait here until you post or skip them. New essays post automatically when auto-post is on; any that fail show here with the error. Tap an item to review its post.",
+        "Labs wait here until you post or skip them. New essays wait here for an hour before they post automatically, so you can edit or stop them; any that fail show here with the error. Tap an item to review its post.",
       ),
     );
 
@@ -322,9 +326,13 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       const li = el("li", { className: "mod-item bsky-ready-item" });
       const statusText = item.status === "failed"
         ? `failed (attempts: ${item.attempts})`
-        : item.status === "seeded"
-          ? "not posted yet"
-          : item.status || "new";
+        : item.status === "scheduled"
+          ? item.postAfter
+            ? `posts automatically after ${formatLocalTime(item.postAfter)}`
+            : "waiting for the draft email to be sent"
+          : item.status === "seeded"
+            ? "not posted yet"
+            : item.status || "new";
       const summaryRow = el(
         "summary",
         { className: "bsky-ready-summary" },
@@ -340,6 +348,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         "p",
         { className: "mod-meta" },
         internalLink(item.href, "Open page"),
+        item.keepsDate ? el("span", {}, `Keeps its original date, ${item.keepsDate}`) : null,
         item.error ? el("span", { className: "bsky-error" }, item.error) : null,
       );
 
@@ -403,7 +412,18 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       const followUpListEl = el("div", { className: "bsky-col" });
 
       const publishBtn = el("button", { type: "button", className: "bsky-primary" }, "Post to Bluesky");
-      const skipBtn = el("button", { type: "button" }, item.kind === "lab" ? "Don't post this lab" : "Skip");
+      const skipBtn = el("button", { type: "button" }, item.kind === "lab" ? "Don't post this lab" : item.status === "scheduled" ? "Stop this post" : "Skip");
+      const saveBtn = item.status === "scheduled" ? el("button", { type: "button" }, "Save text for later") : null;
+      saveBtn?.addEventListener("click", async () => {
+        saveBtn.disabled = true;
+        try {
+          await requestJson("/api/admin/bluesky/autopost", { method: "POST", body: { href: safePostPath(item.href), text: textarea.value } });
+          await reload("Saved. The new text will be posted automatically.");
+        } catch (err) {
+          setNote(`Save failed: ${err.message}`, true);
+          saveBtn.disabled = false;
+        }
+      });
 
       const syncValid = () => {
         const leadLen = graphemeLength(textarea.value);
@@ -413,6 +433,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         });
         const bad = leadLen === 0 || leadLen > MAX_GRAPHEMES || followInvalid;
         publishBtn.disabled = bad;
+        if (saveBtn) saveBtn.disabled = leadLen === 0 || leadLen > MAX_GRAPHEMES;
       };
 
       const renderFollowUps = () => {
@@ -537,7 +558,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         }
       });
 
-      const actions = el("div", { className: "mod-actions bsky-actions" }, publishBtn, skipBtn);
+      const actions = el("div", { className: "mod-actions bsky-actions" }, publishBtn, saveBtn, skipBtn);
       const body = el(
         "div",
         { className: "bsky-col" },
@@ -548,7 +569,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         optionsDetails,
         actions,
       );
-      li.append(el("details", { className: "bsky-ready-details" }, summaryRow, body));
+      li.append(el("details", { className: "bsky-ready-details", open: item.status === "scheduled" }, summaryRow, body));
       list.append(li);
     }
 
@@ -1653,9 +1674,27 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
       );
     }
     const progress = el("p", { className: "bsky-note", role: "status" });
+    if (backfill.running) {
+      const stopBtn = el("button", { type: "button" }, "Stop");
+      stopBtn.addEventListener("click", async () => {
+        stopBtn.disabled = true;
+        try {
+          await requestJson("/api/admin/bluesky/backfill", { method: "POST", body: { stop: true } });
+          await reload("Stopped posting older essays.");
+        } catch (err) {
+          setNote(`Could not stop: ${err.message}`, true);
+          stopBtn.disabled = false;
+        }
+      });
+      card.append(
+        el("p", {}, "In progress: the server posts 3 every 15 minutes. You can close this page."),
+        el("div", { className: "mod-actions bsky-actions" }, stopBtn),
+      );
+      return card;
+    }
     const runBtn = el("button", { type: "button", className: "bsky-primary" }, `Post ${remaining} older essays`);
     runBtn.addEventListener("click", async () => {
-      if (!window.confirm(`Post ${remaining} older essays to @aifoc.us with their original dates? This takes a few minutes; keep this page open.`)) return;
+      if (!window.confirm(`Post ${remaining} older essays to @aifoc.us with their original dates? If you close this page, the server posts the rest, 3 every 15 minutes.`)) return;
       runBtn.disabled = true;
       let done = 0;
       try {
@@ -1663,6 +1702,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
           const res = await requestJson("/api/admin/bluesky/backfill", { method: "POST", body: {} });
           done += res.posted?.length || 0;
           progress.textContent = `Posted ${done} of ${remaining}...`;
+          // The server posts the rest if this page is closed.
           if (!res.posted?.length || !res.remaining) break;
         }
         await reload(`Posted ${done} older essays to Bluesky.`);
@@ -1696,11 +1736,48 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         "p",
         {},
         enabled
-          ? "A new essay is posted to @aifoc.us within about 15 minutes of being deployed. Labs are never posted automatically; they wait in the list below."
+          ? "When a new essay is deployed you get an email with the draft post. It is posted an hour later unless you edit or stop it in the list below. Labs are never posted automatically."
           : "New essays are not posted automatically. They appear in the list below for you to post.",
       ),
       el("div", { className: "mod-actions bsky-actions" }, btn),
     );
+  }
+
+  function renderStatsCard(stats) {
+    const items = (Array.isArray(stats?.items) ? stats.items : [])
+      .map((i) => ({ ...i, total: i.likes + i.reposts + i.replies + i.quotes }));
+    const card = el("div", { className: "bsky-card" }, el("h3", {}, "Likes and reposts"));
+    if (!stats) {
+      card.append(el("p", { className: "bsky-note" }, "Counts are unavailable."));
+      return card;
+    }
+    if (!items.length) {
+      card.append(el("p", {}, "No counts yet. They are read every 15 minutes."));
+      return card;
+    }
+    const sum = (key) => items.reduce((n, i) => n + i[key], 0);
+    card.append(
+      el("p", {}, `${sum("likes")} likes, ${sum("reposts")} reposts, ${sum("replies")} replies and ${sum("quotes")} quotes across ${items.length} posts.`),
+    );
+    const row = (i) => {
+      const parts = [["likes", "like"], ["reposts", "repost"], ["replies", "reply"], ["quotes", "quote"]]
+        .filter(([key]) => i[key])
+        .map(([key, one]) => `${i[key]} ${i[key] === 1 ? one : key}`);
+      return el(
+        "li",
+        {},
+        i.kind === "lab" ? el("span", { className: "bsky-badge" }, "lab") : null,
+        extLink(i.web_url, i.title),
+        el("span", { className: "bsky-note" }, ` ${parts.join(", ")}`),
+      );
+    };
+    const active = items.filter((i) => i.total);
+    if (active.length) card.append(el("ol", { className: "bsky-compact-list" }, active.slice(0, 5).map(row)));
+    if (active.length > 5) {
+      card.append(collapsible("stats", `All ${active.length} posts with a response`, el("ol", { className: "bsky-compact-list" }, active.map(row))));
+    }
+    card.append(el("p", { className: "bsky-note" }, `Updated ${formatLocalTime(Math.max(...items.map((i) => i.updated_at)))}. Counts cover the @aifoc.us posts only.`));
+    return card;
   }
 
   function renderResponsesCard(responses, reload) {
@@ -1778,11 +1855,12 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
   }
 
   async function load(noteOverride) {
-    const [data, backfill, autopost, responses] = await Promise.all([
+    const [data, backfill, autopost, responses, stats] = await Promise.all([
       requestJson("/api/admin/bluesky"),
       requestJson("/api/admin/bluesky/backfill").catch(() => null),
       requestJson("/api/admin/bluesky/autopost").catch(() => null),
       requestJson("/api/admin/bluesky/responses").catch(() => null),
+      requestJson("/api/admin/bluesky/stats").catch(() => null),
     ]);
     let pdsData = null;
     if (data.selfHosted?.available) {
@@ -1805,6 +1883,7 @@ export function mountBlueskyAdmin({ container, statusEl, countEl }) {
         renderResponsesCard(responses, reload),
         renderBackfillCard(backfill, reload),
         renderAutopostCard(autopost, reload),
+        renderStatsCard(stats),
       ),
       renderReadySection(data, reload),
       collapsible("composer", "Write a custom post", renderComposerSection(data, reload)),

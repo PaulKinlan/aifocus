@@ -2,7 +2,7 @@
      and the card page itself (page.ogcard.html).
 
      Returns a dict:
-       card     true when the page has a per-essay card (posts and tutorials)
+       card     true when the page has a per-essay card (posts, tutorials and labs)
        title    the visible title, trimmed and plain
        postNumber, authorNames  as printed on the card
        version  short hash of everything printed on the card; it goes in the
@@ -15,7 +15,7 @@
 */}}
 {{- $page := . }}
 {{- $title := $page.Title | plainify | strings.TrimSpace | default site.Title }}
-{{- $card := and $page.IsPage (in (slice "posts" "tutorials") $page.Section) }}
+{{- $card := and $page.IsPage (in (slice "posts" "tutorials" "labs") $page.Section) }}
 {{- $authors := $page.Params.authors | default (slice site.Params.defaultAuthor) }}
 {{- $info := dict "card" false "title" $title }}
 {{- if $card }}
@@ -38,7 +38,7 @@
       "image" (printf "og/%s.png?v=%s" $path $version | absURL)
       "width" 1200
       "height" 630
-      "alt" (printf "%s, an essay on AI Focus by %s" $title $authorNames)
+      "alt" (printf "%s, %s on AI Focus by %s" $title (cond (eq $page.Section "labs") "a lab" "an essay") $authorNames)
   }}
 {{- else }}
   {{- $info = dict

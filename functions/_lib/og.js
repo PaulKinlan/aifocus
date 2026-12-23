@@ -1,6 +1,6 @@
 // Per-essay share cards (og:image) for aifoc.us.
 //
-// Hugo writes a 1200x630 card page for every essay and tutorial at
+// Hugo writes a 1200x630 card page for every essay, tutorial and lab at
 // /<path>/og-card.html (layouts/page.ogcard.html), and points og:image at
 // /og/<path>.png?v=<version>. functions/og/[[path]].js serves that URL:
 //
@@ -97,16 +97,16 @@ export function hookPrompt(title, markdown) {
     {
       role: "system",
       content: [
-        "You write the single line of text printed under an essay's title on its social share image.",
+        "You write the single line of text printed under an article's title on its social share image. The article is an essay or a write-up of a web experiment.",
         `Output one sentence of at most ${HOOK_MAX_CHARS - 30} characters.`,
-        "State the most specific, concrete claim, result or argument in the essay, so a web developer can decide whether to read it.",
+        "State the most specific, concrete claim, result or argument in the article, so a web developer can decide whether to read it.",
         "Use plain, direct, technically precise language. Do not repeat the title.",
         "No hype or marketing words, no emojis, no hashtags, no quotation marks, no questions aimed at the reader.",
         "Do not describe AI systems as thinking, knowing, understanding or wanting; describe what they output or do.",
         "Output only the sentence.",
       ].join(" "),
     },
-    { role: "user", content: `Title: ${title}\n\nEssay:\n${essay}` },
+    { role: "user", content: `Title: ${title}\n\nArticle:\n${essay}` },
   ];
 }
 

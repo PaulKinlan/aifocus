@@ -472,6 +472,19 @@ export async function maybeRequestCrawl(session) {
 // Catalog (/index.json essays + /labs/index.json labs + og_hooks) & thumbs
 // ---------------------------------------------------------------------------
 
+// Share-card hook lines (og_hooks), keyed by page path.
+async function loadHooks(env) {
+  const hooks = new Map();
+  if (!env?.READER_DB) return hooks;
+  try {
+    const { results = [] } = await env.READER_DB.prepare("SELECT path, hook FROM og_hooks").all();
+    for (const r of results) hooks.set(r.path, String(r.hook || "").trim());
+  } catch {
+    // Optional og_hooks lookup: fall back silently if migration hasn't run.
+  }
+  return hooks;
+}
+
 export async function loadEssays(env, origin) {
   const siteOrigin = oauthClientConfig(env).siteOrigin;
   const baseUrl = origin || siteOrigin;
@@ -483,15 +496,7 @@ export async function loadEssays(env, origin) {
       articles = Array.isArray(data?.articles) ? data.articles : [];
     }
   }
-  const hookMap = new Map();
-  if (env?.READER_DB) {
-    try {
-      const { results = [] } = await env.READER_DB.prepare("SELECT path, hook FROM og_hooks").all();
-      for (const r of results) hookMap.set(r.path, String(r.hook || "").trim());
-    } catch {
-      // Optional og_hooks lookup: fall back silently if migration hasn't run.
-    }
-  }
+  const hookMap = await loadHooks(env);
 
   return articles
     .map((a) => {
@@ -531,6 +536,7 @@ export async function loadLabs(env, origin) {
       return [];
     }
   }
+  const hookMap = await loadHooks(env);
   return labs
     .map((item) => {
       let path;
@@ -549,10 +555,8 @@ export async function loadLabs(env, origin) {
         summary: String(item?.summary || "").trim(),
         track: String(item?.track || "").trim(),
         labStatus: String(item?.status || "experiment").trim(),
-        hook: "",
-        // Labs have no generated share card yet; the post uses the site card
-        // (loadEssayThumb falls back to it), so preview that instead of null.
-        ogThumbPath: "/images/card.jpeg",
+        hook: hookMap.get(path) || "",
+        ogThumbPath: `/og/${path.replace(/^\/|\/$/g, "")}.png`,
       };
     })
     .filter(Boolean);
@@ -570,6 +574,23 @@ export function findCatalogItem(items, href) {
 }
 
 export const findEssay = findCatalogItem;
+
+export const OLD_ESSAY_DAYS = 14;
+
+// Publish date as an ISO timestamp. Dates without a time (YYYY-MM-DD) post at
+// 09:00 UTC on that day.
+export function backfillTimestamp(date) {
+  const raw = String(date || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T09:00:00.000Z`;
+  const t = Date.parse(raw);
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+}
+
+// Essays older than OLD_ESSAY_DAYS keep their publish date when posted.
+export function isOldEssay(item, now = Date.now()) {
+  const t = Date.parse(String(item?.date || ""));
+  return item?.kind === "essay" && Number.isFinite(t) && t < now - OLD_ESSAY_DAYS * 86_400_000;
+}
 
 export async function composeEssayPost(essay, { env = {}, customText, resolveHandleFn = resolveHandle, fetchFn } = {}) {
   const siteOrigin = oauthClientConfig(env).siteOrigin;
@@ -829,6 +850,14 @@ function validateThreadgateOption(threadgate) {
 // D1 ledger helpers
 // ---------------------------------------------------------------------------
 
+export function parseMeta(raw) {
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function countRows(db) {
   const row = await db.prepare("SELECT COUNT(*) AS n FROM bluesky_posts").first();
   return Number(row?.n || 0);
@@ -877,7 +906,7 @@ export async function setEssaySkipped(env, origin, href, skipped = true) {
         `INSERT INTO bluesky_posts (href, kind, title, status, embed_kind, attempts, created_at, updated_at)
          VALUES (?, ?, ?, 'skipped', 'none', 0, ?, ?)
          ON CONFLICT(href) DO UPDATE SET status = 'skipped', kind = excluded.kind, title = excluded.title, updated_at = excluded.updated_at
-         WHERE bluesky_posts.status IN ('seeded', 'skipped', 'failed', 'deleted')`,
+         WHERE bluesky_posts.status IN ('seeded', 'scheduled', 'skipped', 'failed', 'deleted')`,
       )
       .bind(item.href, item.kind || "essay", String(item.title || item.href).slice(0, 300), now, now)
       .run();
@@ -886,7 +915,7 @@ export async function setEssaySkipped(env, origin, href, skipped = true) {
   }
 
   await db
-    .prepare("DELETE FROM bluesky_posts WHERE href = ? AND status IN ('skipped', 'seeded', 'failed', 'deleted')")
+    .prepare("DELETE FROM bluesky_posts WHERE href = ? AND status IN ('skipped', 'seeded', 'scheduled', 'failed', 'deleted')")
     .bind(item.href)
     .run();
   log("unskipped-item", { href: item.href, kind: item.kind });
@@ -935,6 +964,70 @@ async function markPosted(db, key, { postText, linkUrl = null, embedKind = "none
       .bind(postText, linkUrl, embedKind, uri, cid, webUrl, now, now, key)
       .run();
   }
+}
+
+// A request that is cut off after claiming an item leaves it 'posting' with no
+// error, and nothing retries it. The self-hosted PDS is the authority on
+// whether the post exists: if it does, the ledger is completed from it; if
+// not, the item becomes 'failed' and can be posted again.
+export async function recoverStuckPosts(env, { now = Date.now(), olderThanMs = 10 * 60_000 } = {}) {
+  const db = requireDb(env);
+  const stub = pdsStub(env);
+  const { results: stuck = [] } = await db
+    .prepare("SELECT href, title, at_uri FROM bluesky_posts WHERE status = 'posting' AND href LIKE '/%' AND updated_at < ?")
+    .bind(now - olderThanMs)
+    .all();
+  if (!stuck.length || !stub || (await authMode(env)) !== SELF_HOSTED) return { recovered: [], released: [] };
+
+  const session = await openSelfHostedSession(env);
+  const byUrl = new Map();
+  let cursor = "";
+  do {
+    const url = new URL("/xrpc/com.atproto.repo.listRecords", session.origin);
+    url.searchParams.set("repo", session.did);
+    url.searchParams.set("collection", "app.bsky.feed.post");
+    url.searchParams.set("limit", "100");
+    if (cursor) url.searchParams.set("cursor", cursor);
+    const res = await stub.fetch(new Request(url));
+    // Without a complete list, "not found" would be a guess that could double post.
+    if (!res.ok) throw new Error(`listRecords failed (HTTP ${res.status})`);
+    const page = await res.json();
+    if (!Array.isArray(page?.records)) throw new Error("listRecords returned no records array");
+    for (const rec of page.records) {
+      if (rec.value?.reply) continue;
+      const links = [
+        rec.value?.embed?.external?.uri,
+        rec.value?.embed?.media?.external?.uri,
+        ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
+      ];
+      for (const link of links) if (link) byUrl.set(link, rec);
+    }
+    cursor = page.cursor || "";
+  } while (cursor);
+
+  const recovered = [];
+  const released = [];
+  for (const row of stuck) {
+    const rec = byUrl.get(`${session.origin}${row.href}`);
+    if (rec) {
+      const webUrl = webUrlFor(session, rec.uri);
+      await markPosted(db, row.href, {
+        postText: String(rec.value?.text || ""),
+        linkUrl: `${session.origin}${row.href}`,
+        embedKind: rec.value?.embed ? "external" : "none",
+        uri: rec.uri,
+        cid: rec.cid,
+        webUrl,
+        meta: { recovered: true, threadUris: [rec.uri] },
+      });
+      recovered.push(row.href);
+    } else {
+      await markFailed(db, row.href, new Error("Interrupted before the post was created; safe to post again."));
+      released.push(row.href);
+    }
+  }
+  log("recovered-stuck", { recovered, released });
+  return { recovered, released };
 }
 
 async function markFailed(db, key, err, postText) {
@@ -1227,6 +1320,8 @@ export async function publishEssay(
     force = false,
     dryRun = false,
     createdAt = null,
+    keepOldDate = false,
+    allowedStatuses = null,
     catalog: preloadedCatalog = null,
     fetchFn,
     resolveHandleFn = resolveHandle,
@@ -1240,8 +1335,9 @@ export async function publishEssay(
   // sorts on the earlier of createdAt and indexedAt, so they land in the
   // profile's history and not at the top of followers' timelines.
   let backdatedMs = null;
-  if (createdAt) {
-    const t = Date.parse(String(createdAt));
+  const requestedDate = createdAt || (keepOldDate && isOldEssay(item) ? backfillTimestamp(item.date) : null);
+  if (requestedDate) {
+    const t = Date.parse(String(requestedDate));
     if (!Number.isFinite(t)) return { ok: false, status: 400, error: `Invalid createdAt: ${createdAt}` };
     backdatedMs = Math.min(t, Date.now());
   }
@@ -1313,9 +1409,11 @@ export async function publishEssay(
     await seedBlueskyBaseline(env, siteOrigin);
   }
 
-  const allowed = force
-    ? ["seeded", "skipped", "failed", "deleted", "posted", "posting"]
-    : ["seeded", "skipped", "failed", "deleted"];
+  const allowed = Array.isArray(allowedStatuses)
+    ? allowedStatuses
+    : force
+      ? ["seeded", "scheduled", "skipped", "failed", "deleted", "posted", "posting"]
+      : ["seeded", "scheduled", "skipped", "failed", "deleted"];
   if (!(await claimEssay(db, item, allowed))) {
     return { ok: false, status: 409, error: `${item.href} is currently being posted or not eligible` };
   }
@@ -2012,7 +2110,7 @@ export async function getBlueskyStatus(env, origin) {
 
   const [countRes, allRowsRes, stdRes, drafts] = await Promise.all([
     db.prepare("SELECT status, COUNT(*) AS n FROM bluesky_posts GROUP BY status").all(),
-    db.prepare("SELECT href, kind, status, attempts, error, web_url, posted_at FROM bluesky_posts").all(),
+    db.prepare("SELECT * FROM bluesky_posts").all(),
     db
       .prepare("SELECT href, at_uri, rkey, synced_at FROM standard_documents")
       .all()
@@ -2036,7 +2134,7 @@ export async function getBlueskyStatus(env, origin) {
     // Labs are never posted automatically, so unposted labs ('seeded' back
     // catalog included) stay in the ready queue until published or skipped.
     const unpostedLab = item.kind === "lab" && row?.status === "seeded";
-    if (!row || row.status === "failed" || unpostedLab) {
+    if (!row || row.status === "failed" || row.status === "scheduled" || unpostedLab) {
       const composed = await composeEssayPost(item, { env, resolveHandleFn: null });
       readyItems.push({
         href: item.href,
@@ -2049,8 +2147,10 @@ export async function getBlueskyStatus(env, origin) {
         status: row ? row.status : "new",
         attempts: Number(row?.attempts || 0),
         error: row?.error || null,
-        suggestedText: composed.text,
+        suggestedText: row?.status === "scheduled" && row.post_text ? row.post_text : composed.text,
         graphemes: composed.graphemes,
+        keepsDate: isOldEssay(item) ? String(item.date).slice(0, 10) : null,
+        postAfter: row?.status === "scheduled" ? parseMeta(row.meta_json)?.postAfter || null : null,
         cardTitle: composed.embed.external.title,
         cardDescription: composed.embed.external.description,
       });

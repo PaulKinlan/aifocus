@@ -1,16 +1,17 @@
 # aifocus-cron: scheduled jobs for the Pages site.
 #
 # Pages Functions have no cron triggers, so this Worker runs on a schedule and
-# calls the site. Every 15 minutes it asks /api/bluesky/autopost to post any
-# newly deployed essay to the @aifoc.us Bluesky account (labs are never posted
-# automatically), and asks /api/activitypub/deliver to send newly deployed
+# calls the site. Every 15 minutes it asks /api/bluesky/autopost to email a
+# draft for any newly deployed essay and post it to @aifoc.us an hour later
+# (labs are never posted automatically), asks /api/bluesky/check to update like
+# counts and email about replies that need review, and asks /api/activitypub/deliver to send newly deployed
 # essays to fediverse followers. It has no public URL: workers_dev and preview_urls are off
 # and there are no routes.
 #
 # Deploy once (and after changes) from this directory:
 #   npx wrangler deploy
 # Optional: set the same random AUTOPOST_TOKEN secret here and on the Pages
-# project to require it on /api/bluesky/autopost and /api/activitypub/deliver:
+# project to require it on /api/bluesky/* and /api/activitypub/deliver:
 #   npx wrangler secret put AUTOPOST_TOKEN
 name = "aifocus-cron"
 main = "src/index.js"

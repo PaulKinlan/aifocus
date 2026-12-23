@@ -34,6 +34,7 @@ import {
   loadLabs,
   publishCustomPost,
   publishEssay,
+  recoverStuckPosts,
   seedBlueskyBaseline,
   setEssaySkipped,
   syncAllStandardDocuments,
@@ -44,15 +45,22 @@ import {
   autopostNewEssays,
   backfillEssays,
   backfillTimestamp,
+  claimRun,
   getBackfillStatus,
+  isBackfillRunning,
   setAutopostEnabled,
+  setBackfillRunning,
+  updateScheduledText,
 } from "../functions/_lib/bluesky-automation.js";
 import { moderateDiscussion } from "../functions/_lib/bluesky-moderation.js";
 import { onRequestGet as onBackfillGet, onRequestPost as onBackfillPost } from "../functions/api/admin/bluesky/backfill.js";
 import { onRequestGet as onAutopostSettingGet, onRequestPost as onAutopostSettingPost } from "../functions/api/admin/bluesky/autopost.js";
 import { onRequestGet as onResponsesGet, onRequestPost as onResponsesPost } from "../functions/api/admin/bluesky/responses.js";
 import { onRequestPost as onPublicAutopost } from "../functions/api/bluesky/autopost.js";
-import { runAutopost } from "../workers/cron/src/index.js";
+import { onRequestPost as onPublicCheck } from "../functions/api/bluesky/check.js";
+import { onRequestGet as onStatsGet } from "../functions/api/admin/bluesky/stats.js";
+import { checkBluesky, listStats } from "../functions/_lib/bluesky-watch.js";
+import cronWorker, { runAutopost } from "../workers/cron/src/index.js";
 
 import { onRequest as onMiddleware } from "../functions/_middleware.js";
 import { onRequest as onOAuthRoute } from "../functions/oauth/[[path]].js";
@@ -82,7 +90,7 @@ import { onRequestPost as onOAuthDisconnect } from "../functions/api/admin/atpro
 import { onRequestPost as onDomainDid } from "../functions/api/admin/atproto/did.js";
 
 const ORIGIN = "https://aifoc.us";
-const MIGRATIONS = ["0004_og_hooks.sql", "0009_admin_actions.sql", "0012_bluesky.sql", "0013_bluesky_enhancements.sql", "0015_bluesky_responses.sql"].map((f) =>
+const MIGRATIONS = ["0004_og_hooks.sql", "0009_admin_actions.sql", "0012_bluesky.sql", "0013_bluesky_enhancements.sql", "0015_bluesky_responses.sql", "0017_bluesky_engagement.sql"].map((f) =>
   fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)),
 );
 
@@ -240,6 +248,12 @@ function makeStubPds() {
       if (p === "/.well-known/site.standard.publication") {
         const pub = await stub.ensurePublication(ORIGIN);
         return new Response(pub.uri, { headers: { "content-type": "text/plain; charset=utf-8" } });
+      }
+      if (p === "/xrpc/com.atproto.repo.listRecords") {
+        const prefix = `${new URL(request.url).searchParams.get("collection")}/`;
+        return Response.json({
+          records: [...records.entries()].filter(([k]) => k.startsWith(prefix)).map(([, r]) => ({ uri: r.uri, cid: r.cid, value: r.record })),
+        });
       }
       if (p === "/xrpc/_health") return Response.json({ version: "aifocus-micro-pds/1" });
       if (p === "/xrpc/com.atproto.sync.subscribeRepos") {
@@ -1233,12 +1247,24 @@ test("getEssayBlueskyDiscussion and GET /api/reader/bluesky aggregate thread, qu
 
 // --- Backfill, auto-post, reply moderation (migration 0015) -----------------
 
+function fakeMailer() {
+  const mail = { status: 200, sent: [] };
+  mail.binding = {
+    fetch: async (_url, init) => {
+      if (mail.status === 200) mail.sent.push(JSON.parse(init.body));
+      return new Response("{}", { status: mail.status });
+    },
+  };
+  return mail;
+}
+
 function addSettingsTable(db) {
   return db.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)").run();
 }
 
 test("backfillEssays posts seeded essays oldest first with their original publish dates", async () => {
   const { db, pds, env } = makeEnv({ labs: LABS });
+  await addSettingsTable(db);
   await seedBlueskyBaseline(env, ORIGIN);
 
   assert.equal(backfillTimestamp("2026-12-01"), "2026-12-01T09:00:00.000Z");
@@ -1277,12 +1303,13 @@ test("backfillEssays posts seeded essays oldest first with their original publis
   const st = await getBlueskyStatus(env, ORIGIN);
   const readyLabs = st.ready.filter((r) => r.kind === "lab");
   assert.equal(readyLabs.length, 2);
-  assert.equal(readyLabs[0].ogThumbPath, "/images/card.jpeg");
+  assert.equal(readyLabs[0].ogThumbPath.replace(/[^/]+$/, ""), readyLabs[0].href.replace(/^/, "/og").replace(/[^/]+\/$/, ""));
   assert.ok(readyLabs[0].cardDescription);
 });
 
-test("autopostNewEssays posts one new recent essay, never labs, and respects the off switch", async () => {
-  const { db, pds, env } = makeEnv({ labs: LABS });
+test("autopostNewEssays emails a draft, posts it an hour later, never posts labs, and respects the off switch", async () => {
+  const mail = fakeMailer();
+  const { db, pds, env } = makeEnv({ labs: LABS, MAILER: mail.binding });
   await addSettingsTable(db);
   const now = Date.parse("2026-12-05T00:00:00Z");
 
@@ -1309,10 +1336,39 @@ test("autopostNewEssays posts one new recent essay, never labs, and respects the
   assert.equal(pds.records.size, 0);
 
   await setAutopostEnabled(env, true);
-  const on = await autopostNewEssays(env, { origin: ORIGIN, now });
-  assert.equal(on.ok, true);
+  const HOUR = 60 * 60_000;
+  // The mailer is down: the draft is held, not posted, however long it takes.
+  mail.status = 502;
+  const unsent = await autopostNewEssays(env, { origin: ORIGIN, now });
+  assert.equal(unsent.ok, false);
+  await autopostNewEssays(env, { origin: ORIGIN, now: now + 2 * HOUR });
+  assert.equal(pds.records.size, 0);
+
+  // The hour runs from the email that was accepted.
+  mail.status = 200;
+  mail.sent.length = 0;
+  const sentAt = now + 3 * HOUR;
+  const drafted = await autopostNewEssays(env, { origin: ORIGIN, now: sentAt });
+  assert.equal(drafted.waiting[0].postAfter, sentAt + HOUR);
+  assert.equal(mail.sent.length, 1);
+  assert.match(mail.sent[0].text, /slice for agents/);
+  assert.match(mail.sent[0].text, /\/admin\/#bluesky/);
+  const early = await autopostNewEssays(env, { origin: ORIGIN, now: sentAt + HOUR - 1 });
+  assert.deepEqual(early.posted, []);
+  assert.equal(mail.sent.length, 1);
+
+  // It is listed for review with its time, and an edit is what gets posted.
+  const listed = (await getBlueskyStatus(env, ORIGIN)).ready.find((r) => r.href === "/slice-for-agents/");
+  assert.equal(listed.status, "scheduled");
+  assert.equal(listed.postAfter, sentAt + HOUR);
+  await assert.rejects(updateScheduledText(env, { href: "/slice-for-agents/", text: "x".repeat(MAX_GRAPHEMES + 1) }), /max 300/);
+  assert.equal((await updateScheduledText(env, { href: "/slice-for-agents/", text: "Edited text" })).ok, true);
+  const on = await autopostNewEssays(env, { origin: ORIGIN, now: sentAt + HOUR });
   assert.deepEqual(on.posted.map((p) => p.href), ["/slice-for-agents/"]);
-  const again = await autopostNewEssays(env, { origin: ORIGIN, now });
+  const [, record] = [...pds.records.entries()].find(([k]) => k.startsWith("app.bsky.feed.post/"));
+  assert.equal(record.record.text, "Edited text");
+  assert.equal((await updateScheduledText(env, { href: "/slice-for-agents/", text: "Too late" })).status, 409);
+  const again = await autopostNewEssays(env, { origin: ORIGIN, now: sentAt + 2 * HOUR });
   assert.deepEqual(again.posted, []);
   const labRows = await db.prepare("SELECT COUNT(*) AS n FROM bluesky_posts WHERE kind = 'lab'").first();
   assert.equal(labRows.n, 0);
@@ -1434,4 +1490,147 @@ test("moderateDiscussion shows owners, trusted people and approved responses; re
     "at://did:plc:carol/app.bsky.feed.post/5": "approved",
     "at://did:plc:spam/app.bsky.feed.post/3": "hidden",
   });
+});
+
+test("a stopped draft is not posted, and turning auto-post off returns drafts to the manual queue", async () => {
+  const mail = fakeMailer();
+  const { db, pds, env } = makeEnv({ MAILER: mail.binding });
+  await addSettingsTable(db);
+  await db
+    .prepare("INSERT INTO bluesky_posts (href, kind, title, status, created_at, updated_at) VALUES ('/setting-goals/', 'essay', 'x', 'seeded', 0, 0)")
+    .run();
+  const now = Date.parse("2026-12-05T00:00:00Z");
+  const later = now + 2 * 60 * 60_000;
+
+  await autopostNewEssays(env, { origin: ORIGIN, now });
+  await setAutopostEnabled(env, false);
+  await setAutopostEnabled(env, true);
+  assert.equal(await db.prepare("SELECT 1 FROM bluesky_posts WHERE href = '/slice-for-agents/'").first(), null);
+
+  // Back on: a new email starts a new hour.
+  const restarted = await autopostNewEssays(env, { origin: ORIGIN, now: later });
+  assert.deepEqual(restarted.posted, []);
+  assert.equal(mail.sent.length, 2);
+  assert.equal((await setEssaySkipped(env, ORIGIN, "/slice-for-agents/", true)).status, "skipped");
+  const after = await autopostNewEssays(env, { origin: ORIGIN, now: later + 2 * 60 * 60_000 });
+  assert.deepEqual(after.posted, []);
+  assert.equal(pds.records.size, 0);
+});
+
+test("recoverStuckPosts completes posts the PDS has, releases ones it does not, and the cron run finishes a backfill", async () => {
+  const { db, pds, env } = makeEnv();
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
+  const uri = (await db.prepare("SELECT at_uri FROM bluesky_posts WHERE href = '/setting-goals/'").first()).at_uri;
+
+  // Both cut off after the claim; only the first reached the PDS.
+  await db.prepare("UPDATE bluesky_posts SET status = 'posting', at_uri = NULL, attempts = 1, updated_at = ?").bind(Date.now()).run();
+  assert.deepEqual(await recoverStuckPosts(env), { recovered: [], released: [] }); // too recent: may still be running
+  await db.prepare("UPDATE bluesky_posts SET updated_at = 1").run();
+
+  // An unreadable list must not be taken as "not posted".
+  const realFetch = pds.stub.fetch;
+  pds.stub.fetch = async () => new Response("{}", { status: 500 });
+  await assert.rejects(recoverStuckPosts(env), /listRecords/);
+  pds.stub.fetch = realFetch;
+
+  const out = await recoverStuckPosts(env);
+  assert.deepEqual(out, { recovered: ["/setting-goals/"], released: ["/slice-for-agents/"] });
+  const row = await db.prepare("SELECT status, at_uri FROM bluesky_posts WHERE href = '/setting-goals/'").first();
+  assert.deepEqual({ ...row }, { status: "posted", at_uri: uri });
+
+  // The released essay is old, so a running backfill picks it up from cron.
+  await db.prepare("UPDATE bluesky_posts SET post_text = NULL WHERE status = 'failed'").run();
+  await db.prepare("INSERT INTO settings (key, value) VALUES ('bluesky_autopost', 'off')").run();
+  await setBackfillRunning(env, true);
+  const res = await onPublicAutopost({ request: new Request(`${ORIGIN}/api/bluesky/autopost`, { method: "POST" }), env });
+  const body = await res.json();
+  assert.deepEqual(body.backfill.posted.map((p) => p.href), ["/slice-for-agents/"]);
+  assert.equal(await isBackfillRunning(env), false);
+  const post = [...pds.records.values()].find((r) => r.record.embed?.external?.uri === `${ORIGIN}/slice-for-agents/`);
+  assert.equal(post.record.createdAt, "2026-12-03T10:00:00.000Z");
+
+  // Calls in quick succession are ignored.
+  const repeat = await (await onPublicAutopost({ request: new Request(`${ORIGIN}/api/bluesky/autopost`, { method: "POST" }), env })).json();
+  assert.equal(repeat.skipped, "ran-recently");
+  assert.equal(await claimRun(env, "x", 1000, 5000), true);
+  assert.equal(await claimRun(env, "x", 1000, 5999), false);
+  assert.equal(await claimRun(env, "x", 1000, 6000), true);
+});
+
+test("checkBluesky stores counts, records new responses, and emails each pending one once", async () => {
+  const mail = fakeMailer();
+  const { db, env } = makeEnv({ MAILER: mail.binding });
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
+  const uri = (await db.prepare("SELECT at_uri FROM bluesky_posts WHERE href = '/setting-goals/'").first()).at_uri;
+  const share = "at://did:plc:pyiweakbkw2vqgku25f5fy5u/app.bsky.feed.post/3kshare";
+  const post = (u, handle, text, extra = {}) => ({
+    uri: u,
+    author: { did: u.split("/")[2], handle },
+    record: { text, createdAt: "2026-12-03T10:05:00Z" },
+    ...extra,
+  });
+  let down = false;
+  const fetchFn = async (url) => {
+    if (down) throw new Error("network down");
+    const u = new URL(url);
+    const target = u.searchParams.get("uri");
+    if (u.pathname.endsWith("getPosts")) {
+      return Response.json({ posts: [post(uri, "aifoc.us", "lead", { likeCount: 4, repostCount: 2, replyCount: 1 })] });
+    }
+    if (u.pathname.endsWith("getPostThread")) {
+      const reply = target === share
+        ? post("at://did:plc:carol/app.bsky.feed.post/2", "carol.example", "on the share")
+        : post("at://did:plc:bob/app.bsky.feed.post/1", "bob.example", "on the essay");
+      return Response.json({ thread: { post: post(target, "x", "root"), replies: [{ post: reply, replies: [] }] } });
+    }
+    if (u.pathname.endsWith("searchPosts")) {
+      return Response.json({ posts: [post(share, "paul.kinlan.me", `new ${ORIGIN}/setting-goals/`, { replyCount: 1 })] });
+    }
+    return Response.json({ posts: [], links: [] });
+  };
+
+  // A failed email leaves the responses to be sent on the next run.
+  mail.status = 502;
+  const first = await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 1000 });
+  assert.equal(first.ok, true);
+  assert.deepEqual(first.scanned, ["/setting-goals/"]);
+  assert.equal(first.emailed, 0);
+  mail.status = 200;
+  const second = await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 2000 });
+  assert.equal(second.emailed, 2);
+  assert.match(mail.sent[0].subject, /2 Bluesky replies need review/);
+  assert.match(mail.sent[0].text, /on the essay/);
+  assert.match(mail.sent[0].text, /on the share/);
+  assert.equal((await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 3000 })).emailed, 0);
+  assert.equal(mail.sent.length, 1);
+
+  const [stat] = await listStats(env);
+  assert.equal(stat.likes, 4);
+  assert.equal(stat.reposts, 2);
+
+  // An outage reports an error and keeps the last counts.
+  down = true;
+  const outage = await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 4000 });
+  assert.equal(outage.ok, false);
+  assert.equal((await listStats(env))[0].likes, 4);
+
+  const preview = await onPublicCheck({ request: new Request("https://abc.aifocus.pages.dev/api/bluesky/check", { method: "POST" }), env });
+  assert.equal(preview.status, 403);
+  assert.equal((await onStatsGet({ request: adminReq("/api/admin/bluesky/stats"), env })).status, 403);
+
+  const realFetch = globalThis.fetch;
+  const paths = [];
+  globalThis.fetch = async (url) => (paths.push(new URL(url).pathname), new Response("{}"));
+  try {
+    let work;
+    await cronWorker.scheduled({}, { SITE_ORIGIN: ORIGIN }, { waitUntil: (p) => (work = p) });
+    await work;
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.deepEqual(paths.sort(), ["/api/activitypub/deliver", "/api/bluesky/autopost", "/api/bluesky/check"]);
 });
