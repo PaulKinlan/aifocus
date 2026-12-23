@@ -285,3 +285,33 @@ export function chromiumCommitLinks(message) {
 export function looksLikeFeatureCommit(title) {
   return /\b(implement|add(?:s|ed)? support|support for|initial support|expose|ship|enable)\b/i.test(title);
 }
+
+// ---------------------------------------------------------------- W3C mailing lists
+
+export function decodeEntities(s) {
+  const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  return s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (m, hex, dec, name) =>
+    hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : named[name.toLowerCase()] ?? m);
+}
+
+/** hypermail "by date" index -> [{ subject, author, date: "YYYY-MM-DD", href }]. */
+export function parseMailIndex(html, baseUrl) {
+  const out = [];
+  let date = null;
+  for (const m of html.matchAll(/<h2[^>]*class="heading"[^>]*>([^<]*)<\/h2>|<li><a id="msg\d+" href="(\d+\.html)">([\s\S]*?)<\/a>\s*<span class="messages-list-author">([\s\S]*?)<\/span>/g)) {
+    if (m[1] !== undefined) {
+      const d = new Date(`${m[1].replace(/^\s*\w+,\s*/, "").trim()} UTC`);
+      date = Number.isNaN(d.getTime()) ? null : ymd(d);
+    } else if (date) {
+      const clean = (s) => decodeEntities(s).replace(/\s+/g, " ").trim();
+      out.push({ subject: clean(m[3]), author: clean(m[4]), date, href: new URL(m[2], baseUrl).href });
+    }
+  }
+  return out;
+}
+
+/** Subject without Re:/Fwd: prefixes, so replies group with the message they answer. */
+export const threadSubject = (s) => s.replace(/^(?:\s*(?:re|fwd?|aw)\s*:|\s*\(fwd\))+/i, "").replace(/\s+/g, " ").trim();
+
+/** Calendar notices, digests of GitHub activity already read directly, and calls for papers. */
+export const isMailNoise = (s) => /weekly github digest|event (?:invitation|cancell?ed|updated)|cancell?(?:ed|ing)\b|\[?cfp\b|cfp\]|call for papers|\bregrets\b/i.test(s);

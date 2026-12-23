@@ -739,6 +739,496 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:gpuweb/gpuweb#11050": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11056": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11078": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11079": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11088": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11089": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11096": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11101": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11112": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11113": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11141": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11145": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11146": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#5579": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:public-agentprotocol/2026Dec/0023.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:public-agentprotocol/2026Dec/0027.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:public-agentprotocol/2026Dec/0028.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:public-agentprotocol/2026Dec/0031.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:public-webai/2026Dec/0014.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:public-webmachinelearning/2026Dec/0008.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c-fedid/FedCM#849": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c-fedid/FedCM#850": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c-fedid/FedCM#863": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c-fedid/FedCM#866": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/csswg-drafts#14773": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/csswg-drafts#15077": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/csswg-drafts#15079": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/strategy#576": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/strategy#581": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webappsec-csp#460": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webappsec-csp#837": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webauthn#1255": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webauthn#2417": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webauthn#2524": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1193": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1216": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1237": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1238": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1239": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1240": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1241": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1242": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1243": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1244": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3ctag/design-reviews#1238": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3ctag/design-reviews#1300": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:w3ctag/design-reviews#1319": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/prompt-api#229": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#161": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#276": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#288": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#328": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#360": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#365": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#376": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#391": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#394": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#408": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#409": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#415": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#416": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#417": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#418": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#419": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#420": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#421": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#422": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#423": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#424": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#426": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#428": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#44": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#83": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webnn#939": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/writing-assistance-apis#113": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/writing-assistance-apis#114": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/writing-assistance-apis#115": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#12570": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#12833": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13197": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13434": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13438": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13443": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13444": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13453": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13468": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13479": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/connection-allowlists#50": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#44": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#72": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#73": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#75": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#76": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#77": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#95": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/cross-origin-storage#97": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "w3c:WICG/proposals#330": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
  "webkit-positions:issue:117": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",

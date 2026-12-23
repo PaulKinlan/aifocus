@@ -15,6 +15,9 @@
 //   - Ladybird and Servo commits, and Mozilla's and WebKit's standards-positions
 //     issues (GitHub API; needs GITHUB_TOKEN or GH_TOKEN).
 //
+//   - W3C discussion: issues and pull requests in the repos, and threads on the
+//     mailing lists, named in data/browserchanges/w3c.json.
+//
 // Writes:
 //   data/browserchanges/weeks/<week>.json   the week's entries (generated, do not hand-edit)
 //   data/browserchanges/ledger.json         first-seen / last-verified date per entry key
@@ -29,6 +32,7 @@ import { fileURLToPath } from "node:url";
 import {
   reportWindow, ymd, parseChromium, parseWebKit, parseGecko, diffFlags,
   compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit, WEBKIT_NON_WEB,
+  parseMailIndex, threadSubject, isMailNoise,
 } from "./lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -304,6 +308,97 @@ async function collectPositions(win, { id, label, repo }) {
     });
 }
 
+// ---------------------------------------------------------------- W3C discussion
+
+const isBot = (u) => !u || u.type === "Bot" || /\[bot\]$/.test(u.login);
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Threads in one repo that were opened, closed or commented on inside the window. */
+async function collectW3cRepo(win, src) {
+  const since = win.start.toISOString();
+  const inWindow = (t) => t && new Date(t) >= win.start && new Date(t) < win.end;
+  const issues = await ghList(`repos/${src.repo}/issues?state=all&sort=updated&direction=desc&since=${since}`, 1000);
+  const comments = await ghList(`repos/${src.repo}/issues/comments?sort=created&direction=asc&since=${since}`, 3000);
+  const byIssue = new Map();
+  for (const c of comments) {
+    if (!inWindow(c.created_at) || isBot(c.user)) continue;
+    const n = Number(c.issue_url.split("/").pop());
+    if (!byIssue.has(n)) byIssue.set(n, []);
+    byIssue.get(n).push(c);
+  }
+  return issues.flatMap((i) => {
+    const cs = byIssue.get(i.number) || [];
+    const opened = inWindow(i.created_at), closed = inWindow(i.closed_at), merged = inWindow(i.pull_request?.merged_at);
+    if (isBot(i.user) || !(opened || closed || cs.length) || /^editorial\b/i.test(i.title)) return [];
+    const what = i.pull_request ? "pull request" : "issue";
+    const events = [opened && "opened", merged ? "merged" : closed && "closed"].filter(Boolean);
+    const people = new Set(cs.map((c) => c.user.login)).size;
+    const last = [opened && i.created_at, closed && i.closed_at, ...cs.map((c) => c.created_at)].filter(Boolean).sort().pop();
+    const sources = [{ label: `${src.repo}#${i.number}`, href: i.html_url }];
+    if (cs.length) sources.push({ label: "first comment this week", href: cs[0].html_url });
+    return [{
+      key: `w3c:${src.repo}#${i.number}`,
+      engine: "w3c", source: "w3c-github", kind: i.pull_request ? "w3c-pull" : "w3c-issue",
+      name: i.title.slice(0, 200), title: null,
+      description: "", group: src.group, forced_topics: src.topics || [], matched_only: !!src.matched_only,
+      components: (i.labels || []).map((l) => l.name),
+      activity: [`${what[0].toUpperCase()}${what.slice(1)}${events.length ? ` ${events.join(" and ")}` : ""}`, cs.length ? `${plural(cs.length, "comment")} from ${plural(people, "person", "people")} this week` : "no comments this week"].join(", "),
+      comments: cs.length,
+      status_before: null, status_after: null,
+      date: ymd(new Date(last)), sources,
+    }];
+  });
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Archive periods (monthly "2026Dec" or quarterly "2026OctDec") that overlap the window. */
+async function mailPeriods(list, win) {
+  const index = await fetchText(`https://lists.w3.org/Archives/Public/${list}/`);
+  const last = new Date(win.end - 1);
+  const months = [win.start, last].map((d) => d.getUTCFullYear() * 12 + d.getUTCMonth());
+  const periods = new Set([...index.matchAll(/href="(\d{4}(?:[A-Z][a-z]{2}){1,2})\//g)].map((m) => m[1]));
+  return [...periods].filter((p) => {
+    const [, y, a, b] = /^(\d{4})([A-Z][a-z]{2})([A-Z][a-z]{2})?$/.exec(p);
+    const from = Number(y) * 12 + MONTHS.indexOf(a), to = Number(y) * 12 + MONTHS.indexOf(b || a);
+    return months.some((m) => m >= from && m <= to);
+  });
+}
+
+async function collectW3cList(win, src) {
+  const threads = new Map();
+  for (const p of await mailPeriods(src.list, win)) {
+    const base = `https://lists.w3.org/Archives/Public/${src.list}/${p}/`;
+    for (const m of parseMailIndex(await fetchText(base), base)) {
+      if (m.date < ymd(win.start) || m.date >= ymd(win.end) || isMailNoise(m.subject)) continue;
+      const subject = threadSubject(m.subject);
+      const id = subject.toLowerCase();
+      if (!threads.has(id)) threads.set(id, { subject, messages: [] });
+      threads.get(id).messages.push(m);
+    }
+  }
+  const out = [];
+  for (const { subject, messages } of threads.values()) {
+    messages.sort((a, b) => a.date.localeCompare(b.date) || a.href.localeCompare(b.href));
+    const sources = [{ label: `${src.list}: first message this week`, href: messages[0].href }];
+    if (/minutes/i.test(subject)) {
+      const body = await fetchText(messages[0].href);
+      const minutes = /https:\/\/www\.w3\.org\/\d{4}\/\d{2}\/\d{2}-[\w-]*minutes(?:\.html)?/.exec(body);
+      if (minutes) sources.unshift({ label: "meeting minutes", href: minutes[0] });
+    }
+    out.push({
+      key: `w3c:${messages[0].href.replace("https://lists.w3.org/Archives/Public/", "")}`,
+      engine: "w3c", source: "w3c-list", kind: /minutes/i.test(subject) ? "w3c-minutes" : "w3c-mail",
+      name: subject.slice(0, 200), title: null, description: "", group: src.group,
+      forced_topics: src.topics || [], matched_only: !!src.matched_only,
+      activity: `${plural(messages.length, "message")} from ${plural(new Set(messages.map((m) => m.author)).size, "person", "people")} this week`,
+      comments: messages.length,
+      status_before: null, status_after: null, date: messages[messages.length - 1].date, sources,
+    });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- ledger + output
 
 function loadJson(p, fallback) { return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : fallback; }
@@ -394,10 +489,33 @@ async function main() {
     } catch (e) { notes.push(`${p.label}: not read (${e.message}).`); }
   }
 
+  const w3c = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "w3c.json"), "utf8"));
+  const topicWeight = new Map(topics.topics.map((t) => [t.id, t.weight]));
+  const w3cEntries = [];
+  if (!TOKEN) notes.push("W3C GitHub repositories: skipped, the GitHub API needs GITHUB_TOKEN.");
+  const venues = [...(TOKEN ? w3c.repos : []), ...w3c.lists];
+  for (let i = 0; i < venues.length; i += 6) {
+    const batch = await Promise.allSettled(venues.slice(i, i + 6).map((src) => (src.repo ? collectW3cRepo(win, src) : collectW3cList(win, src))));
+    batch.forEach((r, j) => {
+      const src = venues[i + j];
+      if (r.status === "fulfilled") w3cEntries.push(...r.value);
+      else notes.push(`W3C ${src.repo || src.list}: not read (${r.reason.message}).`);
+    });
+  }
+  // Broad venues keep only threads that match a topic; focused ones carry their own.
+  const kept = w3cEntries.filter((e) => !e.matched_only || scoreEntry(topics, e.name, e.components?.join(" ")).score > 0);
+  counts.w3c = { threads: w3cEntries.length, changes: kept.length };
+  entries.push(...kept);
+
   const today = ymd(new Date());
   const ledger = loadJson(LEDGER, {});
   for (const e of entries) {
     Object.assign(e, scoreEntry(topics, e.name, e.title, e.description, (e.components || []).join(" ")));
+    for (const id of e.forced_topics || []) {
+      if (!e.topics.includes(id)) e.topics.push(id);
+      e.score = Math.max(e.score, topicWeight.get(id) || 1);
+    }
+    delete e.forced_topics; delete e.matched_only;
     const l = ledger[e.key] || { first_seen: today };
     l.last_verified = today;
     l.last_week = win.id;

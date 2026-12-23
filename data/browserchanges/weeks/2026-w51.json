@@ -2,7 +2,7 @@
  "week": "2026-w51",
  "window_start": "2026-12-14",
  "window_end": "2026-12-20",
- "generated_at": "2026-12-23T10:02:23.199Z",
+ "generated_at": "2026-12-23T10:18:24.609Z",
  "counts": {
   "chromium": {
    "flags": 1455,
@@ -32,6 +32,10 @@
   },
   "webkit-positions": {
    "changes": 14
+  },
+  "w3c": {
+   "threads": 387,
+   "changes": 95
   }
  },
  "notes": [],
@@ -895,6 +899,2088 @@
    "first_seen": "2026-12-23"
   },
   {
+   "key": "w3c:w3c/csswg-drafts#15079",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[css-spatial-1] describe what happens to spatial containers in iFrames",
+   "title": null,
+   "description": "",
+   "group": "CSS WG",
+   "components": [
+    "css-spatial-1"
+   ],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-19",
+   "sources": [
+    {
+     "label": "w3c/csswg-drafts#15079",
+     "href": "https://github.com/w3c/csswg-drafts/issues/15079"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "embedding"
+   ],
+   "matched": [
+    "iframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/csswg-drafts#15077",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[css-spatial-1] Method for ignoring presentational content for the purposes of layout and portal-transform",
+   "title": null,
+   "description": "",
+   "group": "CSS WG",
+   "components": [
+    "css-spatial-1"
+   ],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/csswg-drafts#15077",
+     "href": "https://github.com/w3c/csswg-drafts/issues/15077"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "embedding"
+   ],
+   "matched": [
+    "portal"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/csswg-drafts#14773",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "[css-view-transitions-2] Use a CSS comment in the cross-document transition example",
+   "title": null,
+   "description": "",
+   "group": "CSS WG",
+   "components": [],
+   "activity": "Pull request merged, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "w3c/csswg-drafts#14773",
+     "href": "https://github.com/w3c/csswg-drafts/pull/14773"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "embedding"
+   ],
+   "matched": [
+    "cross-document"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webauthn#2524",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[PQ] CTAP mirror of algUpgrade should require an explicit allow-list",
+   "title": null,
+   "description": "",
+   "group": "Web Authentication WG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "w3c/webauthn#2524",
+     "href": "https://github.com/w3c/webauthn/issues/2524"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "allowlist"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3ctag/design-reviews#1300",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[wg/agenticweb] Agentic Web Group Charter",
+   "title": null,
+   "description": "",
+   "group": "Technical Architecture Group",
+   "components": [
+    "charter",
+    "Meeting: Eurasia"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "w3ctag/design-reviews#1300",
+     "href": "https://github.com/w3ctag/design-reviews/issues/1300"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3ctag/design-reviews/issues/1300#issuecomment-7803893900"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "agentic"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/strategy#576",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[wg/agenticweb] Agentic Web Group Charter",
+   "title": null,
+   "description": "",
+   "group": "W3C strategy",
+   "components": [
+    "AI",
+    "Horizontal review requested",
+    "Accessibility review completed",
+    "Internationalization review completed",
+    "Security review completed",
+    "Privacy review completed",
+    "In Charter Refinement",
+    "TAG review completed",
+    "charter",
+    "AC review"
+   ],
+   "activity": "Issue, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "w3c/strategy#576",
+     "href": "https://github.com/w3c/strategy/issues/576"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/strategy/issues/576#issuecomment-7806471640"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "agentic"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/strategy#581",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[wg/webmachinelearning] Web Machine Learning Working Group Charter",
+   "title": null,
+   "description": "",
+   "group": "W3C strategy",
+   "components": [
+    "charter"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "w3c/strategy#581",
+     "href": "https://github.com/w3c/strategy/issues/581"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/strategy/issues/581#issuecomment-7692416878"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "machine learning"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#419",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "`executeTool()` should resolve with a JSON value, not a JSON string",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue opened, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#419",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/419"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/419#issuecomment-7791045402"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#426",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "`Tool#execute()` resolves to a JSON value instead of a string",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#426",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/426"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#288",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "A user agent that both invokes tools and automates the page can complete the page's own human-approval step",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#288",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/288"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/288#issuecomment-7894597632"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1193",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add `browser.setFileDialogBehavior` command",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [],
+   "activity": "Pull request merged, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1193",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1193"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1193#issuecomment-7689418199"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1216",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add browsingContext.getAccessibilityTree",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [],
+   "activity": "Pull request, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1216",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1216"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1216#issuecomment-7728427181"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/writing-assistance-apis#115",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add explainer for contextWindow and contextUsage",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/writing-assistance-apis#115",
+     "href": "https://github.com/webmachinelearning/writing-assistance-apis/pull/115"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/prompt-api#229",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add Thinking mode to spec and align explainer",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "webmachinelearning/prompt-api#229",
+     "href": "https://github.com/webmachinelearning/prompt-api/pull/229"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/prompt-api/pull/229#issuecomment-7753398219"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#417",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Address review follow-ups from #416",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened and merged, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#417",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/417"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#415",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Agent-side report: agents miss WebMCP tools because they look on navigator",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue closed, 3 comments from 2 people this week",
+   "comments": 3,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#415",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/415"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/415#issuecomment-7702666624"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webmcp",
+    "mcp",
+    "agent"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/writing-assistance-apis#114",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Allow \"unavailable\" for blocked downloads and apply download masking in create()",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "webmachinelearning/writing-assistance-apis#114",
+     "href": "https://github.com/webmachinelearning/writing-assistance-apis/pull/114"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/writing-assistance-apis#113",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Allow reporting \"unavailable\" and fail-closed masking when storage/network policy blocks downloads",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "webmachinelearning/writing-assistance-apis#113",
+     "href": "https://github.com/webmachinelearning/writing-assistance-apis/issues/113"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#13479",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Block javascript: URLs from documents sandboxed without allow-scripts",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "whatwg/html#13479",
+     "href": "https://github.com/whatwg/html/pull/13479"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "sandbox"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1242",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Check contexts in both branches of emulation.setNetworkConditions",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [
+    "bug",
+    "module-emulation"
+   ],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1242",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1242"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:public-agentprotocol/2026Dec/0023.html",
+   "engine": "w3c",
+   "source": "w3c-list",
+   "kind": "w3c-mail",
+   "name": "Conformance cases for mid-task halts",
+   "title": null,
+   "description": "",
+   "group": "AI Agent Protocol CG",
+   "activity": "6 messages from 5 people this week",
+   "comments": 6,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-19",
+   "sources": [
+    {
+     "label": "public-agentprotocol: first message this week",
+     "href": "https://lists.w3.org/Archives/Public/public-agentprotocol/2026Dec/0023.html"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:public-agentprotocol/2026Dec/0027.html",
+   "engine": "w3c",
+   "source": "w3c-list",
+   "kind": "w3c-mail",
+   "name": "Conformance cases for mid-task halts — stacked cases as vectors, with your two gaps in",
+   "title": null,
+   "description": "",
+   "group": "AI Agent Protocol CG",
+   "activity": "1 message from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "public-agentprotocol: first message this week",
+     "href": "https://lists.w3.org/Archives/Public/public-agentprotocol/2026Dec/0027.html"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#428",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Consider renaming WebMCP",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#428",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/428"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webmcp",
+    "mcp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webappsec-csp#460",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "CSP report referrer property in reports with frame-ancestors CSP directive violations ",
+   "title": null,
+   "description": "",
+   "group": "Web Application Security WG",
+   "components": [],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "w3c/webappsec-csp#460",
+     "href": "https://github.com/w3c/webappsec-csp/issues/460"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webappsec-csp/issues/460#issuecomment-7792953639"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "csp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#13468",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "CSP sandbox on a Content-Disposition: attachment response should not block the download",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [
+    "compat",
+    "topic: navigation",
+    "topic: history"
+   ],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "whatwg/html#13468",
+     "href": "https://github.com/whatwg/html/issues/13468"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "sandbox",
+    "csp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#376",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Document invisible characters in tool metadata in security considerations",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#376",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/376"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/376#issuecomment-7824902370"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/connection-allowlists#50",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Exempt browser-extension resources, as CSP does",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue opened, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "WICG/connection-allowlists#50",
+     "href": "https://github.com/w3c/connection-allowlists/issues/50"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/connection-allowlists/issues/50#issuecomment-7850556599"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "csp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#421",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Explainer updates for `Tool#execute()`",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened and merged, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#421",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/421"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#418",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Explainer updates for `ToolManager`",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened and merged, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#418",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/418"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/418#issuecomment-7778070520"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:public-webai/2026Dec/0014.html",
+   "engine": "w3c",
+   "source": "w3c-list",
+   "kind": "w3c-mail",
+   "name": "Feedback on \"W3C and the State of the Web in the AI Era\": a running answer to four gaps",
+   "title": null,
+   "description": "",
+   "group": "Web & AI IG",
+   "activity": "1 message from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "public-webai: first message this week",
+     "href": "https://lists.w3.org/Archives/Public/public-webai/2026Dec/0014.html"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1244",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Fix \"emulation.setScreenOrientationOverride\" so the override for a navigable would take precedence over the override for a user context.",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1244",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1244"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1241",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Handle height in browser.setClientWindowState",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [
+    "bug",
+    "module-browser"
+   ],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1241",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1241"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#13443",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "How do iframes navigating to non-initial about:blank trigger frame load events?",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [
+    "topic: frames/navigables/browsing contexts"
+   ],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "whatwg/html#13443",
+     "href": "https://github.com/whatwg/html/issues/13443"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "embedding"
+   ],
+   "matched": [
+    "iframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#13444",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Implement HostEnsureCanCompileWasmBytes for Wasm module CSP checks",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "whatwg/html#13444",
+     "href": "https://github.com/whatwg/html/pull/13444"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing",
+    "compute"
+   ],
+   "matched": [
+    "csp",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#422",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Implementation experience: WebMCP commerce tools in a live WooCommerce store tested with Opera AI",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#422",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/422"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webmcp",
+    "mcp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3ctag/design-reviews#1238",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Incubation: WebMCP",
+   "title": null,
+   "description": "",
+   "group": "Technical Architecture Group",
+   "components": [
+    "Review type: CG early review",
+    "Venue: WebML CG",
+    "Missing: Multi-stakeholder support",
+    "Resolution: concerns: proceed with caution",
+    "Topic: Machine Learning",
+    "Focus: API design (pending)",
+    "Focus: Web architecture (pending)",
+    "Focus: Security (pending)",
+    "Focus: Privacy (pending)",
+    "Focus: Accessibility (pending)",
+    "Focus: Internationalization (pending)",
+    "Meeting: Eurasia",
+    "Meeting: Pacific",
+    "Meeting: Plenary"
+   ],
+   "activity": "Issue, 5 comments from 4 people this week",
+   "comments": 5,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3ctag/design-reviews#1238",
+     "href": "https://github.com/w3ctag/design-reviews/issues/1238"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3ctag/design-reviews/issues/1238#issuecomment-7785794704"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai",
+    "agents"
+   ],
+   "matched": [
+    "machine learning",
+    "webml",
+    "webmcp",
+    "mcp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#423",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Introduce `ToolExecutionError` non-constructible interface for userland errors",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#423",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/423"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#416",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Introduce `ToolManager`, and move tool registration to it",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened and merged, 3 comments from 2 people this week",
+   "comments": 3,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#416",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/416"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/416#issuecomment-7711159216"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:public-webmachinelearning/2026Dec/0008.html",
+   "engine": "w3c",
+   "source": "w3c-list",
+   "kind": "w3c-mail",
+   "name": "Introduction & Interest in Contributing to WebNN / Edge ML Testing and Examples",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "activity": "3 messages from 3 people this week",
+   "comments": 3,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "public-webmachinelearning: first message this week",
+     "href": "https://lists.w3.org/Archives/Public/public-webmachinelearning/2026Dec/0008.html"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "compute",
+    "built-in-ai",
+    "agents"
+   ],
+   "matched": [
+    "webnn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#394",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Let a page declare which tools can be registered",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#394",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/394"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/394#issuecomment-7802590279"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#424",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Make non-nLP tools support serializable/transport inputs and outputs",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#424",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/424"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#44",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Managing action specific permissions",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-19",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#44",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/44"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/44#issuecomment-7797181326"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "identity",
+    "agents"
+   ],
+   "matched": [
+    "permission"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#420",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Move `ModelContext#executeTool()` to `Tool.execute()`",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request opened and merged, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#420",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/420"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/420#issuecomment-7849648773"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "modelcontext",
+    "model context"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webappsec-csp#837",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Normative: Support optional request in EnsureCSPDoesNotBlockWasmByteCompilation",
+   "title": null,
+   "description": "",
+   "group": "Web Application Security WG",
+   "components": [
+    "addition/proposal"
+   ],
+   "activity": "Pull request opened, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/webappsec-csp#837",
+     "href": "https://github.com/w3c/webappsec-csp/pull/837"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webappsec-csp/pull/837#issuecomment-7844499025"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing",
+    "compute"
+   ],
+   "matched": [
+    "csp",
+    "wasm"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:public-agentprotocol/2026Dec/0031.html",
+   "engine": "w3c",
+   "source": "w3c-list",
+   "kind": "w3c-mail",
+   "name": "One shared example between our two W3C groups?",
+   "title": null,
+   "description": "",
+   "group": "AI Agent Protocol CG",
+   "activity": "3 messages from 3 people this week",
+   "comments": 3,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "public-agentprotocol: first message this week",
+     "href": "https://lists.w3.org/Archives/Public/public-agentprotocol/2026Dec/0031.html"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#12833",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Pass a new \"hasPlannedNavigationForWebDriver\" flag to the \"WebDriver BiDi navigable created\" event.",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [
+    "topic: frames/navigables/browsing contexts",
+    "integration"
+   ],
+   "activity": "Pull request, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "whatwg/html#12833",
+     "href": "https://github.com/whatwg/html/pull/12833"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/whatwg/html/pull/12833#issuecomment-7727366407"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "webdriver bidi"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:public-agentprotocol/2026Dec/0028.html",
+   "engine": "w3c",
+   "source": "w3c-list",
+   "kind": "w3c-mail",
+   "name": "PR #52 Section 11.4 — name the outcome when several checks fail at once",
+   "title": null,
+   "description": "",
+   "group": "AI Agent Protocol CG",
+   "activity": "1 message from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "public-agentprotocol: first message this week",
+     "href": "https://lists.w3.org/Archives/Public/public-agentprotocol/2026Dec/0028.html"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#276",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Preserve language and direction for declarative tool descriptions",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [
+    "declarative",
+    "i18n-needs-resolution"
+   ],
+   "activity": "Issue, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#276",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/276"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/276#issuecomment-7824883449"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "declarative tool"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#12570",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Proposal: Allow `Atomics.wait` on the main thread",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [
+    "addition/proposal",
+    "needs implementer interest",
+    "topic: agent",
+    "agenda+"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "whatwg/html#12570",
+     "href": "https://github.com/whatwg/html/issues/12570"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/whatwg/html/issues/12570#issuecomment-7785149833"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "agent"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#83",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Proposal: API for connecting to remote MCP servers",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [
+    "enhancement",
+    "backlog"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#83",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/83"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/83#issuecomment-7895467609"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "mcp"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#161",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Proposal: Skills — workflow-level context for tool composition",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [
+    "enhancement",
+    "backlog"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#161",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/161"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/161#issuecomment-7692898537"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1243",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Read the current WebTransport object’s relevant Realm when applying network conditions",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [
+    "bug",
+    "module-emulation"
+   ],
+   "activity": "Pull request opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1243",
+     "href": "https://github.com/w3c/webdriver-bidi/pull/1243"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "protocols",
+    "agents"
+   ],
+   "matched": [
+    "web transport",
+    "webtransport"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#408",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Replace `document.modelContext.getTools()` with `window.getTools()`",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request closed, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#408",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/408"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "modelcontext",
+    "model context"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#391",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Return a `Map`-like `ToolMap` from `getTools()` instead of `sequence<Tool>`",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [
+    "Agenda+"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#391",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/391"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/391#issuecomment-7769455230"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#13438",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Sanitizer API: setHTML `options` argument should prevent security footgun",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [
+    "needs implementer interest",
+    "topic: sanitizer"
+   ],
+   "activity": "Issue, 7 comments from 5 people this week",
+   "comments": 7,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "whatwg/html#13438",
+     "href": "https://github.com/whatwg/html/issues/13438"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/whatwg/html/issues/13438#issuecomment-7730056402"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "sanitizer",
+    "sethtml"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#360",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Security considerations: tool text can contain characters nobody sees",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#360",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/360"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/360#issuecomment-7808810507"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1240",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Serialization and deserialization of script values run page script where implementations don't",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [],
+   "activity": "Issue opened, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1240",
+     "href": "https://github.com/w3c/webdriver-bidi/issues/1240"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webdriver-bidi/issues/1240#issuecomment-7855941630"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#409",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Serialize `undefined` tool execution results as `null`",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [],
+   "activity": "Pull request, 5 comments from 2 people this week",
+   "comments": 5,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#409",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/409"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/pull/409#issuecomment-7702263362"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1237",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "serialize as a remote value: Date.prototype.toISOString throws for an invalid Date, but the [[DateValue]] branch asserts it does not",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1237",
+     "href": "https://github.com/w3c/webdriver-bidi/issues/1237"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webdriver-bidi#1238",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "serialize as a remote value: IsArray throws for a revoked Proxy at step 6",
+   "title": null,
+   "description": "",
+   "group": "Browser Testing and Tools WG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "w3c/webdriver-bidi#1238",
+     "href": "https://github.com/w3c/webdriver-bidi/issues/1238"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#328",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Signaling tool stability to agents",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [
+    "Agenda+",
+    "needs-agent-feedback"
+   ],
+   "activity": "Issue, 4 comments from 3 people this week",
+   "comments": 4,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#328",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/328"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/328#issuecomment-7744135711"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "agent"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webmcp#365",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Spec & generalize `agentInvoked`: signal events an agent originates",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning CG",
+   "components": [
+    "beyond-scope: agents-on-the-web"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "webmachinelearning/webmcp#365",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/365"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webmcp/issues/365#issuecomment-7887780190"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "agent"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:whatwg/html#13197",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Update show the picker algorithm for WebDriver BiDi file dialog behavior",
+   "title": null,
+   "description": "",
+   "group": "WHATWG HTML",
+   "components": [
+    "topic: forms"
+   ],
+   "activity": "Pull request, 4 comments from 3 people this week",
+   "comments": 4,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "whatwg/html#13197",
+     "href": "https://github.com/whatwg/html/pull/13197"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/whatwg/html/pull/13197#issuecomment-7686815446"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "agents"
+   ],
+   "matched": [
+    "webdriver",
+    "webdriver bidi"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/proposals#330",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Writing Assistance Compatibility Policy for web editors",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue opened, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "WICG/proposals#330",
+     "href": "https://github.com/WICG/proposals/issues/330"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "built-in-ai"
+   ],
+   "matched": [
+    "writing assistance"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
    "key": "chromestatus:5205725253074944",
    "engine": "chromium",
    "source": "chromestatus",
@@ -1206,6 +3292,1076 @@
    "matched": [
     "shared worker",
     "service worker"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#97",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[Expression of support]: Rakuten",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [
+    "expression of support"
+   ],
+   "activity": "Issue opened, 4 comments from 2 people this week",
+   "comments": 4,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#97",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/97"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/97#issuecomment-7757653891"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webauthn#2417",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[PQ] Post Quantum Crypto and WebAuthn Transition for RP",
+   "title": null,
+   "description": "",
+   "group": "Web Authentication WG",
+   "components": [
+    "type:technical",
+    "priority:high"
+   ],
+   "activity": "Issue, 3 comments from 2 people this week",
+   "comments": 3,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "w3c/webauthn#2417",
+     "href": "https://github.com/w3c/webauthn/issues/2417"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webauthn/issues/2417#issuecomment-7758916153"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "webauthn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11096",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[subgroup-matrix] Change the type naming?",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Issue, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11096",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11096"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11096#issuecomment-7693091556"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#5579",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[subgroup-matrix] Consider improving flag for memory layout on load/store",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#5579",
+     "href": "https://github.com/gpuweb/gpuweb/issues/5579"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/5579#issuecomment-7753866380"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11079",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[Subgroup-Matrix] Investigation : Compose Subgroup Matrix Operations",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11079",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11079"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11079#issuecomment-7761832234"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11078",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[Subgroup-Matrix] Investigation : Workgroup Matrices and Flexible Dimensions",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Issue, 4 comments from 3 people this week",
+   "comments": 4,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11078",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11078"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11078#issuecomment-7693384660"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11050",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "[Time sensitive] Rename WGSL feature \"fragment_depth\"",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Issue, 4 comments from 3 people this week",
+   "comments": 4,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-19",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11050",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11050"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11050#issuecomment-7760224618"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11056",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "[wgsl] Add a ray query proposal",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [],
+   "activity": "Pull request, 2 comments from 1 person this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11056",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11056"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11056#issuecomment-7877140099"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11112",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "[wgsl] Make finite math assumption violations a dynamic error",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Pull request merged, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11112",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11112"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11112#issuecomment-7710682980"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11101",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add a proposal for shader-print",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "proposal",
+    "wgsl"
+   ],
+   "activity": "Pull request, 6 comments from 3 people this week",
+   "comments": 6,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11101",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11101"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11101#issuecomment-7746740015"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c/webauthn#1255",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Add a way to use webauthn without Javascript",
+   "title": null,
+   "description": "",
+   "group": "Web Authentication WG",
+   "components": [
+    "stat:Discuss",
+    "type:technical",
+    "subtype:FeatureProposal"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "w3c/webauthn#1255",
+     "href": "https://github.com/w3c/webauthn/issues/1255"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c/webauthn/issues/1255#issuecomment-7756011657"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "webauthn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c-fedid/FedCM#863",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add optional branding field to IdentityProviderWellKnown",
+   "title": null,
+   "description": "",
+   "group": "Federated Identity WG",
+   "components": [],
+   "activity": "Pull request, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "w3c-fedid/FedCM#863",
+     "href": "https://github.com/w3c-fedid/FedCM/pull/863"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c-fedid/FedCM/pull/863#issuecomment-7813045219"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c-fedid/FedCM#849",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Add optional icons field to IdentityProviderClientMetadata",
+   "title": null,
+   "description": "",
+   "group": "Federated Identity WG",
+   "components": [],
+   "activity": "Pull request, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-17",
+   "sources": [
+    {
+     "label": "w3c-fedid/FedCM#849",
+     "href": "https://github.com/w3c-fedid/FedCM/pull/849"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c-fedid/FedCM/pull/849#issuecomment-7813569981"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#95",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Alternative: Randomized HTTP Cache",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue closed, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#95",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/95"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/95#issuecomment-7708011276"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c-fedid/FedCM#850",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Duplication between well-known web-identity and config.json on IdP",
+   "title": null,
+   "description": "",
+   "group": "Federated Identity WG",
+   "components": [],
+   "activity": "Issue, 2 comments from 2 people this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "w3c-fedid/FedCM#850",
+     "href": "https://github.com/w3c-fedid/FedCM/issues/850"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c-fedid/FedCM/issues/850#issuecomment-7745848489"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#77",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Entry removal is an ephemeral-fingerprinting channel",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue closed, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#77",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/77"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/77#issuecomment-7707635275"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3c-fedid/FedCM#866",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "IdPs cannot provide privacy policy, terms of service, and account management links at sign-up",
+   "title": null,
+   "description": "",
+   "group": "Federated Identity WG",
+   "components": [],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "w3c-fedid/FedCM#866",
+     "href": "https://github.com/w3c-fedid/FedCM/issues/866"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3c-fedid/FedCM/issues/866#issuecomment-7743278463"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:w3ctag/design-reviews#1319",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Incubation: Embedded Credential Requests for WebAuthn",
+   "title": null,
+   "description": "",
+   "group": "Technical Architecture Group",
+   "components": [
+    "Review type: CG early review",
+    "Meeting: Pacific"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "w3ctag/design-reviews#1319",
+     "href": "https://github.com/w3ctag/design-reviews/issues/1319"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/w3ctag/design-reviews/issues/1319#issuecomment-7715649832"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "identity"
+   ],
+   "matched": [
+    "webauthn"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#72",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Privacy concerns, alternative design",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue closed, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#72",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/72"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/72#issuecomment-7708045571"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#76",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Probe budget accumulates without limit over time",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue closed, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#76",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/76"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/76#issuecomment-7707553340"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#75",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Probe budget keying: identifier assembly across embedded frames",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue closed, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#75",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/75"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/75#issuecomment-7707528164"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11089",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Proposal: framebuffer fetch",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "proposal",
+    "wgsl",
+    "api"
+   ],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11089",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11089"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11089#issuecomment-7743275124"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#73",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "Reject opaque calling origins, and keep Clear-Site-Data from resetting the lookup count",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Pull request closed, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-14",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#73",
+     "href": "https://github.com/WICG/cross-origin-storage/pull/73"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/pull/73#issuecomment-7707500521"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:webmachinelearning/webnn#939",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "The base and exponent of pow() should be allowed to have different data types",
+   "title": null,
+   "description": "",
+   "group": "Web Machine Learning WG",
+   "components": [],
+   "activity": "Issue, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "webmachinelearning/webnn#939",
+     "href": "https://github.com/webmachinelearning/webnn/issues/939"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/webmachinelearning/webnn/issues/939#issuecomment-7771831478"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11088",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "Tracking issue for spatial and temporal scalers, interpolators, and denoisers",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl",
+    "api"
+   ],
+   "activity": "Issue, 7 comments from 2 people this week",
+   "comments": 7,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-20",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11088",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11088"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11088#issuecomment-7877140440"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11145",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "uniformity: clarify \"visited\" status when analyzing function bodies",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl",
+    "copyediting"
+   ],
+   "activity": "Pull request opened and merged, no comments this week",
+   "comments": 0,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11145",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11145"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11146",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "uniformity: fix pointer parameter call-site edges ",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "bug",
+    "wgsl"
+   ],
+   "activity": "Pull request opened, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11146",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11146"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11146#issuecomment-7851475721"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11144",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "uniformity: restore recording of reachable parameters for pointer outputs",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl",
+    "copyediting"
+   ],
+   "activity": "Pull request opened, 2 comments from 1 person this week",
+   "comments": 2,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-18",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11144",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11144"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11144#issuecomment-7850546643"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:WICG/cross-origin-storage#44",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "User research on storage management and site-data clearing",
+   "title": null,
+   "description": "",
+   "group": "Web Incubator CG",
+   "components": [],
+   "activity": "Issue, 3 comments from 2 people this week",
+   "comments": 3,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "WICG/cross-origin-storage#44",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/44"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/WICG/cross-origin-storage/issues/44#issuecomment-7708574342"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "storage"
+   ],
+   "matched": [],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11113",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-pull",
+   "name": "WebGPU & WGSL: Support formatless storage texture",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [],
+   "activity": "Pull request, 1 comment from 1 person this week",
+   "comments": 1,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11113",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11113"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/pull/11113#issuecomment-7743279386"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "webgpu",
+    "wgsl"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "w3c:gpuweb/gpuweb#11141",
+   "engine": "w3c",
+   "source": "w3c-github",
+   "kind": "w3c-issue",
+   "name": "WGSL spec limits are not really discoverable and leads to fragmentation",
+   "title": null,
+   "description": "",
+   "group": "GPU for the Web WG",
+   "components": [
+    "wgsl"
+   ],
+   "activity": "Issue opened, 12 comments from 4 people this week",
+   "comments": 12,
+   "status_before": null,
+   "status_after": null,
+   "date": "2026-12-16",
+   "sources": [
+    {
+     "label": "gpuweb/gpuweb#11141",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11141"
+    },
+    {
+     "label": "first comment this week",
+     "href": "https://github.com/gpuweb/gpuweb/issues/11141#issuecomment-7720315338"
+    }
+   ],
+   "score": 2,
+   "topics": [
+    "compute"
+   ],
+   "matched": [
+    "wgsl"
    ],
    "first_seen": "2026-12-23"
   },

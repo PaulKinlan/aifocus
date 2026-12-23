@@ -16,6 +16,8 @@ generated and human reviewed; keep that line if the layout changes.
 | `tools/browser-changes/lib.mjs` | Pure parsers, diff, scoring and week maths (tested by `tests/browser-changes.test.mjs`). |
 | `tools/browser-changes/snapshots/*.json` | Parsed flag files from the last run. The next run diffs against these. Generated. |
 | `data/browserchanges/topics.json` | Topics, keywords and background links. Edit this to change what counts as relevant. |
+| `data/browserchanges/w3c.json` | W3C repos and mailing lists to read, with their group and topics. |
+| `data/browserchanges/notes/<week>.json` | `why`: entry key to the "Why this is important" text. Written at review. |
 | `data/browserchanges/weeks/<week>.json` | One week's entries. Generated; do not hand-edit. |
 | `data/browserchanges/ledger.json` | `first_seen` / `last_verified` / `last_week` per entry key. Generated. |
 | `content/browser-changes/<week>.md` | The week's page. Created once by the collector; the body (summary) and `highlights` front matter are written at review and never overwritten. |
@@ -31,6 +33,8 @@ generated and human reviewed; keep that line if the layout changes.
 | ChromeStatus | `chromestatus.com/api/v0/features`, entries created or edited in the week | nothing |
 | Ladybird, Servo | commits in the week whose title reads as feature work or hits a weight-3 topic, refactors excluded | `GITHUB_TOKEN` |
 | Standards positions | issues updated in the week in `mozilla/standards-positions` and `WebKit/standards-positions` | `GITHUB_TOKEN` |
+| W3C discussion | issues and pull requests opened, closed or commented on in the week in the repos in `w3c.json` (bots and `Editorial:` titles excluded; inline review comments are not counted) | `GITHUB_TOKEN` |
+| W3C mailing lists | threads on the public lists in `w3c.json`, grouped by subject, without digests, calendar notices and calls for papers | nothing |
 
 The feature-flag files are the broad net: every web feature in those engines is
 gated by an entry there, so a new flag, a status change (`experimental` to
@@ -43,6 +47,14 @@ links). Without a token it diffs the branch head against the last snapshot.
 A source that fails is recorded under "Collection notes" on the page rather
 than failing the whole run. A parser that reads implausibly few entries throws,
 so a truncated download cannot publish "every flag was removed".
+
+## Why this is important
+
+Each relevant change gets one or two sentences saying what it means for people
+building AI features on the web, stored by entry key in `notes/<week>.json`.
+Matched entries without one are treated as minor or keyword-only matches and are
+collapsed under their topic or W3C group, so writing an explanation is also what
+decides that an entry is relevant. Do not write one just to fill the space.
 
 ## Dates
 
@@ -60,6 +72,7 @@ A scheduled Claude task runs every Monday at 07:13 UTC in a fresh cloud session:
    previous ISO week.
 2. It reads the week's data, writes a short summary into the page body and picks
    highlights (including changes whose relevance is not obvious from the name),
+   explains why each relevant change is important in `notes/<week>.json`,
    and adds keywords to `topics.json` if something was misfiled.
 3. It builds the site, runs the link check and the browser-changes tests, pushes,
    and opens the PR `browser changes: <week>` assigned to Paul.

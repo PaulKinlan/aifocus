@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   reportWindow, isoWeekId, parseChromium, parseWebKit, parseGecko, diffFlags,
   compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit,
+  parseMailIndex, threadSubject, isMailNoise,
 } from "../tools/browser-changes/lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -168,6 +169,10 @@ test("every week page has a data file and every data file a page", () => {
     const data = JSON.parse(fs.readFileSync(path.join(weeksDir, `${w}.json`), "utf8"));
     const keys = new Set(data.entries.map((e) => e.key));
     for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(keys.has(m[1]), `${w}: highlight ${m[1]} is not an entry`);
+    const notesFile = path.join(root, "data/browserchanges/notes", `${w}.json`);
+    const why = fs.existsSync(notesFile) ? JSON.parse(fs.readFileSync(notesFile, "utf8")).why : {};
+    for (const [k, text] of Object.entries(why)) assert.ok(keys.has(k) && text.trim(), `${w}: explanation for ${k} has no entry or no text`);
+    for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(why[m[1]], `${w}: highlight ${m[1]} does not say why it is important`);
     for (const e of data.entries) assert.ok(e.sources.length && e.sources.every((s) => /^https:\/\//.test(s.href)), `${w}: ${e.key} needs https sources`);
   }
 });
@@ -179,4 +184,23 @@ test("long keywords match inside run-together identifiers, short ones do not", (
   ] });
   assert.deepEqual(scoreEntry(topics, "SetHTMLCanRunScripts").topics, ["a"]);
   assert.deepEqual(scoreEntry(topics, "CooperativeSchedulingEnabled").topics, []);
+});
+
+test("parseMailIndex reads dates, subjects and authors; replies group and noise is dropped", () => {
+  const html = `<h2 id="first" class="heading">Tuesday,  8 December 2026</h2>
+<ul>
+<li><a id="msg6" href="0006.html">Re: Tools &amp; agents</a> <span class="messages-list-author">A &#64; B</span> </li>
+</ul>
+<h2 class="heading">Monday,  7 December 2026</h2>
+<ul>
+<li><a id="msg5" href="0005.html">Tools &amp; agents</a> <span class="messages-list-author">C</span> </li>
+</ul>`;
+  const base = "https://lists.w3.org/Archives/Public/public-x/2026Dec/";
+  const list = parseMailIndex(html, base);
+  assert.deepEqual(list[0], { subject: "Re: Tools & agents", author: "A @ B", date: "2026-12-08", href: `${base}0006.html` });
+  assert.equal(list[1].date, "2026-12-07");
+  assert.equal(threadSubject(list[0].subject), threadSubject(list[1].subject));
+  assert.equal(threadSubject("(Fwd) Re: Charter"), "Charter");
+  for (const s of ["Weekly github digest (WebApps WG specs)", "Event Canceled: Meeting", "Cancelling 2026-12-16 WebAppSec WG meeting.", "[CfP] SoSy 27"]) assert.ok(isMailNoise(s), s);
+  assert.ok(!isMailNoise("Minutes of the 8 December Web & AI IG"));
 });
