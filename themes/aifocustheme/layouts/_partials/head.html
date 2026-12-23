@@ -78,6 +78,9 @@
 {{- if eq .Section "labs" }}
 <link rel="alternate" type="application/rss+xml" href="/labs/index.xml" title="Labs on {{ site.Title }}">
 {{- end }}
+{{- if eq .Section "browser-changes" }}
+<link rel="alternate" type="application/rss+xml" href="/browser-changes/index.xml" title="Browser changes on {{ site.Title }}">
+{{- end }}
 {{ with .OutputFormats.Get "markdown" }}
 {{ printf `
 <link rel="alternate" type=%q href=%q title="Markdown">` .MediaType.Type .RelPermalink | safeHTML }}
