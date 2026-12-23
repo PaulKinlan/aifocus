@@ -188,6 +188,8 @@
   </div>
 </article>
 
+{{ partial "bluesky-discussion.html" . }}
+
 <section class="lab-more" aria-labelledby="lab-more-heading">
   {{- $siblings := slice -}}
   {{- range .CurrentSection.RegularPages.ByDate.Reverse -}}

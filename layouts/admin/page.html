@@ -49,6 +49,32 @@
 .bsky-badge { display: inline-block; padding: .05rem .4rem; border: 1px solid var(--line); border-radius: 999px; font-size: .78rem; }
 .bsky-thread-item { padding: .5rem; border: 1px solid var(--line); border-radius: 4px; margin: .4rem 0; }
 .bsky-select { font: inherit; padding: .35rem .45rem; }
+.bsky-feedback { position: sticky; top: 0; z-index: 1; background: var(--background); padding: .35rem 0; margin: 0; }
+.bsky-feedback:empty { display: none; }
+.bsky-cards { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.bsky-card { padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 6px; }
+.bsky-card h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.bsky-card .mod-list { margin: .5rem 0 0; }
+.bsky-compact-list { margin: .25rem 0 .5rem 1.1rem; padding: 0; font-size: .9rem; }
+.bsky-primary { font-weight: 600; background: var(--link); color: var(--background); border: 1px solid var(--link); border-radius: 4px; }
+.bsky-primary:disabled { opacity: .55; }
+.bsky-actions button { min-height: 2.75rem; padding: .45rem 1rem; }
+.bsky-ready-item { padding: 0; }
+.bsky-ready-summary { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: baseline; cursor: pointer; padding: .8rem 0; }
+.bsky-ready-summary .bsky-note { flex-basis: 100%; margin: 0; }
+.bsky-ready-details[open] { padding-bottom: 1rem; }
+.bsky-preview { border: 1px solid var(--line); border-radius: 6px; padding: .6rem .75rem; }
+.bsky-preview > .bsky-note { margin: 0 0 .3rem; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+.bsky-preview-text { white-space: pre-wrap; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.bsky-preview-card { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+.bsky-preview-card[hidden] { display: none; }
+.bsky-preview-card img { width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; display: block; }
+.bsky-preview-card-body { display: flex; flex-direction: column; gap: .2rem; padding: .5rem .65rem; font-size: .9rem; }
+@media (max-width: 40rem) {
+  .bsky-actions { flex-direction: column; }
+  .bsky-actions button { width: 100%; }
+  .bsky-details { padding: .6rem .7rem; }
+}
 </style>
 <section class="mod">
   <h1>{{ .Title }}</h1>

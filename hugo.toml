@@ -12,6 +12,9 @@ theme = 'aifocustheme'
   # Bump to re-render every per-essay share card (changes the og:image ?v=
   # hash). See layouts/page.ogcard.html and functions/og/[[path]].js.
   ogCardVersion = '1'
+  # Fediverse username, shown on /follow/ and in the footer. Must match
+  # ACTIVITYPUB_USERNAME in wrangler.toml (functions/_lib/activitypub.js).
+  activitypubUsername = 'blog'
 [params.authors]
 [params.authors.paulkinlan]
   name = "Paul Kinlan"

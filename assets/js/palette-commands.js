@@ -4,6 +4,7 @@
 export const FOLLOW_LINKS = [
   { id: "follow-rss", label: "Follow by RSS", href: "/index.xml", keywords: "feed subscribe atom" },
   { id: "follow-newsletter", label: "Subscribe to the newsletter", href: "https://newsletter.aifoc.us", keywords: "email follow" },
+  { id: "follow-fediverse", label: "Follow on Mastodon or the fediverse", href: "/follow/#fediverse", keywords: "activitypub mastodon social follow" },
   { id: "follow-bluesky", label: "Follow Paul on Bluesky", href: "https://bsky.app/profile/paul.kinlan.me", keywords: "social" },
   { id: "follow-x", label: "Follow Paul on X (Twitter)", href: "https://x.com/paul_kinlan", keywords: "social twitter" },
   { id: "follow-github", label: "View the source on GitHub", href: "https://github.com/paulkinlan/aifocus", keywords: "code repository" },
