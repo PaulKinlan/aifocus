@@ -408,6 +408,7 @@ export async function getEssayBlueskyDiscussion(
       mentions: mentions.length,
     },
     fetchedAt: now,
+    partial: hadUpstreamFailure,
     cached: false,
   };
 

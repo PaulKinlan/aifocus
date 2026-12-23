@@ -1,4 +1,4 @@
-// GET  /api/admin/og                       essays with their share-card hook lines
+// GET  /api/admin/og                       essays and labs with their share-card hook lines
 // POST /api/admin/og  { path, hook }       set a hook by hand
 // POST /api/admin/og  { path, regenerate } drop the hook so the next render asks
 //                                          Workers AI for a new one
@@ -14,14 +14,22 @@ import { cleanHook, purgeCards, writeHookStmt } from "../../_lib/og.js";
 
 const PATH_RE = /^\/(?:[a-z0-9][a-z0-9-]{0,120}\/){1,3}$/i;
 
-async function listEssays(request, env) {
-  const res = await env.ASSETS.fetch(new Request(new URL("/index.json", request.url)));
+async function listFrom(request, env, file, key) {
+  const res = await env.ASSETS.fetch(new Request(new URL(file, request.url)));
   if (!res.ok) return [];
   const data = await res.json();
-  return (data?.articles || []).map((a) => {
+  return (data?.[key] || []).map((a) => {
     const path = new URL(a.url).pathname;
     return { path, title: String(a.title || "").trim(), date: a.date };
   });
+}
+
+async function listPages(request, env) {
+  const [essays, labs] = await Promise.all([
+    listFrom(request, env, "/index.json", "articles"),
+    listFrom(request, env, "/labs/index.json", "labs"),
+  ]);
+  return [...essays, ...labs];
 }
 
 export async function onRequestGet({ request, env }) {
@@ -29,12 +37,12 @@ export async function onRequestGet({ request, env }) {
   if (!who) return json({ error: "Forbidden" }, 403);
   const db = env?.READER_DB;
   if (!db) return json({ error: "Reader features are not configured" }, 503);
-  const [essays, { results = [] }] = await Promise.all([
-    listEssays(request, env),
+  const [pages, { results = [] }] = await Promise.all([
+    listPages(request, env),
     db.prepare("SELECT path, hook, source, model, updated_at FROM og_hooks").all(),
   ]);
   const hooks = new Map(results.map((r) => [r.path, r]));
-  const items = essays.map((e) => {
+  const items = pages.map((e) => {
     const row = hooks.get(e.path);
     return {
       ...e,

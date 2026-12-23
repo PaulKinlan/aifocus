@@ -28,7 +28,7 @@ function parseJsonArrayField(raw, label) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const who = await verifyAccess(request, env);
   if (!who) return json({ error: "Forbidden" }, 403);
   if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
@@ -103,8 +103,9 @@ export async function onRequestPost({ request, env }) {
       const disableQuotes = body.disableQuotes === true;
 
       if (mode === "essay" || mode === "lab") {
-        result = await publishEssay(env, {
+        const publishing = publishEssay(env, {
           origin,
+          keepOldDate: true,
           href: typeof body.href === "string" ? body.href : "",
           text: typeof body.text === "string" ? body.text : undefined,
           posts: Array.isArray(body.posts) ? body.posts : undefined,
@@ -116,6 +117,9 @@ export async function onRequestPost({ request, env }) {
           force: body.force === true,
           dryRun: Boolean(body.dryRun),
         });
+        // Finish even if the browser goes away (a phone locking its screen).
+        if (typeof waitUntil === "function") waitUntil(publishing.catch(() => {}));
+        result = await publishing;
       } else {
         const embedType = body.embed?.type || (body.linkUrl ? "external" : "none");
         const embed =

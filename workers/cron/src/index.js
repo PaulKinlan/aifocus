@@ -14,14 +14,18 @@ export function runAutopost(env, fetchFn = fetch) {
   return callJob(env, fetchFn, "bluesky-autopost", "/api/bluesky/autopost");
 }
 
+export function runBlueskyCheck(env, fetchFn = fetch) {
+  return callJob(env, fetchFn, "bluesky-check", "/api/bluesky/check");
+}
+
 export function runActivityPubDelivery(env, fetchFn = fetch) {
   return callJob(env, fetchFn, "activitypub-deliver", "/api/activitypub/deliver");
 }
 
 export default {
   async scheduled(_controller, env, ctx) {
-    // Independent jobs: one failing must not stop the other.
-    ctx.waitUntil(Promise.allSettled([runAutopost(env), runActivityPubDelivery(env)]));
+    // Independent jobs: one failing must not stop the others.
+    ctx.waitUntil(Promise.allSettled([runAutopost(env), runBlueskyCheck(env), runActivityPubDelivery(env)]));
   },
   fetch() {
     return new Response("Not found", { status: 404 });

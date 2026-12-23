@@ -73,7 +73,7 @@
 <main class="card">
   <div class="top">
     <span class="brand">AI FOCUS</span>
-    <span class="kind">{{ if gt $postNumber 0 }}Essay #{{ $postNumber | printf "%03d" }}{{ else if eq .Section "tutorials" }}Training{{ else }}Essay{{ end }}</span>
+    <span class="kind">{{ if gt $postNumber 0 }}Essay #{{ $postNumber | printf "%03d" }}{{ else if eq .Section "tutorials" }}Training{{ else if eq .Section "labs" }}Lab{{ else }}Essay{{ end }}</span>
   </div>
   <div class="body" id="body">
     <h1 class="title" id="title">{{ $info.title }}</h1>

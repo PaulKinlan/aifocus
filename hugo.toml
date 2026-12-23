@@ -72,9 +72,9 @@ theme = 'aifocustheme'
   taxonomy = ['html']
   term = ['html', 'rss']
 
-# Essays and tutorials also get the share-card page (outputFormats.ogcard).
+# Essays, tutorials and labs also get the share-card page (outputFormats.ogcard).
 [[cascade]]
   outputs = ['html', 'markdown', 'ogcard']
   [cascade.target]
     kind = 'page'
-    path = '{/posts/**,/tutorials/**}'
+    path = '{/posts/**,/tutorials/**,/labs/**}'

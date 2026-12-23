@@ -50,14 +50,11 @@ export function buildAnnotationEmail({ row, origin, postTitle }) {
 
 export const buildPendingEmail = buildAnnotationEmail;
 
-export async function notifyAnnotation(env, { row, origin, postTitle, isAuthor = false } = {}) {
+// Sends one email to the moderator through the MAILER Worker. Returns whether
+// it was accepted; never throws.
+export async function sendModeratorEmail(env, { subject, text }) {
   const mailer = env?.MAILER;
   if (!mailer || typeof mailer.fetch !== "function") return false;
-  if (isAuthor === true) return false;
-  if (row?.type !== "comment" && row?.type !== "note") return false;
-  if (row?.status !== "pending" && row?.status !== "approved") return false;
-
-  const { subject, text } = buildAnnotationEmail({ row, origin, postTitle });
   try {
     // The hostname is ignored by a service binding; it only has to be a URL.
     const res = await mailer.fetch("https://aifocus-mailer/send", {
@@ -74,6 +71,14 @@ export async function notifyAnnotation(env, { row, origin, postTitle, isAuthor =
     console.error("moderation email failed", err?.message ?? err);
     return false;
   }
+}
+
+export async function notifyAnnotation(env, { row, origin, postTitle, isAuthor = false } = {}) {
+  if (isAuthor === true) return false;
+  if (row?.type !== "comment" && row?.type !== "note") return false;
+  if (row?.status !== "pending" && row?.status !== "approved") return false;
+
+  return sendModeratorEmail(env, buildAnnotationEmail({ row, origin, postTitle }));
 }
 
 export async function notifyPendingAnnotation(env, { row, origin, postTitle } = {}) {
