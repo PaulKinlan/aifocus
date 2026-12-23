@@ -1,0 +1,31 @@
+{{ define "main" }}
+{{/* Ways to follow the blog. The fediverse handle is served by
+     functions/.well-known/webfinger.js and functions/ap/[[path]].js; keep
+     params.activitypubUsername in hugo.toml equal to ACTIVITYPUB_USERNAME in
+     wrangler.toml. */}}
+{{- $user := site.Params.activitypubUsername | default "blog" -}}
+{{- $host := urls.Parse site.BaseURL -}}
+{{- $handle := printf "@%s@%s" $user $host.Host -}}
+<style>
+.follow-page { max-width: 46rem; margin: 0 auto; min-width: 0; overflow-wrap: anywhere; }
+.follow-handle { display: inline-block; font-size: 1.25rem; padding: .25rem .5rem; border: 1px solid var(--line); user-select: all; }
+.follow-page h2 { font-size: 1.25rem; margin-top: 2rem; }
+</style>
+<section class="follow-page">
+  <h1>{{ .Title }}</h1>
+
+  <h2 id="fediverse">Mastodon and the fediverse</h2>
+  <p>Search for this handle in Mastodon, or any app that supports ActivityPub, and follow it:</p>
+  <p><code class="follow-handle">{{ $handle }}</code></p>
+  <p>Each new essay appears in your timeline with its title, a short summary and a link. Labs are not posted to this account. Replies, boosts and favourites sent to it are not shown on the site.</p>
+
+  <h2 id="bluesky">Bluesky</h2>
+  <p>Follow <a href="https://bsky.app/profile/aifoc.us">@aifoc.us</a>.</p>
+
+  <h2 id="rss">RSS</h2>
+  <p>Essays: <a href="/index.xml">/index.xml</a>. Labs: <a href="/labs/index.xml">/labs/index.xml</a>.</p>
+
+  <h2 id="newsletter">Newsletter</h2>
+  <p><a href="https://newsletter.aifoc.us">Subscribe by email</a>.</p>
+</section>
+{{ end }}
