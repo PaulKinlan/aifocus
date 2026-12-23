@@ -213,78 +213,115 @@ async function addFollower(env, n, shared = null) {
     .run();
 }
 
-test("delivery seeds the back catalogue, then sends a new essay once per shared inbox", async () => {
-  const env = siteEnv();
-  const old = [essay("/2025/01/old/", "2025-01-05"), essay("/2026/12/recent/", "2026-12-20")];
+const ok202 = async () => new Response("", { status: 202 });
+
+function recorder() {
   const sent = [];
   const fetchFn = async (url, init) => {
     sent.push({ url, body: JSON.parse(init.body) });
     return new Response("", { status: 202 });
   };
+  return { sent, fetchFn };
+}
 
-  const first = await deliverNewEssays(env, { essays: old, now: NOW, fetchFn });
-  assert.equal(first.seeded, 2);
-  assert.equal(sent.length, 0);
+const OLD = essay("/2025/01/old/", "2025-01-05");
+
+test("a new follower's server gets the back catalogue once, with original dates", async () => {
+  const env = siteEnv();
+  const { sent, fetchFn } = recorder();
+  const essays = [OLD, essay("/2026/12/recent/", "2026-12-20")];
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW, fetchFn })).seeded, 2);
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW, fetchFn })).sent, 0, "no followers, nothing to send");
 
   await addFollower(env, 1, "https://s1.example/inbox");
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW, fetchFn })).sent, 2);
+  assert.deepEqual(sent.map((s) => s.url), ["https://s1.example/inbox", "https://s1.example/inbox"]);
+  assert.deepEqual(sent.map((s) => s.body.object.published).sort(), ["2025-01-05T09:00:00Z", "2026-12-20T09:00:00Z"]);
+
+  // A second follower behind the same shared inbox triggers nothing.
   await env.READER_DB.prepare(
     "INSERT INTO ap_followers (actor_id, inbox, shared_inbox, created_at, updated_at) VALUES ('https://s1.example/users/b', 'https://s1.example/users/b/inbox', 'https://s1.example/inbox', 0, 0)",
   ).run();
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW + 60_000, fetchFn })).sent, 0);
+
+  // A follower on another server gets its own copy.
   await addFollower(env, 2);
-
-  const fresh = essay("/2026/12/new/", "2026-12-22", "New essay");
-  const backdated = essay("/2024/03/found-late/", "2024-03-01");
-  const second = await deliverNewEssays(env, { essays: [...old, fresh, backdated], now: NOW, fetchFn });
-  assert.equal(second.seeded, 1);
-  assert.deepEqual(second.queued.map((q) => q.href), ["/2026/12/new/"]);
-  assert.equal(second.sent, 2);
-  assert.deepEqual(sent.map((s) => s.url).sort(), ["https://s1.example/inbox", "https://s2.example/users/u2/inbox"]);
-  const activity = sent[0].body;
-  assert.equal(activity.type, "Create");
-  assert.equal(activity.object.type, "Note");
-  assert.equal(activity.object.id, `${ORIGIN}/ap/objects/2026/12/new/`);
-  assert.equal(activity.object.url, `${ORIGIN}/2026/12/new/`);
-  assert.equal(activity.object.published, "2026-12-22T09:00:00Z");
-  assert.match(activity.object.content, /<strong>New essay<\/strong>/);
-  assert.deepEqual(activity.object.cc, [`${ORIGIN}/ap/followers`]);
-
-  const post = await env.READER_DB.prepare("SELECT status FROM ap_posts WHERE href = ?").bind("/2026/12/new/").first();
-  assert.equal(post.status, "sent");
-
-  const third = await deliverNewEssays(env, { essays: [...old, fresh, backdated], now: NOW + 60_000, fetchFn });
-  assert.equal(third.sent, 0);
-  assert.equal(sent.length, 2);
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW + 60_000, fetchFn })).sent, 2);
+  assert.equal(sent.at(-1).url, "https://s2.example/users/u2/inbox");
 });
 
-test("delivery retries server errors with backoff, gives up on 4xx, and batches", async () => {
+test("a new essay goes ahead of the back catalogue", async () => {
   const env = siteEnv();
-  await deliverNewEssays(env, { essays: [essay("/2025/01/old/", "2025-01-05")], now: NOW });
+  const { sent, fetchFn } = recorder();
+  const old = Array.from({ length: DELIVERY_BATCH + 5 }, (_, i) => essay(`/old-${i}/`, "2025-01-05"));
+  await deliverNewEssays(env, { essays: old, now: NOW });
+  await addFollower(env, 1);
+  const fresh = essay("/2026/12/new/", "2026-12-22", "New essay");
+  const run = await deliverNewEssays(env, { essays: [...old, fresh], now: NOW, fetchFn });
+  assert.deepEqual(run.queued.map((q) => q.href), ["/2026/12/new/"]);
+  assert.equal(run.sent, DELIVERY_BATCH);
+  const { object, type } = sent[0].body;
+  assert.equal(type, "Create");
+  assert.equal(object.type, "Note");
+  assert.equal(object.id, `${ORIGIN}/ap/objects/2026/12/new/`);
+  assert.equal(object.url, `${ORIGIN}/2026/12/new/`);
+  assert.equal(object.published, "2026-12-22T09:00:00Z");
+  assert.match(object.content, /<strong>New essay<\/strong>/);
+  const post = await env.READER_DB.prepare("SELECT status FROM ap_posts WHERE href = ?").bind(fresh.href).first();
+  assert.equal(post.status, "sent");
+  assert.equal((await deliverNewEssays(env, { essays: [...old, fresh], now: NOW + 1, fetchFn })).sent, 6);
+});
+
+test("delivery retries server errors with backoff and gives up on 4xx", async () => {
+  const env = siteEnv();
+  await deliverNewEssays(env, { essays: [OLD], now: NOW });
   await addFollower(env, 1);
   await addFollower(env, 2);
   const fetchFn = async (url) => new Response("", { status: url.includes("s1.") ? 503 : 403 });
-  const essays = [essay("/2026/12/new/", "2026-12-22")];
-  const r1 = await deliverNewEssays(env, { essays, now: NOW, fetchFn });
+  const r1 = await deliverNewEssays(env, { essays: [OLD], now: NOW, fetchFn });
   assert.equal(r1.sent, 0);
   assert.equal(r1.failed, 1);
-  const rows = (await env.READER_DB.prepare("SELECT inbox, status, attempts, next_at FROM ap_deliveries ORDER BY inbox").all()).results;
+  const rows = (await env.READER_DB.prepare("SELECT status, attempts, next_at FROM ap_deliveries ORDER BY inbox").all()).results;
   assert.equal(rows[0].status, "pending");
   assert.equal(rows[0].attempts, 1);
   assert.ok(rows[0].next_at > NOW);
   assert.equal(rows[1].status, "failed");
+  assert.equal((await deliverNewEssays(env, { essays: [OLD], now: NOW + 60_000, fetchFn: ok202 })).sent, 0);
+  assert.equal((await deliverNewEssays(env, { essays: [OLD], now: NOW + DAY, fetchFn: ok202 })).sent, 1);
+});
 
-  // Not due yet, then due and succeeds.
-  assert.equal((await deliverNewEssays(env, { essays, now: NOW + 60_000, fetchFn })).sent, 0);
-  const ok = async () => new Response("", { status: 202 });
-  assert.equal((await deliverNewEssays(env, { essays, now: NOW + DAY, fetchFn: ok })).sent, 1);
+test("an unreachable server is tried once per run and does not block others", async () => {
+  const env = siteEnv();
+  const essays = [OLD, essay("/b/", "2025-02-01"), essay("/c/", "2025-03-01")];
+  await deliverNewEssays(env, { essays, now: NOW });
+  await addFollower(env, 1);
+  await addFollower(env, 2);
+  let down = 0;
+  const fetchFn = async (url) => {
+    if (!url.includes("s1.")) return new Response("", { status: 202 });
+    down += 1;
+    throw new Error("connection refused");
+  };
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW, fetchFn })).sent, 3);
+  assert.equal(down, 1);
+  await deliverNewEssays(env, { essays, now: NOW + 60_000, fetchFn });
+  assert.equal(down, 1);
+  assert.equal((await deliverNewEssays(env, { essays, now: NOW + DAY, fetchFn: ok202 })).sent, 3);
+});
 
-  // Batching: more inboxes than one run sends.
-  const env2 = siteEnv();
-  await deliverNewEssays(env2, { essays: [essay("/2025/01/old/", "2025-01-05")], now: NOW });
-  for (let i = 0; i < DELIVERY_BATCH + 5; i++) await addFollower(env2, i);
-  const a = await deliverNewEssays(env2, { essays, now: NOW, fetchFn: ok });
-  assert.equal(a.sent, DELIVERY_BATCH);
-  const b = await deliverNewEssays(env2, { essays, now: NOW + 1, fetchFn: ok });
-  assert.equal(b.sent, 5);
+test("pending deliveries survive an unreadable catalogue and are dropped after an unfollow", async () => {
+  const env = siteEnv();
+  const pending = async () =>
+    (await env.READER_DB.prepare("SELECT COUNT(*) AS n FROM ap_deliveries WHERE status = 'pending'").first()).n;
+  await deliverNewEssays(env, { essays: [OLD], now: NOW });
+  await addFollower(env, 1);
+  await deliverNewEssays(env, { essays: [OLD], now: NOW, fetchFn: async () => new Response("", { status: 503 }) });
+  assert.equal(await pending(), 1);
+  assert.equal((await deliverNewEssays(env, { essays: [], now: NOW + DAY, fetchFn: ok202 })).note, "no essays found");
+  assert.equal(await pending(), 1);
+  await env.READER_DB.prepare("DELETE FROM ap_followers").run();
+  assert.equal((await deliverNewEssays(env, { essays: [OLD], now: NOW + DAY, fetchFn: ok202 })).sent, 0);
+  assert.equal(await pending(), 0);
 });
 
 test("Create activity uses hook text over summary and escapes HTML", () => {

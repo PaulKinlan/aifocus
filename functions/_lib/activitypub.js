@@ -622,23 +622,30 @@ function deliveryCandidates(essays, known, { now }) {
 }
 
 // One run of the delivery job:
-//   1. On the first run, every deployed essay is recorded as 'seeded' so the
-//      back catalogue is never sent.
-//   2. Essays not yet recorded are queued if dated within the last
-//      DELIVERY_MAX_AGE_DAYS (one row per distinct follower inbox), otherwise
-//      recorded as 'seeded'.
-//   3. Up to DELIVERY_BATCH queued deliveries are sent. Failures retry with
-//      backoff up to DELIVERY_MAX_ATTEMPTS; a 4xx other than 429 is final.
+//   1. On the first run, every deployed essay is recorded as 'seeded' (back
+//      catalogue).
+//   2. Essays not yet recorded are recorded as 'queued' if dated within the
+//      last DELIVERY_MAX_AGE_DAYS, otherwise as 'seeded'.
+//   3. Every follower inbox gets one delivery row for every recorded essay it
+//      has no row for. This sends new essays, and also sends the back catalogue
+//      to a server when someone on it first follows: Mastodon does not read the
+//      outbox, so a profile shows only the posts its server has been sent.
+//      Older essays keep their original published date.
+//   4. Up to DELIVERY_BATCH due deliveries are sent, new essays first. Failures
+//      retry with backoff up to DELIVERY_MAX_ATTEMPTS. A 4xx is final except
+//      401 (the server could not fetch our key), 408 and 429.
 export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn = fetch, essays } = {}) {
   const db = env?.READER_DB;
   if (!db) throw new ActivityPubError("Reader features are not configured", { status: 503 });
   const catalog = essays || (await loadEssays(env, origin));
+  // An empty catalogue means index.json could not be read. Stop here rather than
+  // failing every pending delivery as "no longer deployed".
+  if (!catalog.length) return { ok: true, seeded: 0, queued: [], sent: 0, failed: 0, note: "no essays found" };
   const byHref = new Map(catalog.map((e) => [e.href, e]));
   const { results: postRows = [] } = await db.prepare("SELECT href FROM ap_posts").all();
   const known = new Set(postRows.map((r) => r.href));
 
   if (!known.size) {
-    if (!catalog.length) return { ok: true, seeded: 0, queued: [], sent: 0, failed: 0, note: "no essays found" };
     await db.batch(
       catalog.map((e) =>
         db
@@ -654,39 +661,42 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
   let seeded = 0;
   const candidates = deliveryCandidates(catalog, known, { now });
   if (candidates.length) {
-    const { results: followers = [] } = await db
-      .prepare("SELECT DISTINCT COALESCE(shared_inbox, inbox) AS target FROM ap_followers")
-      .all();
-    for (const { essay, recent } of candidates) {
-      const stmts = [
+    await db.batch(
+      candidates.map(({ essay, recent }) =>
         db
           .prepare("INSERT OR IGNORE INTO ap_posts (href, status, created_at, updated_at) VALUES (?, ?, ?, ?)")
-          .bind(essay.href, recent ? "queued" : "seeded", now, now),
-      ];
-      if (recent) {
-        for (const f of followers) {
-          stmts.push(
-            db
-              .prepare(
-                `INSERT OR IGNORE INTO ap_deliveries (href, inbox, status, attempts, next_at, created_at, updated_at)
-                 VALUES (?, ?, 'pending', 0, ?, ?, ?)`
-              )
-              .bind(essay.href, f.target, now, now, now)
-          );
-        }
-        queued.push({ href: essay.href, title: essay.title, inboxes: followers.length });
-      } else {
-        seeded += 1;
-      }
-      await db.batch(stmts);
+          .bind(essay.href, recent ? "queued" : "seeded", now, now)
+      )
+    );
+    for (const { essay, recent } of candidates) {
+      if (recent) queued.push({ href: essay.href, title: essay.title });
+      else seeded += 1;
     }
     if (queued.length) log("queued", { essays: queued.map((q) => q.href) });
   }
 
+  await db.batch([
+    // Inboxes nobody follows from any more.
+    db.prepare(
+      `DELETE FROM ap_deliveries WHERE status = 'pending'
+         AND inbox NOT IN (SELECT COALESCE(shared_inbox, inbox) FROM ap_followers)`
+    ),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO ap_deliveries (href, inbox, status, attempts, next_at, created_at, updated_at)
+         SELECT p.href, f.target, 'pending', 0, ?, ?, ?
+         FROM (SELECT DISTINCT COALESCE(shared_inbox, inbox) AS target FROM ap_followers) f
+         CROSS JOIN ap_posts p`
+      )
+      .bind(now, now, now),
+  ]);
+
   const { results: due = [] } = await db
     .prepare(
-      `SELECT id, href, inbox, attempts FROM ap_deliveries
-       WHERE status = 'pending' AND next_at <= ? ORDER BY id LIMIT ?`
+      `SELECT d.id, d.href, d.inbox, d.attempts FROM ap_deliveries d
+       JOIN ap_posts p ON p.href = d.href
+       WHERE d.status = 'pending' AND d.next_at <= ?
+       ORDER BY (p.status = 'queued') DESC, d.id LIMIT ?`
     )
     .bind(now, DELIVERY_BATCH)
     .all();
@@ -694,7 +704,11 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
   let sent = 0;
   let failed = 0;
   const updates = [];
+  // Inboxes that failed in this run. Their other deliveries wait for the same
+  // backoff, so one unreachable server cannot use up the batch.
+  const unreachable = new Set();
   for (const d of due) {
+    if (unreachable.has(d.inbox)) continue;
     const essay = byHref.get(d.href);
     if (!essay) {
       updates.push(
@@ -724,14 +738,24 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
       );
       continue;
     }
-    const final = (status >= 400 && status < 500 && status !== 429) || attempts >= DELIVERY_MAX_ATTEMPTS;
+    const retryable = status < 400 || status >= 500 || [401, 408, 429].includes(status);
+    const final = !retryable || attempts >= DELIVERY_MAX_ATTEMPTS;
+    const nextAt = now + attempts * attempts * 15 * 60_000;
     if (final) failed += 1;
+    if (retryable) {
+      unreachable.add(d.inbox);
+      updates.push(
+        db
+          .prepare("UPDATE ap_deliveries SET next_at = ? WHERE inbox = ? AND status = 'pending' AND next_at < ?")
+          .bind(nextAt, d.inbox, nextAt)
+      );
+    }
     updates.push(
       db
         .prepare(
           "UPDATE ap_deliveries SET status = ?, attempts = ?, last_error = ?, next_at = ?, updated_at = ? WHERE id = ?"
         )
-        .bind(final ? "failed" : "pending", attempts, error.slice(0, 300), now + attempts * attempts * 15 * 60_000, now, d.id)
+        .bind(final ? "failed" : "pending", attempts, error.slice(0, 300), nextAt, now, d.id)
     );
     if (status === 410) {
       updates.push(
