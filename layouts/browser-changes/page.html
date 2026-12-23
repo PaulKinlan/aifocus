@@ -21,8 +21,8 @@
   {{- range $week.entries }}{{ $byKey = merge $byKey (dict .key .) }}{{ end -}}
   {{- $labels := dict -}}
   {{- range $topicCfg.topics }}{{ $labels = merge $labels (dict .id .label) }}{{ end -}}
-  {{- $why := (index (site.Data.browserchanges.notes | default dict) .Params.week | default dict).why | default dict -}}
-  {{- $maps := dict "ledger" $ledger "why" $why "labels" $labels -}}
+  {{- $notes := index (site.Data.browserchanges.notes | default dict) .Params.week | default dict -}}
+  {{- $maps := dict "ledger" $ledger "what" ($notes.what | default dict) "why" ($notes.why | default dict) "labels" $labels -}}
   {{- /* Each entry is listed once: under Highlights, else under its first topic. */ -}}
   {{- $seen := slice -}}
   {{- with .Params.highlights }}

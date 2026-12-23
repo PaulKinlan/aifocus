@@ -1,5 +1,5 @@
 {{- /* One entry from data/browserchanges/weeks/<week>.json.
-       Context: dict "e" entry "ledger" ledger-map "why" key->text map "labels" topic-id->label map
+       Context: dict "e" entry "ledger" ledger-map "what" and "why" key->text maps "labels" topic-id->label map
        "note" optional highlight note. */ -}}
 {{- $e := .e -}}
 {{- $labels := .labels | default dict -}}
@@ -10,8 +10,10 @@
   <p class="bc-meta"><span class="bc-engine">{{ $e.group | default (index $engines $e.engine) | default $e.engine }}</span> · {{ index $kinds $e.kind | default $e.kind }}{{ range $e.topics }} · {{ index $labels . | default . }}{{ end }}</p>
   <p class="bc-name">{{ if eq $e.source "flag-file" }}<code>{{ $e.name }}</code>{{ else }}{{ $e.name | markdownify }}{{ end }}{{ with $e.title }} <span class="bc-title">{{ . }}</span>{{ end }}</p>
   {{- with .note }}<p class="bc-note">{{ . | markdownify }}</p>{{ end }}
+  {{- $what := index (.what | default dict) $e.key }}
+  {{- with $what }}<p class="bc-why"><strong>What it is:</strong> {{ . | markdownify }}</p>{{ end }}
   {{- with index (.why | default dict) $e.key }}<p class="bc-why"><strong>Why this is important:</strong> {{ . | markdownify }}</p>{{ end }}
-  {{- with $e.description }}<p class="bc-desc">{{ . | truncate 320 }}</p>{{ end }}
+  {{- with $e.description }}<p class="bc-desc">{{ if $what }}From the source: {{ end }}{{ . | truncate 320 }}</p>{{ end }}
   {{- with $e.activity }}<p class="bc-desc">{{ . }}</p>{{ end }}
   {{- if or $e.status_before $e.status_after }}
   <p class="bc-status">{{ with $e.status_before }}<span>{{ . }}</span> → {{ end }}{{ with $e.status_after }}<strong>{{ . }}</strong>{{ else }}<strong>removed</strong>{{ end }}</p>

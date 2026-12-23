@@ -1,4 +1,14 @@
 {
+ "chromestatus:4642138092470272": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:4787972240179200": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:4828291285516288": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -9,30 +19,105 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:4924906256072704": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:5009529854099456": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:5069051687731200": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5071155760332800": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5072678196215808": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5075532483657728": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5076374013476864": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5077164932333568": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5079784523694080": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromestatus:5084062739988480": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5085237991309312": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:5088814086356992": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:5091582546149376": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5091965583622144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromestatus:5095153430822912": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5095183554314240": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:5097864555528192": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:5108412173123584": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5108831124324352": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5113729407647744": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "chromestatus:5116347410415616": {
   "first_seen": "2026-12-23",
@@ -44,20 +129,115 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5120203192139776": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:5121097476472832": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:5122368753238016": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromestatus:5123999844663296": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5124733904486400": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5135917565214720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5136319775899648": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5143730880380928": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5146307550248960": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5146996093616128": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5149597570826240": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5159473248337920": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5159559872249856": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5160724576993280": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:5163371507875840": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:5166714197639168": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5168050646155264": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5168559834660864": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5168674259468288": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5168812180766720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5169798320357376": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5172464636133376": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromestatus:5173684820115456": {
   "first_seen": "2026-12-23",
@@ -74,6 +254,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5177732519559168": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5186837663580160": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5187917373898752": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:5198590821662720": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -83,6 +278,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:5201297767792640": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:5205192866922496": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "chromestatus:5205725253074944": {
   "first_seen": "2026-12-23",
@@ -99,6 +304,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:5794378545102848": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:5888755098583040": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:6015941766807552": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -109,10 +324,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:6044940529434624": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromestatus:6051103412191232": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:6096876330942464": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromestatus:6177049203441664": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:6185007701557248": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:6213843624787968": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromestatus:6228675846209536": {
   "first_seen": "2026-12-23",
@@ -134,6 +374,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromestatus:6325545693478912": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromestatus:6471593202155520": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromestatus:6516055192240128": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -144,6 +394,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:AccessibilityUseAXPositionForDocumentMarkers": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:AccessibilityWhitespaceOnlyAltIsEmpty": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:AIPageContentAvoidColdFontLoadForLineHeight": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:AIPageContentPreserveRenderedWhitespace": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -153,6 +418,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:AllowSvgUseToReferenceExternalDocumentRoot": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:AllowUserAgentHeaderFromScript": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:AndroidDownloadableFontsMatching": {
   "first_seen": "2026-12-23",
@@ -174,10 +449,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:AudioWorkletPerformanceTimeOrigin": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:AvoidSynchronousBlurOnDisabledAttributeChange": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:AvoidSynchronousBlurOnFieldsetChange": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:BlinkLifecycleScriptForbidden": {
   "first_seen": "2026-12-23",
@@ -199,15 +484,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:ClearDisplayLockPrePaintFlags": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:ClearMousePositionOnTouchHover": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:CompositeBackgroundColorAsDeferredProperty": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:CompositeColorAnimation": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:ConditionalTracingLoAF": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:ControlledFrameWebRequestSecurityInfo": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:CookieStoreAPINoTrailingSlashInPath": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:CopyPointerIdOnDiscardedTouchCancel": {
   "first_seen": "2026-12-23",
@@ -219,50 +529,205 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:CSSMediaElementPseudos": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:CSSParserIgnoreCharsetForURLs": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:CSSPropertyDescriptorsOptional": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:CSSPropertyRuleShorthand": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:CSSPseudoElementSelectorText": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:CSSRandomItemFunction": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:CSSUserValidAndUserInvalidForRadio": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:DeferCheckCompletedWhenScriptForbidden": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:DisallowThrottlingDuringLifecycleScript": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:DisplayLockLayoutObjectEligibility": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:DisplayLockPropagateDirtyBitsWhenAllowed": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:DisplayModeApplication": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:DocumentAppletsAlwaysEmpty": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:DragThresholdRequiresMouseMovement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:EditContextBeforeInputForIme": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:EditContextBeforeInputForUndoRedo": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:EditingApplyStyleSkipUserAgentShadow": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:EditingCommandAbortOnDocumentChange": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:EditingDisallowInsertLinkInPlainText": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:EditingParagraphInFlatTreeAvoidShadowBoundaries": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:EvaluateLcpCandidatesAtPaintTime": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:EventTimingInteractionCount": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:ExtensionDynamicScriptMonitoring": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:ExternalPopupMenuClickEvent": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:FileInputDropUsesDisplayName": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:FindInPageAsymmetricDiacriticSearch": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:FirstLineBreakTokenOffsetMapping": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:FontFaceCacheStoredKeys": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "chromium:flag:FontFaceContainerMutationChecks": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:ForbidFrameOwnerInUserAgentShadowTree": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:ForeignContentPatching": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:FormSubmissionSandboxCheckBeforeFormData": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:ForwardBlurEventBehaviorInTemporalInputs": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:FractionalScrollOffsets": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:GeometryUtils": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:GlobalPrivacyControlApi": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:HarfBuzzSharedFontTables": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:HarfRustShaping": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:HighlightGlyphOverhang": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:HiliteColorQueryCommandValue": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "chromium:flag:HTMLFramelessDocumentScriptAlreadyStarted": {
   "first_seen": "2026-12-23",
@@ -294,10 +759,20 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:HTMLParserOptimizeRenderBlockingParsing": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:HTMLParserSearchIsSpecialElement": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserTrackOpenElements": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:HTMLPatchingOnlyHTMLTarget": {
   "first_seen": "2026-12-23",
@@ -314,6 +789,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:IgnoreCrossOriginViewInMouseEvent": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:ImageDecodeSettleInTask": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -324,10 +804,60 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:InlineNodeSetTextKeepData": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:InlineNodeSetTextSkipSvg": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:InterestForFocusVisibleOnly": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:LayoutClearCollapsedTextInFinishLayout": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:LayoutInsertChildCollectInlinesFix": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:LayoutSelectionRecalcSlotAssignment": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:LayoutTextGetTextBoxInfoFirstLineOffsetMap": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:LayoutTransitions": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:LcpImageUpscaling": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:LinkPrefetchLoadEventsOnHttpError": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:LocalFrameViewCheckPluginsIteration": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:MediaQueryListChangeAfterMatchesRead": {
   "first_seen": "2026-12-23",
@@ -338,6 +868,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:MoveBeforeEagerDetachLayoutTree": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:MutationObserverSkipUnusedTransientRegistrations": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:NavigationTimingClampResponseEndToResponseStart": {
   "first_seen": "2026-12-23",
@@ -354,20 +894,60 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:OffsetMappingSkipPseudoElement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:OmitBlurEventOnUserAgentShadowElementRemoval": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:OmitBlurEventWhenScriptForbidden": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:PageAnimatorSkipWhenPaused": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:PasteMultilineTextIntoTableCellAsBlocks": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:PaymentRequestRejectPostCompleteCalls": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:PopoverInvokerDocumentConfinement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:PositionForPointSkipPseudoElement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:PrefersBoldText": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:PrePaintRepeatedSvgRootChildren": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:PreserveHtmlEquivalentTagsInTypingStyle": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
  },
  "chromium:flag:PreserveScriptForbiddenInLifecycle": {
   "first_seen": "2026-12-23",
@@ -379,6 +959,36 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:ProcessingInstructionXmlValidation": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:ProgrammaticScrollPromise": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:RangeGroup": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:RangeInputReversedRangeOverflow": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:ReentrantLayoutCheck": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:ReleasePaintHoldingWithoutContentfulPaint": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:RemoteMainFrameContentViewportSize": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -389,20 +999,75 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:RequireTrustedClickForDoubleClick": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:ResponsiveIframesUnscaledNaturalSize": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:RetargetBoundaryEventTargets": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:RetargetEventTargetInDefaultEventHandlers": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:RetargetTouchEventLists": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "chromium:flag:RTCRtpSFrameTransform": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:RubyAnnotationPropagationByAncestry": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:RubyDeferFloats": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:RubyHandleOverflowBreakToken": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:ScoreLineBreakerUnconsumedLeadingFloats": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:ScrollableAreaNoPreFinalizerDispose": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:SelectAutofillPreviewAlwaysHide": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:SelectionLineBoundaryUsesLineDirection": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:SelectionSkipPseudoElement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:SelectiveKeyframesRuleInvalidation": {
   "first_seen": "2026-12-23",
@@ -413,6 +1078,26 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:SpellcheckIDLDefaultBehavior": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:SpellCheckSupported": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:StaleIntersectionGeometryForThrottledFrames": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:SvgAnimationIgnoreAttributeType": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "chromium:flag:SvgAvoidResettingFilterQualityForTiledPattern": {
   "first_seen": "2026-12-23",
@@ -429,6 +1114,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:SvgImageDeferRelease": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:SvgImageIgnoresZeroIntrinsicSize": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -439,25 +1129,80 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:SvgLengthNegativeValueHandling": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:SvgNaturalSizeOnlyAbsoluteNumeric": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:SvgPathArcFlagZeroThreshold": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgResourceSubtreePreventSvgFilterPaint": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "chromium:flag:SvgScriptElementAsyncAttribute": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
  },
  "chromium:flag:SvgSizingWithPreserveAspectRatioNone": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:SvgStyleElementReflectTypeAndMedia": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:SvgUseNestedResourceDocuments": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:SvgUseNestedResourceDocumentsDelayLoad": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:TabStopThresholdCh": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:TopicsAPI": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:TouchResizerDragScopedToPointer": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "chromium:flag:TrackAnimatedSources": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:TrackTransformAnimationAxisAlignmentInStyle": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "chromium:flag:TranslationAPI": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "chromium:flag:ViewTransitionEnforceScopingDuringCapture": {
   "first_seen": "2026-12-23",
@@ -469,15 +1214,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:WebMCPv2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "chromium:flag:WebRtcDeferReplaceTrackTask": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "chromium:flag:WindowOpenAlwaysOnTop": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "chromium:flag:XSLTTransformToFragmentDirectDOM": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1056": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:1144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "gecko-positions:issue:117": {
   "first_seen": "2026-12-23",
@@ -489,6 +1254,16 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko-positions:issue:1277": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1315": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "gecko-positions:issue:1395": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -498,6 +1273,36 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1418": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:1474": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:1493": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:1495": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "gecko-positions:issue:1496": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "gecko-positions:issue:1497": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "gecko-positions:issue:1498": {
   "first_seen": "2026-12-23",
@@ -514,15 +1319,50 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko-positions:issue:858": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko-positions:issue:997": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:browser.smartwindow.aitab.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:clipboard.readCustomFormatsFromClipboard.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
  "gecko:flag:dom.about-blank-cyclos-gwt-hack.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:flag:dom.element.set-html-unsafe.run-scripts.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:dom.events.dataTransfer.mozFileTypeCompatHack.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "gecko:flag:dom.performance.presentation_time.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:flag:dom.processing-instruction-attributes.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "gecko:flag:dom.webcrypto.mldsa.enabled": {
   "first_seen": "2026-12-23",
@@ -534,15 +1374,150 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:flag:gfx.angle.vulkan.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:layout.abspos.fragment-aware-inline-cb.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "gecko:flag:layout.css.anchor-positioning.follows-transforms.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:layout.css.display-grid-lanes.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "gecko:flag:layout.css.flow-alignment.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "gecko:flag:layout.css.ident-function.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:layout.css.intrinsic-min-max-block-size.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "gecko:flag:layout.css.scroll-snap.snap-event.enabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "gecko:flag:media.ffvpx-hw.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "gecko:flag:media.mp4.frame-ends-across-fragments.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "gecko:flag:media.rdd-ffvpx.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:media.rdd-opus.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:media.rdd-process.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:media.rdd-vorbis.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:media.rdd-vpx.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:media.rdd-wav.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:network.ai-scheme.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "gecko:flag:network.file.block_proc.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:network.trr.ddr.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:print.windows.skia-gdi.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:security.qwacs.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:svg.foreignObject.parent-process.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:svg.Moz2D.strokeBounds.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:svg.new-getBBox.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-06",
+  "last_week": "2026-w49"
+ },
+ "gecko:flag:widget.swipe.touchscreen.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:0b34de208335edbf8c40a9f4ad150e67f4c02f94": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:0d64c352467e8c84528f7d76b583b0d23a09a4ea": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:0f04d2d9c445a9bbfea50866fb1ca504fdcc555e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:18ad003cee346d6012c79426c55660917b9a47d5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "ladybird:commit:1c7df7c273991353bf0b489391c28ad233fef1b8": {
   "first_seen": "2026-12-23",
@@ -554,20 +1529,65 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:2179a7f1d5c07d7c01ef31cc896b3cfb9af8007d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:23692a14268eff5cb2bff015884e2c1b1b46805b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "ladybird:commit:23ddefe9c820600b218a73764e326f0a3cde294c": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:267dbbad79471487fed7ac92810813b9596f72f1": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:282a929b5f2203ea68b8d3d9f575ac4c0e526606": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "ladybird:commit:2fff5be5d64cdb86a9498ddf18723f43218bdd46": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:32811aa622c8e31e7701fe4b0e0af5758c120bfb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "ladybird:commit:335e420f9a0523c8d7373335223b9009f877dd93": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:3611f80981cc96ba4d74a863885b391a10b07959": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:3c9ce46772ce33835c1f08cbfda7f033d03d7145": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:400215ae0ebb7deb2787da1ece1bccd442075122": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:415e67fe7a8fd8bbd7e5b74b9c7ab458b45fae78": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "ladybird:commit:4199ab9b2e3793546111c30223e71e9fbc419183": {
   "first_seen": "2026-12-23",
@@ -584,30 +1604,95 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:495c25018d512cabf21ddf6890a879b7c28b5dc9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "ladybird:commit:4b28f1cd32b168823f9a6dc73e153bb5fb24a9b9": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:4e200b4c33e364c8318a9c0a7fe9f56499e056d3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:5b644ba2f0770120dea887fab1f15095890e47b7": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "ladybird:commit:62e1f02ca45d3c06a9afed869b5286153635805f": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:638666c7c0bc3bb2e3f3f774660aa7240e8c5719": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:68c7cb629387e2110561b51867146284a3866dc4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:6a1a28fb537686058aea20c613462516cbe72e29": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:705923fbe7b0cd4bc7bc048a9fd8c84165553060": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:840514ff3846e8b18d162b8244683ff49ae5d00e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:85398d487537aa046636b249b08215c633e104b8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:87f366442b43e118a72e8629034b13b97b73ad8f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "ladybird:commit:8c1d26a90b2549129131cd67002193818ea7f716": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:9676217c7673d1796ed54b27860394fa0187b4e3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "ladybird:commit:99a02a999d4740da4d43e1a296f82f3dfe904714": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:9e573d8072685e4f36800dc74b4acce13cc31bce": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "ladybird:commit:9f0172601589b74e4dd66c3ff435304406ecd73a": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:a1fc6db3c6041f6b16cc36a14a879970b98a9211": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "ladybird:commit:a2383a2161adc308a0077a91d2e5272199d5bfd5": {
   "first_seen": "2026-12-23",
@@ -639,20 +1724,110 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:b7fdf08ff38a315b6cc296260e65de21ca1a987c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "ladybird:commit:bcfc7a4a3d2748869f07243678692fe5adc19c41": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:c325ad0c77bc53ab56a627fc6845c0964cc04d48": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "ladybird:commit:cd1982d0009a9609a40909fc7dfc8ebeddfa0267": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:ce223684a88a3b66fd8d7ae02d19c430cd41c9f2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:cefee04108b18abbfc1aa28bdd478abeca47d588": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:d1dd6d8e83e939ff8e046a1b429e80e6f8b33a1c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:d3ce2b7d60f5cc3a358b55895d6910090b17ee7d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:d476526734f02725b511f64bde10c06355606303": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:d7e6e78f24abff70a6919f52d475fda7039d637c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:da20ed33073161b048420419ad215206087e5b65": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "ladybird:commit:dfaceb77d6d401f39b8a5aa145ac43810db99e7d": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:e1a5db7c3477c8c61ec0a29b71d4863f912b0465": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:e253b4ca6ba5992c03446bfb4c68bbd316702c46": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:ecd7fe715c7d7282acc0d0080bba5588500c7c8f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "ladybird:commit:ed6802720ab20be7e47c171e923943a1b479a239": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "ladybird:commit:edc27acd47c9047b296e331eb1bf2472da2319be": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:f098bc0f06ae7086924c1916f6329bdea6a08e98": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:f3eb7dfe6c782d5742c2178927ff919f5146dfc4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:f4b22e2d029499e780d819965259085b174d11b2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:f50dd44debbdeee03e6cb808d947cd576caf8af3": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "ladybird:commit:f59977e2207c7c8185c75e7f9488870d2b6f3335": {
   "first_seen": "2026-12-23",
@@ -669,6 +1844,26 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "ladybird:commit:fbbee87fae9820ac9985ed50d6e010ed98864943": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "ladybird:commit:fd9013f2a85c4968960262d416960553ec772ea4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:0734dd293bc81ffacba5a89a24c0cabbdd16ada0": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:0a9ccb45761c6eb703b426d34fe84d9702bab8fb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "servo:commit:0e10e6e84a3e7b3034e3dadbb8d8263bfa349e84": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -684,10 +1879,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:20389232f8452864099e1cbb204563e558ccfbdd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "servo:commit:25b403bb07768c828b8a6156bdcd74d496b22fbb": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "servo:commit:2ccf46dd59f9d84d1b80a1962a7bd193ad2348f2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:2f16f5b7dbefa1267d4a0f993c0fef5560bd3f46": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "servo:commit:353c88b6a254b0a57fdf113b3c0a58e7d8ad5b26": {
   "first_seen": "2026-12-23",
@@ -699,15 +1909,70 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:38a9b7dd29006f4c381cd9d462022658a688aa27": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:3ee036b9ab23a341a5c0a2b495e19ce21debb088": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "servo:commit:4273990e92df2d9dbd71f18280dd83b0ff040fb4": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:456bb74e7a301c652ba6c196307f3d0d149779c5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:4c531db8421192a76a8b79f69c9c9d78508e0d22": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "servo:commit:4c9f271b26f753b2a31e4ea31c88496c4aac95eb": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "servo:commit:5300b7e70b362e58cfd05eb291177da26de1c196": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:5860b0cabaa61671a05fa2b89627381b2ef2c9f9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:6e8c6c31b3c57db3f813cef84aeac436acec5ddc": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:73ddfed28c42e47a67de7e116ea3dbda8cb508d4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:793b3ab9302a9c4c275c98529b0641e76a6e844b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:7e190feb62de495d5e3c372c572894fd1657ff98": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:9685059954c30ed7e21b4f1d1ec2f735a2d5fa63": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "servo:commit:983f122f8ef652247638bf6ce5d7c5a8ab6349d6": {
   "first_seen": "2026-12-23",
@@ -719,15 +1984,60 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:a3b5f4e670fa5387800ff0f473c407e90f3d26ee": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:a50fb3f18caa693bf1055fe7d9885e4cf383034f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:b1af4b2b21bfcf4794df906d18fb9412827d6a4e": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:b5c82cf00d9c37bd2125b4a25f4f3475a4fac491": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:bcc48a0f0ec7705ffa8c7771aab561ff2b5d2825": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "servo:commit:d105e75464bfc3fd34ff532b9c895ee54e3275a6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "servo:commit:d10c00538875fe0f709aaed2bb2311d6696efdad": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:d8e207f845d57f4b54a561d806e5497c11529d00": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "servo:commit:d9319bf4c3e7fe18d0cd996bb0a98e248b678b84": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "servo:commit:df1add122b61740ebf7f5b177a534fe5c315fb94": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "servo:commit:e82c622cdac6cf2e2ac04a66cac2b21bada425a6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "servo:commit:f414f44ac6378faa8926456cf88c3b65174e84c8": {
   "first_seen": "2026-12-23",
@@ -739,6 +2049,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "servo:commit:feed9efe62b5eab7a293116f9617e11051f8fdae": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:gpuweb/gpuweb#11050": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -748,6 +2063,11 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11077": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:gpuweb/gpuweb#11078": {
   "first_seen": "2026-12-23",
@@ -769,15 +2089,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:gpuweb/gpuweb#11093": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:gpuweb/gpuweb#11096": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:gpuweb/gpuweb#11097": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:gpuweb/gpuweb#11101": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11111": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "w3c:gpuweb/gpuweb#11112": {
   "first_seen": "2026-12-23",
@@ -788,6 +2123,16 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#11114": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:gpuweb/gpuweb#11115": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "w3c:gpuweb/gpuweb#11141": {
   "first_seen": "2026-12-23",
@@ -809,10 +2154,45 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:gpuweb/gpuweb#273": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:gpuweb/gpuweb#4437": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:gpuweb/gpuweb#5434": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:gpuweb/gpuweb#5435": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:gpuweb/gpuweb#5579": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:gpuweb/gpuweb#6299": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:public-agentprotocol/2026Dec/0008.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:public-agentprotocol/2026Dec/0017.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:public-agentprotocol/2026Dec/0023.html": {
   "first_seen": "2026-12-23",
@@ -834,10 +2214,70 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:public-agentprotocol/2026Nov/0099.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:public-webagents/2026Dec/0000.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:public-webagents/2026Dec/0001.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:public-webai/2026Dec/0007.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:public-webai/2026Dec/0010.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:public-webai/2026Dec/0011.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:public-webai/2026Dec/0014.html": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:public-webmachinelearning-wg/2026Dec/0000.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:public-webmachinelearning-wg/2026Nov/0005.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:public-webmachinelearning/2026Dec/0001.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:public-webmachinelearning/2026Dec/0002.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:public-webmachinelearning/2026Dec/0003.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:public-webmachinelearning/2026Dec/0007.html": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:public-webmachinelearning/2026Dec/0008.html": {
   "first_seen": "2026-12-23",
@@ -864,10 +2304,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c-fedid/FedCM#867": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c-fedid/FedCM#868": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:w3c/csswg-drafts#14773": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c/csswg-drafts#14896": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/csswg-drafts#14898": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/csswg-drafts#15001": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:w3c/csswg-drafts#15077": {
   "first_seen": "2026-12-23",
@@ -879,6 +2344,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/csswg-drafts#5492": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/strategy#544": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/strategy#560": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:w3c/strategy#576": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -889,10 +2369,40 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webappsec-csp#279": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webappsec-csp#292": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:w3c/webappsec-csp#460": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c/webappsec-csp#658": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webappsec-csp#834": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webappsec-csp#835": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webappsec-csp#836": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:w3c/webappsec-csp#837": {
   "first_seen": "2026-12-23",
@@ -909,20 +2419,130 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webauthn#2494": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webauthn#2510": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:w3c/webauthn#2524": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1134": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1135": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webdriver-bidi#1144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webdriver-bidi#1162": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1180": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webdriver-bidi#1181": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:w3c/webdriver-bidi#1193": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webdriver-bidi#1213": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:w3c/webdriver-bidi#1216": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3c/webdriver-bidi#1224": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webdriver-bidi#1225": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1226": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1227": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3c/webdriver-bidi#1228": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1229": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1230": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1231": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1232": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1233": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1234": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1235": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#1236": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:w3c/webdriver-bidi#1237": {
   "first_seen": "2026-12-23",
@@ -964,30 +2584,115 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3c/webdriver-bidi#958": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3c/webdriver-bidi#996": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3ctag/design-reviews#1184": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3ctag/design-reviews#1212": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:w3ctag/design-reviews#1238": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:w3ctag/design-reviews#1254": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3ctag/design-reviews#1291": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:w3ctag/design-reviews#1295": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "w3c:w3ctag/design-reviews#1300": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:w3ctag/design-reviews#1317": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:w3ctag/design-reviews#1318": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:w3ctag/design-reviews#1319": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/prompt-api#184": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/prompt-api#228": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:webmachinelearning/prompt-api#229": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/translation-api#60": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#126": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:webmachinelearning/webmcp#161": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#168": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#186": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#236": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#257": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
  },
  "w3c:webmachinelearning/webmcp#276": {
   "first_seen": "2026-12-23",
@@ -999,10 +2704,25 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#297": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#322": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:webmachinelearning/webmcp#328": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#357": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:webmachinelearning/webmcp#360": {
   "first_seen": "2026-12-23",
@@ -1014,10 +2734,35 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#374": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#375": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:webmachinelearning/webmcp#376": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#384": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#386": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#389": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:webmachinelearning/webmcp#391": {
   "first_seen": "2026-12-23",
@@ -1029,6 +2774,66 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#396": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#397": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#398": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#399": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#400": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#401": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#402": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#403": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#404": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#405": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#406": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#407": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:webmachinelearning/webmcp#408": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1038,6 +2843,36 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webmcp#41": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webmcp#410": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#411": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#412": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#413": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webmcp#414": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:webmachinelearning/webmcp#415": {
   "first_seen": "2026-12-23",
@@ -1104,15 +2939,60 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webmcp#53": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:webmachinelearning/webmcp#83": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:webmachinelearning/webnn#923": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:webmachinelearning/webnn#939": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:webmachinelearning/webnn#943": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webnn#967": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webnn#971": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webnn#985": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webnn#986": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:webmachinelearning/webnn#987": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:webmachinelearning/webnn#988": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:webmachinelearning/writing-assistance-apis#113": {
   "first_seen": "2026-12-23",
@@ -1134,15 +3014,55 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:whatwg/html#12711": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:whatwg/html#12833": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:whatwg/html#13072": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:whatwg/html#13150": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "w3c:whatwg/html#13197": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:whatwg/html#13334": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:whatwg/html#13389": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:whatwg/html#13394": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:whatwg/html#13409": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "w3c:whatwg/html#13415": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:whatwg/html#13434": {
   "first_seen": "2026-12-23",
@@ -1179,6 +3099,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:WICG/connection-allowlists#49": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:WICG/connection-allowlists#50": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1214,6 +3139,11 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "w3c:WICG/cross-origin-storage#92": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
  "w3c:WICG/cross-origin-storage#95": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1223,6 +3153,31 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "w3c:WICG/html-in-canvas#187": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:WICG/html-in-canvas#191": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:WICG/html-in-canvas#192": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:WICG/html-in-canvas#193": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "w3c:WICG/proposals#323": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "w3c:WICG/proposals#330": {
   "first_seen": "2026-12-23",
@@ -1234,15 +3189,70 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:155": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:173": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:177": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:204": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:242": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:245": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit-positions:issue:300": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:317": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:324": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:343": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit-positions:issue:354": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:40": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:410": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "webkit-positions:issue:420": {
   "first_seen": "2026-12-23",
@@ -1254,6 +3264,21 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:436": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:442": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:464": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit-positions:issue:468": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
@@ -1264,10 +3289,30 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:490": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:569": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:576": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit-positions:issue:585": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:609": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "webkit-positions:issue:617": {
   "first_seen": "2026-12-23",
@@ -1279,10 +3324,110 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:623": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:630": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:65": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit-positions:issue:689": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:70": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:723": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:725": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:726": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:727": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:729": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:730": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:731": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:732": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:735": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit-positions:issue:743": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:745": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:746": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:747": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:748": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:749": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit-positions:issue:750": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "webkit-positions:issue:751": {
   "first_seen": "2026-12-23",
@@ -1299,30 +3444,200 @@
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit-positions:issue:93": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:AnimationTriggersEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:AttachmentInlineProgressEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:AudioDecodingInContentProcessEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit:flag:AwaitDictionaryEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:flag:CanvasColorSpaceRec2100Enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CrossOriginEmbedderPolicyCredentiallessEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSAnchorNameHigherTreeEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSBorderShapeEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "webkit:flag:CSSClassPrefixSelectorEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:flag:CSSContentReplacementForPseudoElementsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSDisplayVisibilityEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSDPropertyEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit:flag:CSSFitContentFunctionEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSFontSynthesisStyleObliqueOnlyEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSLineClampEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit:flag:CSSLineClampLonghandsEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:flag:CSSModuleScriptsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSRec2100ColorSpacesEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit:flag:CSSSizeShorthandEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit:flag:CSSStretchFunctionEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:CSSTextDecorationLineErrorValues": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:DocumentIsolationPolicyEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:ExemptAllowlistedCookiesFromItp": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:ExtendedAV1SoftwareDecoderEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "webkit:flag:FetchLaterAPIEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
  },
+ "webkit:flag:FilterLinkDecorationByDefaultEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:GeolocationApproximateEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:HTMLEnhancedSelectAlwaysCloneOptionsIntoSelectedContent": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:HTMLEnhancedSelectMultipleAndListBoxEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:HTMLInCanvasEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:ImageElementImmersiveEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
  "webkit:flag:LoadWebArchiveWithEphemeralStorageEnabled": {
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:flag:ModelElementSTLEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:PerEdgeViewportFitEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:RemoteSnapshottingPrintProcessEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:RequestIdleCallbackEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:ScopedViewTransitionsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:SpatialVideoRenderingEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
  },
  "webkit:flag:SpeculationRulesPrefetchEnabled": {
   "first_seen": "2026-12-23",
@@ -1333,6 +3648,36 @@
   "first_seen": "2026-12-23",
   "last_verified": "2026-12-23",
   "last_week": "2026-w51"
+ },
+ "webkit:flag:UnifiedModelRenderingEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:VideoSoftwareDecodingInContentProcessEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:WebAnimationsCustomEffectsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit:flag:WebCodecsHighBitDepthEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w49"
+ },
+ "webkit:flag:WebGPUImportLinearHDRHeadroomEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w50"
+ },
+ "webkit:flag:WebGPUImportLinearHeadroomEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-13",
+  "last_week": "2026-w50"
  },
  "webkit:flag:WebRTCPostQuantumKeyAgreementEnabled": {
   "first_seen": "2026-12-23",

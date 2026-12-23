@@ -2,12 +2,8 @@
  "week": "2026-w51",
  "window_start": "2026-12-14",
  "window_end": "2026-12-20",
- "generated_at": "2026-12-23T10:18:24.609Z",
+ "generated_at": "2026-12-23T10:32:24.452Z",
  "counts": {
-  "chromium": {
-   "flags": 1455,
-   "changes": 67
-  },
   "webkit": {
    "flags": 864,
    "changes": 9
@@ -16,19 +12,23 @@
    "flags": 617,
    "changes": 6
   },
+  "chromium": {
+   "flags": 1455,
+   "changes": 67
+  },
   "chromestatus": {
    "changes": 29
-  },
-  "ladybird": {
-   "commits": 2675,
-   "changes": 25
   },
   "servo": {
    "commits": 131,
    "changes": 14
   },
+  "ladybird": {
+   "commits": 2675,
+   "changes": 25
+  },
   "gecko-positions": {
-   "changes": 7
+   "changes": 8
   },
   "webkit-positions": {
    "changes": 14
@@ -392,6 +392,32 @@
    ],
    "matched": [
     "iframe"
+   ],
+   "first_seen": "2026-12-23"
+  },
+  {
+   "key": "gecko-positions:issue:1277",
+   "engine": "gecko",
+   "source": "standards-position",
+   "kind": "position-updated",
+   "name": "Extend CSP script-src hashes",
+   "title": null,
+   "description": "venue: W3C, position: neutral",
+   "status_before": null,
+   "status_after": "open",
+   "date": "2026-12-15",
+   "sources": [
+    {
+     "label": "mozilla/standards-positions #1277",
+     "href": "https://github.com/mozilla/standards-positions/issues/1277"
+    }
+   ],
+   "score": 3,
+   "topics": [
+    "sandboxing"
+   ],
+   "matched": [
+    "csp"
    ],
    "first_seen": "2026-12-23"
   },

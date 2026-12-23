@@ -170,8 +170,9 @@ test("every week page has a data file and every data file a page", () => {
     const keys = new Set(data.entries.map((e) => e.key));
     for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(keys.has(m[1]), `${w}: highlight ${m[1]} is not an entry`);
     const notesFile = path.join(root, "data/browserchanges/notes", `${w}.json`);
-    const why = fs.existsSync(notesFile) ? JSON.parse(fs.readFileSync(notesFile, "utf8")).why : {};
-    for (const [k, text] of Object.entries(why)) assert.ok(keys.has(k) && text.trim(), `${w}: explanation for ${k} has no entry or no text`);
+    const { what = {}, why = {} } = fs.existsSync(notesFile) ? JSON.parse(fs.readFileSync(notesFile, "utf8")) : {};
+    for (const map of [what, why]) for (const [k, text] of Object.entries(map)) assert.ok(keys.has(k) && text.trim(), `${w}: explanation for ${k} has no entry or no text`);
+    assert.deepEqual(Object.keys(what).sort(), Object.keys(why).sort(), `${w}: every explained entry needs both "what" and "why"`);
     for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(why[m[1]], `${w}: highlight ${m[1]} does not say why it is important`);
     for (const e of data.entries) assert.ok(e.sources.length && e.sources.every((s) => /^https:\/\//.test(s.href)), `${w}: ${e.key} needs https sources`);
   }

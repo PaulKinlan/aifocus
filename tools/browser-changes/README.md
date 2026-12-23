@@ -17,7 +17,7 @@ generated and human reviewed; keep that line if the layout changes.
 | `tools/browser-changes/snapshots/*.json` | Parsed flag files from the last run. The next run diffs against these. Generated. |
 | `data/browserchanges/topics.json` | Topics, keywords and background links. Edit this to change what counts as relevant. |
 | `data/browserchanges/w3c.json` | W3C repos and mailing lists to read, with their group and topics. |
-| `data/browserchanges/notes/<week>.json` | `why`: entry key to the "Why this is important" text. Written at review. |
+| `data/browserchanges/notes/<week>.json` | `what` and `why`: entry key to the "What it is" and "Why this is important" text. Each explained entry needs both. Written at review. |
 | `data/browserchanges/weeks/<week>.json` | One week's entries. Generated; do not hand-edit. |
 | `data/browserchanges/ledger.json` | `first_seen` / `last_verified` / `last_week` per entry key. Generated. |
 | `content/browser-changes/<week>.md` | The week's page. Created once by the collector; the body (summary) and `highlights` front matter are written at review and never overwritten. |
@@ -72,10 +72,15 @@ A scheduled Claude task runs every Monday at 07:13 UTC in a fresh cloud session:
    previous ISO week.
 2. It reads the week's data, writes a short summary into the page body and picks
    highlights (including changes whose relevance is not obvious from the name),
-   explains why each relevant change is important in `notes/<week>.json`,
+   says in plain words what each relevant change is and why it is important in
+   `notes/<week>.json` (assume the reader has not heard of the feature),
    and adds keywords to `topics.json` if something was misfiled.
 3. It builds the site, runs the link check and the browser-changes tests, pushes,
    and opens the PR `browser changes: <week>` assigned to Paul.
 4. Paul reviews and merges. Merging publishes the week.
 
 To run a week by hand: `GITHUB_TOKEN=... node tools/browser-changes/collect.mjs --week 2026-w51`.
+This also works for past weeks. ChromeStatus and issue labels only expose their
+latest state, so a week collected late misses ChromeStatus entries that were
+edited again afterwards, and the page says so. An older week never overwrites
+the snapshots of a newer one.

@@ -48,7 +48,11 @@
         "machine learning",
         "browser.ml",
         "webml",
-        "cross-origin storage"
+        "cross-origin storage",
+        "smartwindow",
+        "smart window",
+        "aitab",
+        "ai-scheme"
       ],
       "related": [
         {
@@ -138,7 +142,9 @@
         "document policy",
         "documentpolicy",
         "local network access",
-        "private network access"
+        "private network access",
+        "document-isolation-policy",
+        "documentisolationpolicy"
       ],
       "related": [
         {

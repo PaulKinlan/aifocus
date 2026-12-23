@@ -258,9 +258,13 @@ async function collectChromeStatus(win) {
     });
 }
 
+// Links typed into ChromeStatus by hand can be plain http or not a URL at all.
 function dedupeSources(list) {
   const seen = new Set();
-  return list.filter((s) => s.href && !seen.has(s.href) && seen.add(s.href));
+  return list
+    .map((s) => ({ ...s, href: s.href?.trim().replace(/^http:/i, "https:") }))
+    .filter((s) => /^https:\/\//i.test(s.href || ""))
+    .filter((s) => s.href && !seen.has(s.href) && seen.add(s.href));
 }
 
 // ---------------------------------------------------------------- GitHub-hosted projects
@@ -286,23 +290,34 @@ async function collectCommits(win, { id, label, repo, branch, filter }) {
 }
 
 async function collectPositions(win, { id, label, repo }) {
-  const issues = await ghList(`repos/${repo}/issues?state=all&sort=updated&direction=desc&since=${win.start.toISOString()}`, 300);
+  const since = win.start.toISOString();
+  const inWindow = (t) => t && new Date(t) >= win.start && new Date(t) < win.end;
+  const [issues, comments] = await Promise.all([
+    ghList(`repos/${repo}/issues?state=all&sort=updated&direction=desc&since=${since}`, 1000),
+    ghList(`repos/${repo}/issues/comments?sort=created&direction=asc&since=${since}`, 2000),
+  ]);
+  // updated_at only holds the latest edit, so an earlier week also needs the comments made in it.
+  const lastComment = new Map(comments.filter((c) => inWindow(c.created_at)).map((c) => [Number(c.issue_url.split("/").pop()), c.created_at]));
+  const active = (i) => [i.created_at, i.closed_at, i.updated_at, lastComment.get(i.number)].filter(inWindow).sort().pop();
   return issues
-    .filter((i) => !i.pull_request && new Date(i.updated_at) < win.end)
+    .filter((i) => !i.pull_request && active(i))
     .map((i) => {
       const position = (i.labels || []).map((l) => l.name).filter((n) => /^position:|^venue:|^topic:/i.test(n));
-      const opened = new Date(i.created_at) >= win.start;
+      const opened = inWindow(i.created_at);
       return {
         key: `${id}:issue:${i.number}`,
         engine: id.split("-")[0],
         source: "standards-position",
-        kind: opened ? "position-opened" : i.state === "closed" && i.closed_at && new Date(i.closed_at) >= win.start ? "position-closed" : "position-updated",
+        kind: opened ? "position-opened" : inWindow(i.closed_at) ? "position-closed" : "position-updated",
         name: i.title.slice(0, 200),
         title: null,
         description: position.join(", "),
         status_before: null,
-        status_after: position.find((p) => /^position:/i.test(p))?.replace(/^position:\s*/i, "") || i.state,
-        date: ymd(new Date(i.updated_at)),
+        // Labels carry no date. An issue closed after this window had no final position yet.
+        status_after: i.closed_at && new Date(i.closed_at) >= win.end
+          ? "open"
+          : position.find((p) => /^position:/i.test(p))?.replace(/^position:\s*/i, "") || i.state,
+        date: ymd(new Date(active(i))),
         sources: [{ label: `${label} #${i.number}`, href: i.html_url }],
       };
     });
@@ -439,7 +454,7 @@ async function main() {
   const snapshots = [];
   const counts = {};
 
-  for (const engine of ENGINES) {
+  await Promise.all(ENGINES.map(async (engine) => {
     try {
       const r = await collectEngine(engine, win, notes);
       entries.push(...r.entries);
@@ -448,7 +463,7 @@ async function main() {
     } catch (e) {
       notes.push(`${engine.label}: flag file not read (${e.message}).`);
     }
-  }
+  }));
 
   try {
     const cs = await collectChromeStatus(win);
@@ -467,27 +482,27 @@ async function main() {
     { id: "servo", label: "Servo", repo: "servo/servo", branch: "main",
       filter: (t) => !/^(build|chore|deps|ci|wpt)\b|bump |update .* to /i.test(t) && commitMatters(t) },
   ];
-  for (const p of projects) {
-    if (!TOKEN) { notes.push(`${p.label}: skipped, the GitHub API needs GITHUB_TOKEN.`); continue; }
+  await Promise.all(projects.map(async (p) => {
+    if (!TOKEN) { notes.push(`${p.label}: skipped, the GitHub API needs GITHUB_TOKEN.`); return; }
     try {
       const r = await collectCommits(win, p);
       entries.push(...r.entries);
       counts[p.id] = { commits: r.all, changes: r.entries.length };
       if (r.all >= 5000) notes.push(`${p.label}: stopped at 5000 commits; later commits in the week were not read.`);
     } catch (e) { notes.push(`${p.label}: not read (${e.message}).`); }
-  }
+  }));
   const positions = [
     { id: "gecko-positions", label: "mozilla/standards-positions", repo: "mozilla/standards-positions" },
     { id: "webkit-positions", label: "WebKit/standards-positions", repo: "WebKit/standards-positions" },
   ];
-  for (const p of positions) {
-    if (!TOKEN) { notes.push(`${p.label}: skipped, the GitHub API needs GITHUB_TOKEN.`); continue; }
+  await Promise.all(positions.map(async (p) => {
+    if (!TOKEN) { notes.push(`${p.label}: skipped, the GitHub API needs GITHUB_TOKEN.`); return; }
     try {
       const r = await collectPositions(win, p);
       entries.push(...r);
       counts[p.id] = { changes: r.length };
     } catch (e) { notes.push(`${p.label}: not read (${e.message}).`); }
-  }
+  }));
 
   const w3c = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "w3c.json"), "utf8"));
   const topicWeight = new Map(topics.topics.map((t) => [t.id, t.weight]));
@@ -509,6 +524,16 @@ async function main() {
 
   const today = ymd(new Date());
   const ledger = loadJson(LEDGER, {});
+  // Collecting an older week must not replace newer snapshots, and "still defined"
+  // is judged against the newest flag files rather than that week's.
+  const newest = snapshots.map((x) => {
+    const saved = loadJson(path.join(SNAP_DIR, `${x.engine}.json`), null);
+    return saved?.window_end > x.window_end ? saved : x;
+  });
+  const backfill = newest.some((x, i) => x !== snapshots[i]);
+  if (backfill) notes.push(`This week was collected later, on ${today}. ChromeStatus records only the latest edit to an entry, so entries edited again since then are missing, and labels and statuses on issues are as they were on that date.`);
+  const current = new Map(newest.map((x) => [x.engine, x.flags]));
+  const defined = (key) => { const m = /^(chromium|webkit|gecko):flag:(.+)$/.exec(key); return !m || !!current.get(m[1])?.[m[2]]; };
   for (const e of entries) {
     Object.assign(e, scoreEntry(topics, e.name, e.title, e.description, (e.components || []).join(" ")));
     for (const id of e.forced_topics || []) {
@@ -517,16 +542,15 @@ async function main() {
     }
     delete e.forced_topics; delete e.matched_only;
     const l = ledger[e.key] || { first_seen: today };
-    l.last_verified = today;
-    l.last_week = win.id;
+    // A removed flag was last verified by the snapshot before it went.
+    const verified = defined(e.key) ? today : backfill ? ymd(new Date(win.end - 86400000)) : today;
+    if (!l.last_verified || verified > l.last_verified) l.last_verified = verified;
+    if (!l.last_week || win.id > l.last_week) l.last_week = win.id;
     ledger[e.key] = l;
     e.first_seen = l.first_seen;
   }
-  // Re-verify flags reported in earlier weeks: still defined in today's file means verified today.
-  const current = new Map(snapshots.map((s) => [s.engine, s.flags]));
   for (const [key, l] of Object.entries(ledger)) {
-    const m = /^(chromium|webkit|gecko):flag:(.+)$/.exec(key);
-    if (m && current.get(m[1])?.[m[2]]) l.last_verified = today;
+    if (/^(chromium|webkit|gecko):flag:/.test(key) && defined(key)) l.last_verified = today;
   }
   entries.sort((a, b) => b.score - a.score || a.engine.localeCompare(b.engine) || a.name.localeCompare(b.name));
 
@@ -550,7 +574,7 @@ async function main() {
 
   writeJson(path.join(WEEKS_DIR, `${win.id}.json`), week);
   writeJson(LEDGER, Object.fromEntries(Object.entries(ledger).sort(([a], [b]) => a.localeCompare(b))));
-  for (const s of snapshots) writeJson(path.join(SNAP_DIR, `${s.engine}.json`), s);
+  for (const s of newest) writeJson(path.join(SNAP_DIR, `${s.engine}.json`), s);
   const page = path.join(CONTENT_DIR, `${win.id}.md`);
   if (!fs.existsSync(page)) { fs.mkdirSync(CONTENT_DIR, { recursive: true }); fs.writeFileSync(page, pageStub(win)); }
   console.log(`wrote data/browserchanges/weeks/${win.id}.json and content/browser-changes/${win.id}.md`);
