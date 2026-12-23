@@ -7,6 +7,8 @@ import { normalizePostPath } from "./reader.js";
 
 export const PUBLIC_APPVIEW = "https://public.api.bsky.app";
 export const CONSTELLATION_BASE = "https://constellation.microcosm.blue";
+// public.api.bsky.app answers searchPosts with 403; this host serves it.
+const SEARCH_APPVIEW = "https://api.bsky.app";
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 export const ERROR_CACHE_TTL_MS = 2 * 60 * 1000;
 export const FETCH_TIMEOUT_MS = 4500;
@@ -241,7 +243,7 @@ export async function getEssayBlueskyDiscussion(
     fetchFn,
   );
   const searchPromise = fetchJsonBounded(
-    `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(canonicalUrl)}&limit=20`,
+    `${SEARCH_APPVIEW}/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(canonicalUrl)}&limit=20`,
     fetchFn,
   );
 
@@ -253,10 +255,11 @@ export async function getEssayBlueskyDiscussion(
     searchPromise,
   ]);
 
+  // Search only adds posts the backlink index missed, so its failure does not
+  // make the discussion incomplete.
   let hadUpstreamFailure =
     extSettled.status === "rejected" ||
     facetSettled.status === "rejected" ||
-    searchSettled.status === "rejected" ||
     (canonicalAtUri ? threadSettled.status === "rejected" || quotesSettled.status === "rejected" : false);
 
   let canonicalPost = canonicalRow?.at_uri
