@@ -49,15 +49,18 @@ Then:
    add or adjust the `claims` entry in `series.json` so the page keeps showing
    what was written.
 
-The journal has a wrapper and a systemd timer that run the collectors
-unattended on the 1st: `~/journal/scripts/aifocus-stats-monthly.sh` and
-`~/journal/scripts/systemd/aifocus-stats-monthly.timer` (copy both units to
-`~/.config/systemd/user/` and `systemctl --user enable --now
-aifocus-stats-monthly.timer`; until 2026-11-01 they were never installed, so
-the GitHub series sat at March). The wrapper writes the report to
-`~/journal/reports/aifocus-stats-<date>.md`, then commits and pushes the data
-files only (`static/data/`, `data/stats.json`). Reviewing the report against
-the essays (step 4) stays manual.
+The run is automated by `.github/workflows/stats-monthly.yml`, on GitHub's
+runners at 04:17 UTC on the 1st (and on demand from the Actions tab). It runs
+`update.sh` with the workflow's `GITHUB_TOKEN`, checks `build.py --check`, the
+stats unit tests and the internal links, then pushes a `stats/<date>` branch
+and opens a pull request whose description is the change report. If Actions
+may not open pull requests in this repository, it opens an issue with the
+report and a compare link instead. Steps 2 and 4 stay manual: review the
+report against the essays before merging.
+
+The earlier journal wrapper and systemd timer
+(`~/journal/scripts/aifocus-stats-monthly.sh`) depended on one local machine;
+the last run it produced is 2026-11-11.
 
 ## How the GitHub collector stays cheap
 

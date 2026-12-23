@@ -442,6 +442,21 @@ def case_openrouter_chart_epoch_and_window_edges():
     assert json.loads(included[1][6])["window_days"] == 7, included
 
 
+def case_openrouter_chart_without_code_category():
+    # OpenRouter's December 2026 taxonomy has "software", not "code". The weekly
+    # totals must still be written; the programming estimate must be skipped,
+    # not computed from a different bucket.
+    mod = load("stats_collect_openrouter", "tools/stats/collect-openrouter.py")
+    series = {"id": "openrouter-tokens", "kind": "openrouter-chart"}
+    payload = {"data": {"data": [{"x": "2026-11-02", "ys": {"Model A": 100}}]}}
+    spend = {"data": {"tokens": {"windowDays": 30, "macroCategories": [
+        {"key": "software", "label": "Software", "spendShare": 0.51},
+    ]}}}
+    with Stub([FakeResponse(json.dumps(payload))]):
+        rows = mod.chart_rows(series, "2026-11-09", spend)
+    assert [(row[0], row[4]) for row in rows] == [("All tokens per week", 100)], rows
+
+
 def case_openrouter_main_csv_and_dispatch():
     mod = load("stats_collect_openrouter", "tools/stats/collect-openrouter.py")
     with tempfile.TemporaryDirectory() as tmp:
@@ -939,6 +954,7 @@ CASES = {
     "openrouter-rejects-hostile-chart-tokens": case_openrouter_rejects_hostile_chart_tokens,
     "openrouter-chart-epoch-and-window-edges": case_openrouter_chart_epoch_and_window_edges,
     "openrouter-main-csv-and-dispatch": case_openrouter_main_csv_and_dispatch,
+    "openrouter-chart-without-code-category": case_openrouter_chart_without_code_category,
     "model-gap-accepts-releases-and-features": case_model_gap_accepts_releases_and_features,
     "model-gap-rejects-bad-milestone-or-date": case_model_gap_rejects_bad_milestone_or_date,
     "model-gap-rejects-bad-chromestatus-feature": case_model_gap_rejects_bad_chromestatus_feature,

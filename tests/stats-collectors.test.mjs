@@ -53,6 +53,7 @@ const CASES = [
   "openrouter-rejects-hostile-chart-tokens",
   "openrouter-chart-epoch-and-window-edges",
   "openrouter-main-csv-and-dispatch",
+  "openrouter-chart-without-code-category",
   "model-gap-accepts-releases-and-features",
   "model-gap-rejects-bad-milestone-or-date",
   "model-gap-rejects-bad-chromestatus-feature",
