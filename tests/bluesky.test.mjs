@@ -1574,6 +1574,7 @@ test("checkBluesky stores counts, records new responses, and emails each pending
     ...extra,
   });
   let down = false;
+  let searchDown = false;
   const fetchFn = async (url) => {
     if (down) throw new Error("network down");
     const u = new URL(url);
@@ -1588,6 +1589,8 @@ test("checkBluesky stores counts, records new responses, and emails each pending
       return Response.json({ thread: { post: post(target, "x", "root"), replies: [{ post: reply, replies: [] }] } });
     }
     if (u.pathname.endsWith("searchPosts")) {
+      // The public host refuses this method.
+      if (searchDown || u.hostname === "public.api.bsky.app") return new Response("Forbidden", { status: 403 });
       return Response.json({ posts: [post(share, "paul.kinlan.me", `new ${ORIGIN}/setting-goals/`, { replyCount: 1 })] });
     }
     return Response.json({ posts: [], links: [] });
@@ -1611,6 +1614,12 @@ test("checkBluesky stores counts, records new responses, and emails each pending
   const [stat] = await listStats(env);
   assert.equal(stat.likes, 4);
   assert.equal(stat.reposts, 2);
+
+  // Without search the page still counts as read, so it is not read every run.
+  searchDown = true;
+  await db.prepare("UPDATE bluesky_stats SET scanned_responses = 0").run();
+  await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 3500 });
+  assert.equal((await db.prepare("SELECT scanned_responses AS n FROM bluesky_stats").first()).n, 1);
 
   // An outage reports an error and keeps the last counts.
   down = true;
