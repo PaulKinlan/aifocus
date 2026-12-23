@@ -48,13 +48,21 @@ def get(path):
 
 
 def code_share(task_spend, which):
+    """(share, window_days) for the "code" macro category, or (None, window_days)
+    when the feed has no such category. OpenRouter replaced code/agent/data/general
+    with software/data/information/... in December 2026; "software" is not the
+    same bucket (it also takes what was counted as agent), so it is not used as a
+    stand-in and the programming estimate is skipped instead."""
+    window = non_negative_int(task_spend["data"][which].get("windowDays", 30), "openrouter windowDays")
     cats = task_spend["data"][which]["macroCategories"]
-    row = next(c for c in cats if c["key"] == "code")
+    row = next((c for c in cats if c.get("key") == "code"), None)
+    if row is None:
+        return None, window
     # the field is called spendShare under both "tokens" and "spend"; a share
     # is a fraction, so anything outside [0, 1] (or NaN, which json.loads
     # accepts) means a broken feed, not a real share
     share = finite_in_range(row.get("spendShare", row.get("share", 0)), 0, 1, f"openrouter code spendShare ({which})")
-    return share, non_negative_int(task_spend["data"][which].get("windowDays", 30), "openrouter windowDays")
+    return share, window
 
 
 def chart_rows(series, run_date, task_spend):
@@ -63,6 +71,10 @@ def chart_rows(series, run_date, task_spend):
     epoch = datetime.strptime(series.get("epoch", "2025-10-27"), "%Y-%m-%d").date()
     rd = datetime.strptime(run_date, "%Y-%m-%d").date()
     share, window = code_share(task_spend, "tokens")
+    if share is None:
+        keys = ", ".join(str(c.get("key")) for c in task_spend["data"]["tokens"]["macroCategories"])
+        print(f"openrouter: no 'code' task category (feed has: {keys}); writing weekly totals only, "
+              "no programming estimate", file=sys.stderr)
     window_start = rd - timedelta(days=window)
     rows = []
     for p in points:
@@ -73,7 +85,7 @@ def chart_rows(series, run_date, task_spend):
         total = int(round(sum(finite_in_range(v, 0, None, f"openrouter token count {start.isoformat()}") for v in p["ys"].values())))
         rows.append(["All tokens per week", start.isoformat(), end.isoformat(), "weekly", total, PAGE,
                      json.dumps({"models": len(p["ys"]) - (1 if "Others" in p["ys"] else 0), "others": int(round(float(p["ys"].get("Others", 0))))})])
-        if start >= window_start and end < rd:
+        if share is not None and start >= window_start and end < rd:
             rows.append(["Programming tokens per week (estimate)", start.isoformat(), end.isoformat(), "weekly",
                          int(round(total * share)), "https://openrouter.ai/rankings#task-spend",
                          json.dumps({"code_token_share": round(share, 4), "window_days": window})])
@@ -87,13 +99,18 @@ def share_rows(series, run_date, task_spend):
         block = task_spend["data"][which]
         window = non_negative_int(block.get("windowDays", 30), f"openrouter windowDays ({which})")
         end = rd - timedelta(days=1)  # one snapshot per run, dated the last day of the window
+        # December 2026: OpenRouter replaced code/agent/data/general with
+        # software/data/information/... A new-taxonomy "Data" is not the old
+        # "Data", so new-taxonomy rows get their own tool names instead of
+        # extending the old lines (series.json decides whether they are shown).
+        suffix = "" if any(c.get("key") == "code" for c in block["macroCategories"]) else ", new categories"
         for cat in block["macroCategories"]:
             # every macro category's share is validated like code_share()'s:
             # a share is a fraction in [0, 1], and json.loads happily hands us
             # NaN/Infinity for a broken feed (aifocus-09r5)
             share = finite_in_range(cat.get("spendShare", cat.get("share", 0)), 0, 1,
                                     f"openrouter {cat['label']} share of {label}")
-            rows.append([f"{cat['label']} share of {label} (30 days)", end.isoformat(), end.isoformat(), "snapshot",
+            rows.append([f"{cat['label']} share of {label} (30 days{suffix})", end.isoformat(), end.isoformat(), "snapshot",
                          round(share * 100, 2),
                          "https://openrouter.ai/rankings#task-spend", json.dumps({"window_days": window})])
     return rows

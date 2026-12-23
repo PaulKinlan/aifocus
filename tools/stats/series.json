@@ -38,6 +38,8 @@
           "label": "Copilot coding agent",
           "method": "Bot author account",
           "query": "author:copilot-swe-agent[bot]",
+          "hold_from": "2026-11-09",
+          "hold_reason": "From mid-November 2026 almost no commits carry the copilot-swe-agent[bot] author (20,647 by its noreply email in w/c 12 Oct, 89 in w/c 7 Dec) while the same bot's PR comments held steady, so the query stopped tracking the agent.",
           "slot": 3
         },
         {
@@ -171,7 +173,9 @@
       "caveats": [
         "Public repositories only. Private and enterprise usage is invisible.",
         "Detection is uneven: Claude Code adds a trailer by default, Copilot inline completions add nothing, Cursor and Codex changed their trailer behaviour during the window.",
-        "GitHub total_count is approximate and drifts for weeks after the fact, so the latest run overrides earlier runs for the same week; the per-run values are kept in the data file."
+        "GitHub total_count is approximate and drifts for weeks after the fact, so the latest run overrides earlier runs for the same week; the per-run values are kept in the data file.",
+        "Copilot coding agent: from the week of 9 November 2026 almost no public commits carry the copilot-swe-agent[bot] author (89 in the week of 7 December, against about 15,000 a week in October), while the same bot's pull request comments held steady and other bot accounts (Dependabot, Renovate, Devin) did not drop. That points to an attribution or indexing change, not a fall in use, so weeks from 9 November are kept in the CSV but left off the chart and table.",
+        "Jules: Google made Jules read-only on 11 November 2026 and shuts it down on 31 December 2026, so its fall to about ten commits a week is real."
       ],
       "samples": 2
     },
@@ -276,6 +280,8 @@
       "tools": [
         {
           "name": "Copilot SWE Agent (author)",
+          "hold_from": "2026-11-01",
+          "hold_reason": "Bot-authored PRs fell 70% in November 2026 while the bot's PR comments held steady; same attribution break as the ai-commits line.",
           "label": "Copilot coding agent",
           "method": "PR author",
           "query": "is:pr author:copilot-swe-agent[bot]",
@@ -439,6 +445,8 @@
       "caveats": [
         "Author-account queries only see bots that open PRs under their own account; Claude Code PRs are opened by the human, so the body marker is used instead.",
     "The chatgpt-codex-connector bot account has authored almost no pull requests since March 2026 (three in August, one in October), so the Codex line here no longer reflects Codex use; PRs made with Codex now appear under the user's own account with no marker this series can match.",
+    "Copilot coding agent: bot-authored PRs fell from 61,177 in October 2026 to 18,581 in November while the bot's PR comments held steady (27,655 to 21,854), the same break as in the commit series, so months from November 2026 are kept in the CSV but left off the chart and table.",
+    "Jules: Google made Jules read-only on 11 November 2026 and shuts it down on 31 December 2026, so its November fall is real.",
     "The sweep-ai bot account no longer exists on GitHub (the Search API returns a validation error for it), so its rows stop at the last successful run and it is not re-measured."
       ]
     },
