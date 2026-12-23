@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-11",
+  "updated": "2026-12-23",
   "cutoffBasis": "published knowledge or training-data cutoff",
   "note": "Cutoff = the model's published knowledge cutoff, training-data cutoff, or closest published equivalent. When a source only publishes month granularity, the date uses the last day of that month so the chart is conservative; exact day-level cutoffs use the published date. Anthropic publishes both training-data and reliable knowledge cutoffs (both June 2026 for the Claude 5.5 and Fable 5 lines). Models whose cards omit a structured cutoff date (such as DeepSeek V4 and Mistral Large 4) are excluded rather than guessed. Chrome stable dates are from Chromium Dash; feature lists are the shipped stable entries per milestone from chromestatus.com (Enabled by default, Stepped rollout, Deprecated, and Removed). Edit this file to update models; tools/stats/collect-model-gap.py refreshes milestones and features.",
   "models": [
@@ -1114,6 +1114,7 @@
         "css-text-overflow-string-value",
         "disconnect-websockets-on-bfcache-entry",
         "expose-progressevent-in-service-workers",
+        "global-privacy-control-in-chrome",
         "html-in-canvas",
         "language-detector-api-on-android",
         "long-animation-frames-style-and-layout-duration",
@@ -1121,6 +1122,47 @@
         "ship-anchor-visible-and-anchor-valid-and-deprecate-the-plural-versions",
         "web-bluetooth-make-bluetoothremotegattserver-an-eventtarget",
         "webgpu-atomic-vec2u-min-max"
+      ]
+    },
+    {
+      "m": 158,
+      "date": "2026-11-17",
+      "features": [
+        "css-custom-highlight-universal-selector-highlight",
+        "css-flow-start-and-flow-end-alignment-keywords",
+        "deprecate-and-remove-xslt",
+        "html-install-element",
+        "media-element-pseudo-classes",
+        "object-fit-and-object-position-apply-to-svg-documents-in-object-and-embed",
+        "offlineaudiocontext-incremental-rendering",
+        "permissions-policy-focus-without-user-activation",
+        "source-specific-multicast-for-direct-sockets-api",
+        "support-for-webhid",
+        "svg-textpath-side-attribute",
+        "web-install-api",
+        "webtransport-anticipated-concurrent-incoming-streams",
+        "webtransport-draining",
+        "webtransport-reliability-attributes"
+      ]
+    },
+    {
+      "m": 159,
+      "date": "2026-12-08",
+      "features": [
+        "accentcolor-accentcolortext-follows-accent-color-value",
+        "add-javascripturls-option-to-sanitizerconfig-and-sanitizer",
+        "background-layer-count-independence",
+        "cssimportrule-stylesheet",
+        "mediasession-return-promise-undefined-from-setmicrophoneactive-and-setcameraacti",
+        "prerendering-cross-origin-iframes",
+        "scroll-snap-for-single-axis-scroll-containers",
+        "serviceworker-static-routing-distinct-typeerror-message-for-cancelled-race-netwo",
+        "speechrecognitionresult-timestamps-webspeech-api",
+        "webtransport-congestion-control",
+        "webtransport-datagram-readable-stream-type",
+        "webtransport-datagram-writable-streams-and-prioritization",
+        "webtransport-keying-material-export",
+        "webtransport-receive-stream"
       ]
     }
   ]

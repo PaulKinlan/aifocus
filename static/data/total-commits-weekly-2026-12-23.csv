@@ -1,0 +1,9 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+All commits,2026-10-26,2026-11-01,weekly,66689060,https://github.com/search?q=author-date%3A2026-10-26..2026-11-01&type=commits,"[65693360, 66689060, 69899140]"
+All commits,2026-11-02,2026-11-08,weekly,60738096,https://github.com/search?q=author-date%3A2026-11-02..2026-11-08&type=commits,"[60264935, 60738096, 77076542]"
+All commits,2026-11-09,2026-11-15,weekly,70996819,https://github.com/search?q=author-date%3A2026-11-09..2026-11-15&type=commits,"[70508263, 70996819, 87334420]"
+All commits,2026-11-16,2026-11-22,weekly,73828161,https://github.com/search?q=author-date%3A2026-11-16..2026-11-22&type=commits,"[70465705, 73828161, 88508145]"
+All commits,2026-11-23,2026-11-29,weekly,72564567,https://github.com/search?q=author-date%3A2026-11-23..2026-11-29&type=commits,"[64664252, 72564567, 77881759]"
+All commits,2026-11-30,2026-12-06,weekly,69489462,https://github.com/search?q=author-date%3A2026-11-30..2026-12-06&type=commits,"[63518779, 69489462, 74129549]"
+All commits,2026-12-07,2026-12-13,weekly,78888528,https://github.com/search?q=author-date%3A2026-12-07..2026-12-13&type=commits,"[71907162, 78888528, 82203066]"
+All commits,2026-12-14,2026-12-20,weekly,98408947,https://github.com/search?q=author-date%3A2026-12-14..2026-12-20&type=commits,"[94620724, 98408947, 105283328]"

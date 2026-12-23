@@ -151,3 +151,11 @@ date	vendor	series	model	tier	notes
 2026-10-26	OpenAI	GPT Terra	GPT-6.1 Terra	standard	OpenRouter openai/gpt-6.1-terra
 2026-11-09	Anthropic	Claude Fable	Claude Fable 5.2	frontier	OpenRouter anthropic/claude-fable-5.2
 2026-11-10	Google	Gemini Pro	Gemini 4 Carbon	frontier	OpenRouter google/gemini-4-carbon
+2026-11-16	Alibaba	Qwen	Qwen4-Max	frontier	OpenRouter qwen/qwen4-max
+2026-11-17	OpenAI	GPT	GPT-6.2 Sol	frontier	OpenRouter openai/gpt-6.2-sol
+2026-11-17	OpenAI	o-series	GPT-6.2 Astra	frontier	OpenRouter openai/gpt-6.2-astra
+2026-12-02	Zhipu	GLM	GLM-5.4	frontier	OpenRouter z-ai/glm-5.4
+2026-12-03	MiniMax	MiniMax	MiniMax M4	frontier	OpenRouter minimax/minimax-m4
+2026-12-11	OpenAI	o-series	GPT-6.3 Astra	frontier	OpenRouter openai/gpt-6.3-astra
+2026-12-21	Anthropic	Claude Opus	Claude Opus 5.6	frontier	OpenRouter anthropic/claude-opus-5.6
+2026-12-21	Anthropic	Claude Sonnet	Claude Sonnet 5.6	frontier	OpenRouter anthropic/claude-sonnet-5.6
