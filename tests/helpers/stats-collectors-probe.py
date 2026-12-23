@@ -455,6 +455,10 @@ def case_openrouter_chart_without_code_category():
     with Stub([FakeResponse(json.dumps(payload))]):
         rows = mod.chart_rows(series, "2026-11-09", spend)
     assert [(row[0], row[4]) for row in rows] == [("All tokens per week", 100)], rows
+    spend["data"]["spend"] = spend["data"]["tokens"]
+    names = [row[0] for row in mod.share_rows({}, "2026-11-09", spend)]
+    assert names == ["Software share of tokens (30 days, new categories)",
+                     "Software share of spend (30 days, new categories)"], names
 
 
 def case_openrouter_main_csv_and_dispatch():
