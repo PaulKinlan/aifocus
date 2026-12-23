@@ -194,6 +194,48 @@ class StatsBuildTest(unittest.TestCase):
         self.assertNotIn("missing tool", report)
         self.assertIn("## Empty (`empty`)\n\nNo data yet.", report)
 
+    def test_format_update_page_front_matter_and_units(self):
+        compiled = {
+            "generated": "2026-01-23",
+            "series": [
+                {
+                    "title": "Service workers", "id": "sw", "unit": "% of page loads", "granularity": "weekly",
+                    "period_count": 2, "last_period_label": "w/c 5 Jan 2026",
+                    "runs": [{"date": "2026-01-23"}],
+                    "tools": [{
+                        "label": "SW controlled", "chart": True,
+                        "latest": {"s": "2026-01-05", "e": "2026-01-11", "full": "18.609%"},
+                        "ago": {"s": "2025-12-29", "e": "2026-01-04"},
+                        "change_ago": {"fmt": "+0.1 pts (+0%)"},
+                        "points": [],
+                    }],
+                    "claims": [],
+                    "derived": [],
+                },
+                {"title": "Empty", "id": "empty", "unit": "records", "granularity": "weekly",
+                 "period_count": 0, "last_period_label": "", "runs": [], "tools": [], "claims": [], "derived": []},
+            ],
+        }
+        md = build.format_update_page(
+            compiled,
+            "2026-01-23",
+            title='stats update, jan 2026: "test"',
+            intro="Short factual intro.",
+            pub_date="2026-01-23T12:00:00Z",
+        )
+        self.assertTrue(md.startswith("---\n"))
+        _, fm, body = md.split("---\n", 2)
+        self.assertIn('title: "stats update, jan 2026: \\"test\\""', fm)
+        self.assertIn("date: 2026-01-23T12:00:00Z", fm)
+        self.assertIn('run_date: "2026-01-23"', fm)
+        self.assertIn("Short factual intro.", body)
+        self.assertIn("## [Service workers](https://aifoc.us/stats/#sw)", body)
+        self.assertIn("**SW controlled**: 18.609% of page loads (w/c 5 Jan 2026)", body)
+        self.assertNotIn("% %", body)
+        self.assertNotIn("Empty", body)
+        for line in body.splitlines():
+            self.assertFalse(line.startswith("# "), f"unexpected h1 in body: {line!r}")
+
 
 if __name__ == "__main__":
     unittest.main()

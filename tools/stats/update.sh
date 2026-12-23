@@ -48,7 +48,7 @@ for s in $SERIES; do
 done
 [ -n "$DRY" ] && exit 0
 
-python3 -B tools/stats/build.py ${STATS_REPORT:+--report "$STATS_REPORT"}
+python3 -B tools/stats/build.py --write-update "$RUN_DATE" ${STATS_REPORT:+--report "$STATS_REPORT"}
 
 cat <<MSG
 
@@ -60,6 +60,8 @@ Manual series (edit the CSV, then re-run: python3 tools/stats/build.py):
   static/model-gap.json  Chrome milestones and chromestatus.com features refresh above; add new models and published cutoffs by hand
   static/model-drops.tsv  headline OpenRouter text models sync above; add off-OpenRouter releases or date corrections by hand
 
+Review content/stats/${RUN_DATE}.md before committing so the monthly RSS update reads clearly.
+
 Changed files:
 MSG
-git status --short static/data static/model-gap.json static/model-drops.tsv data/stats.json
+git status --short static/data static/model-gap.json static/model-drops.tsv data/stats.json content/stats

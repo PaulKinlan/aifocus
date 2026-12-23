@@ -6,6 +6,7 @@ Buttondown newsletter subscribe form. Pass an optional dict with:
   - `tag`: placement tag sent to Buttondown so signups can be attributed
   - `compact`: when true, renders the single-row inline strip variant with a visually-hidden label
   - `browserChangesChecked`: when true, pre-checks the optional `browser-changes` weekly digest box
+  - `statsChecked`: when true, pre-checks the optional `stats` monthly updates box
 
 Usage:
   {{ partial "subscribe.html" (dict "id" "home-intro" "labelledby" "subscribe-heading-home-intro" "tag" "home:intro") }}
@@ -21,6 +22,7 @@ https://webmachinelearning.github.io/webmcp/
 {{- $tag := "" -}}
 {{- $compact := false -}}
 {{- $browserChangesChecked := false -}}
+{{- $statsChecked := false -}}
 {{- if reflect.IsMap . -}}
   {{- with .id }}{{ $id = . }}{{ end -}}
   {{- with .label }}{{ $label = . }}{{ end -}}
@@ -28,6 +30,7 @@ https://webmachinelearning.github.io/webmcp/
   {{- with .tag }}{{ $tag = . }}{{ end -}}
   {{- with .compact }}{{ $compact = . }}{{ end -}}
   {{- with .browserChangesChecked }}{{ $browserChangesChecked = . }}{{ end -}}
+  {{- with .statsChecked }}{{ $statsChecked = . }}{{ end -}}
 {{- else if eq .Type "posts" -}}
   {{- $tag = printf "post:%s" (.Slug | default .File.ContentBaseName) -}}
 {{- end -}}
@@ -64,6 +67,11 @@ https://webmachinelearning.github.io/webmcp/
   <div class="subscribe-option">
     <input type="checkbox" id="{{ $bcId }}" name="tag" value="browser-changes"{{ if $browserChangesChecked }} checked{{ end }} />
     <label for="{{ $bcId }}">Also send me weekly <strong>Browser Changes</strong> digests (Chromium, Gecko, WebKit &amp; W3C AI updates)</label>
+  </div>
+  {{- $statsId := printf "subscribe-stats-%s" $id }}
+  <div class="subscribe-option">
+    <input type="checkbox" id="{{ $statsId }}" name="tag" value="stats"{{ if $statsChecked }} checked{{ end }} />
+    <label for="{{ $statsId }}">Also send me monthly <strong>Stats</strong> updates (re-measured AI coding, token &amp; web platform figures)</label>
   </div>
   {{- end }}
   <p id="{{ $errorId }}" class="subscribe-error">Enter an email address like you@example.com.</p>

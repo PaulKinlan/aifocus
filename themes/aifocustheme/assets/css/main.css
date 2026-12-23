@@ -1093,6 +1093,10 @@ footer {
   margin-top: 0.75rem;
 }
 
+.subscribe-option + .subscribe-option {
+  margin-top: 0.45rem;
+}
+
 .subscribe-option input[type="checkbox"] {
   flex: 0 0 auto;
   width: 1.15rem;

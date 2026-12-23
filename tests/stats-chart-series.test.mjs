@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const read = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
 
-const page = read("layouts/stats/page.html");
+const page = read("layouts/stats/section.html");
 const script = read("assets/js/stats-page.js");
 const stats = JSON.parse(read("data/stats.json"));
 const slots = new Set();

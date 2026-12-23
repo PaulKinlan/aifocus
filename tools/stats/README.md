@@ -2,8 +2,10 @@
 
 `/stats/` shows the numbers that essays on aifoc.us depend on, re-measured each
 month and placed next to the figure as it was written. This directory holds the
-collectors and the compile step; the page itself is `content/stats.md` +
-`layouts/stats/page.html` + `assets/js/stats-page.js`.
+collectors and the compile step; the page itself is `content/stats/_index.md` +
+`layouts/stats/section.html` + `assets/js/stats-page.js`, and each monthly
+update snapshot in `/stats/index.xml` is `content/stats/<YYYY-MM-DD>.md`
+rendered by `layouts/stats/page.html`.
 
 ## Files
 
@@ -18,7 +20,9 @@ collectors and the compile step; the page itself is `content/stats.md` +
 | `tools/stats/collect-model-gap.py` | Model-gap collector: fetches Chrome stable dates from Chromium Dash and shipped milestone features from `chromestatus.com`, updates `static/model-gap.json`, and writes weekly missed-release and missed-feature counts per model. |
 | `tools/stats/collect-model-halflife.py` | Model half-life collector: syncs new headline text-model releases from OpenRouter `/api/v1/models` into `static/model-drops.tsv`, and writes monthly trailing-3-gap medians per model series and monthly release counts. |
 | `tools/stats/manual-add.py` | Appends one hand-read figure to a manual series and rebuilds (`--list` shows what to read). |
-| `tools/stats/build.py` | Merges every run CSV into `data/stats.json` and prints the change report. |
+| `tools/stats/build.py` | Merges every run CSV into `data/stats.json`, prints the change report, and with `--write-update DATE` writes `content/stats/<DATE>.md` for `/stats/index.xml`. |
+| `content/stats/_index.md` | Section page for `/stats/` (`outputs: ["html", "rss"]`), emitting `/stats/index.xml`. |
+| `content/stats/<YYYY-MM-DD>.md` | Dated monthly update snapshot published at `/stats/<YYYY-MM-DD>/` and in `/stats/index.xml`. |
 | `tools/stats/update.sh` | Runs all of the above for one monthly update. |
 | `static/data/<series>-<date>.csv` | One file per collection run, published as-is so readers can download it. The originals from the March 2026 post are the first runs. |
 | `static/data/manual/*.csv` | Hand-kept snapshots: BuiltWith (bot check blocks scripts) and the frozen OpenRouter programming readings the essays quoted. |
@@ -43,8 +47,9 @@ Then:
    and the same for `"BuiltWith: React in top 1m"`; it appends the rows and rebuilds.
    (`openrouter-programming.csv` is frozen: the ranking it came from is gone.)
 3. `npm test` (build, asset ratchet, unit tests, link check), look at
-   `/stats/` with `npm run dev`, and commit `static/data/*.csv`,
-   `static/data/manual/*.csv` and `data/stats.json` together.
+   `/stats/` and `/stats/<date>/` with `npm run dev`, and commit
+   `static/data/*.csv`, `static/data/manual/*.csv`, `data/stats.json`, and
+   `content/stats/<date>.md` together.
 4. If a figure in an essay has drifted enough to mislead, update the essay and
    add or adjust the `claims` entry in `series.json` so the page keeps showing
    what was written.

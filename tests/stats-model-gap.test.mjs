@@ -131,7 +131,7 @@ test("filterMissedFeatures reverses chronologically and filters by query and cat
 });
 
 test("/stats/ template and built HTML expose unified Model Gap explorer and preserve section anchors", () => {
-  const template = read("layouts/stats/page.html");
+  const template = read("layouts/stats/section.html");
   assert.match(template, /id="model-gap"/);
   assert.match(template, /id="model-gap-releases"/);
   assert.match(template, /id="model-gap-features"/);
