@@ -76,6 +76,26 @@ class StatsBuildTest(unittest.TestCase):
             self.assertEqual(output["tools"][0]["latest"]["v"], 10)
             self.assertEqual(list(excluded[0]["All"]), ["2026-01-05"])
 
+    def test_hold_from_keeps_later_periods_of_one_tool_off_the_page(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "held-2026-02-01.csv"
+            with open(path, "w", newline="", encoding="utf-8") as file:
+                writer = csv.writer(file)
+                writer.writerow(["tool", "period_start", "period_end", "granularity", "total_count", "url"])
+                for tool in ("Bot", "Other"):
+                    writer.writerow([tool, "2026-01-05", "2026-01-11", "weekly", 100, ""])
+                    writer.writerow([tool, "2026-01-12", "2026-01-18", "weekly", 2, ""])
+            series = {"id": "held", "title": "Held", "unit": "records", "file_prefix": "held",
+                      "granularity": "weekly", "primary": "Other",
+                      "tools": [{"name": "Bot", "slot": 1, "hold_from": "2026-01-12"}, {"name": "Other", "slot": 2}]}
+            with patch.object(build, "DATA_DIR", directory):
+                points, _ = build.load_series(series)
+                compiled = build.compile_series(series)
+            self.assertEqual(list(points["Bot"]), ["2026-01-05"])
+            self.assertEqual(list(points["Other"]), ["2026-01-05", "2026-01-12"], "other tools are untouched")
+            bot = next(t for t in compiled["tools"] if t["name"] == "Bot")
+            self.assertEqual(bot["latest"]["v"], 100)
+
     def test_derived_percent_uses_matching_period_and_partial_state(self):
         start, end = "2026-01-05", "2026-01-11"
         numerator = {"tools": [{"name": "Browser", "label": "Browser", "slot": 1,

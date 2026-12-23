@@ -142,6 +142,12 @@ def load_series(series):
     else:
         files = sorted(glob.glob(os.path.join(DATA_DIR, prefix + "-*.csv")))
     aliases = series.get("aliases", {})
+    # "hold_from" on a tool keeps periods starting on or after that date off the
+    # page (chart, table, latest value, derived series) while the rows stay in
+    # the published CSVs. It is for a query that stopped measuring what its
+    # label says (an account or attribution change), not for real declines;
+    # "hold_reason" says why, and the series caveats should say it too.
+    hold = {t["name"]: t["hold_from"] for t in series.get("tools", []) if t.get("hold_from")}
     runs = []
     points = {}  # tool -> period_start -> point
     for path in files:
@@ -160,6 +166,8 @@ def load_series(series):
             # altogether (chart, table, derived series), instead of drawing
             # them as hollow points. The row stays in the published CSV.
             if partial and series.get("show_partial", True) is False:
+                continue
+            if tool in hold and s >= hold[tool]:
                 continue
             pt = points.setdefault(tool, {}).get(s)
             if pt is None or rd >= pt["run"]:
