@@ -1,0 +1,29 @@
+{{/*
+"Discussion on Bluesky" for pages without the full reader block (labs).
+Rendered hidden; assets/js/bluesky-labs.js fills it from /api/reader/bluesky,
+which returns only replies from allow-listed people or ones approved in
+/admin/. Without JavaScript the page looks as it did before.
+*/}}
+<section class="reader reader-bluesky" data-bluesky-standalone data-post="{{ .RelPermalink }}" hidden></section>
+<style>
+.reader-bluesky { margin: 2.5rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+.reader-bluesky .reader-list { list-style: none; padding: 0; margin: 0; }
+.reader-bluesky .reader-item { padding: .75rem 0; border-top: 1px solid var(--line); }
+.reader-bluesky .reader-item p { margin: .25rem 0; white-space: pre-wrap; }
+.reader-bluesky .reader-meta { color: var(--muted); font-size: .85rem; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+.reader-bluesky .reader-replies { margin: .5rem 0 0 .75rem; padding-left: .75rem; border-left: 2px solid var(--line); }
+.reader-bluesky .reader-replies-flat { margin-left: 0; padding-left: 0; border-left: 0; }
+.reader-bluesky .reader-replies > .reader-item:first-child { border-top: 0; padding-top: .25rem; }
+.reader-bluesky .reader-bsky-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .5rem 0 .75rem; }
+.reader-bluesky .reader-bsky-cta { display: inline-flex; align-items: center; padding: .25rem .7rem; border: 1px solid var(--link); border-radius: var(--radius); text-decoration: none; }
+.reader-bluesky .reader-bsky-stats, .reader-bluesky .reader-bsky-sub { color: var(--muted); font-size: .9rem; }
+.reader-bluesky .reader-bsky-sub { margin-top: 1rem; }
+.reader-bluesky .reader-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; vertical-align: middle; }
+.reader-bluesky .reader-who { display: inline-flex; align-items: center; gap: .375rem; }
+</style>
+{{- with resources.Get "js/bluesky-labs.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/bluesky-labs.js" }}
+  {{- with . | js.Build $opts | fingerprint }}
+<script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
+  {{- end }}
+{{- end }}

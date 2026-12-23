@@ -13,6 +13,7 @@ export const FETCH_TIMEOUT_MS = 4500;
 export const MAX_THREAD_REPLIES = 50;
 export const MAX_QUOTES = 20;
 export const MAX_MENTIONS = 20;
+export const MAX_MENTION_THREADS = 5;
 
 const USER_AGENT = "aifocus-site (+https://aifoc.us)";
 const ALLOWED_AVATAR_HOSTS = new Set(["cdn.bsky.app"]);
@@ -369,6 +370,27 @@ export async function getEssayBlueskyDiscussion(
       return String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
     })
     .slice(0, MAX_MENTIONS);
+
+  // Replies to other posts that link here (for example the author sharing an
+  // essay from a personal account) are part of the discussion too.
+  const replySeen = new Set([...seenThreadAndQuote, ...mentions.map((m) => m.uri)]);
+  const withReplies = mentions.filter((m) => m.replyCount > 0).slice(0, MAX_MENTION_THREADS);
+  const mentionThreads = await Promise.allSettled(
+    withReplies.map((m) =>
+      fetchJsonBounded(
+        `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(m.uri)}&depth=4&parentHeight=0`,
+        fetchFn,
+      ),
+    ),
+  );
+  const replyBudget = { remaining: MAX_THREAD_REPLIES, seen: replySeen };
+  mentionThreads.forEach((res, i) => {
+    if (res.status !== "fulfilled" || !res.value?.thread) {
+      if (res.status === "rejected") hadUpstreamFailure = true;
+      return;
+    }
+    withReplies[i].replies = extractReplies(res.value.thread, 0, replyBudget);
+  });
 
   const payload = {
     post: normPost,

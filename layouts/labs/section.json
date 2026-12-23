@@ -6,7 +6,7 @@
     "title" .Title
     "url" .Permalink
     "date" (.Date.Format "2006-01-02")
-    "summary" ($desc | plainify | chomp)
+    "summary" ($desc | markdownify | plainify | htmlUnescape | chomp)
     "track" .CurrentSection.Title
     "status" (.Params.lab_status | default "experiment")
   ) -}}
