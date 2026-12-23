@@ -5,7 +5,8 @@ changes, with the ones that match a topic aifoc.us writes about (built-in AI,
 WebMCP and agents, sandboxing, embedding, generated UI, compute, storage,
 identity, protocols) listed first, and every other change listed in full below
 them. Every entry links to its primary source and carries a first-seen and a
-last-verified date.
+last-verified date. Each page and the section intro say the report is agent
+generated and human reviewed; keep that line if the layout changes.
 
 ## Files
 

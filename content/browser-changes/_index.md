@@ -5,7 +5,7 @@ description: "A weekly, largely generated report of browser engine changes where
 outputs: ["html", "rss"]
 ---
 
-Each week a script reads the feature-flag files of Chromium, WebKit and Gecko, the [ChromeStatus](https://chromestatus.com/) feature list, commits to [Ladybird](https://github.com/LadybirdBrowser/ladybird) and [Servo](https://github.com/servo/servo), and Mozilla's and WebKit's standards-positions trackers, then records what changed. Most of this page is generated. I review each week before it is published and add a short summary of what stood out.
+Each week a script reads the feature-flag files of Chromium, WebKit and Gecko, the [ChromeStatus](https://chromestatus.com/) feature list, commits to [Ladybird](https://github.com/LadybirdBrowser/ladybird) and [Servo](https://github.com/servo/servo), and Mozilla's and WebKit's standards-positions trackers, then records what changed. **This report is agent generated and human reviewed.** A script collects the entries, an AI agent (Claude) drafts each week's summary and highlights, and I review every week before it is published.
 
 The relevance filter is broad on purpose. Some of the most useful platform changes for AI-driven apps don't look like AI features at all: [Connection-Allowlist](https://wicg.github.io/connection-allowlists/) and responsive iframes came out of the gaps I listed in [the browser is the sandbox](/the-browser-is-the-sandbox/). So each week lists every change, with the ones that match a topic I write about listed first. The topics and their keywords live in [`data/browserchanges/topics.json`](https://github.com/PaulKinlan/aifocus/blob/main/data/browserchanges/topics.json).
 

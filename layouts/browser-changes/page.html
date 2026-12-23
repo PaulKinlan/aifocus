@@ -13,6 +13,7 @@
   {{- if not $week }}
   <p>No data file for week {{ .Params.week }}.</p>
   {{- else }}
+  <p class="bc-provenance"><strong>Agent generated, human reviewed.</strong> The entries were collected by a script, and the summary and highlights were drafted by an AI agent (Claude). Paul Kinlan reviewed this week before it was published. <a href="{{ .Parent.RelPermalink }}">How this report works</a>.</p>
   <p class="bc-counts">{{ $week.window_start }} to {{ $week.window_end }} · {{ len $week.entries }} changes recorded, {{ len (where $week.entries "score" "gt" 0) }} matching a topic · generated {{ substr $week.generated_at 0 10 }}</p>
   {{- with .Content }}<div class="bc-intro">{{ . }}</div>{{ end }}
 
