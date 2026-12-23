@@ -35,7 +35,7 @@ import {
   reportWindow, ymd, parseChromium, parseWebKit, parseGecko, diffFlags,
   compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit, WEBKIT_NON_WEB,
   parseMailIndex, threadSubject, isMailNoise,
-  groupCommits, isHousekeeping, mentionsWeb,
+  groupCommits, isHousekeeping, mentionsWeb, messageBody,
 } from "./lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -284,7 +284,7 @@ async function collectCommits(win, { id, label, repo, branch, filter }) {
       kind: "commit",
       name: title.slice(0, 160),
       title: null,
-      description: c.commit.message.split("\n").slice(1).join(" ").replace(/\s+/g, " ").trim().slice(0, 400),
+      description: messageBody(c.commit.message, 400),
       status_before: null,
       status_after: null,
       date: ymd(new Date(c.commit.committer?.date || c.commit.author?.date)),
@@ -322,6 +322,7 @@ async function collectBrowserCommits(win, src, topics) {
     entries.push({
       key: `${src.engine}:${g.id}`, engine: src.engine, source: "commit", kind: "commit",
       name: title.slice(0, 200), title: null, description: "", status_before: null, status_after: null,
+      detail: messageBody(newest.message),
       date: ymd(new Date(newest.date)), sources: dedupeSources(sources), forced_topics: forced,
     });
   }
@@ -347,7 +348,7 @@ async function collectLibrary(win, lib) {
   for (const g of groupCommits(list)) {
     if (isHousekeeping(g.title) || (lib.web_only && !mentionsWeb(g.title))) continue;
     out.push({
-      ...base, key: `library:${lib.repo}:${g.id}`, source: "commit", kind: "commit", name: g.title.slice(0, 200), description: "",
+      ...base, key: `library:${lib.repo}:${g.id}`, source: "commit", kind: "commit", name: g.title.slice(0, 200), description: "", detail: messageBody(g.commits[0].message),
       date: ymd(new Date(g.commits[0].date)), sources: [{ label: `commit ${g.commits[0].sha.slice(0, 10)}`, href: g.commits[0].url }],
     });
   }

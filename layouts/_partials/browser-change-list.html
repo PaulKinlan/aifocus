@@ -1,15 +1,22 @@
-{{- /* A group of entries: explained ones in full, the rest (keyword matches nobody
-       has explained) collapsed. Context: "items" plus the entry partial's maps. */ -}}
+{{- /* A group of entries: explained ones in full, then two
+       collapsed lists: those with a one-line note, and everything else. Context: "items" plus the entry partial's maps. */ -}}
 {{- $ctx := . -}}
 {{- $why := .why | default dict -}}
-{{- $explained := slice -}}{{- $rest := slice -}}
-{{- range .items }}{{ if index $why .key }}{{ $explained = $explained | append . }}{{ else }}{{ $rest = $rest | append . }}{{ end }}{{ end -}}
+{{- $brief := .brief | default dict -}}
+{{- $explained := slice -}}{{- $noted := slice -}}{{- $rest := slice -}}
+{{- range .items }}{{ if index $why .key }}{{ $explained = $explained | append . }}{{ else if index $brief .key }}{{ $noted = $noted | append . }}{{ else }}{{ $rest = $rest | append . }}{{ end }}{{ end -}}
 {{- with $explained }}
 <ul class="bc-list">{{ range . }}{{ partial "browser-change-entry.html" (merge $ctx (dict "e" .)) }}{{ end }}</ul>
 {{- end }}
+{{- with $noted }}
+<details class="bc-other">
+  <summary>{{ len . }} smaller {{ cond (eq (len .) 1) "change" "changes" }}, with a short note</summary>
+  <ul class="bc-list">{{ range . }}{{ partial "browser-change-entry.html" (merge $ctx (dict "e" .)) }}{{ end }}</ul>
+</details>
+{{- end }}
 {{- with $rest }}
 <details class="bc-other">
-  <summary>{{ if $explained }}{{ len . }} more without an explanation{{ else }}{{ len . }} minor or keyword-only {{ cond (eq (len .) 1) "match" "matches" }}{{ end }}</summary>
+  <summary>{{ if $brief }}{{ len . }} more, lower priority{{ else if $explained }}{{ len . }} more without an explanation{{ else }}{{ len . }} minor or keyword-only {{ cond (eq (len .) 1) "match" "matches" }}{{ end }}</summary>
   <ul class="bc-list">{{ range . }}{{ partial "browser-change-entry.html" (merge $ctx (dict "e" .)) }}{{ end }}</ul>
 </details>
 {{- end }}

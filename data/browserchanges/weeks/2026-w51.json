@@ -65,6 +65,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Adds InterruptReason::kWaitingUserNavigationConfirmation and UserConfirmationYieldHandler to handle sensitive-site navigation confirmation yields over ABaaS. The handler owns the navigation confirmation callback, holds a base::WeakPtr<ActorTask>, enforces callback-before-uninterrupt ordering on resolution and expiry…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -99,6 +100,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Move GetDomNodeInIframe() into actor_test_util so browser tests share a single helper for resolving DOM nodes inside same-process and cross-process iframes. Remove the duplicate local helpers from attempt_otp_filling_tool_browsertest.cc and change_password_tool_browsertest.cc. The shared helper calls…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -135,6 +137,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Variations' is_enterprise filter only detects domain/AAD-joined Windows, OpenDirectory domain-joined macOS, and enrolled ChromeOS, missing MDM-only, CBCM-only, Linux, and Android managed installations as well as unmanaged devices signed into enterprise accounts. Block actor JavaScript execution (and its bundled…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -211,6 +214,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "PerformActionsRequest previously had no field for server-approved writable mainframe origins, so ActorKeyedServiceAdapter could not populate Actions.task_metadata.security.added_writable_mainframe_origins on the transport path. Mirror repeated string added_writable_mainframe_origins = 4 on…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -245,6 +249,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Add an independent default-disabled feature flag kActorExecuteJsIsolatedWorldTrustedTypes so ExecuteJsTool's isolated world can enforce require-trusted-types-for 'script'; trusted-types 'none'; independently of kActorExecuteJsIsolatedWorldCsp . When enabled, scripts executed via ExecuteJsTool cannot assign raw strings…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -282,6 +287,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When notification permission is granted mid-task, the running Actor task should show its notification and run in the background instead of entering Picture-in-Picture. Android drops notifications posted while permission was denied, so they are posted again. ActorForegroundServiceManager now observes…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -318,6 +324,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Prevent GetScreenshotTool from leaking embedded cross-origin content (including low-opacity iframes) by painting opaque black over cross-origin iframes and non-main-document popups before returning the JPEG bytes. - Capture viewport screenshots with actionable AnnotatedPageContent via ConfigureViewportCaptureOptions()…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -354,6 +361,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Previously, enabling ActorInterceptJavaScriptDialogs intercepted and auto-dismissed JavaScript dialogs on every WebContents controlled by an active ActorTask across all actions and idle/reflecting periods, and dismissed pre-existing tab-modal dialogs whenever a tab entered or resumed actor control. Because only…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -392,6 +400,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Report Audits.BuiltInAIIssue from the renderer when a Built-in AI API is unavailable, reusing the typed issue added for Translator in crrev.com/c/8903198 instead of new GenericIssue types. Blink already receives the precise ModelAvailabilityCheckResult, so the issue is reported at the two existing choke points that…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -427,6 +436,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "AIPageContentAgent previously dropped all whitespace-only text nodes (including <br>) and emitted raw TransformedText(). That lost real spaces between inline elements while keeping HTML source indentation, so consumers could not tell these apart: <span>Hello</span> <span>world</span> -> needs a space…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -463,6 +473,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "AIPageContentAgent previously passed VisualRectFlag::kUseGeometryMapper unconditionally when computing visible and outer bounding boxes, even though default-mode extraction only updates the document lifecycle to kLayoutClean. When a LayoutObject was re-attached or moved without PrePaint running, its fragment paint…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -495,6 +506,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "WalkChildren() previously computed geometry and overflow-container reachability for every scroll container (including overflow: hidden ) even in default mode, where PrePaint does not run and normal scroll containers do not emit geometry. Because normal scroll containers have no geometry in default mode,…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -527,6 +539,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Extract the Annotated Page Content (APC) debugging methods (getApcSnapshot, getDomNodeId, and getNodeForDomNodeId) out of experimentalAiData into a dedicated apcPrivate extension API gated by chrome://flags/#enable-apc-debugging-for-testing (kApiApcPrivateForTesting) across desktop channels and desktop Android,…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -559,6 +572,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Pass the initial context token count from AIManager::OnInitialInputSet() through the Writing Assistance create client Mojo interfaces into AIWritingAssistanceBase, ahead of exposing contextUsage in WebIDL. Also adds the parameter to AIManagerCreateProofreaderClient::OnResult() (always 0 for now, matching…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -595,6 +609,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When OnDeviceModelService resets its receiver before replying to GetDeviceAndPerformanceInfo (e.g. with ServiceDisconnectReason::kGpuBlocked or kFailedToLoadLibrary), ServiceClient::OnDisconnect parses the custom disconnect reason and notifies its disconnect callback. However, PerformanceClassifier did not observe the…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -632,6 +647,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Re-include the Chrome version alongside the Dawn revision in the GPU program cache fingerprint. Chrome version keying was previously removed in crrev.com/c/8446421 assuming stale caches only missed optimizations, but live CI runs recently hit persistent Gemma 4 gibberish and errors when ML Drift changed without a Dawn…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -670,6 +686,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Move OptimizationGuide.ModelExecution.OnDeviceModelInstallCriteria. AtRegistration.DiskSpaceWhenNotEnoughAvailable logging out of the ShouldRegisterNewVersion() predicate into UpdateRegistrations(), gating it on AssetPriority::kBestEffort+ demand (excluding unrequested, retain-only, and speculative proactive…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -708,6 +725,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Prune each reachable BaseModelRecipe in Manifest::Create() to at most the first valid PromptTemplateOverride whose Chrome version bounds match the running Chrome version (with max_chrome_version optional and unbounded when empty). Overrides are restricted to asset_id == \"manifest\" so prompt templates never trigger…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -746,6 +764,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Map specific GPU blocklist outcomes to OnDeviceModelPerformanceClass and add startup cache and transition telemetry: 1. Add OnDeviceModelPerformanceClass::kGpuBlockedCpuAdapter (10) and kGpuConfigError (11), and update SyntheticTrialGroupForPerformanceClass, operator<<, and…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -780,6 +799,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Update PredictionModelFetcher::FetchOptimizationGuideServiceModels() to take a base::i18n::LanguageTag instead of a std::string locale. Previously, PredictionManager converted application_locale_ to a string via .tag_string() before calling FetchOptimizationGuideServiceModels(). PredictionModelFetcherImpl only uses…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -810,6 +830,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Add a thinking capability ( ON_DEVICE_MODEL_CAPABILITY_THINKING , CapabilityFlags::kThinking , and mojom::Capabilities.thinking ) so manifest solutions can declare thinking support and sessions can opt in at creation time via SessionParams.capabilities . Forward the flag to…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -844,6 +865,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Lock whether thinking is enabled or disabled at LanguageModel session creation so backends can configure thinking once up front without rebuilding conversation history mid-session, while still allowing per-prompt overrides across active effort tiers (\"low\", \"medium\", and \"high\"). Toggling between \"none\" and an active…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -878,6 +900,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Follow up from https://crrev.com/c/8931615?tab=comments. Validate pending tool calls and tool responses in AILanguageModel so callers receive descriptive InvalidStateError exceptions instead of UnknownError (and avoid DumpWithoutCrashing in Blink). - Derive open (call_id -> name) tool calls on the fly from…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -914,6 +937,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Addresses security review feedback (https://crbug.com/581994400#comment8). Previously, PromptState::OnToolCalls forwarded tool calls from the service without validating names or call_id uniqueness. - Replace tools_ on AILanguageModel with declared_tool_names_ (copied on Fork()), since full tool declarations are only…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -952,6 +976,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "window.toolManager.registerTool() accepts a tool without naturalLanguageProperties. Such a tool is registered for use by other web content only (getTools()/executeTool()). But ModelContext exposed every tool to its embedders: DevTools listed these tools with an empty description, reported their invocations and could…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -987,6 +1012,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Decompose mojom::Reduce::Kind::kLogSumExp in GraphBuilderCoreml as max + log(reduce_sum(exp(x - max))) instead of emitting CoreML's reduce_log_sum_exp MIL op. To handle IEEE 754 edge cases: - Replace infinite max with 0 via select(is_infinite(max), 0, max) so (+Inf - +Inf) and (-Inf - -Inf) do not become NaN . -…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -1024,6 +1050,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "On the in-renderer LiteRT path every MLTensor is host memory, so after each dispatch the ML Drift delegate downloads every graph output (one Dawn wire round trip per output) and uploads it again as the next step's input. This is costly for a decoder with a KV cache that has many outputs per step. With…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -1438,6 +1465,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Enable kOnDeviceModelConversationBackend by default to match the 100% Stable Finch rollout, and remove its now-redundant entry from fieldtrial_testing_config.json.",
    "date": "2026-12-15",
    "sources": [
     {
@@ -1475,6 +1503,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "MaybeGetFullPagePdfHelper() is exactly the same as PDFDocumentHelper::MaybeGetForFullPagePdf(), so call that instead.",
    "date": "2026-12-15",
    "sources": [
     {
@@ -1542,6 +1571,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Map translator creation failures in CreateTranslatorClient::OnResult() to NotSupportedError, NetworkError, or OperationError, using one generic message for each type. Reject all unavailable results (including download blockers like low disk space, Data Saver, and metered networks) directly in OnGotAvailability() with…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -1580,6 +1610,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Before this CL, ExecutionEngine::ShouldNavigationCommit() derived a navigation's source origin by unwrapping the precursor of the primary main frame's last committed origin via OriginOrPrecursorIfOpaque. When a failed navigation (e.g. ERR_TOO_MANY_REDIRECTS) commits an error page, its opaque origin carries the failed…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -1614,6 +1645,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "(This was originally https://crrev.com/c/8844125, but was abandoned when ToolObserver was replaced by ToolSource . I've ported it over to this this CL since I'm taking it over). A page gets Tool objects for the tools that other browsing contexts expose to it (today from document.modelContext.getTools(), and soon from…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -1649,6 +1681,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Add ToolSource behind the WebMCPv2 flag. A ToolSource tracks the tools of one browsing context, given as a window, in its tools attribute, and fires change after they change. Any window can be passed to the constructor; a window whose browsing context is gone throws. The source browsing context is identified by the…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -1684,6 +1717,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Right now, when an agent invokes an imperative WebMCP tool with input that doesn't parse to a JSON object (for example, truncated JSON from a model), the tool's execute callback never runs, and the agent gets a kInvalidInputArguments error. The page, however, still receives a toolactivated event for the tool, as if it…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -1719,6 +1753,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Each ToolSource in the renderer tracks its browsing context by the token of the frame currently behind its WindowProxy in the observer's process, and ToolSourceManager multiplexes these tokens. This CL connects the manager to the browser. The renderer sends the set of observed frame tokens with…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -1754,6 +1789,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "MCP requires a tool's inputSchema to have \"type\": \"object\" at its root, since tool arguments are always objects. Enforce that in window.toolManager.registerTool() for tools registered with naturalLanguageProperties , by rejecting with a TypeError. Tools registered with the legacy document.modelContext.registerTool()…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -1789,6 +1825,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This CL contains follow-ups to the original ToolSource CL (https://crrev.com/c/8840027), mostly about when tools changes and change fires: - tools always starts empty. Initially, it was populated in the constructor from the tools the manager already had for the source frame, which depend on whether an earlier…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -1824,6 +1861,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The OpenVINO NPU compiler mishandles a 1-D Conv2d with one input channel per group and a large effective kernel size (size > 11). Add EpWorkarounds::conv2d_max_single_channel_1d_kernel_size and set it to the smallest maximum kernel size across Intel NPU generations for the OpenVINO EP. GraphBuilderOrt now rejects a…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -1860,6 +1898,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "TfliteInRendererTensorHandle::BeginReadTensor() previously bound the caller's reply callback using base::BindPostTaskToCurrentDefault(). On a Blink DedicatedWorker, the default task runner resolves to SUBTHREAD_DEFAULT_TQ, which stays unpaused when the worker pauses or freezes (e.g. for Back/Forward Cache), allowing…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -1896,6 +1935,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The OpenVINO NPU compiler mishandles an ONNX Not node whose input is computed only from constants. Add the EpWorkarounds field logical_not_constant_input_unsupported and enable it only for the OpenVINO EP. When set, the ORT graph builder rejects a logicalNot or notEqual whose inputs are all computed only from…",
    "date": "2026-12-20",
    "sources": [
     {
@@ -1932,6 +1972,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The OpenVINO NPU compiler mishandles a grouped ConvTranspose where groups equals the input channel count (one input channel per group) and each group has more than one output channel. Add the EpWorkarounds flag conv_transpose2d_depthwise_multiplier_unsupported and enable it for the OpenVINO EP only. When it is set,…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -1968,6 +2009,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The scale was taken from the top chrome window, which ignores the ratio of a frame embedded in an element with CSS zoom. The content process now returns the ratio of the captured window along with the rectangle, and capture.canvas takes the chrome window from the browsing context instead of as an argument.",
    "date": "2026-12-17",
    "sources": [
     {
@@ -2154,6 +2196,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "InProcessParent::Shutdown cleared both singletons before it closed the parent, and the child only hears of that close from a later Goodbye, so a session store flush timer firing in between found a child that could still send but no longer matched its singleton and asserted close both actors first and clear the…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -2184,6 +2227,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When an ancestor of an out-of-process iframe scrolled, only intersection observations were updated in the iframe, so content-visibility: auto content scrolled into view stayed skipped until something else ran layout.",
    "date": "2026-12-17",
    "sources": [
     {
@@ -2340,6 +2384,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This commit ensures that English-language defaults are correctly removed from offering logic when they are present only as a default, rather than configured explicitly by the user. This fixes a regression introduced by Bug 1936163, which made it so that regional English variants such as en-GB were no longer properly…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -2372,6 +2417,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "ANGLE appends \" (0x<DeviceId>)\" to the adapter name in the Direct3D11 renderer string. SanitizeRenderer passed it on to ChooseDeviceReplacement, whose model-number regexes read the hex digits as a GPU model number and picked the wrong replacement (for example \"Radeon R9 200 Series\" for \"AMD Radeon(TM) Graphics\" and…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -2402,6 +2448,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Arrow keys, Home, End, PageUp and PageDown move focus without changing the selection if the picker is open; Enter and Space pick the focused option and close the picker; Tab closes it; type-ahead moves focus. Space or Enter opens a closed picker.",
    "date": "2026-12-15",
    "sources": [
     {
@@ -2438,6 +2485,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "BackendError only stored status and error code. MLPA responds with how long to wait after a 429 error by sending Retry-After.",
    "date": "2026-12-16",
    "sources": [
     {
@@ -2494,6 +2542,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Found by Coverity (CID 1712646).",
    "date": "2026-12-16",
    "sources": [
     {
@@ -2565,6 +2614,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This patch gives the add_memory tool the result shape that the memory card needs. The card itself is not shown yet. The user-visible behavior is the same as on main, so this patch can land before the frontend work. == Functional changes == - Logic in tools/AddMemoryTool.sys.mjs . The module now exports addMemory ,…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -2624,6 +2674,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "User-set intl.accept_languages are canonicalized, with invalid values left out. In browser/components/preferences/config/languages.mjs , the \"acceptLanguages\" Setting is modified to hold a string[] value.",
    "date": "2026-12-18",
    "sources": [
     {
@@ -2697,6 +2748,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Accept-language mostly mirrors the language of the installed build, so it doesn't tell which languages the user reads. Confident page languages identified by Translations are stored as a page annotation, and a weekly summary of their shares by primary language subtag is kept in moz_meta, to later pick suitable local…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -2725,6 +2777,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The post-response CSP check evaluates the response's unfiltered URL. When the ServiceWorker's response followed redirects that URL must not be exposed to content, but it was being used as blocked-uri in the resulting violation report. The redirect that InterceptedHttpChannel::RedirectForResponseURL performs for such a…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -2757,6 +2810,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "All local patches are dropped: this release contains their upstream replacements. The DXGI device-discovery and ORT Stream patches become the onnxruntime_DISABLE_DEVICE_DISCOVERY and onnxruntime_DISABLE_STREAM build options, set on every platform, and --disable_exceptions now works in a non-minimal build as is. The…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -2787,6 +2841,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The parent only activates the popup's content browser after its first paint, and pointer lock is denied until then. start() ran from the load event and could request the lock before that activation, getting pointerlockerror. Wait for focus first, as file_pointerlock_xorigin_iframe_not_focused.html already does. This…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -3319,6 +3374,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Large Convs now stage 32-deep im2col A and weight slices in workgroup memory and run a 128x64 tile on an 8x2 subgroup grid. The direct path is unchanged and remains the fallback.",
    "key": "library:microsoft/onnxruntime:commit:26d9756dbd6ada31fa1e7eceb32d8788eccc1087",
    "source": "commit",
    "kind": "commit",
@@ -3852,6 +3908,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Release note: JS samplerConfig / samplerParams without type now apply the given fields on top of the model's default sampler instead of being ignored, and with type , unset fields keep the model's values instead of 0.",
    "key": "library:google-ai-edge/LiteRT-LM:commit:9549906c344e3053071ad84e25dea328ec8d5aff",
    "source": "commit",
    "kind": "commit",
@@ -3906,6 +3963,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "- Substitute __MEDIAPIPE_VERSION__ from MEDIAPIPE_FULL_VERSION in mediapipe_ts_template . - Update FilesetResolver ( tasks/web/core/fileset_resolver.ts.template and tasks/web/genai/fileset_resolver.ts.template ) to default omitted basePath to www.gstatic.com/mediapipe/tasks-{task}/<version> with crossOriginStorage: '…",
    "key": "library:google-ai-edge/mediapipe:commit:b2179505a6569352a2b5ba62264617019f4c1ade",
    "source": "commit",
    "kind": "commit",
@@ -4200,6 +4258,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Follows the core runtime and OpenCL copy handler changes so same-device WebGPU buffers and textures copy via CopyBufferToBuffer and CopyTextureToTexture instead of host staging. Validates matching devices, buffer sizes, texture formats, and texture dimensions before submitting the copy command buffer, and bumps the…",
    "key": "library:google-ai-edge/LiteRT:commit:30639181cba28503dbc84b9c942a908829c94ea6",
    "source": "commit",
    "kind": "commit",
@@ -4345,6 +4404,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "@litert-lm/core now exports ThinkingConfig ( enableThinking , defaulting to true, and thinkingTokenBudget , defaulting to -1 for unlimited) and SendMessageOptions ( thinkingConfig ). ConversationConfig accepts an optional thinkingConfig (defaulting to unset so the C++ runtime default applies), and sendMessage ,…",
    "key": "library:google-ai-edge/LiteRT-LM:commit:b9e691c760ecb876d753615b443b85492859a138",
    "source": "commit",
    "kind": "commit",
@@ -4509,6 +4569,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Refactor test case to handle empty string IDs correctly.",
    "key": "library:huggingface/transformers.js:commit:50262e540c69c92b3f9d347efe9b389751c70d50",
    "source": "commit",
    "kind": "commit",
@@ -4804,6 +4865,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "The signed modulo gives wrong results for negative operands on NVIDIA, because the backend disables the Dawn polyfills on integer div and mod. Wrap with unsigned arithmetic instead, like the Vulkan shader.",
    "key": "library:ggml-org/llama.cpp:commit:98c03e148c97f481373e906b16e7d29e02933613",
    "source": "commit",
    "kind": "commit",
@@ -4860,6 +4922,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Decomposed HardSwish graphs issue separate Add/Clip/Mul dispatches and prevent convolution activation fusion. Recognize compatible WebGPU-assigned patterns before ConvActivationFusion and replace them with standard ONNX HardSwish. Preserve threshold zeros and signed-zero behavior by rejecting negative-zero Clip minima…",
    "key": "library:microsoft/onnxruntime:commit:f7ebc1fa7a9b22b195c11893a0ab523d6c6eeaff",
    "source": "commit",
    "kind": "commit",
@@ -4888,6 +4951,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Keep eligible bilinear Resize nodes in NHWC so the WebGPU transpose optimizer can remove layout conversions. Add test coverage for an empty ROI and for the reordered height and width scales. ### Performance On FP16 SelfieSegmentationLandscape, Transpose nodes fell from 7 to 1. On Intel Lunar Lake (Arc 140V), median…",
    "key": "library:microsoft/onnxruntime:commit:9968ce5435066eb4e5e525b9ada07fed65ec4d94",
    "source": "commit",
    "kind": "commit",
@@ -4916,6 +4980,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Batch QLoRA down projections, reuse packed or quantized activations, and tune fused up projections for WebGPU prefill. Split from #34476. Intel Iris Xe (Tiger Lake), AION Summarize, batch 1 with graph capture. Median of five runs after two warm-ups. | Precision | Prompt tokens | Main (ms) | PR (ms) | Reduction | | |…",
    "key": "library:microsoft/onnxruntime:commit:09a12c73848b969f551ce741c1f718cb3f2a424b",
    "source": "commit",
    "kind": "commit",
@@ -4944,6 +5009,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "NHWC GlobalAveragePool workloads with few outputs leave the GPU underutilized. Add a dedicated reduction with channel vectorization, FP32 accumulation, and spatial partitioning. Bound partitions by output parallelism and buffer limits, preserving the generic serial path when output parallelism is sufficient.…",
    "key": "library:microsoft/onnxruntime:commit:121ef272d039a29842cdefbddb5d95f519dbcb47",
    "source": "commit",
    "kind": "commit",
@@ -5002,7 +5068,7 @@
    "kind": "commit",
    "name": "script: Handle trusted types in `ServiceWorkerContainer::Register` (#50943)",
    "title": null,
-   "description": "Also align the methods with the methods how they are specified in the spec, as they have changed in between. Part of #36538 Testing: new WPT test passing Signed-off-by: Tim van der Lippe <tvanderlippe@gmail.com>",
+   "description": "Also align the methods with the methods how they are specified in the spec, as they have changed in between. Part of #36538 Testing: new WPT test passing ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-18",
@@ -7194,6 +7260,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "scripting.insertCSS() and tabs.insertCSS() only checked that the extension had access to the tab's main frame, then injected the stylesheet into every frame with an empty allow and block list. The executeScript() path instead checks hasPermission(frameURL, tab) per frame and skips inaccessible frames; insertCSS() did…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -7222,6 +7289,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The event was in the protocol definition and could be subscribed to, but nothing sent it. It is now sent when a page controlled by automation asks for a file chooser, whether through a click on a file input or through showPicker(). It carries the navigable, its user context, whether more than one file can be chosen,…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -7282,6 +7350,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "window.open() with an empty URL made the session send browsingContext.navigationStarted, navigationCommitted, domContentLoaded and load, with an empty navigation id, for the new top-level browsing context. A page that script opens starts on its initial about:blank document. WebKit starts, commits and finishes loading…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -7312,6 +7381,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "script.evaluate compiled the expression with the page's eval, so on a page whose Content Security Policy doesn't allow 'unsafe-eval' every evaluation failed with an EvalError, and triggered the page's CSP violation reporting. On a page that requires Trusted Types, each expression went to the page's default policy, and…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -7344,6 +7414,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "_bidiExceptionResult() in WebAutomationSessionProxy.js sent an exception's name and message properties separately, and BidiScriptAgent::buildExceptionDetailsFromExceptionObject() ignored name and used only message, falling back to \"JavaScript exception occurred\" when message wasn't a string. A thrown Error('boom') got…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -7374,6 +7445,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Support ChannelValue arguments and receivers in script.callFunction, including channels nested in local values. Before dispatching the call, the UI process records the validated channel names for its browsing context. A callable keeps its originating session and realm and can send before the command replies or on a…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -7404,6 +7476,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "PointerRewriter shares a pointer initializer's AST nodes across multiple uses of that pointer. When RewriteGlobalVariables visits a shared packed expression, the first visit replaces it in place with a synthesized __unpack call, and the second visit falls through RewriteGlobalVariables::getPacking's generic…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -7437,6 +7510,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A dedicated worker whose script is served with Cross-Origin-Embedder-Policy: require-corp reports crossOriginIsolated === true even when its owner isn't cross-origin isolated. It can then share WebAssembly.Memory({ shared: true }) buffers with its owner inside a non-isolated process. That's enough for a page without…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -7468,6 +7542,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Say a.com/main has Content-Security-Policy: frame-src https://b.com and embeds b.com/frame. The frame navigates itself to b.com/next, and while that load is in flight, a.com/main sets frames[0].location to c.com. FrameLoader::loadWithDocumentLoader() runs updateShouldReportResourceTimingToParentFrame() for the c.com…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -7498,6 +7573,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The page visibility change steps [1] say that when a document becomes hidden, its active view transition must be skipped. The same-document ViewTransition constructor registers for visibility state changes, but the cross-document constructor did not. So hiding the page left an inbound (or outbound) cross-document…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -7528,6 +7604,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A frame's document found out whether its agent cluster is cross-origin isolated through the top-level document of its page, and computed its permissions policy on first use from its frame's owner. Once its iframe was removed or navigated, it had neither. crossOriginIsolated and originAgentCluster then returned false…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -7559,6 +7636,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A message is dropped when its target channel is gone, when its target port is not open, or when its target port closes with the message still queued. Nothing closed the ports such a message carried. Each one stayed disentangled, so its channel lived forever, and messages posted from the port's remaining entangled peer…",
    "date": "2026-12-19",
    "sources": [
     {
@@ -7621,6 +7699,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Navigating an existing child frame via its owner element (such as setting src or srcdoc on an <iframe> that had synchronously loaded about:blank ) before its parent finished loading did not delay the parent's load event: NavigationScheduler::scheduleLocationChange() only held the owner document's load-event delay…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -7651,6 +7730,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Element::setAttribute() and Element::setAttributeNode() lowercased the attribute's local name before checking whether it requires a Trusted Type. The spec does not do this. \"Get Trusted Type compliant attribute value\" [1] passes the attribute name through unchanged: \"Set attributeData to the result of get Trusted Type…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -7682,6 +7762,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "If a WebContent process is relaunched after a crash/jetsam, or constructed from a session restore blob, and an iframe in one of the back/forward entries has a file: URL, we forgot to register that file: URL as allowable. (createDirectoryWithFileIframePage): (createWebViewWithoutSiteIsolation): (waitForFileIframeLoad):…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -7712,6 +7793,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "WebNN pooling excludes padded elements from the reduction, so windows that contain zero real input elements have no well-defined result across backends (e.g., NaN / -inf / -10000 / dropped windows). Per the WebNN spec discussion in https://github.com/webmachinelearning/webnn/issues/986, enforce three backend-agnostic…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -7750,6 +7832,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "webnn-internals showed which library each EP was loaded from, but not which onnxruntime.dll was loaded. That DLL comes either from the WinML package or from --webnn-ort-library-path-for-testing, which is easy to lose track of when testing local ORT builds. Once the ORT environment is created, the \"ONNX Environment…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -7784,6 +7867,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Move provider creation into the content renderer so binaries that use Blink no longer pull in the WebNN service through the ML module. Keep the existing task runner, weights file remote and WebGPU callback when Blink falls back to in-process execution.",
    "date": "2026-12-15",
    "sources": [
     {
@@ -8054,6 +8138,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "MLTensor::readTensor() allocated the result ArrayBuffer only after the backend returned the data, so the allocation sat between the data arriving and the promise resolving, delaying resolution. Meanwhile the renderer main thread is usually idle while the backend computes. Traces of a readTensor() loop show this…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -8092,6 +8177,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Mark the buffer source arguments of GPUQueue's writeBuffer and writeTexture methods and the setBindGroup methods as [AllowLarge], and read them with the large-array variants of the typed array helpers, which don't assert that the length fits in an int32_t. To support unions, give ProcessTypedArrays and…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -8165,6 +8251,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A document without a window, such as one from createHTMLDocument() or DOMParser, has no browsing context. The delegated lookup therefore fell back to that document's own principal: in a same-site frame it ignored the top-level grant shown for the tab, and used a grant left on the frame's origin instead. The…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -8241,6 +8328,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "BaseCompiler::jumpTable() flushed the assembler buffer so that no pool interrupts the table, which gave a veneer to every pending branch. Forbid pools for the length of the table instead, as the arm64 Ion table switch does. The pool is then only emitted there if it would not survive the table. On arm64, baseline code…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -8339,6 +8427,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The first 128 bytes of the Instance are reserved for fields that JIT code accesses often, so that x86 can address them with an 8-bit displacement. Several fields that are used at least as often were outside that range: the tier-up stub, the address of the last buffered whole cell used by the post-write barrier, the…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -8430,6 +8519,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The last redirect heuristic, gated behind the default-off privacy.restrict3rdpartystorage.heuristic.recently_visited pref, has not been enabled for a while. Remove it along with its prefs, Nimbus variable and console message. The 'Redirect' telemetry label stays since the labels are positional.",
    "date": "2026-12-15",
    "sources": [
     {
@@ -8492,6 +8582,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Use the generated commutative operand comparison for the high half of wide multiplication and include signedness in the comparison.",
    "date": "2026-12-17",
    "sources": [
     {
@@ -8552,6 +8643,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Wasm code is shared between threads, so it loads the JSContext from the instance wherever it needs one. Add MacroAssembler::wasmJSContext, which returns ContextReg where the platform has one and loads the context from the instance elsewhere, and use it for the stack limit checks, the realm switches, the activation…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -8582,6 +8674,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "DCPS0 is an unallocated encoding, so we picked it in 2017 to trigger a SIGILL for Wasm traps. It works but depends on ARM not using this encoding in the future. ARM64 now has UDF for this, an instruction that's guaranteed to remain undefined. We use different immediates for Wasm traps and crash() so that we can…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -8661,7 +8754,7 @@
    "kind": "commit",
    "name": "script,constellation,wpt: Enable ServiceWorker for `/html` (#50804)",
    "title": null,
-   "description": "Requires an image cache for each ServiceWorker, which is created by the ServiceWorkerManager, similar to what we have for SharedWorkerManager. Part of #36538 Testing: new WPT tests running --------- Signed-off-by: Tim van der Lippe <tvanderlippe@gmail.com> Signed-off-by: Tim van der Lippe <TimvdLippe@users.noreply.github.com>",
+   "description": "Requires an image cache for each ServiceWorker, which is created by the ServiceWorkerManager, similar to what we have for SharedWorkerManager. Part of #36538 Testing: new WPT tests running ---------  ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-14",
@@ -9761,6 +9854,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "ReplacedHitTester::hitTestCanvas() hit tested the children of the canvas's inner renderer with the offset of the canvas's parent. Canvas drawable elements have layers, which hit test them with the canvas transform, so they were hit a second time at their untransformed position. The other children aren't painted. Hit…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -9793,6 +9887,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Drawing done in a drawable canvas's paint event should show in the current frame. To do that, the canvas will swap its display buffer into its contents layer after the paint event, which will be done separately. For that to work, the canvas must already have its contents layer when the frame's layer tree is built. A…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -9825,6 +9920,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The explainer at [1] says that drawElementImage(), and any other method that draws element image snapshots, must not reveal security- or privacy-sensitive information. Sensitive information is kept out by excluding it when painting and invalidating. Filters with same-origin feImages still paint, but filters with…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -9857,6 +9953,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "IDBObjectStoreIdentifiers are created per web process (starting at 1 and incrementing) but are stored on disk. Consider this flow: 1. Web process A creates a database with object stores with identifiers 1, 2, 3. 2. Later, web process B loads this database from the disk. Within a single version change transaction: 3.…",
    "date": "2026-12-19",
    "sources": [
     {
@@ -9887,6 +9984,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When a JS function's prologue stack check fails, the half-built callee frame is converted into a zombie frame that StackVisitor skips. The exception is thrown, and error.stack begins, at the caller's call site. Wasm prologues currently throws from the overflowing frame as if it were fully set up. This PR moves every…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -9917,6 +10015,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Cache up to four recent call site index lookups on each OptimizingJITCallee . Stack traces and exception unwinding repeatedly resolve the same return addresses in optimized wasm frames, and each PCToCodeOriginMap::findPC() call linearly decodes the delta-compressed map from the beginning. Packing the low 32 bits of…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -9947,6 +10046,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This patch implements wasm lazy-parsing mechanism. We defer wasm function body parsing until it is first executed, like how JS function generates its bytecode when it is first executed. Large wasm applications ships a lot of unused wasm functions until the feature is used. Deferring parsing makes memory use smaller…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -9977,6 +10077,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Patch all instructions of an ARM64 direct call site within one fast-permission window and one instruction cache flush. Installing, tiering up, or jettisoning a CodeBlock relinks each incoming direct call, whose two or three patched pieces (the tail-call nop slot, callee CodeBlock pointer, and call) sit within a few…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -10007,6 +10108,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Move four hardcoded quirks into the table: - First-party cookie blocking latch mode (ymail/yahoo, aolmail/aol, googleusercontent/google): new NeedsFirstPartyCookieBlockingLatchModeQuirk, with the redirecting site as the secondaryURL. - Same-owner third-party IP address cookie cap exemption (google.com, consent.google.…",
    "date": "2026-12-19",
    "sources": [
     {
@@ -10038,6 +10140,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Per the WebGPU \"current queue timestamp\" algorithm (https://www.w3.org/TR/webgpu/#abstract-opdef-current-queue-timestamp) and High Resolution Time \"coarsen time\" (https://www.w3.org/TR/hr-time-3/#dfn-coarsen-time) with crossOriginIsolatedCapability set to false, resolved WebGPU timestamp-query values must be coarsened…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -10068,6 +10171,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "CommandEncoder::makeRenderCommandEncoder creates an MTLRenderCommandEncoder even when the Device is invalid. For a deferred RenderPassEncoder, this happens after Queue::makeInvalid sets m_openCommandEncoders to nil, so the encoder is released without endEncoding and aborts in -[_MTLCommandEncoder dealloc]. Fix by…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -10098,6 +10202,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Texture::createView() returned a view backed by the device's 1x1 placeholder texture whenever m_destroyed was set, including for canvas-backing textures. Unlike ordinary textures, canvas-backing textures keep their real Metal backing across destroy() and are revived by Texture::undestroy() when the render buffer…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -10128,6 +10233,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "RenderBundleEncoder's resource table is keyed by id<MTLResource> and previously kept only the first wrapper on a key hit. Because Texture::destroy() rewrites bind group slots to Device::placeholderTexture() without re-encoding the stage argument buffers, a texture destroyed between createBindGroup() and…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -10158,6 +10264,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Adapter::requestDevice() previously checked only that alignment limits were powers of two and that no limit exceeded the adapter's capabilities, without enforcing the WebGPU floor that no requested limit may be worse than defaultLimits(). Because maxBindGroups also selects the Metal buffer index for the compute…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -10188,6 +10295,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Remove the -[MTLRenderPipelineDescriptor setSampleMask:] SPI call from WebGPU and apply non-full pipeline sample masks in Metal fragment shaders via the existing __DynamicOffsets[2] slot instead. Also enable custom sample masks on the RenderBundle indirect command buffer (ICB) path without falling back to command…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -10218,6 +10326,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "On visionOS, CompositorServices ignores kIOSurfaceColorSpace and always interprets MTLPixelFormatRGBA16Float swapchain textures as extended linear Display P3 (kCGColorSpaceExtendedLinearDisplayP3). Unlike BGRA8Unorm_sRGB, there is no hardware sRGB transfer function decoding for RGBA16Float, so WebXR + WebGPU content…",
    "date": "2026-12-19",
    "sources": [
     {
@@ -10248,6 +10357,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "GPUProcessWebWorkerClient::createGraphicsContextGL() calls WebProcess::shouldUseRemoteRenderingForWebGL(), which reads the platform display in GraphicsContextGLGBM::checkRequirements(). The web process creates that display lazily, when a page needs it, so a process that only hosts a shared or service worker has none,…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -10278,6 +10388,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "An extension's background service worker runs on the main thread. Creating a WebSocket there went through WebSocketProvider::createWebSocketChannel(), which assumes the worker has its own thread, and then through WorkerThreadableWebSocketChannel::Bridge::initialize(), which posted a task to the main thread and waited…",
    "date": "2026-12-19",
    "sources": [
     {
@@ -10304,6 +10415,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The chooser's transient user activation check used one page-level timestamp, so any frame of a page could spend a gesture made in any other frame. It now uses the requesting frame's own timestamp. The WebContent-process check already requires activation in the requesting window, so page-visible behavior is unchanged.…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -10337,6 +10449,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "parseDigitalCredentialsResponseData parsed into the top document's realm, but the resulting object is handed to the promise of whichever document called get(), which may be a subframe. Since data is exposed raw, a delegated cross-origin subframe can write through its prototype chain into the embedder's realm. Parse in…",
    "date": "2026-12-17",
    "sources": [
     {
@@ -10395,6 +10508,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Add missing nullptr checks for ScriptExecutionContext. Tests: workers/service-worker-container-apis-after-context-destroyed.html workers/service-worker-container-register-after-context-destroyed.html",
    "date": "2026-12-18",
    "sources": [
     {
@@ -10425,6 +10539,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When a reload replaces a navigable's displayed document, the new window inherits the previous window's sticky activation if: - the previous window has sticky activation; - the previous document is same origin with the new document; and - the new document was not created via cross-origin redirects. The bit is set…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -10456,6 +10571,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "WebGPU's Swift implementation is the one in use, so remove the compile-time flag that gated it, the runtime switch that chose it over the C++ implementation, and the C++ implementation itself. The Swift sources now build on every Cocoa platform. watchOS, the visionOS simulator, and builds against older iOS, iOS…",
    "date": "2026-12-19",
    "sources": [
     {
@@ -10486,6 +10602,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "FetchLoader resolved an empty referrer against the context URL, so fetch() sent a Referer for a navigation request without a referrer: the worker script URL for event.request, and the page URL for such a request read back from Cache Storage. FetchRequest::create() now maps an empty referrer to \"no-referrer\", like the…",
    "date": "2026-12-16",
    "sources": [
     {
@@ -10574,6 +10691,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Under certain circumstances, JSBuffer uses SharedMemory::wrapMap to send a buffer from UIProcess to WebProcess using a virtual copy of the underlying span (see 308439@main). The issue with this is that virtual copies occur at page granularity, and the beginning and end of the span may be non-page-aligned. This means…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -10600,6 +10718,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Convert silently skipped commands which don't occur under valid usage into validation errors which appear currently uncovered by the CTS",
    "date": "2026-12-18",
    "sources": [
     {
@@ -10630,6 +10749,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Only the Cocoa ports turn ENABLE_WEBGPU on, but the other ports (GTK, WPE, Win and PlayStation) still compiled the WebGPU code of WebCore and WebKit: the 85 source files of Source/WebCore/Modules/WebGPU, the JS bindings generated from the WebGPU IDL files, GPUCanvasContext, the WebGPU parts of the canvas inspector…",
    "date": "2026-12-14",
    "sources": [
     {
@@ -10660,6 +10780,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Queue::m_committedNotCompletedBuffers was never allocated, so waitForAllCommitedWorkToComplete() never waited: a nil NSMutableOrderedSet swallows -addObject: and answers -firstObject with nil, so the barrier silently became a no-op. Commit-time index re-validation could then read an index buffer before a committed…",
    "date": "2026-12-18",
    "sources": [
     {
@@ -10690,6 +10811,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Command encoders always require pipelines, it is invalid to execute a draw or dispatch without a valid pipeline.",
    "date": "2026-12-17",
    "sources": [
     {
@@ -10720,6 +10842,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "eccordingt to crash logs, we are hitting the MESSAGE CHECK checking the top origin of the being registered client. According to Claude via decoding the IPC message ring buffer, the crashes happen for out of process third-party iframes that are just being committed. This might be a fallout of site isolation, but I was…",
    "date": "2026-12-15",
    "sources": [
     {
@@ -14647,7 +14770,7 @@
    "kind": "commit",
    "name": "script: Implement process_image_that_finished_loading (#50890)",
    "title": null,
-   "description": "Implement process_image_that_finished_loading. This is done as a part of [5.2.2. Modifications to the HTML specification](https://www.w3.org/TR/paint-timing/#sec-modifications-dom) Testing: WPT Passed Fixes: Part of #42000 Signed-off-by: Shubham Gupta <shubhamg13.work@gmail.com>",
+   "description": "Implement process_image_that_finished_loading. This is done as a part of [5.2.2. Modifications to the HTML specification](https://www.w3.org/TR/paint-timing/#sec-modifications-dom) Testing: WPT Passed Fixes: Part of #42000 ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-18",
@@ -14669,7 +14792,7 @@
    "kind": "commit",
    "name": "script: Implement toggle task tracker (#50835)",
    "title": null,
-   "description": "This implements the toggle task tracker concept, so that multiple toggle events in short succession are combined into one. Testing: Passes additional web platform tests. Replaces: #45649. Fixes: #40410. --------- Signed-off-by: Glenn Skrzypczak <glenn.skrzypczak@gmail.com>",
+   "description": "This implements the toggle task tracker concept, so that multiple toggle events in short succession are combined into one. Testing: Passes additional web platform tests. Replaces: #45649. Fixes: #40410. --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-17",

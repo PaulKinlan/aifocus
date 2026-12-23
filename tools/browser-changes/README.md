@@ -55,9 +55,20 @@ so a truncated download cannot publish "every flag was removed".
 
 Each relevant change gets one or two sentences saying what it means for people
 building AI features on the web, stored by entry key in `notes/<week>.json`.
-Matched entries without one are treated as minor or keyword-only matches and are
-collapsed under their topic or W3C group, so writing an explanation is also what
-decides that an entry is relevant. Do not write one just to fill the space.
+
+The framing is always the intersection of AI and the web: agents, AI features and
+language models. The text has to name that link directly, for example "a model writes
+its answer piece by piece, so…". "Useful for rendering" or "safer embedding" is not
+enough on its own. If the source gives no honest link, do not explain the entry.
+
+Entries fall into three tiers, which set the order on the page:
+
+1. **Explained** (`title`, `what`, `why`): shown in full.
+2. **Short note** (`brief`): one plain sentence with the consequence for AI or agents,
+   in the first collapsed list.
+3. **Everything else**: the second collapsed list, with the commit's own description
+   (`detail`, collected automatically). When a week has a `brief` map, this list is
+   labelled "lower priority", so read every entry before writing one.
 
 ## Dates
 
@@ -75,7 +86,7 @@ A scheduled Claude task runs every Monday at 07:13 UTC in a fresh cloud session:
    previous ISO week.
 2. It reads the week's data, writes a short summary into the page body and picks
    highlights (including changes whose relevance is not obvious from the name),
-   gives each relevant change a plain headline, says what it is and why it is important in
+   gives each change that matters to AI or agents a plain headline, says what it is and why it is important in
    `notes/<week>.json` (assume the reader has not heard of the feature),
    and adds keywords to `topics.json` if something was misfiled.
 3. It builds the site, runs the link check and the browser-changes tests, pushes,
