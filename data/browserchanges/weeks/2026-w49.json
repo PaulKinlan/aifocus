@@ -67,6 +67,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implicit tool origin grants are now disabled by default (allow_implicit_tool_origin_grants, crrev.com/c/8756769), so ExecutionEngine no longer consults AssociatedOriginGrant() and the override is dead code. This matches PerformSearchToolRequest, whose override was removed in crrev.com/c/8775571. Cross-origin site…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -101,6 +102,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "AIManager previously moved OnDeviceSession ownership into initial token-counting and SetInput() callbacks, keeping in-flight prefill alive after document teardown or client abort and missing priority updates. Track pending sessions in AIContextBoundObjectSet via PendingSession until OnInitialInputSet transfers…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -137,6 +139,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Some ModelStreamingResponseStatus values reached web pages with internal C++ enum names in the message, for example \"An unknown error occurred: kErrorUnknown\", and context window overflows did not say how many tokens were requested. Use generic, API-level messages instead: drop the enum names and include the requested…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -169,6 +172,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Expose HTML <datalist> association and explicit aria-autocomplete values on FormControlData so downstream APC consumers do not conflate key-event listeners with explicit autocomplete markup. - Add AIPageContentAriaAutocomplete, has_datalist, and aria_autocomplete to ai_page_content.mojom and iOS page_content_types.ts.…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -201,6 +205,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "OnDeviceExecution::OnComplete() re-parses from latest_response_pos_, which produces an empty string when all output was already streamed on earlier OnResponse() callbacks. AIWriter, AIRewriter, AISummarizer, and AIProofreader were forwarding that empty string to OnStreaming(), causing an extra empty chunk at the end…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -237,6 +242,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "HTMLVideoElement::SourceURL() returned currentSrc(), which is not bound to the active WebMediaPlayer. WouldTaintCanvasOrigin() short-circuits to origin-clean whenever CanvasImageSource::SourceURL() is a data: URL, bypassing HTMLVideoElement::WouldTaintOrigin() for both Canvas2D and WebGL. That data: URL exception only…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -269,6 +275,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Address the feedback from security reviewer for tool use dev trial (https://crbug.com/581994400#comment8) SessionAccessor::Append() previously ignored the bool return value of ChromeMLAPI::SessionAppend(), leaving ContextClient open and blocking subsequent session requests when SessionAppend() returned false without…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -306,6 +313,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Each GetModels fetch cancels the pending model downloads and starts a download for every model the server returns a URL for, unless the store already has it. Downloads that can't be canceled at that point are started again: - downloads not yet accepted by the download service, whose GUIDs are not in the pending set…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -344,6 +352,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Adds the WEB_PAYMENTS_TELEMETRY_ALLOWLIST OptimizationType and its histogram mappings for gating Web Payments checkout telemetry on a merchant allowlist.",
    "date": "2026-11-30",
    "sources": [
     {
@@ -378,6 +387,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Addresses security reviewer feedback for tool use dev trial (https://crbug.com/581994400#comment8) During tool-call argument and tool-response result conversion, WebV8ValueConverter::FromV8Value runs page JS getters. Previously, calling destroy() or abort() mid-conversion crashed append() on an unbound Mojo remote or…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -412,6 +422,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "- Issue: LanguageModel stored tool calls in a session-level pending_tool_calls_ member, so failed, aborted, or overlapping prompt() calls could leak stale tool calls into other turns. - Fix: Store tool calls in per-request state bound into each prompt() call's tool-call and completion callbacks, and add unit tests for…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -448,6 +459,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Addresses security reviewer feedback for tool use dev trial (https://crbug.com/581994400#comment8) - Enforce assistant role for kToolCall and user role for kToolResponse in the browser via ReportBadMessage synchronously at all Mojo entry points, and mirror those checks in ConvertToInput(). - Reject when…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -484,6 +496,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When a Core ML pool2d operation is wrapped in NHWC layout transposes, top or bottom padding larger than the window height triggers an out-of-bounds read in libBNNS during dispatch. Padding greater than or equal to the window dimensions also produces incorrect outputs across all pooling kinds (e.g., NaN for…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -521,6 +534,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Add checked numeric tensor views with scalar, vector and write helpers. Use them in the test executor and page category classifier. The model validator stops before inference and never reads output tensors. TAG=workflow TAG=agy CONV=01a148c7-6603-70e2-a27b-f288841c49d6",
    "date": "2026-12-01",
    "sources": [
     {
@@ -555,6 +569,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Detailed model availability debug strings are not actionable in page script and should not be exposed in DOMException messages. Add RejectPromiseWithModelNotAvailable() to log the debug string as a console warning (matching availability() and Translator) while rejecting with NotSupportedError and a generic message…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -590,6 +605,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "AILanguageModelDecisionModel previously cloned the question session and issued a separate Session::Score() IPC for every candidate option (\"A\"..\"Z\"), incurring 2N Mojo round-trips and pipe setups per question. Add Session::ScoreTokens() to score up to 256 non-empty candidate strings (8 KiB total) on top of the current…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -665,6 +681,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Prepare Chromium for upcoming FlatBuffers rolls by generating configuration_generated.h and conversion_metadata_generated.h at build time rather than relying on checked-in headers in third_party/{tflite,litert}/src/. Landing this prep CL before bumping FlatBuffers ensures main owns these generated header targets on…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -780,6 +797,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Addresses feedback from the security reviewer for the Prompt API tool use dev trial (https://crbug.com/581994400#comment8). - Adds shared limits, IsValidToolName(), and ToolDeclarationValidator in ODMS - Enforces tool count limits, tool name format and uniqueness, description length, embedded NUL checks, and caps on…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -817,6 +835,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Legacy Intel Gen8 (Broadwell) 10.18.15. D3D12 drivers consistently crash in D3D12Core.dll!CDevice::UMSetError_ during the performance benchmark. Also fix a missing '|' separator.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -854,6 +873,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "QueryDeviceInfoInternal() always sets query_device_info.gpu_blocked_reason to kNotBlocked after api.QueryGPUAdapter() returned true, overwriting any kBlocklisted or kBlocklistedForCpuAdapter result set inside the adapter callback.",
    "date": "2026-12-01",
    "sources": [
     {
@@ -891,6 +911,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "OnDeviceModelService::LoadModel() previously recorded OnDeviceModel.LoadModelDuration only on successful loads while browser callers such as ManifestSolutionFactory ignore the LoadModel() callback result, leaving model load failures unrecorded in UMA. Emit OnDeviceModel.LoadModelResult for every LoadModel() attempt so…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -928,6 +949,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When model is updated, the chip's accessible name should be \"ODAI updated\" instead of \"ODAI ready\", similar to the text",
    "date": "2026-12-03",
    "sources": [
     {
@@ -1008,6 +1030,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Parameterize BertModelExecutor on BertNLClassifier and remove its BaseTaskApi downcast. With page visibility using the shared engine, remove the BaseTaskApi default and include from TFLiteModelExecutor.",
    "date": "2026-12-05",
    "sources": [
     {
@@ -1042,6 +1065,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Previously, PredictionManager::StartModelDownload() only checked GURL::is_valid() before passing model download URLs from GetModelsResponse to PredictionModelDownloadManager::StartDownload(). Because GURL::is_valid() accepts non-HTTPS schemes such as http:// and file://, non-HTTPS URLs could be forwarded to the…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -1121,6 +1145,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Move shared engine setup into TFLiteEngineModelExecutor so signature execution no longer inherits unreachable positional methods. Cover value inputs and shared model loading, including custom resolvers.",
    "date": "2026-12-04",
    "sources": [
     {
@@ -1214,6 +1239,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Check download eligibility in TranslationManagerImpl::CreateTranslator() when a pair is masked for an uninitialized origin (neither initialized by the origin nor English / Accept-Language) and all required language packs are already installed on disk. Previously, when free disk space was below the 5 GiB floor or Data…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -1252,6 +1278,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Translator::translate and Translator::translateStreaming currently rely on the browser process to reject inputs that exceed TranslationAPIMaxInputSizeBytes, which means large strings are copied by ReplaceUnmatchedSurrogates and serialized over Mojo IPC before failing. Check MeasureUtf8ByteLength(input) against…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -1286,6 +1313,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Replaces the heap-allocated base::flat_set in IsModelMetadataTypeOnServerAllowlist with a constexpr base::FixedFlatSet to avoid runtime dynamic allocation.",
    "date": "2026-12-05",
    "sources": [
     {
@@ -1320,6 +1348,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The WebMCP explainer moves tool registration from document.modelContext to a new window.toolManager object. Add window.toolManager behind a new WebMCPv2 runtime flag so it can be developed and tested next to the existing API. WebMCPv2 is experimental (on for web tests and with experimental web platform features).…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -1355,6 +1384,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A promise passed to waitForToolsUntil() that never settles keeps the Document's tools not ready for its lifetime, so every agent observation of the page waits for the full timeout. Match https://github.com/webmachinelearning/webmcp/pull/373: each waitForToolsUntil() call stops keeping tools not ready when its promise…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -1436,6 +1466,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Set NPU_COMPILER_DYNAMIC_QUANTIZATION=YES in the OpenVINO EP NPU load_config. LLMs on WebNN NPU bind per-layer quantized weights as MLTensors, so the weights are graph inputs rather than constants. By default the NPU compiler converts such weights to fp16 with a separate kernel at every inference, writing a full fp16…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -1472,6 +1503,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "On Apple platforms, WebNN already skips the Core ML backend and falls back to LiteRT in Incognito mode because Core ML writes compiled model artifacts to disk. However, differences in operator support or numerical results between Core ML and LiteRT could otherwise distinguish an Incognito session from a regular…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -1540,6 +1572,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The listeners added by interaction.flushEventLoop were removed without the mozSystemGroup flag, so they were never removed and the leftover unload listener prevented the page from entering the bfcache. Use an AbortController for removal and listen for pagehide instead of unload. Also fix the same flag mismatch when…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -1598,6 +1631,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This commit adds a pref and Nimbus configuration to control the presence of the Translations companion button in the Full-Page Translations panel.",
    "date": "2026-11-30",
    "sources": [
     {
@@ -1666,6 +1700,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "model-download: fetching the last model file request to settle failed. model-cache: storing or reading back that file failed. runtime-load: fetching the runtime failed. model-load: the backend failed to load the model.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -1706,6 +1741,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "An engine recorded every run under the flow of the request that created it, including runs for later requests that reused it. A run without a flowId keeps that flow, and a run with MLTelemetry.NO_FLOW records none. Any other flowId that is not a non-empty string throws before the run starts.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -1742,6 +1778,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A run without a purpose is recorded under its engine's purpose, then under its feature id. purpose replaces feature_id on engine_run and model_download, and the request featureId of bug 2091164. engine_creation records it too.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -1770,6 +1807,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The inference process reports the model it loaded. When the options name none, Remote Settings or the task's default picks it.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -1831,6 +1869,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "embed() and embedMany() throw without a purpose.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -1936,6 +1975,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Comments and formatting are kept, and each library's own instructions are updated to match. - update-actions become a fetch stage, starting with the fetch action. For libraries that skip the fetch, they become a first stage named import instead. - patches become a patches stage, whose commit message is the \"Apply…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -1964,6 +2004,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This fixes an issue in which revealing the menu item asynchronously could insert it into the native macOS context menu while the menu was opening, which visually corrupts the menu item with a duplicate item (similar to bug 1993731).",
    "date": "2026-12-05",
    "sources": [
     {
@@ -2055,6 +2096,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "EmbeddingsGenerator requests truncation of inputs at 100 tokens but transformers.js feature-extraction pipeline ignores max_length passed at runtime. Internally, it only truncates at 512. onnxruntime pads a batch to its longest input, and holds the peak allocation until the ML engine is destroyed. A batch containing a…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -2239,6 +2281,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Only LlamaCppPipeline read them.",
    "date": "2026-12-05",
    "sources": [
     {
@@ -2281,6 +2324,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Their only caller is the memories page of about:inference.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -2378,6 +2422,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Callers of the instance's name now read FullZoom.CONTENT_PREF_NAME , because name on the class would silently return \"FullZoom\".",
    "date": "2026-12-03",
    "sources": [
     {
@@ -2406,6 +2451,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "engine creation holds a lock until the inference process reports ready, and if that reply never comes, later requests for the engine queue behind it, keep their windows alive and hang shutdown end the wait when the caller aborts or the inference process goes away, and don't let long-lived engine state keep the…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -3179,6 +3225,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Remove HeapFS. Without JSPI, the worker reads the Blob with FileReaderSync. Assisted-by: Claude Opus 5.5",
    "key": "library:ngxson/wllama:commit:d3608b92330d3dc7759d56c6fb5b5575ca872bc1",
    "source": "commit",
    "kind": "commit",
@@ -3231,6 +3278,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Multilingual Marian models (e.g. opus-mt-en-ROMANCE, opus-mt-en-mul) select the target language with a code at the start of the text, such as \">>fr<<\", which must not be encoded with the sentencepiece model. MarianTokenizer split it off in _encode_text , but since v4.0.0 PreTrainedTokenizer encodes through…",
    "key": "library:huggingface/transformers.js:commit:2a09d83217d4416a1e66206e023f2d26f970c965",
    "source": "commit",
    "kind": "commit",
@@ -3256,6 +3304,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "Part of #254",
    "key": "library:ekzhang/jax-js:commit:af6c097ae68acaf39870b5a2832ba3409fe13283",
    "source": "commit",
    "kind": "commit",
@@ -3281,6 +3330,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "FpHash did a BigInt multiply and modulo per update (per character for strings), which allocates and was a large share of tracing time. Use two murmur3-style 32-bit lanes folded into a 53-bit integer, so hashes are plain numbers. Jaxpr.getHash() still returns a bigint. Also hash -0 by its bit pattern: it hashed like 0,…",
    "key": "library:ekzhang/jax-js:commit:06b3a4b78b58668c0d717f0fd269d4c37463018f",
    "source": "commit",
    "kind": "commit",
@@ -3474,6 +3524,7 @@
    "title": null,
    "status_before": null,
    "status_after": null,
+   "detail": "insertFreeSteps ran findLastIndex and splice for every malloc'd id, quadratic in program size. Record each id's last usage in one pass, then emit the frees after those steps. Output is identical, including the order of frees after the same step.",
    "key": "library:ekzhang/jax-js:commit:77aeeafabb3f98b8c3a4e1d51147b2c024be391d",
    "source": "commit",
    "kind": "commit",
@@ -3922,7 +3973,7 @@
    "kind": "commit",
    "name": "script: Implement WebDriver \"Get Computed Label\" method (#50375)",
    "title": null,
-   "description": "This uses the existing `accesskit_node_query` infrastructure to fetch the computed AccessKit node for the given element, and query its `label` property to determine the computed label for the element (if any). Testing: No new tests, but many test expectations updated. (Note: many tests are currently FAIL because we do only very minimal name computation.) Fixes: #48457 --------- Signed-off-by: Alic",
+   "description": "This uses the existing `accesskit_node_query` infrastructure to fetch the computed AccessKit node for the given element, and query its `label` property to determine the computed label for the element (if any). Testing: No new tests, but many test expectations updated. (Note: many tests are currently FAIL because we do only very minimal name computation.) Fixes: #48457 --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-03",
@@ -3974,7 +4025,7 @@
    "kind": "commit",
    "name": "script: Store frozen iframe name as DOMString. (#50347)",
    "title": null,
-   "description": "This change avoids some unnecessary allocations with the changes for #50342. Testing: Existing tests suffice. Signed-off-by: Josh Matthews <josh@joshmatthews.net>",
+   "description": "This change avoids some unnecessary allocations with the changes for #50342. Testing: Existing tests suffice. ",
    "status_before": null,
    "status_after": null,
    "date": "2026-11-30",
@@ -4000,7 +4051,7 @@
    "kind": "commit",
    "name": "service workers: implement try_activate (#49861)",
    "title": null,
-   "description": "Implement (part-of) the Try Activate algorithm, fix the Register algorithm, and move the Update Worker State to a function so it can be called from where it needs to be called. Testing: WPT (not in CI), updated `tests/wpt/tests/service-workers/service-worker/postmessage.https.html` to reflect progress Fixes: part of https://github.com/servo/servo/issues/36538 --------- Signed-off-by: gterzian <279",
+   "description": "Implement (part-of) the Try Activate algorithm, fix the Register algorithm, and move the Update Worker State to a function so it can be called from where it needs to be called. Testing: WPT (not in CI), updated `tests/wpt/tests/service-workers/service-worker/postmessage.https.html` to reflect progress Fixes: part of https://github.com/servo/servo/issues/36538 --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-02",
@@ -5959,6 +6010,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "<https://bugs.webkit.org/show_bug.cgi?id=334528> <rdar://194292739> The terminate(_:in:) helper added in commit 327986@main read the process pool's process count, killed the COOP page's process, and waited up to 5 seconds for the count to drop. That process holds only a suspended page, so it exits on its own when the…",
    "date": "2026-12-05",
    "sources": [
     {
@@ -5989,6 +6041,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Promoted children of a spatial portal that lie in the same plane, such as badges on a card, are now drawn in the order the page paints them, instead of by their distance from the camera. Their quads no longer write depth, so the transparent areas of one don't hide another behind it. WebMesh no longer asserts that its…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -6019,6 +6072,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Tweaks for Site Isolation by Alexey Proskuryakov. captureScreenshot validated origin, clip and imageSize, then ignored them and always took the classic WebDriver screenshot of the top-level page, even for a child navigable. Now the navigable's process computes the rectangle and bitmap size with the spec's steps, and…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6050,6 +6104,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A window realm was only reported once the frame had a JS window proxy. So a document that didn't run script got no script.realmCreated, and with Site Isolation, the realm of the document that it replaced in another process got no script.realmDestroyed. A page restored from the back/forward cache in its own process got…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6081,6 +6136,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Objects and symbols returned or thrown by script.evaluate get a handle when the client requests root ownership. The WebProcess retains the value in the execution realm after serialization succeeds and reports that realm in the reply. Handles resolve in script.callFunction arguments and in this. An unknown or released…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6112,6 +6168,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Classic Back and Forward skipped the history entries that a page adds from script without a user gesture, such as pushState() entries, as the browser's Back and Forward buttons do (251783@main, 311615@main). WebDriver defines them as history.back() and history.forward(), which don't skip. Chrome's and Firefox's…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6142,6 +6199,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When Close Window closes the last window, the session ends, but the driver leaves its BiDi WebSocket connections open. Delete Session and replace-on-new-session close them only once every window is closed, which takes several round trips to the browser. Until 328056@main, a message or a close on such a connection…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6172,6 +6230,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "For run-webdriver-tests to run test files in parallel (bug 333018), several MiniBrowsers under automation run tests at the same time. Only one app can be active, their windows cover each other, they share a settings suite, and each one brought its windows to the front and took keyboard focus. Under automation,…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6203,6 +6262,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "browsingContext.create ignored background , so a new tab stayed unselected and its document hidden. Unless background is true, the spec activates the new context, and leaves how to make it visible and focused to the implementation. Activate it the way browsingContext.activate does, by asking the embedder to switch to…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6233,6 +6293,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "browsingContext.getTree listed top-level browsing contexts in the order of a walk over the process pool's processes. A page moves to a newer process when it navigates cross-site, and pages that share a process came out in hash order, so an older context could be listed after a newer one. WPT's top_context fixture…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6263,6 +6324,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The event reported the frame's committed URL, which is still the previous document's while the navigation is provisional. The spec reports the URL being navigated to, before any redirect.",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6293,6 +6355,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "WebDriverService classifies incoming BiDi commands before checking the socket's session. session.status runs locally and is available on /session ahead of BiDi-only session creation. A valid session-bound command requires a socket associated with the active session. It returns invalid session id when that association…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -6353,6 +6416,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implement the browser.getClientWindows command. Only windows hosting a top-level browsing context under automation are reported, never other windows of the browser. Each top-level browsing context is reported as its own client window, with an opaque \"window-<UUID>\" handle that the session mints per page and maps back…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6383,6 +6447,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Add the BiDi network module, with its first command. network.setCacheBehavior turns caching off (\"bypass\") or back on (\"default\"), for the given top-level browsing contexts or for all of them. The spec leaves it to the browser what exactly gets disabled. Web Inspector's \"Disable Caches\" already does what's…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6413,6 +6478,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "WebDriverService handles session.end locally for a WebSocket associated with the active session. It queues the empty success reply on the requesting socket, then calls takeSession() to start closing the sockets and clear the active session before browser cleanup. An unassociated /session socket receives invalid…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6443,6 +6509,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "With the partition and filter changes in bug 288110, storage.deleteCookies without a filter deletes every cookie in the resolved partition, which is always a data store that automation controls. storage.deleteCookies also deleted the matching cookies one at a time, waiting for each round trip to the network process…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6473,6 +6540,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "storage.setCookie read the cookie value as a plain string, so it failed for every network.BytesValue the specification sends. It also returned an unknown error for any missing or malformed member, ignored sameSite and expiry, and left the path empty. This follows…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -6503,6 +6571,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "script.evaluate dropped its userActivation parameter, so the expression never ran with a user activation. Pass it to the web process, and evaluate the expression through callFunctionWithUserActivation, which script.callFunction already uses. (AutomationSessionProxy.prototype.evaluateBidiScript):…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6536,6 +6605,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Unsubscribing by event name removed the events from every subscription, including ones made for specific browsing contexts. The spec only removes them from global subscriptions: a subscription to specific contexts or user contexts can only be removed by its ID, and if no global subscription has one of the requested…",
    "date": "2026-12-05",
    "sources": [
     {
@@ -6566,6 +6636,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "SoupServer limits incoming WebSocket frames to 128 KiB by default and, since libsoup 3.7.1, whole messages too, and it closes the connection when a client sends a larger one. BiDi commands can be much larger: the print tests check a PDF's dimensions and images by passing the whole base64-encoded PDF to…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -6623,6 +6694,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Since 326636@main, soft updates ignore credentialless, as they have no web process whose preferences say whether it's supported, and a worker stored while the preference was on stays credentialless after it's turned off. Now soft updates keep credentialless, and SWServer ignores it when none of the web processes…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -6655,6 +6727,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A service worker's race-network-and-fetch-handler route loads from the network through ServiceWorkerNavigationPreloader, without NetworkLoadChecker, so it didn't apply the credentialless rules from 326906@main, and its responses kept the default request-includes-credentials from 326682@main. Added, for…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6685,6 +6758,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "ocspd has been superseded by trustd and is no longer used, so the com.apple.ocspd mach-lookup rules in these sandbox profiles are dead. Remove them. In the macOS Network process profile, com.apple.ocspd was listed in a deny rule (added in 244400@main) rather than an allow. It is removed there as well so that no…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6715,6 +6789,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When the positioned container around an iframe changes from visibility: hidden to visibility: visible , and the iframe's document is composited (for example because of will-change: transform ), the parent frame never re-renders the iframe if nothing else in itself is composited. When the container becomes visible,…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6745,6 +6820,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "setAndSerializeSandboxParameters() builds the header that a cached compiled sandbox is matched against. It appends the parameter names and values and the bytes of the profile, one Latin-1 character per byte, and converted the result with ascii(), which turns every byte above 0x7F into a question mark. Use latin1()…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6775,6 +6851,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The test added in 328757@main used WI.NetworkManager.createBootstrapScript(), bootstrapScriptEnabled, bootstrapScript and destroyBootstrapScript(), which 328734@main replaced with WI.NetworkManager.addBootstrapScript(WI.BootstrapScript.create(...)) and removeBootstrapScript(). Its BootstrapScript case therefore threw…",
    "date": "2026-12-06",
    "sources": [
     {
@@ -6805,6 +6882,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The WebDriver tests queue only runs for changes in a list of directories, which leaves out two parts of the code it tests. The inspector protocol generator writes the Automation and WebDriver BiDi dispatchers, so pull request 60920, which changes how BiDi events serialize nullable parameters, was skipped. And the…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -6836,6 +6914,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Enable kWebNNLiteRTGpuInRenderer by default so GPU context requests on the LiteRT backend run in the renderer process and share a WebGPU device across graphs instead of creating a new native WebGPU environment per graph in the GPU process. Also update unit tests and WPT expectations for in-renderer LiteRT GPU…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -6922,6 +7001,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When GraphInfo moved from id_to_operand_map to a flat operands vector, WebNNGraphBuilderImpl::ValidateGraph() stopped checking connectivity on unnamed kOutput operands so that orphaned slots left by FoldReshapableConstants() would remain valid. That inadvertently allowed arbitrary dead-end operations over Mojo IPC…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -6956,6 +7036,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "GraphBuilderTflite::SerializeIdentityOperation() elides intermediate identity operations (including single-input concat , empty-axes reverse , and scalar pad ) by mapping the output operand directly to the input operand's TensorInfo . When the input is a constant, the aliased operand keeps…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -6990,6 +7071,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Enable DQMatmulNBitsFusion to restore the MatMulNBits operators decomposed by the WebNN EP in the Phi-4-mini text-generation demo: The fusion is guarded by the WebNNOrtDQMatMulNBitsFusion feature, which is enabled by default. Since this ORT optimizer applies to all EPs, not only the ones that benefit from it, the…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -7106,6 +7188,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Adopt patterns which ensure that the correct script scope is on the stack, the script state is still active and synchronous script execution during promise rejection cannot introduce reentrancy issues.",
    "date": "2026-12-03",
    "sources": [
     {
@@ -7405,6 +7488,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When an origin is cleared, a child that hasn't processed the database invalidation yet can still send a blob. By then the file manager may already be invalidated, and CreateFileInfo() trips the MOZ_ASSERT in FileInfoManagerBase::AssertValid . Return null from AllocPBackgroundIDBDatabaseFileParent once the database is…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -7469,6 +7553,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "QM_TRY error telemetry is compiled out on beta and release, so a Glean counter is needed to see abandoned final flushes on every channel.",
    "date": "2026-12-01",
    "sources": [
     {
@@ -7541,6 +7626,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Translations set attributes from C++ without a CEReactions scope, so attributeChangedCallback waited in the backup element queue, behind any update the element had already queued. A Lit element that reflected a property in that update got the callback in the middle of it and dropped the change. Run the reactions when…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -7601,6 +7687,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "In the new Phabricator scheme, the review group for WebGPU is #gfx-webgpu-reviewers , and the old name #webgpu-reviewers is being retired. Update the various mentions of #webgpu-reviewers in the source tree.",
    "date": "2026-12-01",
    "sources": [
     {
@@ -7631,6 +7718,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Update the step comments to match the spec after",
    "date": "2026-12-04",
    "sources": [
     {
@@ -7665,6 +7753,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Update the stack-layout diagram at the top of GenerateImportJitExit to show the stack-save area below fp in JSPI builds, that it and the saved instance are addressed via fp and so live on the incoming stack, and that the JIT frame may instead be allocated on the main stack.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -7704,6 +7793,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Table::tracePrivate calls TraceInstanceEdge for every non-null entry of a FuncRef table, but entries often point at the same few instances, in long runs. Tracing an instance edge only traces the instance's (tenured) WasmInstanceObject, which is idempotent, so skip entries whose instance is the same as the one most…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -8551,6 +8641,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Previously, RenderBundleEncoder allocated each MTLIndirectCommandBuffer sized for all remaining commands in the bundle, and when a pipeline change forced an ICB split, splitICB() shrank the oversized ICB via trimICB() (copyIndirectCommandBuffer), which produces incorrect rendering results on Intel and AMD GPUs. Track…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -8581,6 +8672,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Per https://www.w3.org/TR/WGSL/#arithmetic-expr, WGSL does not define unary - or / for matrices, and per https://www.w3.org/TR/WGSL/#compound-assignment-sec it defines /= as e1 = e1 / (e2). ANGLE's WGSL translator emits -, / and /= for matrices as it does for scalars, and WebKit's WGSL compiler rejects the shader with…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -8612,6 +8704,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A canvas paint event handler can remove a layer after the layer tree was committed, so its parent still lists it as a child in the same update. The compositor invalidated removed layers before flushing the parent, which then created a new target for the removed layer that was never invalidated. Invalidate removed…",
    "date": "2026-12-06",
    "sources": [
     {
@@ -8644,6 +8737,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implement HTMLCanvasElement.updateElementGeometry(), clearElementGeometry() and getElementTransform(), which were previously stubs throwing NotSupportedError. They keep a canvas drawable element and its drawing in sync: the canvasTransform is applied to the element's CSS transform so the element's final transform…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -8704,6 +8798,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This patch introduces completely new design for tier-up counters in IPInt and BBQ. The old code was always using a fixed contribution for each loop iteration or for each prologue / epilogue. But this is not great since ideally the contribution should be considering two things. (1) code size + compilation time v.s.…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -8734,6 +8829,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This patch changes repatching IC from jump -> stub -> jump approach to call -> stub -> ret approach. Install a repatching IC stub by writing a call at the end of the inline slab, which returns to doneLocation . Then, a jump from the start of the slab to that call. This means that frame layout is similar to Handler IC.…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -8764,6 +8860,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "String.prototype.replace() and String.prototype.replaceAll() with a global single-character atom RegExp such as /_/g and an empty replacement compare every character of the subject in a scalar loop. When matches are sparse, almost all of that work is spent on characters that do not match. Use the SIMD search of…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -8794,6 +8891,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Binaryen rewrites c ? a.f : b.f into (c ? a : b).f to save code size. When the program already read a.f and b.f , as min/max over fields does, OMG reloads the field through the selected reference, so the result waits on a load that depends on the comparison. An array.get through a select has the same problem twice,…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -8824,6 +8922,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The structure IDs of a module's GC types, which every struct.new , ref.cast and ref.test of a final type loads, came after one BaselineData slot per function in the instance's trailing storage. For a module with tens of thousands of functions, that put them about 170KB into the instance, beyond the immediate offset of…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -8854,6 +8953,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Publishing a BBQ or OMG tier is very costly because it needs to interrupt every Wasm thread through thread_get_state() to force an instruction synchronization barrier (ISB). ARM64 needs it because callers branch indirectly to an entrypoint pointer that changes on tier-up, and an indirect branch does not order the…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -8884,6 +8984,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When Wasm gate allocation fails, fallback to IPInt to ensure wasm is still executable, instead of failing instantiation with LinkError . The gates are allocated with JITCompilationCanFail , so whenever that allocation fails (including under the executable allocation fuzzer, which fails 10% of such allocations), every…",
    "date": "2026-12-06",
    "sources": [
     {
@@ -8914,6 +9015,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The spec [1] allows each argument of equals to be a string or null, and then returns the result of IsStrictlyEqual: 1. If first is not null and first is not a String 1. Throw a RuntimeError exception as if a trap was executed. 2. If second is not null and second is not a String 1. Throw a RuntimeError exception as if…",
    "date": "2026-12-06",
    "sources": [
     {
@@ -8944,6 +9046,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The watchdog started at commit, so a busy queue could time out a command buffer before the GPU had three seconds to run it. Use a single watchdog per queue and reset the timeout when a command buffer completes. This gives the next buffer a full timeout without counting time spent waiting behind earlier work. Added.",
    "date": "2026-12-01",
    "sources": [
     {
@@ -8974,6 +9077,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Scissor rect failed to preserve across long render passes on M1 Macs.",
    "date": "2026-12-01",
    "sources": [
     {
@@ -9004,6 +9108,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Validate views created from destroyed textures and bind group entries referencing them, handle destroyed/lost devices and mappedAtCreation buffers in GPUBuffer mapping, expose GPUPipelineError to Workers, clean up presentation contexts on destruction, and conform 4:2:0 video chroma reconstruction using a cached…",
    "date": "2026-12-05",
    "sources": [
     {
@@ -9034,6 +9139,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Simply 3s timer logic and add a test.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9064,6 +9170,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implement the WGSL immediate_address_space language feature, GPUSupportedLimits.maxImmediateSize, GPUPipelineLayoutDescriptor.immediateSize, and setImmediates() across WebCore, WebKit IPC, and the Metal backend. Reduce maxBindGroupsPlusVertexBuffers from 30 to 29 on Apple6+/Mac2 GPUs to reserve a Metal buffer argument…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -9094,6 +9201,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Strike images decode via ShareableBitmap::createReadOnly (maps non-CoW) and createNativeImage (hardcodes DontCopyBackingStore), so the CGImage is a zero-copy view over pages the WebContent process still maps read-write. We handed those straight to CTEmojiImageStrike and ran -[CTEmojiImageAsset imageData] over them, so…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -9124,6 +9232,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implement the WGSL buffer_view language extension (buffer<N>, bufferView, bufferArrayView, and bufferLength) across parsing, type checking, attribute/override validation, pointer and evaluation-order rewriting, uniformity and alias analysis, global variable rewriting, and Metal code generation.",
    "date": "2026-12-04",
    "sources": [
     {
@@ -9154,6 +9263,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implement the WGSL linear_indexing language extension (@builtin(workgroup_index) and @builtin(global_invocation_index)) and enforce total workgroup dispatch limits in direct and indirect compute dispatches.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9184,6 +9294,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Implement the WGSL swizzle_assignment language extension for vector swizzle assignments and compound assignments.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9214,6 +9325,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Increase the maximum combined byte size of function and private address space variables from 8,192 to 32,768 bytes, and implement the WGSL texture_and_sampler_let, uniform_buffer_standard_layout, and fragment_depth (@builtin(frag_depth, less/greater)) language extensions. Also validate in RenderPipeline that the…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9244,6 +9356,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Slab-allocate AST nodes in AST::Builder, heap-box OptionalConstantValue to shrink AST::Expression, share process-wide builtin TypeStore / binding / overload tables across ShaderModule compilations, restore transient prepare/generate types via CompilationScope, cap initial Lexer token reservation, and add…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -9274,6 +9387,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A process that mapped a SharedMemory handle couldn't tell whether the sender still had access to the memory, so receivers had to copy the data before using it. xnu now sets VM_REGION_FLAG_EXCL_WRITE_ACCESS on a region, as reported by mach_vm_region_recurse(), when the mapping is the only reference to the memory…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9304,6 +9418,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Receivers copied shared memory sent over IPC before using it, since they couldn't tell whether the sender still had access to it. FragmentedSharedBuffer::fromIPCData() copied the mapping into a new SharedBuffer, RemoteImageDecoderAVFProxy copied the SharedBufferReference's span, and…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9334,6 +9449,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "CanvasRenderingContext2DBase::cacheImageDataIfPossible() tagged its cached float16 buffer with the non-extended color space, unlike ImageData::float16ArrayPixelBuffer(). This has no visible effect today, but it would clamp HDR values with a conversion that respects the color space's range, such as the upcoming…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -9364,6 +9480,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The Web Process reads the pixels of a RemoteVideoFrameProxy as a copy in shared memory, which is a new CVPixelBuffer without any of the attachments of the frame. VideoFrame::copyTo() to an RGB format saw that the frame was not sRGB and converted it with VTPixelTransferSession, but without the color primaries and…",
    "date": "2026-12-05",
    "sources": [
     {
@@ -9394,6 +9511,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Since 290386@main, the network process waits up to 3 seconds for web processes that aren't reported as active to exit before deleting website data. A process running shared workers for pages in other processes isn't reported as active, but doesn't exit while those pages use it, so every deletion waited the full 3…",
    "date": "2026-12-04",
    "sources": [
     {
@@ -9424,6 +9542,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "When libWebKitSwift fails to load, the validator and the presentment controller are nil, and WebKit drops every Digital Credentials request without a trace. The soft links for those two classes are now optional only in the base system, so everywhere else a missing library or class crashes. In the base system, WebKit…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9455,6 +9574,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "navigator.credentials.get() now serializes the request data to a JSON string, parses it back, and throws a TypeError if the result is not an object. org-iso-mdoc, signed and multisigned requests are converted from that parsed copy. For the OpenID4VP protocols, get() also throws a TypeError unless the request's…",
    "date": "2026-12-06",
    "sources": [
     {
@@ -9486,6 +9606,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "For WebCore pages without a backing WebPage, we should not send the message Messages::WebPermissionControllerProxy from the WebContent process to the UI process, since it will fail a message check. (onmessage): (onconnect): Source/WebKit/WebProcess/WebCoreSupport/WebPermissionController.cpp:",
    "date": "2026-12-05",
    "sources": [
     {
@@ -9516,6 +9637,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "IPInt encodes the number of wasm stack values to drop on a take branch as a uint16. Right now, if that limit is exceeded we RELEASE_ASSERT. This patch instead makes that a validation error. Since every tier passes through the IPInt we don't need to re-check in subsequent tiers, if we ever change the behavior it…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9575,6 +9697,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "This makes the sandbox more permissive than in the general case.",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9605,6 +9728,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Replace all remaining ListHashSet usages in Source/WebGPU/WGSL (GlobalVariableRewriter.cpp and GlobalSorting.cpp) with OrderedHashSet and remove the unused <wtf/ListHashSet.h> import from Source/WebGPU/WebGPU/Sampler.h. No call site mutates these sets while iterating. In GlobalSorting.cpp, wire up the existing…",
    "date": "2026-12-02",
    "sources": [
     {
@@ -9635,6 +9759,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "GraphicsContextGLANGLEWebGPU runs ANGLE on its WebGPU backend, on the WebGPU C++ API device that its creator gives it. ANGLE gets the device and its instance as C API handles, from WebGPU::retainCAPIHandle(), and calls the C API of WebGPU.framework on them, which is its default proc table. The C API calls the C++ API…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -9665,6 +9790,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Turn on ENABLE_WEBGL_WEBGPU by default on Cocoa, in both the CMake and the Xcode builds, so that the ANGLE WebGPU backend and the WebGL-on-WebGPU code in WebCore and WebKit (GraphicsContextGLANGLEWebGPU) get compiled and do not regress. The feature stays off at runtime: the WebGLOnWebGPUEnabled preference defaults to…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -9695,6 +9821,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "GraphicsContextGLANGLEWebGPU::prepareForDisplay() flushes ANGLE, which submits the commands of the frame, and has the compositor integration present the render buffer of the frame, as a WebGPU canvas does. The compositor integration uses the same stream as ANGLE, so it presents the frame after the commands. Then the…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -9725,6 +9852,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "With WebGLOnWebGPUEnabled and WebGPUEnabled, WebChromeClient creates the WebGL contexts as GraphicsContextGLANGLEWebGPU, which runs ANGLE in the Web Process on its WebGPU backend. Each context has a RemoteGPUProxy, and its instance, adapter and device, of its own, so that a context created after a GPU Process exit…",
    "date": "2026-11-30",
    "sources": [
     {
@@ -9755,6 +9883,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Correctly clear the cache when we reach the 10k buffer limit.",
    "date": "2026-12-04",
    "sources": [
     {
@@ -9785,6 +9914,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "A video frame of a WebGPU canvas is an 8-bit BGRA copy of the render buffer. The compute pass that copies an rgba16float render buffer with the extended tone mapping clamped its values to 0...1 in the color space of the canvas, and the frame was tagged with the standard range version of that color space. That differs…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -9815,6 +9945,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "Drawing a WebGPU canvas read its display buffer by making the GPU process paint it, with the synchronous PaintCompositedResultsToCanvas, into an ImageBuffer that the Web Process held, and then copying that ImageBuffer. The GPU process blocked the WebGPU work queue while the rendering backend painted. Read it like…",
    "date": "2026-12-01",
    "sources": [
     {
@@ -9845,6 +9976,7 @@
    "description": "",
    "status_before": null,
    "status_after": null,
+   "detail": "The event manager of the C API kept the completed futures in a set, and only wgpuInstanceWaitAny() removed a future from it. A future that nobody waits on stayed in the set for the life of the instance. ANGLE's WebGPU backend leaves the mapping future of the results of an occlusion query that is deleted, or begun…",
    "date": "2026-12-03",
    "sources": [
     {
@@ -13086,7 +13218,7 @@
    "kind": "commit",
    "name": "layout: Expose `id` attribute of elements in the accessibility tree. (#50507)",
    "title": null,
-   "description": "Part of #43993. Testing: New integration tests are added. --------- Signed-off-by: Mukilan Thiyagarajan <mukilan@igalia.com>",
+   "description": "Part of #43993. Testing: New integration tests are added. --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-04",
@@ -13108,7 +13240,7 @@
    "kind": "commit",
    "name": "media-audio: Implement DelayNode cycle handling (#48584)",
    "title": null,
-   "description": "Implements the cycle breaking functionality of DelayNodes. Now cycle related tests in WPT pass. Fixes #22369 --------- Signed-off-by: Kevin Lu <klu@alumni.upenn.edu>",
+   "description": "Implements the cycle breaking functionality of DelayNodes. Now cycle related tests in WPT pass. Fixes #22369 --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-02",
@@ -13130,7 +13262,7 @@
    "kind": "commit",
    "name": "script: Enable `HTMLHeadingElement.align` reflection (#50398)",
    "title": null,
-   "description": "Alignment is already rendered: https://github.com/servo/servo/blob/a795b2a0cbe0e9d5490aa40e8b34a37cd8772dc5/components/layout/stylesheets/presentational-hints.css#L44-L47 Testing: Pass WPT tests Signed-off-by: Ashwin Naren <arihant2math@gmail.com>",
+   "description": "Alignment is already rendered: https://github.com/servo/servo/blob/a795b2a0cbe0e9d5490aa40e8b34a37cd8772dc5/components/layout/stylesheets/presentational-hints.css#L44-L47 Testing: Pass WPT tests ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-01",
@@ -13174,7 +13306,7 @@
    "kind": "commit",
    "name": "script: Expose `WebGL2` interfaces in `Worker` (#50476)",
    "title": null,
-   "description": "Expose `WebGL2` interfaces in `Worker` Testing: WPTs Passed Fixes: Part of #41394 Fixes: Part of #14627 Signed-off-by: Shubham Gupta <shubhamg13.work@gmail.com>",
+   "description": "Expose `WebGL2` interfaces in `Worker` Testing: WPTs Passed Fixes: Part of #41394 Fixes: Part of #14627 ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-06",
@@ -13196,7 +13328,7 @@
    "kind": "commit",
    "name": "script: implement `CSSKeyframesRule.length` (#50367)",
    "title": null,
-   "description": "Implement the `readonly attribute unsigned long length` attribute on `CSSKeyframesRule` (https://drafts.csswg.org/css-animations-1/#dom-csskeyframesrule-length). Testing: Updated WPT expectations for `css/css-animations/idlharness.html` and `css/cssom/CSSKeyframesRule-indexed-getter.html`. Part of #49937 Signed-off-by: drindr <dreamchancn@qq.com>",
+   "description": "Implement the `readonly attribute unsigned long length` attribute on `CSSKeyframesRule` (https://drafts.csswg.org/css-animations-1/#dom-csskeyframesrule-length). Testing: Updated WPT expectations for `css/css-animations/idlharness.html` and `css/cssom/CSSKeyframesRule-indexed-getter.html`. Part of #49937 ",
    "status_before": null,
    "status_after": null,
    "date": "2026-11-30",
@@ -13218,7 +13350,7 @@
    "kind": "commit",
    "name": "script: Implement `CSSPositionTryRule` and `CSSPositionTryDescriptors`  (#50508)",
    "title": null,
-   "description": "This implements the `CSSPositionTryRule` and `CSSPositionTryDescriptors` interfaces and implements previously unimplemented arms for handling this kind of rule. Testing: Passes additional web platform tests. Fixes: #50376. --------- Signed-off-by: Glenn Skrzypczak <glenn.skrzypczak@gmail.com>",
+   "description": "This implements the `CSSPositionTryRule` and `CSSPositionTryDescriptors` interfaces and implements previously unimplemented arms for handling this kind of rule. Testing: Passes additional web platform tests. Fixes: #50376. --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-05",
@@ -13240,7 +13372,7 @@
    "kind": "commit",
    "name": "script: Implement `SVGElement.ownerSVGElement` (#46041)",
    "title": null,
-   "description": "Implements the getter for `SVGElement.ownerSVGElement` Testing: Passes a WPT test --------- Signed-off-by: Ashwin Naren <arihant2math@gmail.com>",
+   "description": "Implements the getter for `SVGElement.ownerSVGElement` Testing: Passes a WPT test --------- ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-04",
@@ -13262,7 +13394,7 @@
    "kind": "commit",
    "name": "script: Implement the `CSSStyleProperties` interface (#50412)",
    "title": null,
-   "description": "This splits off the properties for css-attributes from `CSSStyleDeclaration` into `CSSStyleProperties`, so that not all rules inherit all the properties, e.g. `CSSFontFaceRule`. Testing: Passes additional web platform tests. Fixes: #36260. --------- Signed-off-by: Glenn Skrzypczak <glenn.skrzypczak@gmail.com> Co-authored-by: Martin Robinson <martin@abandonedwig.info>",
+   "description": "This splits off the properties for css-attributes from `CSSStyleDeclaration` into `CSSStyleProperties`, so that not all rules inherit all the properties, e.g. `CSSFontFaceRule`. Testing: Passes additional web platform tests. Fixes: #36260. ---------  ",
    "status_before": null,
    "status_after": null,
    "date": "2026-12-01",

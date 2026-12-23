@@ -328,6 +328,16 @@ export function isHousekeeping(title) {
   return /^(revert|reland|roll|unreviewed|chore|ci|docs?|test|style|build)\b|\b(tests?|garden|gardening|gardener|flaky|refactor\w*|renam\w+|clean-? ?up|cleanup|unused|redundant|obsolete|migrat\w+|telemetry|histograms?|metrics|UMA|OWNERS|typo|jni_zero|build ?fix|fix (the )?build|port \w+ to|extract \w+|move \w+ (to|into|out)|isolatedCopy|submodule|bump|version bump|lint|clang|compiler warnings?|static analysis|safer ?cpp|smart pointers?|(browser|unit|interactive_?ui|ui)_?tests?|boilerplate|protos?|mojom_core|ruff)\b|^(\[[^\]]*\]\s*)*(record|log|count)\b|operator==|\btest_\w+|\w+Test\b/i.test(title);
 }
 
+/** The prose of a commit message: no title, trailers, file lists or markup. Not used for scoring. */
+export function messageBody(message, max = 320) {
+  const text = String(message || "").replace(/\r/g, "").split("\n").slice(1)
+    .filter((l) => !/^\s*(?:[A-Z][\w-]*-(?:Id|by|Url|Position|Commit|Commit-[\w-]+|Submit|Queue|Size|Revision|RevId)\b.*|(?:Bug|Fixed|Test|Tests|Change-Id|Canonical link|Reviewed by|rdar|\*|#|https?:).*)$/i.test(l)).join(" ")
+    .replace(/<!--[\s\S]*?-->/g, " ").replace(/<?[\w.+-]+@[\w-]+\.[\w.-]+>?/g, " ").replace(/\S*PiperOrigin-RevId: \d+/g, " ").replace(/\((?:\w+::)+[^)]*\):?/g, " ")
+    .replace(/#{2,}\s*(?:Description|Summary|Motivation(?: and Context)?)|[`*]|-{3,}/g, " ").replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max).replace(/\s+\S*$/, "")}…`;
+}
+
 /** True when a commit title from a mostly native library is about its web build. */
 export function mentionsWeb(title) {
   return /\b(web|webgpu|wasm|webassembly|webnn|js|javascript|typescript|browsers?|npm|opfs|cross-origin storage)\b|\.js\b/i.test(title);

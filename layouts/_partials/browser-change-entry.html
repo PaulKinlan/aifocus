@@ -1,5 +1,5 @@
 {{- /* One entry from data/browserchanges/weeks/<week>.json.
-       Context: dict "e" entry "ledger" ledger-map "titles", "what" and "why" key->text maps "labels" topic-id->label map
+       Context: dict "e" entry "ledger" ledger-map "titles", "what", "why" and "brief" key->text maps "labels" topic-id->label map
        "note" optional highlight note. */ -}}
 {{- $e := .e -}}
 {{- $labels := .labels | default dict -}}
@@ -14,6 +14,7 @@
 {{- $plain := $headline | default $e.name | markdownify | plainify | htmlUnescape -}}
 <li class="bc-entry{{ if $headline }} bc-explained{{ end }}" id="{{ $id }}">
   <p class="bc-meta"><span class="bc-engine" data-engine="{{ $e.engine }}">{{ $org }}</span> <span>{{ index $kinds $e.kind | default $e.kind }}</span> <a class="bc-share" href="#{{ $id }}" data-share-title="{{ $plain }}" aria-label="Share: {{ $plain }}">Share</a></p>
+  {{- with index (.brief | default dict) $e.key }}<p class="bc-brief">{{ . | markdownify }}</p>{{ end }}
   {{- if $headline }}
   <h3 class="bc-headline">{{ $headline | markdownify }}</h3>
   {{- with .note }}<p class="bc-note">{{ . | markdownify }}</p>{{ end }}
@@ -24,7 +25,7 @@
   {{- if or $e.status_before $e.status_after }}
   <p class="bc-status">Status: {{ with $e.status_before }}{{ . }} → {{ end }}<strong>{{ $e.status_after | default "removed" }}</strong></p>
   {{- end }}
-  {{- if not $headline }}{{ with $e.description }}<p class="bc-desc">{{ . | truncate 320 }}</p>{{ end }}{{ end }}
+  {{- if not (or $headline (index (.brief | default dict) $e.key)) }}{{ with $e.description | default $e.detail }}<p class="bc-desc">{{ . | truncate 320 }}</p>{{ end }}{{ end }}
   {{- with $e.activity }}<p class="bc-desc">{{ . }}</p>{{ end }}
   <ul class="bc-sources" aria-label="Sources">{{ range $e.sources }}<li><a href="{{ .href }}" rel="noopener">{{ if and $headline (hasPrefix .label "commit ") }}{{ index (split .label ":") 0 }}{{ else }}{{ .label | truncate 60 }}{{ end }}</a></li>{{ end }}</ul>
   {{- if $headline }}

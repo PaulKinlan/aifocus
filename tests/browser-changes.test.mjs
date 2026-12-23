@@ -9,7 +9,7 @@ import {
   reportWindow, isoWeekId, parseChromium, parseWebKit, parseGecko, diffFlags,
   compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit,
   parseMailIndex, threadSubject, isMailNoise,
-  commitTitle, groupCommits, isHousekeeping, mentionsWeb,
+  commitTitle, groupCommits, isHousekeeping, mentionsWeb, messageBody,
 } from "../tools/browser-changes/lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -171,9 +171,10 @@ test("every week page has a data file and every data file a page", () => {
     const keys = new Set(data.entries.map((e) => e.key));
     for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(keys.has(m[1]), `${w}: highlight ${m[1]} is not an entry`);
     const notesFile = path.join(root, "data/browserchanges/notes", `${w}.json`);
-    const { title = {}, what = {}, why = {} } = fs.existsSync(notesFile) ? JSON.parse(fs.readFileSync(notesFile, "utf8")) : {};
-    for (const map of [title, what, why]) for (const [k, text] of Object.entries(map)) assert.ok(keys.has(k) && text.trim(), `${w}: explanation for ${k} has no entry or no text`);
+    const { title = {}, what = {}, why = {}, brief = {} } = fs.existsSync(notesFile) ? JSON.parse(fs.readFileSync(notesFile, "utf8")) : {};
+    for (const map of [title, what, why, brief]) for (const [k, text] of Object.entries(map)) assert.ok(keys.has(k) && text.trim(), `${w}: explanation for ${k} has no entry or no text`);
     assert.deepEqual(Object.keys(what).sort(), Object.keys(why).sort(), `${w}: every explained entry needs both "what" and "why"`);
+    assert.deepEqual(Object.keys(brief).filter((k) => why[k]), [], `${w}: an entry is either explained or has a short note`);
     assert.deepEqual(Object.keys(title).sort(), Object.keys(why).sort(), `${w}: every explained entry needs a plain "title"`);
     for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(why[m[1]], `${w}: highlight ${m[1]} does not say why it is important`);
     for (const e of data.entries) assert.ok(e.sources.length && e.sources.every((s) => /^https:\/\//.test(s.href)), `${w}: ${e.key} needs https sources`);
@@ -238,4 +239,11 @@ test("every share link id on a week is unique", () => {
     const ids = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).entries.map((e) => e.key.toLowerCase().replace(/[^a-z0-9]+/g, "-"));
     assert.equal(new Set(ids).size, ids.length, f);
   }
+});
+
+test("messageBody keeps the prose of a commit message and drops trailers and file lists", () => {
+  const msg = "Add x\n\nPages can now `do` x.\n\nBug: 123\nChange-Id: Iabc\nReviewed-by: Someone <a@b.c>\nCr-Commit-Position: refs/heads/main@{#1}\n* Source/x.cpp:\n(WebCore::X::y):\nIt is off by default.";
+  assert.equal(messageBody(msg), "Pages can now do x. It is off by default.");
+  assert.equal(messageBody("Only a title"), "");
+  assert.ok(messageBody(`t\n${"word ".repeat(200)}`).length <= 321);
 });
