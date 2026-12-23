@@ -13,7 +13,7 @@
 //     new flag, status change and removal shows up, AI-related or not.
 //   - chromestatus.com features API: entries created or edited in the week.
 //   - Ladybird and Servo commits, and Mozilla's and WebKit's standards-positions
-//     issues (GitHub API; needs GITHUB_TOKEN, which GitHub Actions provides).
+//     issues (GitHub API; needs GITHUB_TOKEN or GH_TOKEN).
 //
 // Writes:
 //   data/browserchanges/weeks/<week>.json   the week's entries (generated, do not hand-edit)
@@ -436,7 +436,6 @@ async function main() {
   const page = path.join(CONTENT_DIR, `${win.id}.md`);
   if (!fs.existsSync(page)) { fs.mkdirSync(CONTENT_DIR, { recursive: true }); fs.writeFileSync(page, pageStub(win)); }
   console.log(`wrote data/browserchanges/weeks/${win.id}.json and content/browser-changes/${win.id}.md`);
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `week=${win.id}\nentries=${entries.length}\nrelevant=${relevant}\n`);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

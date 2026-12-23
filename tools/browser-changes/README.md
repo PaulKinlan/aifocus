@@ -19,7 +19,6 @@ last-verified date.
 | `data/browserchanges/ledger.json` | `first_seen` / `last_verified` / `last_week` per entry key. Generated. |
 | `content/browser-changes/<week>.md` | The week's page. Created once by the collector; the body (summary) and `highlights` front matter are written at review and never overwritten. |
 | `layouts/browser-changes/` | Section and week layouts. |
-| `.github/workflows/browser-changes.yml` | Monday 05:17 UTC run that opens the review PR. |
 
 ## Sources
 
@@ -53,14 +52,16 @@ so a truncated download cannot publish "every flag was removed".
 
 ## Weekly routine
 
-1. Monday 05:17 UTC the GitHub Action collects the previous week, builds the
-   site, runs the link check and the browser-changes tests, and opens a PR
-   `browser changes: <week>` from `browser-changes/<week>`.
-2. A scheduled Claude routine then reads the week's data, writes a short summary
-   into the page body and picks highlights (including changes whose relevance is
-   not obvious from the name), adds keywords to `topics.json` if something was
-   misfiled, and pushes to the same branch.
-3. Paul reviews and merges. Merging publishes the week.
+There is no GitHub Action for this (Actions minutes are not worth the cost here).
+A scheduled Claude task runs every Monday at 07:13 UTC in a fresh cloud session:
 
-To run a week by hand: `GITHUB_TOKEN=... node tools/browser-changes/collect.mjs --week 2026-w51`,
-or trigger the workflow from the Actions tab with the `week` input.
+1. It creates `browser-changes/<week>` from main and runs the collector for the
+   previous ISO week.
+2. It reads the week's data, writes a short summary into the page body and picks
+   highlights (including changes whose relevance is not obvious from the name),
+   and adds keywords to `topics.json` if something was misfiled.
+3. It builds the site, runs the link check and the browser-changes tests, pushes,
+   and opens the PR `browser changes: <week>` assigned to Paul.
+4. Paul reviews and merges. Merging publishes the week.
+
+To run a week by hand: `GITHUB_TOKEN=... node tools/browser-changes/collect.mjs --week 2026-w51`.
