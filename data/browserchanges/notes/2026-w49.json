@@ -1,4 +1,25 @@
 {
+ "title": {
+  "w3c:webmachinelearning/webmcp#375": "WebMCP is redesigned as a general way to call functions",
+  "chromium:flag:WebMCPv2": "Chromium starts building the new WebMCP API",
+  "w3c:w3ctag/design-reviews#1238": "W3C's architecture group closes its WebMCP review with concerns",
+  "gecko:flag:browser.smartwindow.aitab.enabled": "Firefox turns on its viewer for generated pages",
+  "chromium:flag:FormSubmissionSandboxCheckBeforeFormData": "Sandboxed frames can no longer open a window through a blocked form",
+  "gecko:flag:dom.element.set-html-unsafe.run-scripts.enabled": "Firefox Nightly can run scripts in inserted HTML when asked",
+  "chromium:flag:ResponsiveIframesUnscaledNaturalSize": "Self-sizing iframes keep the right height after zooming",
+  "chromium:flag:HTMLPatchingOnlyHTMLTarget": "`<template for>` is limited to HTML for now",
+  "ladybird:commit:f4b22e2d029499e780d819965259085b174d11b2": "Ladybird lets WebAssembly wait for asynchronous calls",
+  "ladybird:commit:fd9013f2a85c4968960262d416960553ec772ea4": "Ladybird adds private file storage for sites",
+  "w3c:w3c/strategy#581": "Web Machine Learning Working Group charter is up for renewal",
+  "w3c:webmachinelearning/webmcp#404": "WebMCP tools are hidden from other sites by default",
+  "w3c:webmachinelearning/webmcp#406": "Should describing a tool also expose it to the browser's agent?",
+  "w3c:webmachinelearning/webmcp#407": "Telling \"not stated\" apart from \"no\" in tool hints",
+  "w3c:webmachinelearning/webmcp#402": "What happened when one site offered 200 tools",
+  "w3c:webmachinelearning/webmcp#397": "Letting a page ask the person's agent for help",
+  "w3c:webmachinelearning/webmcp#398": "Linking the tool calls that came from one instruction",
+  "w3c:webmachinelearning/webmcp#403": "Giving an agent access that outlasts the open tab",
+  "w3c:w3c/webdriver-bidi#1227": "A browser-enforced list of blocked URLs for automation"
+ },
  "what": {
   "w3c:webmachinelearning/webmcp#375": "WebMCP lets a web page describe actions, such as \"search products\", as named tools that an AI agent can call instead of clicking through the page. The merged explainer turns this into a general way for one window or frame to call functions in another, with descriptions for AI models as an optional part.",
   "chromium:flag:WebMCPv2": "A Chromium flag for the redesigned WebMCP API. Pages register tools on `window.toolManager`, and the commit says that both the old and new APIs use one shared tool list.",

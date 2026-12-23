@@ -304,6 +304,8 @@ async function collectPositions(win, { id, label, repo }) {
     .map((i) => {
       const position = (i.labels || []).map((l) => l.name).filter((n) => /^position:|^venue:|^topic:/i.test(n));
       const opened = inWindow(i.created_at);
+      // Labels carry no date. An issue closed after this window had no final position yet.
+      const undecided = i.closed_at && new Date(i.closed_at) >= win.end;
       return {
         key: `${id}:issue:${i.number}`,
         engine: id.split("-")[0],
@@ -311,10 +313,9 @@ async function collectPositions(win, { id, label, repo }) {
         kind: opened ? "position-opened" : inWindow(i.closed_at) ? "position-closed" : "position-updated",
         name: i.title.slice(0, 200),
         title: null,
-        description: position.join(", "),
+        description: position.filter((p) => !undecided || !/^position:/i.test(p)).join(", "),
         status_before: null,
-        // Labels carry no date. An issue closed after this window had no final position yet.
-        status_after: i.closed_at && new Date(i.closed_at) >= win.end
+        status_after: undecided
           ? "open"
           : position.find((p) => /^position:/i.test(p))?.replace(/^position:\s*/i, "") || i.state,
         date: ymd(new Date(active(i))),

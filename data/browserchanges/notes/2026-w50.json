@@ -1,4 +1,26 @@
 {
+ "title": {
+  "gecko:flag:network.ai-scheme.enabled": "Firefox adds an `ai:` address for generated pages",
+  "chromium:flag:TranslationAPI": "On-device translation is turned on for Chromium on Android",
+  "webkit:flag:HTMLInCanvasEnabled": "Safari Technology Preview can draw real HTML inside a canvas",
+  "webkit:flag:DocumentIsolationPolicyEnabled": "WebKit makes threads easier to enable for WebAssembly",
+  "w3c:webmachinelearning/webmcp#389": "Embedded frames will have to opt in before sharing tools with an agent",
+  "ladybird:commit:b7fdf08ff38a315b6cc296260e65de21ca1a987c": "Ladybird fixes missing replies on chatgpt.com",
+  "chromestatus:5888755098583040": "Chrome's built-in language model API is proposed for Android",
+  "chromestatus:6325545693478912": "Named levels for how varied model output should be",
+  "w3c:webmachinelearning/prompt-api#228": "Copied model sessions give identical answers",
+  "chromestatus:5169798320357376": "Sites can choose whether the Sanitizer API removes `javascript:` links",
+  "gecko-positions:issue:1496": "Mozilla is asked about letting sites block WebRTC",
+  "w3c:whatwg/html#13389": "`<template for>` can fill SVG and MathML too",
+  "w3c:whatwg/html#13150": "HTML Standard restores a missing iframe sandbox rule",
+  "w3c:public-webmachinelearning/2026Dec/0007.html": "Shared evaluations proposed for built-in AI",
+  "w3c:webmachinelearning/webmcp#53": "What should an agent assume about a tool's side effects?",
+  "w3c:webmachinelearning/webmcp#412": "Opera is listed as supporting WebMCP",
+  "w3c:webmachinelearning/webmcp#413": "Pages could offer written skills as well as tools",
+  "w3c:webmachinelearning/webmcp#405": "Finding a less AI-specific name for tool descriptions",
+  "w3c:w3c/strategy#576": "How broad should the Agentic Web Working Group be?",
+  "w3c:w3c/webdriver-bidi#1236": "Automation tools can read tab titles directly"
+ },
  "what": {
   "gecko:flag:network.ai-scheme.enabled": "A new kind of address in Firefox, `ai:`, alongside `https:` and `file:`. The flag's description says that these URLs serve AI-generated content. It is off by default.",
   "chromium:flag:TranslationAPI": "The Translator API lets a page translate text with a model that runs on the device. It was already on for desktop Chromium.",

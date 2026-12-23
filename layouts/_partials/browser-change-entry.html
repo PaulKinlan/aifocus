@@ -1,24 +1,40 @@
 {{- /* One entry from data/browserchanges/weeks/<week>.json.
-       Context: dict "e" entry "ledger" ledger-map "what" and "why" key->text maps "labels" topic-id->label map
+       Context: dict "e" entry "ledger" ledger-map "titles", "what" and "why" key->text maps "labels" topic-id->label map
        "note" optional highlight note. */ -}}
 {{- $e := .e -}}
 {{- $labels := .labels | default dict -}}
 {{- $l := index .ledger $e.key | default dict -}}
 {{- $engines := dict "chromium" "Chromium" "webkit" "WebKit" "gecko" "Gecko" "ladybird" "Ladybird" "servo" "Servo" -}}
 {{- $kinds := dict "flag-added" "new flag" "flag-status" "flag status changed" "flag-removed" "flag removed" "chromestatus-new" "new ChromeStatus entry" "chromestatus-updated" "ChromeStatus entry updated" "commit" "commit" "position-opened" "standards position requested" "position-updated" "standards position discussed" "position-closed" "standards position closed" "w3c-issue" "issue" "w3c-pull" "spec pull request" "w3c-mail" "mailing list thread" "w3c-minutes" "meeting minutes" -}}
-<li class="bc-entry">
-  <p class="bc-meta"><span class="bc-engine">{{ $e.group | default (index $engines $e.engine) | default $e.engine }}</span> · {{ index $kinds $e.kind | default $e.kind }}{{ range $e.topics }} · {{ index $labels . | default . }}{{ end }}</p>
-  <p class="bc-name">{{ if eq $e.source "flag-file" }}<code>{{ $e.name }}</code>{{ else }}{{ $e.name | markdownify }}{{ end }}{{ with $e.title }} <span class="bc-title">{{ . }}</span>{{ end }}</p>
+{{- $headline := index (.titles | default dict) $e.key -}}
+{{- $what := index (.what | default dict) $e.key -}}
+{{- $why := index (.why | default dict) $e.key -}}
+{{- $org := $e.group | default (index $engines $e.engine) | default $e.engine -}}
+<li class="bc-entry{{ if $headline }} bc-explained{{ end }}">
+  <p class="bc-meta"><span class="bc-engine" data-engine="{{ $e.engine }}">{{ $org }}</span> <span>{{ index $kinds $e.kind | default $e.kind }}</span></p>
+  {{- if $headline }}
+  <h3 class="bc-headline">{{ $headline | markdownify }}</h3>
   {{- with .note }}<p class="bc-note">{{ . | markdownify }}</p>{{ end }}
-  {{- $what := index (.what | default dict) $e.key }}
-  {{- with $what }}<p class="bc-why"><strong>What it is:</strong> {{ . | markdownify }}</p>{{ end }}
-  {{- with index (.why | default dict) $e.key }}<p class="bc-why"><strong>Why this is important:</strong> {{ . | markdownify }}</p>{{ end }}
-  {{- with $e.description }}<p class="bc-desc">{{ if $what }}From the source: {{ end }}{{ . | truncate 320 }}</p>{{ end }}
-  {{- with $e.activity }}<p class="bc-desc">{{ . }}</p>{{ end }}
-  {{- if or $e.status_before $e.status_after }}
-  <p class="bc-status">{{ with $e.status_before }}<span>{{ . }}</span> → {{ end }}{{ with $e.status_after }}<strong>{{ . }}</strong>{{ else }}<strong>removed</strong>{{ end }}</p>
+  {{- with $what }}<p class="bc-what"><strong>What it is:</strong> {{ . | markdownify }}</p>{{ end }}
+  {{- with $why }}<p class="bc-why"><strong>Why this is important:</strong> {{ . | markdownify }}</p>{{ end }}
   {{- end }}
-  {{- with $e.positions }}<p class="bc-desc">{{ delimit . "; " }}</p>{{ end }}
-  <p class="bc-sources">{{ range $i, $s := $e.sources }}{{ if $i }} · {{ end }}<a href="{{ $s.href }}" rel="noopener">{{ $s.label }}</a>{{ end }}</p>
-  <p class="bc-dates">{{ with $e.date }}{{ if eq $e.engine "w3c" }}Active{{ else }}Changed{{ end }} {{ . }} · {{ end }}First seen {{ $l.first_seen | default $e.first_seen }}{{ with $l.last_verified }} · last verified {{ . }}{{ end }}</p>
+  <p class="bc-name">{{ if eq $e.source "flag-file" }}<code>{{ $e.name }}</code>{{ else }}{{ $e.name | markdownify }}{{ end }}{{ with $e.title }} <span>{{ . }}</span>{{ end }}</p>
+  {{- if or $e.status_before $e.status_after }}
+  <p class="bc-status">Status: {{ with $e.status_before }}{{ . }} → {{ end }}<strong>{{ $e.status_after | default "removed" }}</strong></p>
+  {{- end }}
+  {{- if not $headline }}{{ with $e.description }}<p class="bc-desc">{{ . | truncate 320 }}</p>{{ end }}{{ end }}
+  {{- with $e.activity }}<p class="bc-desc">{{ . }}</p>{{ end }}
+  <ul class="bc-sources" aria-label="Sources">{{ range $e.sources }}<li><a href="{{ .href }}" rel="noopener">{{ if and $headline (hasPrefix .label "commit ") }}{{ index (split .label ":") 0 }}{{ else }}{{ .label | truncate 60 }}{{ end }}</a></li>{{ end }}</ul>
+  {{- if $headline }}
+  <details class="bc-record">
+    <summary>Record details</summary>
+    {{- with $e.description }}<p class="bc-desc">From the source: {{ . | truncate 320 }}</p>{{ end }}
+    {{- template "bc-facts" (dict "e" $e "l" $l "labels" $labels) }}
+  </details>
+  {{- else }}{{ template "bc-facts" (dict "e" $e "l" $l) }}{{ end }}
 </li>
+{{- define "bc-facts" }}
+  {{- with .e.positions }}<p class="bc-desc">{{ delimit . "; " }}</p>{{ end }}
+  {{- $labels := .labels }}{{ if and $labels .e.topics }}<p class="bc-dates">Topics: {{ range $i, $t := .e.topics }}{{ if $i }}, {{ end }}{{ index $labels $t | default $t }}{{ end }}</p>{{ end }}
+  <p class="bc-dates">{{ with .e.date }}{{ if eq $.e.engine "w3c" }}Active{{ else }}Changed{{ end }} {{ . }}, {{ end }}first seen {{ .l.first_seen | default .e.first_seen }}{{ with .l.last_verified }}, last verified {{ . }}{{ end }}</p>
+{{- end }}

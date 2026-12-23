@@ -13,8 +13,8 @@
   {{- if not $week }}
   <p>No data file for week {{ .Params.week }}.</p>
   {{- else }}
-  <p class="bc-provenance"><strong>Agent generated, human reviewed.</strong> The entries were collected by a script, and the summary, highlights and explanations were drafted by an AI agent (Claude). Paul Kinlan reviewed this week before it was published. <a href="{{ .Parent.RelPermalink }}">How this report works</a>.</p>
-  <p class="bc-counts">{{ $week.window_start }} to {{ $week.window_end }} · {{ len $week.entries }} changes recorded, {{ len (where $week.entries "score" "gt" 0) }} matching a topic · generated {{ substr $week.generated_at 0 10 }}</p>
+  <p class="bc-counts">{{ dateFormat "2 January" $week.window_start }} to {{ dateFormat "2 January 2006" $week.window_end }}. {{ len $week.entries }} changes recorded, {{ len (where $week.entries "score" "gt" 0) }} matching a topic.</p>
+  <p class="bc-provenance"><strong>Agent generated, human reviewed.</strong> The entries were collected by a script, and the summary, highlights and explanations were drafted by an AI agent (Claude). Paul Kinlan reviewed this week before it was published. <a href="{{ .Parent.RelPermalink }}#how">How this report works</a>.</p>
   {{- with .Content }}<div class="bc-intro">{{ . }}</div>{{ end }}
 
   {{- $byKey := dict -}}
@@ -22,11 +22,24 @@
   {{- $labels := dict -}}
   {{- range $topicCfg.topics }}{{ $labels = merge $labels (dict .id .label) }}{{ end -}}
   {{- $notes := index (site.Data.browserchanges.notes | default dict) .Params.week | default dict -}}
-  {{- $maps := dict "ledger" $ledger "what" ($notes.what | default dict) "why" ($notes.why | default dict) "labels" $labels -}}
+  {{- $maps := dict "ledger" $ledger "titles" ($notes.title | default dict) "what" ($notes.what | default dict) "why" ($notes.why | default dict) "labels" $labels -}}
   {{- /* Each entry is listed once: under Highlights, else under its first topic. */ -}}
   {{- $seen := slice -}}
+  {{- $placed := slice -}}{{- range .Params.highlights }}{{ $placed = $placed | append .key }}{{ end -}}
+  <nav class="bc-jump" aria-label="Sections">
+    <ul>
+      {{- with .Params.highlights }}<li><a href="#highlights">Highlights <span>{{ len . }}</span></a></li>{{ end }}
+      {{- range $topicCfg.topics }}{{ $n := 0 }}{{ $id := .id }}
+        {{- range where (where $week.entries "engine" "ne" "w3c") "topics" "intersect" (slice $id) }}{{ if not (in $placed .key) }}{{ $placed = $placed | append .key }}{{ $n = add $n 1 }}{{ end }}{{ end }}
+        {{- if $n }}<li><a href="#topic-{{ $id }}">{{ .label }} <span>{{ $n }}</span></a></li>{{ end }}
+      {{- end }}
+      {{- $n := 0 }}{{ range where $week.entries "engine" "w3c" }}{{ if not (in $placed .key) }}{{ $n = add $n 1 }}{{ end }}{{ end }}
+      {{- if $n }}<li><a href="#w3c">W3C discussion <span>{{ $n }}</span></a></li>{{ end }}
+      {{- with where $week.entries "score" 0 }}<li><a href="#other">Every other change <span>{{ len . }}</span></a></li>{{ end }}
+    </ul>
+  </nav>
   {{- with .Params.highlights }}
-  <h2 class="bc-topic">Highlights</h2>
+  <h2 class="bc-topic" id="highlights">Highlights</h2>
   <ul class="bc-list">
     {{- range . }}{{ $h := . }}{{ with index $byKey $h.key }}{{ $seen = $seen | append $h.key }}{{ partial "browser-change-entry.html" (merge $maps (dict "e" . "note" $h.note)) }}{{ end }}{{ end }}
   </ul>
@@ -48,12 +61,7 @@
   {{- with $w3c }}
   <h2 class="bc-topic" id="w3c">Standards discussion at the W3C <small>({{ len . }})</small></h2>
   <p class="bc-topic-related">Issues, spec pull requests and mailing list threads that were opened, closed or commented on this week. HTML is discussed at the WHATWG and is included because iframe and sandbox changes land there.</p>
-    {{- $groups := slice }}{{ range . }}{{ if not (in $groups .group) }}{{ $groups = $groups | append .group }}{{ end }}{{ end }}
-    {{- range $g := sort $groups }}
-      {{- $items := where $w3c "group" $g }}
-  <h3>{{ $g }} <small>({{ len $items }})</small></h3>
-  {{ partial "browser-change-list.html" (merge $maps (dict "items" $items)) }}
-    {{- end }}
+  {{ partial "browser-change-list.html" (merge $maps (dict "items" (sort $w3c "group"))) }}
   {{- end }}
 
   {{- $other := where $week.entries "score" 0 }}
