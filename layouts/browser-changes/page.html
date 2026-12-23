@@ -1,0 +1,64 @@
+{{ define "main" }}
+{{- /* One week of /browser-changes/. The entries come from
+       data/browserchanges/weeks/<week>.json (written by
+       tools/browser-changes/collect.mjs); the summary is this page's body and
+       the highlights are front matter, both written at review time. */ -}}
+{{- $week := index site.Data.browserchanges.weeks .Params.week -}}
+{{- $ledger := site.Data.browserchanges.ledger | default dict -}}
+{{- $topicCfg := site.Data.browserchanges.topics -}}
+{{ partial "browser-changes-style.html" . }}
+<nav class="bc-breadcrumb" aria-label="Breadcrumb"><a href="{{ .Parent.RelPermalink }}">All weeks of browser changes</a></nav>
+<article>
+  <h1>{{ .Title }}</h1>
+  {{- if not $week }}
+  <p>No data file for week {{ .Params.week }}.</p>
+  {{- else }}
+  <p class="bc-counts">{{ $week.window_start }} to {{ $week.window_end }} · {{ len $week.entries }} changes recorded, {{ len (where $week.entries "score" "gt" 0) }} matching a topic · generated {{ substr $week.generated_at 0 10 }}</p>
+  {{- with .Content }}<div class="bc-intro">{{ . }}</div>{{ end }}
+
+  {{- $byKey := dict -}}
+  {{- range $week.entries }}{{ $byKey = merge $byKey (dict .key .) }}{{ end -}}
+  {{- with .Params.highlights }}
+  <h2 class="bc-topic">Highlights</h2>
+  <ul class="bc-list">
+    {{- range . }}{{ $h := . }}{{ with index $byKey $h.key }}{{ partial "browser-change-entry.html" (dict "e" . "ledger" $ledger "note" $h.note) }}{{ end }}{{ end }}
+  </ul>
+  {{- end }}
+
+  {{- range $topicCfg.topics }}
+    {{- $tid := .id -}}
+    {{- $items := where $week.entries "topics" "intersect" (slice $tid) -}}
+    {{- if $items }}
+  <h2 class="bc-topic" id="topic-{{ $tid }}">{{ .label }} <small>({{ len $items }})</small></h2>
+  {{- with .related }}<p class="bc-topic-related">Background: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.href }}">{{ $r.title }}</a>{{ end }}</p>{{ end }}
+  <ul class="bc-list">
+    {{- range $items }}{{ partial "browser-change-entry.html" (dict "e" . "ledger" $ledger) }}{{ end }}
+  </ul>
+    {{- end }}
+  {{- end }}
+
+  {{- $other := where $week.entries "score" 0 }}
+  {{- if $other }}
+  <h2 class="bc-topic" id="other">Every other change <small>({{ len $other }})</small></h2>
+  <p class="bc-topic-related">Changes that matched no topic keyword. Listed in full because relevance is not always obvious from a flag name.</p>
+  {{- range $eng := slice "chromium" "webkit" "gecko" "ladybird" "servo" }}
+    {{- $items := where $other "engine" $eng }}
+    {{- if $items }}
+  <details class="bc-other">
+    <summary>{{ index (dict "chromium" "Chromium" "webkit" "WebKit" "gecko" "Gecko" "ladybird" "Ladybird" "servo" "Servo") $eng }} ({{ len $items }})</summary>
+    <ul class="bc-list">
+      {{- range $items }}{{ partial "browser-change-entry.html" (dict "e" . "ledger" $ledger) }}{{ end }}
+    </ul>
+  </details>
+    {{- end }}
+  {{- end }}
+  {{- end }}
+
+  {{- with $week.notes }}
+  <h2 class="bc-topic">Collection notes</h2>
+  <ul class="bc-notes">{{ range . }}<li>{{ . }}</li>{{ end }}</ul>
+  {{- end }}
+  <p class="bc-notes">Data: <a href="https://github.com/PaulKinlan/aifocus/blob/main/data/browserchanges/weeks/{{ .Params.week }}.json">{{ .Params.week }}.json</a> · method: <a href="https://github.com/PaulKinlan/aifocus/blob/main/tools/browser-changes/README.md">how this report is collected</a></p>
+  {{- end }}
+</article>
+{{ end }}

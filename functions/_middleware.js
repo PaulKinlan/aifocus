@@ -37,6 +37,7 @@ const RESERVED_ROOTS = new Set([
   "api",
   "ask",
   "authors",
+  "browser-changes",
   "categories",
   "css",
   "data",

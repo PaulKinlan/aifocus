@@ -1,0 +1,442 @@
+#!/usr/bin/env node
+// tools/browser-changes/collect.mjs - collect one week of browser changes for
+// /browser-changes/. See tools/browser-changes/README.md.
+//
+//   node tools/browser-changes/collect.mjs                # last complete ISO week
+//   node tools/browser-changes/collect.mjs --week 2026-w51
+//   node tools/browser-changes/collect.mjs --dry-run      # print, write nothing
+//
+// Sources (every entry keeps links to the primary source it came from):
+//   - Chromium runtime_enabled_features.json5, WebKit UnifiedWebPreferences.yaml
+//     and Gecko StaticPrefList.yaml: the feature-flag files each engine gates web
+//     features with. Diffed against the snapshot from the previous run, so every
+//     new flag, status change and removal shows up, AI-related or not.
+//   - chromestatus.com features API: entries created or edited in the week.
+//   - Ladybird and Servo commits, and Mozilla's and WebKit's standards-positions
+//     issues (GitHub API; needs GITHUB_TOKEN, which GitHub Actions provides).
+//
+// Writes:
+//   data/browserchanges/weeks/<week>.json   the week's entries (generated, do not hand-edit)
+//   data/browserchanges/ledger.json         first-seen / last-verified date per entry key
+//   tools/browser-changes/snapshots/*.json  flag snapshots the next run diffs against
+//   content/browser-changes/<week>.md       the page, created once; the summary and
+//                                           highlights in it are written by hand or by
+//                                           the weekly routine and never overwritten
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  reportWindow, ymd, parseChromium, parseWebKit, parseGecko, diffFlags,
+  compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit, WEBKIT_NON_WEB,
+} from "./lib.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const SNAP_DIR = path.join(ROOT, "tools", "browser-changes", "snapshots");
+const DATA_DIR = path.join(ROOT, "data", "browserchanges");
+const WEEKS_DIR = path.join(DATA_DIR, "weeks");
+const LEDGER = path.join(DATA_DIR, "ledger.json");
+const CONTENT_DIR = path.join(ROOT, "content", "browser-changes");
+const UA = "aifocus-browser-changes/1.0 (+https://aifoc.us/browser-changes/)";
+const MAX_BYTES = 8 * 1024 * 1024;
+
+const ENGINES = [
+  {
+    id: "chromium", label: "Chromium", repo: "chromium/chromium", branch: "main",
+    file: "third_party/blink/renderer/platform/runtime_enabled_features.json5",
+    parse: parseChromium,
+    view: (sha, file, line) => `https://chromium.googlesource.com/chromium/src/+/${sha}/${file}${line ? `#${line}` : ""}`,
+    search: (name) => `https://source.chromium.org/search?q=${encodeURIComponent(`"${name}" file:runtime_enabled_features.json5`)}`,
+  },
+  {
+    id: "webkit", label: "WebKit", repo: "WebKit/WebKit", branch: "main",
+    file: "Source/WTF/Scripts/Preferences/UnifiedWebPreferences.yaml",
+    parse: parseWebKit,
+    skip: (flag) => WEBKIT_NON_WEB.has(flag.status),
+  },
+  {
+    id: "gecko", label: "Gecko", repo: "mozilla-firefox/firefox", branch: "main",
+    file: "modules/libpref/init/StaticPrefList.yaml",
+    parse: parseGecko,
+    search: (name) => `https://searchfox.org/mozilla-central/search?q=${encodeURIComponent(name)}`,
+  },
+];
+
+// ---------------------------------------------------------------- args
+
+function parseArgs(argv) {
+  const a = { dryRun: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--week") a.week = argv[++i];
+    else if (argv[i] === "--run-date") a.runDate = argv[++i];
+    else if (argv[i] === "--dry-run") a.dryRun = true;
+    else if (argv[i] === "--help") { console.log(fs.readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 28).join("\n")); process.exit(0); }
+    else throw new Error(`unknown argument ${argv[i]}`);
+  }
+  return a;
+}
+
+// ---------------------------------------------------------------- fetch
+
+async function fetchText(url, headers = {}) {
+  const res = await fetch(url, { headers: { "User-Agent": UA, ...headers } });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > MAX_BYTES) throw new Error(`${url}: ${len} bytes is over the ${MAX_BYTES} cap`);
+  const text = await res.text();
+  if (text.length > MAX_BYTES) throw new Error(`${url}: response over the ${MAX_BYTES} cap`);
+  return text;
+}
+
+const TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
+
+async function gh(pathAndQuery) {
+  if (!TOKEN) throw new Error("no GITHUB_TOKEN");
+  const text = await fetchText(`https://api.github.com/${pathAndQuery}`, {
+    Authorization: `Bearer ${TOKEN}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+  });
+  return JSON.parse(text);
+}
+
+/** Every page of a GitHub list endpoint, up to `max` items (page by number; --paginate is not available here). */
+async function ghList(pathAndQuery, max = 500) {
+  const out = [];
+  for (let page = 1; out.length < max; page++) {
+    const sep = pathAndQuery.includes("?") ? "&" : "?";
+    const items = await gh(`${pathAndQuery}${sep}per_page=100&page=${page}`);
+    out.push(...items);
+    if (items.length < 100) break;
+  }
+  return out.slice(0, max);
+}
+
+// ---------------------------------------------------------------- engines
+
+async function shaAt(repo, branch, when) {
+  const [c] = await gh(`repos/${repo}/commits?sha=${branch}&until=${when.toISOString()}&per_page=1`);
+  return c?.sha;
+}
+
+/** Commits that touched the flag file in the window, with their patches, newest first. */
+async function fileCommits(engine, win) {
+  const list = await ghList(`repos/${engine.repo}/commits?sha=${engine.branch}&path=${encodeURIComponent(engine.file)}&since=${win.start.toISOString()}&until=${win.end.toISOString()}`, 80);
+  const out = [];
+  for (const c of list) {
+    const full = await gh(`repos/${engine.repo}/commits/${c.sha}`);
+    const f = (full.files || []).find((x) => x.filename === engine.file);
+    out.push({ sha: c.sha, message: c.commit.message, date: c.commit.committer?.date, url: c.html_url, patch: f?.patch || "" });
+  }
+  return out;
+}
+
+async function collectEngine(engine, win, notes) {
+  const snapPath = path.join(SNAP_DIR, `${engine.id}.json`);
+  const snapshot = fs.existsSync(snapPath) ? JSON.parse(fs.readFileSync(snapPath, "utf8")) : null;
+
+  // With a token, pin both ends of the diff to the commits at the window's edges,
+  // so the week is exact even when the run is late. Without one, read the branch
+  // head and diff against whatever the last run saved.
+  let endRef = engine.branch, endSha = null, baseFlags = snapshot?.flags || null, baseRef = snapshot?.ref || null;
+  if (TOKEN) {
+    try {
+      endSha = await shaAt(engine.repo, engine.branch, win.end);
+      endRef = endSha || engine.branch;
+      if (!baseFlags || (snapshot && snapshot.window_end && snapshot.window_end !== ymd(win.start))) {
+        const startSha = await shaAt(engine.repo, engine.branch, win.start);
+        if (startSha) {
+          baseFlags = engine.parse(await fetchText(`https://raw.githubusercontent.com/${engine.repo}/${startSha}/${engine.file}`));
+          baseRef = startSha;
+        }
+      }
+    } catch (e) {
+      notes.push(`${engine.label}: could not pin the week to commits (${e.message}); diffed the branch head against the last snapshot.`);
+    }
+  }
+
+  const text = await fetchText(`https://raw.githubusercontent.com/${engine.repo}/${endRef}/${engine.file}`);
+  const flags = engine.parse(text);
+  const newSnapshot = { engine: engine.id, file: engine.file, ref: endSha || engine.branch, fetched_at: new Date().toISOString(), window_end: ymd(win.end), flags };
+
+  if (!baseFlags) {
+    notes.push(`${engine.label}: no earlier snapshot, so this run only records a baseline; flag changes start with the next run.`);
+    return { entries: [], snapshot: newSnapshot, flags };
+  }
+
+  let commits = [];
+  if (TOKEN) {
+    try { commits = await fileCommits(engine, win); }
+    catch (e) { notes.push(`${engine.label}: could not list commits to the flag file (${e.message}).`); }
+  }
+
+  const changes = diffFlags(baseFlags, flags).filter((c) => !(engine.skip && engine.skip(c.flag) && (!c.status_before || engine.skip({ status: c.status_before }))));
+  const sha = endSha || engine.branch;
+  const entries = changes.map((c) => {
+    const sources = [];
+    const view = engine.view ? engine.view(sha, engine.file, c.kind === "flag-removed" ? null : c.flag.line)
+      : `https://github.com/${engine.repo}/blob/${sha}/${engine.file}${c.kind === "flag-removed" ? "" : `#L${c.flag.line}`}`;
+    sources.push({ label: c.kind === "flag-removed" ? "flag file" : "flag definition", href: view });
+    // The commit whose patch adds or removes a line mentioning the flag name.
+    const needle = new RegExp(`^[+-].*\\b${c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "m");
+    const hit = commits.find((k) => needle.test(k.patch));
+    if (hit) {
+      sources.push({ label: `commit ${hit.sha.slice(0, 10)}: ${hit.message.split("\n")[0].slice(0, 90)}`, href: hit.url });
+      if (engine.id === "chromium") sources.push(...chromiumCommitLinks(hit.message));
+    } else {
+      sources.push({ label: "commits to the flag file that week", href: `https://github.com/${engine.repo}/commits/${engine.branch}/${engine.file}?since=${ymd(win.start)}&until=${ymd(win.end)}` });
+    }
+    if (engine.search) sources.push({ label: "code search", href: engine.search(c.name) });
+    return {
+      key: `${engine.id}:flag:${c.name}`,
+      engine: engine.id,
+      source: "flag-file",
+      kind: c.kind,
+      name: c.name,
+      title: c.flag.title || null,
+      description: c.flag.description || "",
+      status_before: c.status_before ?? null,
+      status_after: c.status_after ?? null,
+      origin_trial: c.flag.origin_trial || null,
+      date: hit ? ymd(new Date(hit.date)) : null,
+      sources,
+    };
+  });
+  return { entries, snapshot: newSnapshot, flags };
+}
+
+// ---------------------------------------------------------------- chromestatus
+
+function csDate(s) { return s ? s.slice(0, 10) : null; }
+
+async function collectChromeStatus(win) {
+  const q = `updated.when>=${ymd(win.start)} updated.when<${ymd(win.end)}`;
+  const features = [];
+  for (let start = 0; start < 1000; start += 50) {
+    let body = await fetchText(`https://chromestatus.com/api/v0/features?q=${encodeURIComponent(q)}&num=50&start=${start}`);
+    if (body.startsWith(")]}'")) body = body.slice(body.indexOf("\n") + 1);
+    const page = JSON.parse(body);
+    features.push(...page.features);
+    if (page.features.length < 50 || features.length >= page.total_count) break;
+  }
+  // The query language has no upper bound on some deployments; enforce the window here.
+  return features
+    .filter((f) => { const u = csDate(f.updated?.when); return u && u >= ymd(win.start) && u < ymd(win.end); })
+    .map((f) => {
+      const created = csDate(f.created?.when);
+      const chrome = f.browsers?.chrome || {};
+      const sources = [{ label: "ChromeStatus entry", href: `https://chromestatus.com/feature/${f.id}` }];
+      const spec = f.standards?.spec;
+      if (spec) sources.push({ label: "specification", href: spec });
+      for (const e of (f.resources?.docs || []).slice(0, 1)) sources.push({ label: "documentation", href: e });
+      for (const e of (f.explainer_links || []).slice(0, 2)) sources.push({ label: "explainer", href: e });
+      for (const s of f.stages || []) if (s.intent_thread_url) sources.push({ label: "blink-dev intent", href: s.intent_thread_url });
+      const ms = [];
+      if (chrome.origintrial?.start) ms.push(`origin trial M${chrome.origintrial.start}`);
+      if (chrome.desktop) ms.push(`desktop M${chrome.desktop}`);
+      if (chrome.android) ms.push(`Android M${chrome.android}`);
+      const views = ["safari", "ff"].map((b) => f.browsers?.[b]?.view?.text && `${b === "ff" ? "Firefox" : "Safari"}: ${f.browsers[b].view.text}`).filter(Boolean);
+      return {
+        key: `chromestatus:${f.id}`,
+        engine: "chromium",
+        source: "chromestatus",
+        kind: created && created >= ymd(win.start) ? "chromestatus-new" : "chromestatus-updated",
+        name: f.name,
+        title: null,
+        description: (f.summary || "").replace(/\s+/g, " ").slice(0, 600),
+        status_before: null,
+        status_after: [chrome.status?.text, ...ms].filter(Boolean).join(", ") || null,
+        feature_type: f.feature_type || null,
+        components: f.blink_components || [],
+        positions: views,
+        date: csDate(f.updated?.when),
+        created: created,
+        sources: dedupeSources(sources),
+      };
+    });
+}
+
+function dedupeSources(list) {
+  const seen = new Set();
+  return list.filter((s) => s.href && !seen.has(s.href) && seen.add(s.href));
+}
+
+// ---------------------------------------------------------------- GitHub-hosted projects
+
+async function collectCommits(win, { id, label, repo, branch, filter }) {
+  const list = await ghList(`repos/${repo}/commits?sha=${branch}&since=${win.start.toISOString()}&until=${win.end.toISOString()}`, 5000);
+  return { id, label, all: list.length, entries: list
+    .map((c) => ({ c, title: c.commit.message.split("\n")[0] }))
+    .filter(({ title }) => filter(title))
+    .map(({ c, title }) => ({
+      key: `${id}:commit:${c.sha}`,
+      engine: id,
+      source: "commit",
+      kind: "commit",
+      name: title.slice(0, 160),
+      title: null,
+      description: c.commit.message.split("\n").slice(1).join(" ").replace(/\s+/g, " ").trim().slice(0, 400),
+      status_before: null,
+      status_after: null,
+      date: ymd(new Date(c.commit.committer?.date || c.commit.author?.date)),
+      sources: [{ label: `commit ${c.sha.slice(0, 10)}`, href: c.html_url }],
+    })) };
+}
+
+async function collectPositions(win, { id, label, repo }) {
+  const issues = await ghList(`repos/${repo}/issues?state=all&sort=updated&direction=desc&since=${win.start.toISOString()}`, 300);
+  return issues
+    .filter((i) => !i.pull_request && new Date(i.updated_at) < win.end)
+    .map((i) => {
+      const position = (i.labels || []).map((l) => l.name).filter((n) => /^position:|^venue:|^topic:/i.test(n));
+      const opened = new Date(i.created_at) >= win.start;
+      return {
+        key: `${id}:issue:${i.number}`,
+        engine: id.split("-")[0],
+        source: "standards-position",
+        kind: opened ? "position-opened" : i.state === "closed" && i.closed_at && new Date(i.closed_at) >= win.start ? "position-closed" : "position-updated",
+        name: i.title.slice(0, 200),
+        title: null,
+        description: position.join(", "),
+        status_before: null,
+        status_after: position.find((p) => /^position:/i.test(p))?.replace(/^position:\s*/i, "") || i.state,
+        date: ymd(new Date(i.updated_at)),
+        sources: [{ label: `${label} #${i.number}`, href: i.html_url }],
+      };
+    });
+}
+
+// ---------------------------------------------------------------- ledger + output
+
+function loadJson(p, fallback) { return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : fallback; }
+
+function writeJson(p, value) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(value, null, 1) + "\n");
+}
+
+function pageStub(win) {
+  const [year, wk] = win.id.split("-w");
+  const last = new Date(win.end); last.setUTCDate(last.getUTCDate() - 1);
+  const fmt = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `---
+title: "ai and the web platform: browser changes, week ${Number(wk)} ${year}"
+description: "Browser engine changes from ${fmt(win.start)} to ${fmt(last)} ${year} where AI meets the web platform: feature flags, ChromeStatus entries, engine commits and standards positions, each linked to its primary source."
+date: ${ymd(win.end)}T07:00:00Z
+week: "${win.id}"
+window_start: "${ymd(win.start)}"
+window_end: "${ymd(last)}"
+# Filled in by the weekly routine (or by hand) before the PR is merged:
+# summary paragraphs go in the body below; highlights pick entries by key.
+# highlights:
+#   - key: "chromium:flag:WebMCP"
+#     note: "Why this matters, in one or two sentences."
+highlights: []
+---
+`;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const runDate = args.runDate ? new Date(`${args.runDate}T12:00:00Z`) : new Date();
+  const win = reportWindow(runDate, args.week);
+  const topics = compileTopics(JSON.parse(fs.readFileSync(path.join(DATA_DIR, "topics.json"), "utf8")));
+  const notes = [];
+  const entries = [];
+  const snapshots = [];
+  const counts = {};
+
+  for (const engine of ENGINES) {
+    try {
+      const r = await collectEngine(engine, win, notes);
+      entries.push(...r.entries);
+      snapshots.push(r.snapshot);
+      counts[engine.id] = { flags: Object.keys(r.flags).length, changes: r.entries.length };
+    } catch (e) {
+      notes.push(`${engine.label}: flag file not read (${e.message}).`);
+    }
+  }
+
+  try {
+    const cs = await collectChromeStatus(win);
+    entries.push(...cs);
+    counts.chromestatus = { changes: cs.length };
+  } catch (e) { notes.push(`ChromeStatus: not read (${e.message}).`); }
+
+  // A commit is kept when its title reads as a new web feature, or when it hits a
+  // high-weight topic and is not a refactor (Ladybird is porting LibWeb to Rust,
+  // which produces hundreds of "Port X to Rust" commits a week).
+  const refactor = /\b(port|ports|ported|rust|move|moves|keep|keeps|refactor|clean ?up|rename|tests?|share|reorganize)\b/i;
+  const commitMatters = (t) => !refactor.test(t) && (looksLikeFeatureCommit(t) || scoreEntry(topics, t).score >= 3);
+  const projects = [
+    { id: "ladybird", label: "Ladybird", repo: "LadybirdBrowser/ladybird", branch: "master",
+      filter: (t) => /^LibWeb|^LibJS|^LibWasm|^RequestServer|^WebContent/i.test(t) && commitMatters(t) },
+    { id: "servo", label: "Servo", repo: "servo/servo", branch: "main",
+      filter: (t) => !/^(build|chore|deps|ci|wpt)\b|bump |update .* to /i.test(t) && commitMatters(t) },
+  ];
+  for (const p of projects) {
+    if (!TOKEN) { notes.push(`${p.label}: skipped, the GitHub API needs GITHUB_TOKEN.`); continue; }
+    try {
+      const r = await collectCommits(win, p);
+      entries.push(...r.entries);
+      counts[p.id] = { commits: r.all, changes: r.entries.length };
+      if (r.all >= 5000) notes.push(`${p.label}: stopped at 5000 commits; later commits in the week were not read.`);
+    } catch (e) { notes.push(`${p.label}: not read (${e.message}).`); }
+  }
+  const positions = [
+    { id: "gecko-positions", label: "mozilla/standards-positions", repo: "mozilla/standards-positions" },
+    { id: "webkit-positions", label: "WebKit/standards-positions", repo: "WebKit/standards-positions" },
+  ];
+  for (const p of positions) {
+    if (!TOKEN) { notes.push(`${p.label}: skipped, the GitHub API needs GITHUB_TOKEN.`); continue; }
+    try {
+      const r = await collectPositions(win, p);
+      entries.push(...r);
+      counts[p.id] = { changes: r.length };
+    } catch (e) { notes.push(`${p.label}: not read (${e.message}).`); }
+  }
+
+  const today = ymd(new Date());
+  const ledger = loadJson(LEDGER, {});
+  for (const e of entries) {
+    Object.assign(e, scoreEntry(topics, e.name, e.title, e.description, (e.components || []).join(" ")));
+    const l = ledger[e.key] || { first_seen: today };
+    l.last_verified = today;
+    l.last_week = win.id;
+    ledger[e.key] = l;
+    e.first_seen = l.first_seen;
+  }
+  // Re-verify flags reported in earlier weeks: still defined in today's file means verified today.
+  const current = new Map(snapshots.map((s) => [s.engine, s.flags]));
+  for (const [key, l] of Object.entries(ledger)) {
+    const m = /^(chromium|webkit|gecko):flag:(.+)$/.exec(key);
+    if (m && current.get(m[1])?.[m[2]]) l.last_verified = today;
+  }
+  entries.sort((a, b) => b.score - a.score || a.engine.localeCompare(b.engine) || a.name.localeCompare(b.name));
+
+  const week = {
+    week: win.id,
+    window_start: ymd(win.start),
+    window_end: ymd(new Date(win.end - 86400000)),
+    generated_at: new Date().toISOString(),
+    counts,
+    notes,
+    entries,
+  };
+
+  const relevant = entries.filter((e) => e.score > 0).length;
+  console.log(`${win.id} (${week.window_start} to ${week.window_end}): ${entries.length} entries, ${relevant} matched a topic`);
+  for (const n of notes) console.log(`  note: ${n}`);
+  if (args.dryRun) {
+    for (const e of entries.filter((x) => x.score > 0)) console.log(`  [${e.topics.join(",")}] ${e.engine} ${e.kind} ${e.name}`);
+    return;
+  }
+
+  writeJson(path.join(WEEKS_DIR, `${win.id}.json`), week);
+  writeJson(LEDGER, Object.fromEntries(Object.entries(ledger).sort(([a], [b]) => a.localeCompare(b))));
+  for (const s of snapshots) writeJson(path.join(SNAP_DIR, `${s.engine}.json`), s);
+  const page = path.join(CONTENT_DIR, `${win.id}.md`);
+  if (!fs.existsSync(page)) { fs.mkdirSync(CONTENT_DIR, { recursive: true }); fs.writeFileSync(page, pageStub(win)); }
+  console.log(`wrote data/browserchanges/weeks/${win.id}.json and content/browser-changes/${win.id}.md`);
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `week=${win.id}\nentries=${entries.length}\nrelevant=${relevant}\n`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

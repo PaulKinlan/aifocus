@@ -1,0 +1,18 @@
+{{- /* One entry from data/browserchanges/weeks/<week>.json.
+       Context: dict "e" entry "ledger" ledger-map "note" optional highlight note. */ -}}
+{{- $e := .e -}}
+{{- $l := index .ledger $e.key | default dict -}}
+{{- $engines := dict "chromium" "Chromium" "webkit" "WebKit" "gecko" "Gecko" "ladybird" "Ladybird" "servo" "Servo" -}}
+{{- $kinds := dict "flag-added" "new flag" "flag-status" "flag status changed" "flag-removed" "flag removed" "chromestatus-new" "new ChromeStatus entry" "chromestatus-updated" "ChromeStatus entry updated" "commit" "commit" "position-opened" "standards position requested" "position-updated" "standards position discussed" "position-closed" "standards position closed" -}}
+<li class="bc-entry" id="{{ $e.key | urlize }}">
+  <p class="bc-meta"><span class="bc-engine">{{ index $engines $e.engine | default $e.engine }}</span> · {{ index $kinds $e.kind | default $e.kind }}{{ with $e.topics }} · {{ delimit . ", " }}{{ end }}</p>
+  <p class="bc-name"><code>{{ $e.name }}</code>{{ with $e.title }} <span class="bc-title">{{ . }}</span>{{ end }}</p>
+  {{- with .note }}<p class="bc-note">{{ . | markdownify }}</p>{{ end }}
+  {{- with $e.description }}<p class="bc-desc">{{ . | truncate 320 }}</p>{{ end }}
+  {{- if or $e.status_before $e.status_after }}
+  <p class="bc-status">{{ with $e.status_before }}<span>{{ . }}</span> → {{ end }}{{ with $e.status_after }}<strong>{{ . }}</strong>{{ else }}<strong>removed</strong>{{ end }}</p>
+  {{- end }}
+  {{- with $e.positions }}<p class="bc-desc">{{ delimit . "; " }}</p>{{ end }}
+  <p class="bc-sources">{{ range $i, $s := $e.sources }}{{ if $i }} · {{ end }}<a href="{{ $s.href }}" rel="noopener">{{ $s.label }}</a>{{ end }}</p>
+  <p class="bc-dates">{{ with $e.date }}Changed {{ . }} · {{ end }}First seen {{ $l.first_seen | default $e.first_seen }}{{ with $l.last_verified }} · last verified {{ . }}{{ end }}</p>
+</li>

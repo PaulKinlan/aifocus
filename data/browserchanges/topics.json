@@ -1,0 +1,364 @@
+{
+  "_comment": "Topics used to score browser changes for relevance. Each keyword is matched case-insensitively against a change's name, description and source path, on word boundaries (a keyword that starts or ends with a non-word character matches as a substring). Weight is per topic; a change's score is the highest-weighted topic it matches. 'related' links are internal pages that explain why the topic matters to aifoc.us. Edit this file to change what the weekly report treats as relevant. Phrases in ignore_phrases are removed from the text before matching, so 'Intent to Ship' does not count as 'agent'-adjacent and 'user agent' does not match 'agent'. Keywords of 7 or more characters with no spaces also match inside run-together identifiers (so 'sethtml' matches SetHTMLCanRunScripts).",
+  "ignore_phrases": [
+    "intent to ship",
+    "intent to prototype",
+    "intent to deprecate",
+    "intent to experiment",
+    "intent to extend",
+    "intent to remove",
+    "user agent",
+    "user-agent",
+    "useragent",
+    "sec-ch-ua",
+    "agent cluster",
+    "agent clusters",
+    "user prompt"
+  ],
+  "topics": [
+    {
+      "id": "built-in-ai",
+      "label": "built-in AI",
+      "weight": 3,
+      "keywords": [
+        "prompt api",
+        "aiprompt",
+        "languagemodel",
+        "language model",
+        "summarizer",
+        "summarization",
+        "writer api",
+        "rewriter",
+        "proofreader",
+        "translator",
+        "translation api",
+        "languagedetector",
+        "language detector",
+        "writing assistance",
+        "on-device model",
+        "ondevicemodel",
+        "optimization guide",
+        "built-in ai",
+        "builtinai",
+        "gemini nano",
+        "ai api",
+        "aiapi",
+        "inference",
+        "llm",
+        "machine learning",
+        "browser.ml",
+        "webml",
+        "cross-origin storage"
+      ],
+      "related": [
+        {
+          "title": "on-device ai needs a trust model",
+          "href": "/on-device/"
+        },
+        {
+          "title": "local compute & on-device inference labs",
+          "href": "/labs/local-compute/"
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "label": "agents & WebMCP",
+      "weight": 3,
+      "keywords": [
+        "webmcp",
+        "modelcontext",
+        "model context",
+        "mcp",
+        "agent",
+        "agentic",
+        "declarative tool",
+        "tool call",
+        "actor",
+        "webdriver",
+        "automation",
+        "web intents",
+        "web bot auth",
+        "bot auth",
+        "ai preferences",
+        "aipref",
+        "webdriver bidi",
+        "ai page content",
+        "aipagecontent",
+        "page content agent",
+        "actor framework"
+      ],
+      "related": [
+        {
+          "title": "webmcp is the new web intents ... maybe",
+          "href": "/webmcp-is-the-new-web-intents/"
+        },
+        {
+          "title": "I think i've got it: WebMCP is the new web intents",
+          "href": "/i-think-ive-got-it-web-intents/"
+        },
+        {
+          "title": "agent discovery, auth & protocol bridges labs",
+          "href": "/labs/agent-bridges-and-discovery/"
+        }
+      ]
+    },
+    {
+      "id": "sandboxing",
+      "label": "sandboxing & containment",
+      "weight": 3,
+      "keywords": [
+        "sandbox",
+        "connection-allowlist",
+        "connection allowlist",
+        "connectionallowlist",
+        "allowlist",
+        "content security policy",
+        "csp",
+        "cspee",
+        "embedded enforcement",
+        "trusted types",
+        "trustedtypes",
+        "fenced frame",
+        "fencedframe",
+        "credentialless",
+        "anonymous iframe",
+        "cross-origin-isolat",
+        "crossoriginisolat",
+        "coop",
+        "coep",
+        "isolated web app",
+        "isolatedwebapp",
+        "shadowrealm",
+        "shadow realm",
+        "sanitizer",
+        "sethtml",
+        "permissions policy",
+        "permissionspolicy",
+        "document policy",
+        "documentpolicy",
+        "local network access",
+        "private network access"
+      ],
+      "related": [
+        {
+          "title": "the browser is the sandbox",
+          "href": "/the-browser-is-the-sandbox/"
+        },
+        {
+          "title": "browser containment & sandbox boundaries labs",
+          "href": "/labs/browser-containment/"
+        }
+      ]
+    },
+    {
+      "id": "embedding",
+      "label": "embedding & frames",
+      "weight": 3,
+      "keywords": [
+        "iframe",
+        "frame-sizing",
+        "frame sizing",
+        "framesizing",
+        "responsive iframe",
+        "responsiveiframe",
+        "responsive embed",
+        "resizable",
+        "resizeable",
+        "auto-size",
+        "autosize",
+        "contain-intrinsic",
+        "postmessage",
+        "messageport",
+        "messagechannel",
+        "portal",
+        "document picture-in-picture",
+        "documentpictureinpicture",
+        "web-island",
+        "cross-document"
+      ],
+      "related": [
+        {
+          "title": "embedding is the web's composability superpower",
+          "href": "/embedding/"
+        },
+        {
+          "title": "post-<a> hypermedia & composable islands labs",
+          "href": "/labs/hypermedia-and-islands/"
+        }
+      ]
+    },
+    {
+      "id": "generated-ui",
+      "label": "generated UI & rendering",
+      "weight": 2,
+      "keywords": [
+        "html-in-canvas",
+        "html in canvas",
+        "htmlincanvas",
+        "drawelement",
+        "canvas draw element",
+        "placeelement",
+        "declarative shadow",
+        "declarativeshadow",
+        "scoped custom element",
+        "scopedcustomelement",
+        "custom element",
+        "customelement",
+        "template for",
+        "streaming html",
+        "streamhtml",
+        "sethtmlunsafe",
+        "declarative partial",
+        "web component",
+        "element internals",
+        "elementinternals",
+        "patching",
+        "patch target"
+      ],
+      "related": [
+        {
+          "title": "web components are packaging for ai-generated ui",
+          "href": "/elements/"
+        },
+        {
+          "title": "building a browser at runtime",
+          "href": "/building-a-browser-at-runtime/"
+        }
+      ]
+    },
+    {
+      "id": "compute",
+      "label": "GPU, ML & WebAssembly compute",
+      "weight": 2,
+      "keywords": [
+        "webnn",
+        "webgpu",
+        "wgsl",
+        "webassembly",
+        "wasm",
+        "jspi",
+        "memory64",
+        "shared memory",
+        "sharedarraybuffer",
+        "simd",
+        "compute pressure",
+        "computepressure",
+        "float16",
+        "subgroups",
+        "web worker",
+        "shared worker",
+        "service worker"
+      ],
+      "related": [
+        {
+          "title": "local compute, .wat compilation & on-device inference labs",
+          "href": "/labs/local-compute/"
+        },
+        {
+          "title": "browser-delivered vms & container fabrics labs",
+          "href": "/labs/browser-delivered-vms/"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "label": "storage & file system",
+      "weight": 2,
+      "keywords": [
+        "opfs",
+        "origin private file system",
+        "file system access",
+        "filesystemaccess",
+        "file system observer",
+        "filesystemobserver",
+        "cross-origin storage",
+        "crossoriginstorage",
+        "storage bucket",
+        "storagebucket",
+        "storage access",
+        "storageaccess",
+        "indexeddb",
+        "cache storage"
+      ],
+      "related": [
+        {
+          "title": "the browser is the sandbox",
+          "href": "/the-browser-is-the-sandbox/"
+        }
+      ]
+    },
+    {
+      "id": "identity",
+      "label": "identity & delegated authority",
+      "weight": 2,
+      "keywords": [
+        "passkey",
+        "webauthn",
+        "fedcm",
+        "federated credential",
+        "digital credential",
+        "digitalcredential",
+        "credential management",
+        "payment handler",
+        "secure payment",
+        "capability delegation",
+        "capabilitydelegation",
+        "permission",
+        "user activation",
+        "useractivation",
+        "device bound session",
+        "devicebound",
+        "email verification",
+        "emailverification"
+      ],
+      "related": [
+        {
+          "title": "calling apis from the browser shouldn't mean exposing keys",
+          "href": "/dangerous/"
+        },
+        {
+          "title": "delegated authority & keyless execution labs",
+          "href": "/labs/delegated-authority/"
+        }
+      ]
+    },
+    {
+      "id": "protocols",
+      "label": "content negotiation & protocols",
+      "weight": 1,
+      "keywords": [
+        "content negotiation",
+        "accept header",
+        "client hint",
+        "clienthint",
+        "sec-ch",
+        "no-vary-search",
+        "novarysearch",
+        "signature-based integrity",
+        "signaturebasedintegrity",
+        "http message signature",
+        "web transport",
+        "webtransport",
+        "speculation rules",
+        "speculationrules",
+        "prerender",
+        "robots",
+        "markdown",
+        "text/markdown",
+        "llms.txt",
+        "link header"
+      ],
+      "related": [
+        {
+          "title": "hyper content negotiation",
+          "href": "/hyper-content-negotiation/"
+        },
+        {
+          "title": "content negotiation, signed citations & attribution labs",
+          "href": "/labs/web-protocols/"
+        }
+      ]
+    }
+  ]
+}

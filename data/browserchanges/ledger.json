@@ -1,0 +1,857 @@
+{
+ "chromestatus:4828291285516288": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:4833693634527232": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5009529854099456": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5084062739988480": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5088814086356992": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5095153430822912": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5097864555528192": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5116347410415616": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5119192056070144": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5121097476472832": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5123999844663296": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5163371507875840": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5173684820115456": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5174563445538816": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5174660823121920": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5198590821662720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5200904761507840": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5205725253074944": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5206029088063488": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:5206462350622720": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6015941766807552": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6024844719947776": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6096876330942464": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6228675846209536": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6249068542164992": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6309160944795648": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6312849499619328": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6516055192240128": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromestatus:6552486106234880": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AIPageContentPreserveRenderedWhitespace": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AIPageContentRequirePrePaintCleanForGeometryMapper": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AndroidDownloadableFontsMatching": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AnimationImpliesWillChange": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AnnotationTracingLoAF": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AttributionReporting": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:AvoidSynchronousBlurOnDisabledAttributeChange": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:BlinkLifecycleScriptForbidden": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:BlockDanglingMarkupInRemoteAndNewWindow": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:BorderShapeRenderingAdjustments": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:CacheScrollbarMaximum": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ClearMousePositionOnTouchHover": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ConditionalTracingLoAF": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:CopyPointerIdOnDiscardedTouchCancel": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:CSSBorderShape": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:CSSUserValidAndUserInvalidForRadio": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:EditContextBeforeInputForIme": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:EditingDisallowInsertLinkInPlainText": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:EventTimingInteractionCount": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ExternalPopupMenuClickEvent": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:FontFaceContainerMutationChecks": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ForeignContentPatching": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ForwardBlurEventBehaviorInTemporalInputs": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:GeometryUtils": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLFramelessDocumentScriptAlreadyStarted": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserAttrCache": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserBuiltinElementFastPath": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserFastElementInsert": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserFramesetOkSpaceOnly": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserIgnoreHeadInNoscript": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLParserSearchIsSpecialElement": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLPatchingOnlyHTMLTarget": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HTMLPreloadScannerSkipInertMarkup": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:HyphenVerticalOrientationFix": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ImageDecodeSettleInTask": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:InlineContainingBlockSkipOpaque": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:InterestForFocusVisibleOnly": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:MediaQueryListChangeAfterMatchesRead": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:MenuElements": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:NavigationTimingClampResponseEndToResponseStart": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:NodeIteratorRemovalFix": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ObjectFitScaleDownUsesDensityCorrectedSize": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:PageAnimatorSkipWhenPaused": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:PaymentRequestRejectPostCompleteCalls": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:PrePaintRepeatedSvgRootChildren": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:PreserveScriptForbiddenInLifecycle": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:PreventReentrantEditing": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:RemoteMainFrameContentViewportSize": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ReplacementFragmentAvoidUserAgentShadowTree": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:RetargetEventTargetInDefaultEventHandlers": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:RTCRtpSFrameTransform": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ScrollableAreaNoPreFinalizerDispose": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SelectiveKeyframesRuleInvalidation": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SetHTMLCanRunScripts": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgAvoidResettingFilterQualityForTiledPattern": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgFilterUserSpaceViewportForSvg": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgIgnoreNegativeEllipseRadii": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgImageIgnoresZeroIntrinsicSize": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgImageStripFragmentDirective": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgPathArcFlagZeroThreshold": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:SvgSizingWithPreserveAspectRatioNone": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:TopicsAPI": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:TrackTransformAnimationAxisAlignmentInStyle": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ViewTransitionEnforceScopingDuringCapture": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:ViewTransitionShadowRoots": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:WebRtcDeferReplaceTrackTask": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "chromium:flag:XSLTTransformToFragmentDirectDOM": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:117": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1181": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1395": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1412": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1498": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1499": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko-positions:issue:1500": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko:flag:dom.about-blank-cyclos-gwt-hack.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko:flag:dom.performance.presentation_time.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko:flag:dom.webcrypto.mldsa.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko:flag:extensions.webRequest.urlClassification.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko:flag:layout.css.flow-alignment.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "gecko:flag:layout.css.scroll-snap.snap-event.enabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:1c7df7c273991353bf0b489391c28ad233fef1b8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:1f835ff77cca32199121ce09d6faee75c9efaae4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:23ddefe9c820600b218a73764e326f0a3cde294c": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:2fff5be5d64cdb86a9498ddf18723f43218bdd46": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:335e420f9a0523c8d7373335223b9009f877dd93": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:4199ab9b2e3793546111c30223e71e9fbc419183": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:427e7f865e025603e51bb099487783888c8b938b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:46b108decd5c38f6e5c954af160fbbc82ff29631": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:4b28f1cd32b168823f9a6dc73e153bb5fb24a9b9": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:62e1f02ca45d3c06a9afed869b5286153635805f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:8c1d26a90b2549129131cd67002193818ea7f716": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:99a02a999d4740da4d43e1a296f82f3dfe904714": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:9f0172601589b74e4dd66c3ff435304406ecd73a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:a2383a2161adc308a0077a91d2e5272199d5bfd5": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:a5886457258a6a15128aa5ac050a90ab8524b4d8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:a9b637ddf9c7204a587c8f5e54715d87691a348a": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:ad667d985be086ae94092c8124151aeafab7e37b": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:af13333b5a8edd85196bf73ca45c52304a721f77": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:b0e5f706d8ce26c275a4f04f7814896b4f0e02a2": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:bcfc7a4a3d2748869f07243678692fe5adc19c41": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:cd1982d0009a9609a40909fc7dfc8ebeddfa0267": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:ed6802720ab20be7e47c171e923943a1b479a239": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:f59977e2207c7c8185c75e7f9488870d2b6f3335": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:f5aa0bd1377f08a47ef9a87b3bcf089d93c0f93f": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "ladybird:commit:fb5ece905dfdd0b6f521fc3e736d695e61d30d09": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:0e10e6e84a3e7b3034e3dadbb8d8263bfa349e84": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:1620e73f59dc9a68ea6371cc93755b1fc178ea87": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:1fc3094711fe79a15ecccfc15110725bef5b3521": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:25b403bb07768c828b8a6156bdcd74d496b22fbb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:353c88b6a254b0a57fdf113b3c0a58e7d8ad5b26": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:3558aa060deb7470fe0b1655d24186b525f8b306": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:4273990e92df2d9dbd71f18280dd83b0ff040fb4": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:4c9f271b26f753b2a31e4ea31c88496c4aac95eb": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:983f122f8ef652247638bf6ce5d7c5a8ab6349d6": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:9d7087890bce3e699eed70fff455325bf824aebd": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:d10c00538875fe0f709aaed2bb2311d6696efdad": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:df1add122b61740ebf7f5b177a534fe5c315fb94": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:f414f44ac6378faa8926456cf88c3b65174e84c8": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "servo:commit:fca51e957d1f094c10190591821e605208ec4aff": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:117": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:300": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:354": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:420": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:422": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:468": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:471": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:585": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:617": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:619": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:689": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:751": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:752": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit-positions:issue:753": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:AwaitDictionaryEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:CSSClassPrefixSelectorEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:CSSLineClampLonghandsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:FetchLaterAPIEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:LoadWebArchiveWithEphemeralStorageEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:SpeculationRulesPrefetchEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:StickyUserActivationAcrossSameOriginNavigationsEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:WebRTCPostQuantumKeyAgreementEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ },
+ "webkit:flag:WebRTCWebCoreVideoDecoderEnabled": {
+  "first_seen": "2026-12-23",
+  "last_verified": "2026-12-23",
+  "last_week": "2026-w51"
+ }
+}

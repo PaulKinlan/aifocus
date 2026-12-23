@@ -1,0 +1,182 @@
+// Unit tests for tools/browser-changes/lib.mjs: the feature-flag parsers, the
+// snapshot diff, topic scoring and the reporting window. No network.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  reportWindow, isoWeekId, parseChromium, parseWebKit, parseGecko, diffFlags,
+  compileTopics, scoreEntry, chromiumCommitLinks, looksLikeFeatureCommit,
+} from "../tools/browser-changes/lib.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// The parsers refuse files with too few entries (a truncated download must fail
+// the run, not publish "every flag was removed"), so fixtures pad with filler.
+const pad = (n, make) => Array.from({ length: n }, (_, i) => make(i)).join("\n");
+
+test("reportWindow covers the last complete ISO week before the run", () => {
+  const w = reportWindow(new Date("2026-12-23T12:00:00Z"));
+  assert.equal(w.id, "2026-w51");
+  assert.equal(w.start.toISOString(), "2026-12-14T00:00:00.000Z");
+  assert.equal(w.end.toISOString(), "2026-12-21T00:00:00.000Z");
+  // A Monday run reports the week that ended the night before.
+  assert.equal(reportWindow(new Date("2026-12-28T06:00:00Z")).id, "2026-w52");
+  assert.equal(reportWindow(null, "2026-w53").start.toISOString(), "2026-12-28T00:00:00.000Z");
+  assert.equal(isoWeekId(new Date("2027-01-03T00:00:00Z")), "2026-w53");
+  assert.equal(isoWeekId(new Date("2027-01-04T00:00:00Z")), "2027-w01");
+});
+
+test("parseChromium reads names, string and per-platform statuses, comments and line numbers", () => {
+  const src = `{
+  // header comment
+  parameters: { status: { valid_values: ["stable"] } },
+  data: [
+    {
+      // Imperative WebMCP: tools.
+      name: "WebMCP",
+      status: "experimental",
+    },
+    {
+      name: "AIPromptAPI",
+      origin_trial_feature_name: "AIPromptAPI",
+      status: {
+        "Win": "stable",
+        "Mac": "stable",
+        "default": "",
+      },
+    },
+${pad(210, (i) => `    { name: "Filler${i}", status: "test" },`)}
+  ],
+}`;
+  const flags = parseChromium(src);
+  assert.equal(flags.WebMCP.status, "experimental");
+  assert.equal(flags.WebMCP.description, "Imperative WebMCP: tools.");
+  assert.equal(flags.WebMCP.line, 7);
+  assert.equal(flags.AIPromptAPI.status, "stable (Win, Mac); none (default)");
+  assert.equal(flags.AIPromptAPI.origin_trial, "AIPromptAPI");
+  assert.equal(flags.Filler0.status, "test");
+  assert.throws(() => parseChromium(`{ data: [ { name: "Only" } ] }`), /only 1 entries/);
+});
+
+test("parseWebKit reads top-level preferences and their status", () => {
+  const src = `# comment
+ConnectionAllowlistEnabled:
+  type: bool
+  status: testable
+  category: security
+  humanReadableName: "Connection-Allowlist"
+  humanReadableDescription: "Enable the \\"Connection-Allowlist\\" header"
+  defaultValue:
+    WebCore:
+      default: false
+
+${pad(210, (i) => `Filler${i}:\n  type: bool\n  status: embedder\n`)}`;
+  const flags = parseWebKit(src);
+  assert.deepEqual(
+    { status: flags.ConnectionAllowlistEnabled.status, title: flags.ConnectionAllowlistEnabled.title, line: flags.ConnectionAllowlistEnabled.line },
+    { status: "testable", title: "Connection-Allowlist", line: 2 },
+  );
+  assert.equal(flags.ConnectionAllowlistEnabled.description, 'Enable the "Connection-Allowlist" header');
+  assert.equal(flags.ConnectionAllowlistEnabled.category, "security");
+});
+
+test("parseGecko keeps boolean .enabled prefs and every #if branch of their value", () => {
+  const src = `# ModelContext API
+- name: dom.modelcontext.enabled
+  type: bool
+  value: false
+  mirror: always
+
+# Nightly only.
+- name: dom.foo.enabled
+  type: RelaxedAtomicBool
+#ifdef NIGHTLY_BUILD
+  value: true
+#else
+  value: false
+#endif
+  mirror: always
+
+- name: dom.some.limit
+  type: uint32_t
+  value: 10
+  mirror: always
+
+- name: layout.bar.enabled
+  type: bool
+  value: @IS_NIGHTLY_BUILD@
+  mirror: always
+
+${pad(110, (i) => `- name: filler.f${i}.enabled\n  type: bool\n  value: true\n  mirror: always\n`)}`;
+  const flags = parseGecko(src);
+  assert.deepEqual(flags["dom.modelcontext.enabled"], { status: "disabled", description: "ModelContext API", line: 2 });
+  assert.equal(flags["dom.foo.enabled"].status, "enabled (#ifdef NIGHTLY_BUILD); disabled (#else)");
+  assert.equal(flags["layout.bar.enabled"].status, "nightly");
+  assert.equal(flags["dom.some.limit"], undefined);
+});
+
+test("diffFlags reports additions, status changes and removals", () => {
+  const before = { A: { status: "test" }, B: { status: "experimental" }, C: { status: "stable" } };
+  const after = { A: { status: "test" }, B: { status: "stable" }, D: { status: "experimental" } };
+  const kinds = diffFlags(before, after).map((c) => `${c.kind}:${c.name}:${c.status_before ?? ""}>${c.status_after ?? ""}`).sort();
+  assert.deepEqual(kinds, ["flag-added:D:>experimental", "flag-removed:C:stable>", "flag-status:B:experimental>stable"]);
+});
+
+test("scoreEntry matches CamelCase flag names, honours ignore phrases and the shipped topics file", () => {
+  const topics = compileTopics(JSON.parse(fs.readFileSync(path.join(root, "data/browserchanges/topics.json"), "utf8")));
+  assert.deepEqual(scoreEntry(topics, "AIPromptAPIParams").topics, ["built-in-ai"]);
+  assert.ok(scoreEntry(topics, "ConnectionAllowlistEmbeddedEnforcement").topics.includes("sandboxing"));
+  assert.ok(scoreEntry(topics, "ResponsiveIframesShrink").topics.includes("embedding"));
+  assert.ok(scoreEntry(topics, "dom.modelcontext.enabled").topics.includes("agents"));
+  assert.equal(scoreEntry(topics, "UserAgentReduction").score, 0);
+  assert.equal(scoreEntry(topics, "Intent to Ship: CSS calc-mix()").score, 0);
+  assert.equal(scoreEntry(topics, "LibWeb: Find the current agent cluster").score, 0);
+  // Every related link is internal and every topic has a label and keywords.
+  const raw = JSON.parse(fs.readFileSync(path.join(root, "data/browserchanges/topics.json"), "utf8"));
+  for (const t of raw.topics) {
+    assert.ok(t.id && t.label && t.keywords.length, t.id);
+    for (const r of t.related || []) assert.match(r.href, /^\/[a-z0-9/-]*\/$/, `${t.id}: ${r.href}`);
+  }
+});
+
+test("chromiumCommitLinks extracts the code review and bug links", () => {
+  const msg = "Add WebMCPv2 flag\n\nBug: 123456789, chromium:98765\nChange-Id: I00\nReviewed-on: https://chromium-review.googlesource.com/c/chromium/src/+/7000001\n";
+  assert.deepEqual(chromiumCommitLinks(msg), [
+    { label: "code review", href: "https://chromium-review.googlesource.com/c/chromium/src/+/7000001" },
+    { label: "crbug 123456789", href: "https://crbug.com/123456789" },
+    { label: "crbug 98765", href: "https://crbug.com/98765" },
+  ]);
+});
+
+test("looksLikeFeatureCommit picks feature work out of commit titles", () => {
+  assert.ok(looksLikeFeatureCommit("LibWeb: Implement Document.parseHTMLUnsafe"));
+  assert.ok(looksLikeFeatureCommit("script: Add support for CSP sandbox"));
+  assert.ok(!looksLikeFeatureCommit("LibWeb: Fix crash in layout"));
+});
+
+test("every week page has a data file and every data file a page", () => {
+  const weeksDir = path.join(root, "data/browserchanges/weeks");
+  const pagesDir = path.join(root, "content/browser-changes");
+  const weeks = fs.existsSync(weeksDir) ? fs.readdirSync(weeksDir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
+  const pages = fs.readdirSync(pagesDir).filter((f) => /^\d{4}-w\d{2}\.md$/.test(f)).map((f) => f.slice(0, -3));
+  assert.deepEqual(pages.sort(), weeks.sort());
+  for (const w of weeks) {
+    const page = fs.readFileSync(path.join(pagesDir, `${w}.md`), "utf8");
+    assert.match(page, new RegExp(`^week: "${w}"$`, "m"));
+    const data = JSON.parse(fs.readFileSync(path.join(weeksDir, `${w}.json`), "utf8"));
+    const keys = new Set(data.entries.map((e) => e.key));
+    for (const m of page.matchAll(/^\s*- key: "([^"]+)"/gm)) assert.ok(keys.has(m[1]), `${w}: highlight ${m[1]} is not an entry`);
+    for (const e of data.entries) assert.ok(e.sources.length && e.sources.every((s) => /^https:\/\//.test(s.href)), `${w}: ${e.key} needs https sources`);
+  }
+});
+
+test("long keywords match inside run-together identifiers, short ones do not", () => {
+  const topics = compileTopics({ topics: [
+    { id: "a", label: "a", weight: 3, keywords: ["sethtml"] },
+    { id: "b", label: "b", weight: 3, keywords: ["coop"] },
+  ] });
+  assert.deepEqual(scoreEntry(topics, "SetHTMLCanRunScripts").topics, ["a"]);
+  assert.deepEqual(scoreEntry(topics, "CooperativeSchedulingEnabled").topics, []);
+});

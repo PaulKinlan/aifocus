@@ -1,0 +1,21 @@
+{{ define "main" }}
+{{ partial "browser-changes-style.html" . }}
+<article>
+  <h1>{{ .Title }}</h1>
+  <div class="bc-intro">{{ .Content }}</div>
+  <h2>Weeks</h2>
+  {{- $weeks := site.Data.browserchanges.weeks | default dict }}
+  <ul class="bc-list bc-weeks">
+    {{- range .Pages.ByDate.Reverse }}
+      {{- $w := index $weeks .Params.week }}
+    <li>
+      <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+      <span class="bc-week-meta">{{ .Params.window_start }} to {{ .Params.window_end }}{{ with $w }} · {{ len .entries }} changes, {{ len (where .entries "score" "gt" 0) }} matching a topic{{ end }}</span>
+      {{- with .Summary }}{{ if $.Content }}<span class="bc-week-meta">{{ . | plainify | truncate 240 }}</span>{{ end }}{{ end }}
+    </li>
+    {{- else }}
+    <li>No weeks published yet.</li>
+    {{- end }}
+  </ul>
+</article>
+{{ end }}
