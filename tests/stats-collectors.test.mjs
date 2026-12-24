@@ -86,6 +86,8 @@ const CASES = [
   "radar-ratio-skips-infinity-and-shares-stay-in-range",
   "radar-waits-out-its-rate-limit",
   "radar-names-the-token-it-needs",
+  "uatracer-counts-only-identified-crawlers",
+  "uatracer-refuses-changed-or-missing-days",
   // the probe's own guard: an unknown case exits 2 rather than passing empty
   "unknown-case-refused",
 ];

@@ -3,7 +3,7 @@
 #
 # Run it on the 1st of the month (the scheduled Claude task does, or by hand). It:
 #   1. pulls the sources that need no login: Chrome Status, the HTTP Archive
-#      tech report, OpenRouter, Netcraft, npm, Arena, the Next.js evals, Stack
+#      tech report, OpenRouter, ua-tracer, Netcraft, npm, Arena, the Next.js evals, Stack
 #      Exchange and the agent directories; and Cloudflare Radar, which needs an
 #      API token in CF_RADAR (see README.md);
 #   2. runs the incremental GitHub Search collectors (needs `gh auth login` or
@@ -38,7 +38,8 @@ if [ -z "$DRY" ]; then
   for pair in chromestatus:webmcp-page-loads chromestatus:built-in-ai-page-loads httparchive:site-builders \
               netcraft:site-count npm:npm-agent-packages directories:agent-directories \
               arena:arena-webdev nextjs-evals:nextjs-evals stackexchange:stackoverflow-questions \
-              radar:radar-agent-readiness radar:radar-request-share radar:radar-crawl-purpose radar:radar-crawl-refer; do
+              radar:radar-agent-readiness radar:radar-request-share radar:radar-crawl-purpose radar:radar-crawl-refer \
+              uatracer:crawler-javascript uatracer:crawler-files uatracer:crawler-visits; do
     python3 -B "tools/stats/collect-${pair%%:*}.py" --series "${pair#*:}" --run-date "$RUN_DATE" || echo "${pair%%:*} collector (${pair#*:}) failed; continuing"
   done
   python3 -B tools/stats/collect-w3techs.py --series react-w3techs --run-date "$RUN_DATE" || echo "w3techs collector failed; continuing"

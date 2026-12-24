@@ -15,6 +15,8 @@ data error swallowed by the retry loop (aifocus-fi9t) used to read as green.
 """
 
 import csv
+import gzip
+import hashlib
 import importlib.util
 import io
 import json
@@ -95,7 +97,7 @@ class Stub:
         item = self.responses[min(self.calls - 1, len(self.responses) - 1)]
         if isinstance(item, Exception):
             raise item
-        return item
+        return item(req) if callable(item) else item
 
     def sleep(self, seconds):
         self.sleeps.append(seconds)
@@ -952,7 +954,7 @@ def source_main(module, series, responses, run_date="2026-03-02", existing=None)
     saved, argv = (common.CONFIG, common.DATA_DIR), sys.argv
     common.CONFIG, common.DATA_DIR = str(tmp / "series.json"), str(tmp / "data")
     sys.argv = [f"collect-{module}.py", "--series", "t", "--run-date", run_date]
-    stub = Stub([r if isinstance(r, (Exception, FakeResponse)) else
+    stub = Stub([r if isinstance(r, (Exception, FakeResponse)) or callable(r) else
                  FakeResponse(r if isinstance(r, (str, bytes)) else json.dumps(r)) for r in responses])
     try:
         with stub:
@@ -1170,7 +1172,60 @@ def case_radar_names_the_token_it_needs():
     assert source_main.last.rows is None
 
 
+def crawler_row(day, ua, verified="verified", kinds=(), js_ran=0, signed=False):
+    return {"ts": f"{day}T10:00:00.000Z", "ua": f"Mozilla/5.0 {ua}/1.0", "verified_status": verified, "kinds": list(kinds),
+            "asset_count": len(kinds), "js_ran": js_ran, "web_bot_auth": {"verified": signed} if signed else None}
+
+
+def crawler_dataset(rows, drop=None, tamper=False):
+    """Serve the ua-tracer dataset for February 2026: rows on the 1st, then empty days."""
+    days = [f"2026-02-{n:02d}" for n in range(1, 29) if n != drop]
+
+    def respond(req):
+        *_, day, name = req.full_url.split("/")
+        if name == "index.json":
+            return FakeResponse(json.dumps({"days": [{"day": d, "rows": len(rows) if d == days[0] else 0} for d in days]}))
+        body = gzip.compress("\n".join(json.dumps(r) for r in rows if day == days[0]).encode(), mtime=0)
+        if name == "manifest.json":
+            digest = "0" * 64 if tamper else hashlib.sha256(body).hexdigest()
+            return FakeResponse(json.dumps({"parts": [{"key": f"daily/{day}/traces-0001.ndjson.gz", "sha256": digest}]}))
+        return FakeResponse(body)
+    return [respond]
+
+
+def crawler_series(metric, **extra):
+    return {"kind": "uatracer", "metric": metric, "epoch": "2026-02-01", "min_visits": 2, "tools": [
+        {"name": "A", "token": "ABot", "basis": "verified"}, {"name": "B", "token": "BBot", "basis": "claimed"},
+        {"name": "C", "token": "CBot", "basis": "signed", **extra}]}
+
+
+def case_uatracer_counts_only_identified_crawlers():
+    day = "2026-02-01"
+    rows = [crawler_row(day, "ABot", kinds=["css", "worker-ran"]), crawler_row(day, "ABot"),
+            crawler_row(day, "ABot", "unverified", js_ran=1), crawler_row(day, "BBot", None, js_ran=1),
+            crawler_row(day, "CBot", None, ["css"], signed=True), crawler_row(day, "CBot", None, signed=True),
+            crawler_row(day, "CBot", None)]
+    read = lambda metric, **extra: [(r[0], r[4], r[6]) for r in
+                                    source_main("uatracer", crawler_series(metric, **extra), crawler_dataset(rows))[0]]
+    assert read("visits") == [("A", "2", "2"), ("B", "1", "1"), ("C", "2", "2")], read("visits")
+    # B has fewer than min_visits page loads, so its share is not a reading
+    assert read("scripts") == [("A", "50.0", "2"), ("C", "0.0", "2")], read("scripts")
+    assert read("files") == [("A", "50.0", "2"), ("C", "50.0", "2")], read("files")
+    assert read("scripts", since="2026-03-01") == [("A", "50.0", "2")], "a crawler starts at its since month"
+
+
+def case_uatracer_refuses_changed_or_missing_days():
+    rows = [crawler_row("2026-02-01", "ABot")]
+    run = lambda **kw: source_main("uatracer", crawler_series("visits"), crawler_dataset(rows, **kw))
+    expect_data_error(lambda: run(tamper=True), "a file that does not match its checksum")
+    expect_data_error(lambda: run(drop=28), "the only month is missing a day")
+    rows = [crawler_row("2026-02-02", "ABot")]
+    expect_data_error(run, "a row from another day")
+
+
 CASES = {
+    "uatracer-counts-only-identified-crawlers": case_uatracer_counts_only_identified_crawlers,
+    "uatracer-refuses-changed-or-missing-days": case_uatracer_refuses_changed_or_missing_days,
     "radar-waits-out-its-rate-limit": case_radar_waits_out_its_rate_limit,
     "chromestatus-reads-one-counter-per-tool": case_chromestatus_reads_one_counter_per_tool,
     "httparchive-reads-one-technology-per-tool": case_httparchive_reads_one_technology_per_tool,
