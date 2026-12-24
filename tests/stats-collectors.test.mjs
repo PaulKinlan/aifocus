@@ -84,6 +84,7 @@ const CASES = [
   "directories-walks-every-page",
   "radar-readiness-is-a-share-of-scanned-domains",
   "radar-ratio-skips-infinity-and-shares-stay-in-range",
+  "radar-waits-out-its-rate-limit",
   "radar-names-the-token-it-needs",
   // the probe's own guard: an unknown case exits 2 rather than passing empty
   "unknown-case-refused",

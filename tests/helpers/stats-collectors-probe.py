@@ -1146,6 +1146,20 @@ def case_radar_ratio_skips_infinity_and_shares_stay_in_range():
     expect_data_error(lambda: source_main("radar", radar_series("request-share", "HUMAN"), [radar({"HUMAN": "101"})]), "radar share")
 
 
+def case_radar_waits_out_its_rate_limit():
+    limited = lambda wait: http_error(429, "{}", {"Retry-After": wait})
+    series = radar_series("purpose", "Search")
+    rows, stub = source_main("radar", series, [limited("159"), radar({"Search": "5"})])
+    assert stub.sleeps == [160] and [r[4] for r in rows] == ["5.0"], (stub.sleeps, rows)
+    for responses in ([limited("3600")], [limited("1")] * 5):
+        try:
+            source_main("radar", series, responses)
+        except urllib.error.HTTPError as err:
+            assert err.code == 429 and source_main.last.rows is None
+        else:
+            raise AssertionError("a long or endless rate limit must end the run")
+
+
 def case_radar_names_the_token_it_needs():
     try:
         source_main("radar", radar_series("purpose", "Search"), [api_error(400, {"success": False})])
@@ -1157,6 +1171,7 @@ def case_radar_names_the_token_it_needs():
 
 
 CASES = {
+    "radar-waits-out-its-rate-limit": case_radar_waits_out_its_rate_limit,
     "chromestatus-reads-one-counter-per-tool": case_chromestatus_reads_one_counter_per_tool,
     "httparchive-reads-one-technology-per-tool": case_httparchive_reads_one_technology_per_tool,
     "netcraft-reads-totals-and-skips-unpublished": case_netcraft_reads_totals_and_skips_unpublished,

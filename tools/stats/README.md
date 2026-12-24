@@ -182,6 +182,7 @@ that a source returning nothing fails the run.
   Read, in the environment variable `CF_RADAR`. A Claude cloud session only sees
   a variable that was saved before the session started. Without it the four
   `radar-*` series are skipped, and a series that has never run is not shown.
+  The collector waits when Radar's rate limit asks it to, for up to five minutes.
 - **Stack Exchange** allows 300 requests a day per address, shared with everyone
   behind it. A run that reaches the limit keeps the months it has, newest first,
   and the next run continues with the missing ones.

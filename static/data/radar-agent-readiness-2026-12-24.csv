@@ -1,0 +1,74 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+MCP server card,2026-05-01,2026-05-31,monthly,0.1313,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+Agent skills,2026-05-01,2026-05-31,monthly,0.1543,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+Web Bot Auth,2026-05-01,2026-05-31,monthly,0.0204,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+x402,2026-05-01,2026-05-31,monthly,0.0018,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+OAuth discovery,2026-05-01,2026-05-31,monthly,4.5557,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+Markdown negotiation,2026-05-01,2026-05-31,monthly,4.7464,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+Universal Commerce Protocol,2026-05-01,2026-05-31,monthly,3.84,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+Content signals,2026-05-01,2026-05-31,monthly,5.251,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+AI rules in robots.txt,2026-05-01,2026-05-31,monthly,78.8221,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+A2A agent card,2026-05-01,2026-05-31,monthly,0.0106,https://radar.cloudflare.com/ai-insights,112759 domains on 2026-05-25
+MCP server card,2026-06-01,2026-06-30,monthly,0.2033,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+Agent skills,2026-06-01,2026-06-30,monthly,0.2186,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+Web Bot Auth,2026-06-01,2026-06-30,monthly,0.0352,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+x402,2026-06-01,2026-06-30,monthly,0.0018,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+OAuth discovery,2026-06-01,2026-06-30,monthly,7.8993,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+Markdown negotiation,2026-06-01,2026-06-30,monthly,8.585,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+Universal Commerce Protocol,2026-06-01,2026-06-30,monthly,7.1512,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+Content signals,2026-06-01,2026-06-30,monthly,6.2938,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+AI rules in robots.txt,2026-06-01,2026-06-30,monthly,80.6236,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+A2A agent card,2026-06-01,2026-06-30,monthly,0.0244,https://radar.cloudflare.com/ai-insights,110681 domains on 2026-06-29
+MCP server card,2026-07-01,2026-07-31,monthly,0.2857,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+Agent skills,2026-07-01,2026-07-31,monthly,0.2971,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+Web Bot Auth,2026-07-01,2026-07-31,monthly,0.0501,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+x402,2026-07-01,2026-07-31,monthly,0.0009,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+OAuth discovery,2026-07-01,2026-07-31,monthly,5.6427,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+Markdown negotiation,2026-07-01,2026-07-31,monthly,6.9227,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+Universal Commerce Protocol,2026-07-01,2026-07-31,monthly,4.8612,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+Content signals,2026-07-01,2026-07-31,monthly,7.2794,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+AI rules in robots.txt,2026-07-01,2026-07-31,monthly,79.9319,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+A2A agent card,2026-07-01,2026-07-31,monthly,0.0218,https://radar.cloudflare.com/ai-insights,105695 domains on 2026-07-27
+MCP server card,2026-08-01,2026-08-31,monthly,0.3374,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+Agent skills,2026-08-01,2026-08-31,monthly,0.3663,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+Web Bot Auth,2026-08-01,2026-08-31,monthly,0.0542,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+x402,2026-08-01,2026-08-31,monthly,0.0056,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+OAuth discovery,2026-08-01,2026-08-31,monthly,8.6746,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+Markdown negotiation,2026-08-01,2026-08-31,monthly,9.2643,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+Universal Commerce Protocol,2026-08-01,2026-08-31,monthly,6.969,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+Content signals,2026-08-01,2026-08-31,monthly,8.5746,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+AI rules in robots.txt,2026-08-01,2026-08-31,monthly,80.3845,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+A2A agent card,2026-08-01,2026-08-31,monthly,0.043,https://radar.cloudflare.com/ai-insights,107002 domains on 2026-08-31
+WebMCP,2026-09-01,2026-09-30,monthly,3.9914,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+MCP server card,2026-09-01,2026-09-30,monthly,0.4637,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+Agent skills,2026-09-01,2026-09-30,monthly,0.4821,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+Web Bot Auth,2026-09-01,2026-09-30,monthly,0.0727,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+x402,2026-09-01,2026-09-30,monthly,0.0055,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+OAuth discovery,2026-09-01,2026-09-30,monthly,7.8199,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+Markdown negotiation,2026-09-01,2026-09-30,monthly,3.3482,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+Universal Commerce Protocol,2026-09-01,2026-09-30,monthly,4.8581,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+Content signals,2026-09-01,2026-09-30,monthly,2.142,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+AI rules in robots.txt,2026-09-01,2026-09-30,monthly,79.2656,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+A2A agent card,2026-09-01,2026-09-30,monthly,0.0561,https://radar.cloudflare.com/ai-insights,108684 domains on 2026-09-28
+WebMCP,2026-10-01,2026-10-31,monthly,1.3097,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+MCP server card,2026-10-01,2026-10-31,monthly,0.5427,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+Agent skills,2026-10-01,2026-10-31,monthly,0.5593,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+Web Bot Auth,2026-10-01,2026-10-31,monthly,0.0951,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+x402,2026-10-01,2026-10-31,monthly,0.0061,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+OAuth discovery,2026-10-01,2026-10-31,monthly,8.0284,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+Markdown negotiation,2026-10-01,2026-10-31,monthly,4.0286,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+Universal Commerce Protocol,2026-10-01,2026-10-31,monthly,4.7101,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+Content signals,2026-10-01,2026-10-31,monthly,5.2991,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+AI rules in robots.txt,2026-10-01,2026-10-31,monthly,81.7093,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+A2A agent card,2026-10-01,2026-10-31,monthly,0.0698,https://radar.cloudflare.com/ai-insights,114605 domains on 2026-10-26
+WebMCP,2026-11-01,2026-11-30,monthly,1.7504,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+MCP server card,2026-11-01,2026-11-30,monthly,0.7993,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+Agent skills,2026-11-01,2026-11-30,monthly,0.7341,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+Web Bot Auth,2026-11-01,2026-11-30,monthly,0.1141,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+x402,2026-11-01,2026-11-30,monthly,0.0077,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+OAuth discovery,2026-11-01,2026-11-30,monthly,8.7968,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+Markdown negotiation,2026-11-01,2026-11-30,monthly,4.958,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+Universal Commerce Protocol,2026-11-01,2026-11-30,monthly,5.7685,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+Content signals,2026-11-01,2026-11-30,monthly,9.5618,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+AI rules in robots.txt,2026-11-01,2026-11-30,monthly,84.469,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
+A2A agent card,2026-11-01,2026-11-30,monthly,0.0986,https://radar.cloudflare.com/ai-insights,116599 domains on 2026-11-30
