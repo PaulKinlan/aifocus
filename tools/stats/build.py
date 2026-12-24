@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 tools/stats/build.py - compile every run CSV under static/data/ into data/stats.json
-(read by layouts/stats/page.html) and print a change report.
+and data/stats_web.json (read by layouts/stats/section.html) and print a change report.
 
-    python3 tools/stats/build.py                 # rebuild data/stats.json, report to stdout
+    python3 tools/stats/build.py                 # rebuild both files, report to stdout
     python3 tools/stats/build.py --report FILE   # also write the markdown report to FILE
-    python3 tools/stats/build.py --check         # exit 1 if data/stats.json is stale
+    python3 tools/stats/build.py --check         # exit 1 if either file is stale
 
 Inputs, per series in tools/stats/series.json:
   static/data/<file_prefix>-<YYYY-MM-DD>.csv   one file per collection run
@@ -22,6 +22,7 @@ import calendar
 import csv
 import glob
 import json
+import math
 import os
 import re
 import sys
@@ -31,6 +32,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CONFIG = os.path.join(ROOT, "tools", "stats", "series.json")
 DATA_DIR = os.path.join(ROOT, "static", "data")
 OUT = os.path.join(ROOT, "data", "stats.json")
+# A series with "page_file": "<name>" is compiled into data/<name>.json instead,
+# so that no single file outgrows the 512 KiB asset limit. The page reads both.
+PAGE_FILES = ("stats", "stats_web")
 TABLE_PERIODS = 8
 DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
 
@@ -39,13 +43,22 @@ def pdate(s):
     return datetime.strptime(s, "%Y-%m-%d").date()
 
 
+def small_percent(v):
+    """A percentage too small for two decimals, kept to two significant digits."""
+    return f"{v:.{1 - math.floor(math.log10(abs(v)))}f}%"
+
+
 def fmt_value(v, value_format=None):
     if v is None:
         return "–"
     if value_format == "percent":
+        if 0 < abs(v) < 0.01:
+            return small_percent(v)
         return f"{v:.1f}%" if abs(v) >= 1 else f"{v:.2f}%"
     if value_format == "usd":
         return "$" + compact(v)
+    if value_format == "score":
+        return f"{v:,.0f}"
     return compact(v)
 
 
@@ -70,6 +83,8 @@ def fmt_full(v, value_format=None):
     if v is None:
         return "–"
     if value_format == "percent":
+        if 0 < abs(v) < 0.01:
+            return small_percent(v)
         return f"{v:.3f}".rstrip("0").rstrip(".") + "%"
     if value_format == "usd":
         return f"${v:,.0f}"
@@ -91,7 +106,9 @@ def fmt_change(new, old, value_format=None):
     pct = pct_change(new, old)
     sign = "+" if diff >= 0 else "−"
     if value_format == "percent":
-        body = f"{sign}{abs(diff):.1f} pts"
+        # A change that one decimal would round to "0.0" is shown in full instead.
+        size = fmt_value(abs(diff), "percent")[:-1] if 0 < abs(diff) < 0.05 else f"{abs(diff):.1f}"
+        body = f"{sign}{size} pts"
     else:
         body = f"{sign}{fmt_value(abs(diff), value_format)}"
     if pct is not None:
@@ -259,6 +276,12 @@ def build_claims(claims, tools_by_name, granularity):
     return out
 
 
+def newest_highest(tool):
+    """Sort key: tools with the latest reading first, then the highest value."""
+    p = tool["latest"]
+    return (0, 0) if not p else (-date.fromisoformat(p["s"]).toordinal(), -p["v"])
+
+
 def chart_tools(series, tools_out):
     # One axis per chart: a tool with its own value_format (USD, percent) is a
     # different measure and stays in the table and the claims, not the chart.
@@ -267,7 +290,7 @@ def chart_tools(series, tools_out):
     slotted = [t for t in tools_out if t.get("slot") and t["name"] not in excluded and t["points"]]
     if series.get("chart_top"):
         ranked = sorted((t for t in tools_out if t["name"] not in excluded and t["latest"]),
-                        key=lambda t: -t["latest"]["v"])[: series["chart_top"]]
+                        key=newest_highest if series.get("sort") == "latest" else lambda t: -t["latest"]["v"])[: series["chart_top"]]
         names = {t["name"] for t in ranked}
         slotted = [t for t in tools_out if t["name"] in names]
     used = {t["slot"] for t in slotted if t.get("slot")}
@@ -332,13 +355,13 @@ def build_derived(series, series_out, compiled_by_id):
                 if dp and dp["v"]:
                     pts[p["s"]] = {"s": p["s"], "e": min(p["e"], dp["e"]), "v": round(p["v"] / dp["v"] * 100, 3),
                                    "partial": p["partial"] or dp["partial"], "url": "", "runs": {}, "note": ""}
-            tools_out.append(build_tool(series, {"name": name, "label": nt["label"], "method": "numerator ÷ all public commits", "slot": nt.get("slot")}, pts, "percent"))
+            tools_out.append(build_tool(series, {"name": name, "label": nt["label"], "method": d.get("method", "numerator ÷ all public commits"), "slot": nt.get("slot")}, pts, "percent"))
         for t in tools_out:
             t["chart"] = True
         by_name = {t["name"]: t for t in tools_out}
         out.append({
             "id": d["id"], "title": d["title"], "unit": d["unit"], "granularity": series["granularity"], "value_format": "percent",
-            "how": d.get("how", ""), "risk": d.get("risk", ""),
+            "how": d.get("how", ""), "risk": d.get("risk", ""), **({"column": d["column"]} if d.get("column") else {}),
             "tools": tools_out, "chart_tools": [t["name"] for t in tools_out],
             "claims": build_claims(d.get("claims", []), by_name, series["granularity"]),
             "table": build_table(series, tools_out, [t["name"] for t in tools_out]),
@@ -355,6 +378,10 @@ def compile_series(series):
     for tool in ordered_tools(series, points):
         pts = points.get(tool["name"], {})
         tools_out.append(build_tool(series, tool, pts, tool.get("value_format", vf)))
+    # "sort": "latest" is for a ranking whose rows are not known in advance: the
+    # rows come from the CSV and the current leader is the headline figure.
+    if series.get("sort") == "latest":
+        tools_out.sort(key=newest_highest)
     names = chart_tools(series, tools_out)
     by_name = {t["name"]: t for t in tools_out}
     primary = by_name.get(series.get("primary")) or (tools_out[0] if tools_out else None)
@@ -363,6 +390,8 @@ def compile_series(series):
     if series.get("kind") == "manual":
         updated = max((p["e"] for t in tools_out for p in t["points"]), default=None)
     return {
+        **({"column": series["column"]} if series.get("column") else {}),
+        **({"license": series["license"]} if series.get("license") else {}),
         "id": series["id"], "title": series["title"], "kind": series.get("kind"), "unit": series["unit"],
         "granularity": series["granularity"], "value_format": vf, "method": series.get("method", ""),
         "caveats": series.get("caveats", []), "posts": series.get("posts", []), "updated": updated,
@@ -461,7 +490,11 @@ def main():
         if series.get("derived"):
             by_id[series["id"]]["derived"] = build_derived(series, by_id[series["id"]], by_id)
 
-    text = json.dumps(slim(compiled), separators=(",", ":"), ensure_ascii=False) + "\n"
+    docs = {name: {"generated": compiled["generated"], "series": []} for name in PAGE_FILES}
+    for series, out in zip(config["series"], compiled["series"]):
+        docs[series.get("page_file", PAGE_FILES[0])]["series"].append(out)
+    docs = {os.path.join(os.path.dirname(OUT), f"{name}.json"): slim(doc) for name, doc in docs.items()}
+
     if args.check:
         # Compare PARSED data, not serialised text: the two documents are
         # rendered the same way and `generated` is a build timestamp that
@@ -469,25 +502,30 @@ def main():
         def without_generated(doc):
             return None if doc is None else {k: v for k, v in doc.items() if k != "generated"}
 
-        try:
-            with open(OUT, encoding="utf-8") as f:
-                current = json.load(f)
-        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
-            current = None
-        if without_generated(current) != without_generated(slim(compiled)):
-            sys.exit("data/stats.json is stale: run python3 tools/stats/build.py")
-        print("data/stats.json is up to date")
+        for path, fresh in docs.items():
+            try:
+                with open(path, encoding="utf-8") as f:
+                    current = json.load(f)
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+                current = None
+            if without_generated(current) != without_generated(fresh):
+                sys.exit(f"{os.path.relpath(path, ROOT)} is stale: run python3 tools/stats/build.py")
+        print("data/stats.json and data/stats_web.json are up to date")
         return
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
-        f.write(text)
+    sizes = []
+    for path, doc in docs.items():
+        text = json.dumps(doc, separators=(",", ":"), ensure_ascii=False) + "\n"
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        sizes.append(f"{os.path.relpath(path, ROOT)} ({len(text.encode()) // 1024} KiB, {len(doc['series'])} series)")
     report = change_report(compiled)
     if args.report:
         with open(args.report, "w", encoding="utf-8") as f:
             f.write(report + "\n")
     if not args.quiet:
         print(report)
-    print(f"wrote {os.path.relpath(OUT, ROOT)} ({len(text) // 1024} KiB, {len(compiled['series'])} series)", file=sys.stderr)
+    print("wrote " + ", ".join(sizes), file=sys.stderr)
 
 
 if __name__ == "__main__":

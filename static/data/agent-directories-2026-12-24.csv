@@ -1,0 +1,3 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+MCP registry servers,2026-12-24,2026-12-24,snapshot,102867,https://registry.modelcontextprotocol.io/,1
+x402 Bazaar resources,2026-12-24,2026-12-24,snapshot,54183,https://docs.cdp.coinbase.com/x402/bazaar,1

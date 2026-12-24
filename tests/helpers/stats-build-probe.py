@@ -1,6 +1,7 @@
 """Synthetic, repository-independent correctness cases for tools/stats/build.py."""
 import csv
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
@@ -24,6 +25,39 @@ class StatsBuildTest(unittest.TestCase):
         self.assertIsNone(build.pct_change(10, 0))
         self.assertEqual(build.fmt_change(15, 10)["fmt"], "+5 (+50%)")
         self.assertEqual(build.fmt_change(8, 12)["fmt"], "−4 (−33%)")
+
+    def test_tiny_percentages_keep_two_digits(self):
+        self.assertEqual(build.fmt_value(0.00242, "percent"), "0.0024%")
+        self.assertEqual(build.fmt_full(0.0000653, "percent"), "0.000065%")
+        self.assertEqual(build.fmt_value(0, "percent"), "0.00%")
+        self.assertEqual(build.fmt_change(0.0024, 0.0012, "percent")["fmt"], "+0.0012 pts (+100%)")
+        self.assertEqual(build.fmt_change(12.5, 10, "percent")["fmt"], "+2.5 pts (+25%)")
+
+    def test_scores_are_written_in_full(self):
+        self.assertEqual(build.fmt_value(1822, "score"), "1,822")
+        self.assertEqual(build.fmt_change(1822, 1810, "score")["fmt"], "+12 (+1%)")
+
+    def test_licensed_sources_are_credited(self):
+        with open(build.CONFIG, encoding="utf-8") as file:
+            for series in json.load(file)["series"]:
+                if series["kind"] in ("radar", "arena"):
+                    self.assertIn("creativecommons.org/licenses/", series["license"]["url"], series["id"])
+                    self.assertTrue(series["license"]["source"], series["id"])
+
+    def test_sort_latest_ranks_current_rows_first(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with open(pathlib.Path(directory) / "rank-2026-02-01.csv", "w", newline="", encoding="utf-8") as file:
+                writer = csv.writer(file)
+                writer.writerow(["tool", "period_start", "period_end", "granularity", "total_count", "url"])
+                for tool, day, value in [("Retired", "2026-01-01", 90), ("Low", "2026-02-01", 10), ("High", "2026-02-01", 40)]:
+                    writer.writerow([tool, day, day, "snapshot", value, ""])
+            series = {"id": "rank", "title": "Rank", "unit": "%", "file_prefix": "rank", "granularity": "snapshot",
+                      "tools": [], "sort": "latest", "chart_top": 2}
+            with patch.object(build, "DATA_DIR", directory):
+                compiled = build.compile_series(series)
+            self.assertEqual([t["name"] for t in compiled["tools"]], ["High", "Low", "Retired"])
+            self.assertEqual(compiled["primary"], "High")
+            self.assertEqual(compiled["chart_tools"], ["High", "Low"], "a row that left the ranking is not charted")
 
     def test_latest_run_wins_and_partial_periods_are_excluded(self):
         with tempfile.TemporaryDirectory() as directory:

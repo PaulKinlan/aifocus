@@ -12,9 +12,18 @@ import { setupModelGap } from "./stats-model-gap.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+// A percentage too small for two decimals, kept to two significant digits
+// (the same rule as small_percent in tools/stats/build.py).
+function smallPercent(v) {
+  return v.toFixed(1 - Math.floor(Math.log10(Math.abs(v)))) + "%";
+}
+const isSmallPercent = (v) => v !== 0 && Math.abs(v) < 0.01;
+
 function compact(v, format) {
   if (v == null || Number.isNaN(v)) return "–";
+  if (format === "percent" && isSmallPercent(v)) return smallPercent(v);
   if (format === "percent") return (Math.abs(v) >= 1 ? v.toFixed(1) : v.toFixed(2)) + "%";
+  if (format === "score") return Math.round(v).toLocaleString("en-GB");
   const prefix = format === "usd" ? "$" : "";
   const a = Math.abs(v);
   const f = (n, d) => prefix + (v < 0 ? "-" : "") + n.toFixed(d).replace(/\.0$/, "");
@@ -29,6 +38,7 @@ function compact(v, format) {
 
 function full(v, format) {
   if (v == null) return "–";
+  if (format === "percent" && isSmallPercent(v)) return smallPercent(v);
   if (format === "percent") return v.toFixed(3).replace(/\.?0+$/, "") + "%";
   if (format === "usd") return "$" + Math.round(v).toLocaleString();
   return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 3 });
@@ -63,7 +73,7 @@ function niceTicks(min, max, count) {
   const steps = [1, 2, 2.5, 5, 10];
   const step = steps.map((s) => s * pow).find((s) => span / s <= count) || 10 * pow;
   const ticks = [];
-  for (let t = Math.ceil(min / step) * step; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(10));
+  for (let t = Math.ceil(min / step) * step; t <= max + step * 1e-6; t += step) ticks.push(+t.toFixed(10));
   return ticks;
 }
 
@@ -283,8 +293,6 @@ function setupChart(figure) {
     host.querySelector("svg")?.remove();
     host.querySelector(".no-js-note")?.remove();
     const height = Math.round(Math.min(340, Math.max(220, width * 0.42)));
-    const m = { top: 12, right: 16, bottom: 28, left: 54 };
-    const W = width - m.left - m.right, H = height - m.top - m.bottom;
     const svg = el("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": `Line chart: ${title}` });
 
     const shown = data.series.map((s, i) => ({ ...s, i })).filter((s) => !hidden.has(s.i));
@@ -292,10 +300,16 @@ function setupChart(figure) {
     if (!vals.length) { host.prepend(svg); return; }
     const pos = vals.filter((v) => v > 0);
     if (useLog && !pos.length) useLog = false;
-    let lo = useLog ? Math.min(...pos) : 0;
+    // Zero means nothing on a rating scale, so a "score" axis starts at the data.
+    const isScore = data.value_format === "score";
+    let lo = useLog ? Math.min(...pos) : isScore ? Math.min(...vals) : 0;
     let hi = Math.max(...vals);
     if (hi === lo) hi = lo + 1;
-    const ticks = useLog ? logTicks(lo, hi) : niceTicks(0, hi, 4);
+    const ticks = useLog ? logTicks(lo, hi) : niceTicks(lo, hi, 4);
+    // Room for the longest axis label: small percentages need more than 54px.
+    const longest = Math.max(0, ...ticks.map((t) => compact(t, data.value_format).length));
+    const m = { top: 12, right: 16, bottom: 28, left: Math.max(54, longest * 7 + 8) };
+    const W = width - m.left - m.right, H = height - m.top - m.bottom;
     if (!useLog && ticks.length) hi = Math.max(hi, ticks[ticks.length - 1]);
     if (useLog) { lo = Math.min(lo, ticks[0] ?? lo); hi = Math.max(hi, ticks[ticks.length - 1] ?? hi); }
     const n = data.periods.length;

@@ -2,14 +2,16 @@
 # tools/stats/update.sh - the monthly re-measure behind /stats/.
 #
 # Run it on the 1st of the month (the scheduled Claude task does, or by hand). It:
-#   1. pulls the no-auth sources: Chrome Status (service workers), the HTTP
-#      Archive tech report (React) and OpenRouter (tokens, task shares);
+#   1. pulls the sources that need no login: Chrome Status, the HTTP Archive
+#      tech report, OpenRouter, ua-tracer, Netcraft, npm, Arena, the Next.js evals, Stack
+#      Exchange and the agent directories; and Cloudflare Radar, which needs an
+#      API token in CF_RADAR (see README.md);
 #   2. runs the incremental GitHub Search collectors (needs `gh auth login` or
 #      GITHUB_TOKEN): only periods that are missing, plus the last few again;
-#   3. recompiles data/stats.json and prints the change report, which is the
+#   3. recompiles data/stats.json and data/stats_web.json and prints the change report, which is the
 #      thing to read before deciding whether an essay needs a correction.
 # It never commits. Review `git status`, the report and the page, then commit
-# the new static/data/*.csv files together with data/stats.json.
+# the new static/data/*.csv files together with data/stats.json and data/stats_web.json.
 #
 #   bash tools/stats/update.sh                       # everything
 #   STATS_SERIES="total-commits" bash tools/stats/update.sh
@@ -24,7 +26,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 RUN_DATE="${STATS_RUN_DATE:-$(date +%F)}"
-SERIES="${STATS_SERIES:-total-commits ai-commits ai-prs ai-pr-interactions ai-issue-comments}"
+SERIES="${STATS_SERIES:-total-commits ai-commits ai-prs ai-pr-interactions ai-issue-comments all-prs new-repositories}"
 DRY=""
 for arg in "$@"; do [ "$arg" = "--dry-run" ] && DRY="--dry-run"; done
 
@@ -32,6 +34,14 @@ echo "== stats update $RUN_DATE"
 if [ -z "$DRY" ]; then
   python3 -B tools/stats/collect-chromestatus.py --series service-worker-page-loads --run-date "$RUN_DATE" || echo "chromestatus collector failed; continuing"
   python3 -B tools/stats/collect-httparchive.py --series react-httparchive --run-date "$RUN_DATE" || echo "httparchive collector failed; continuing"
+  # collector:series pairs that only need --series; one failing does not stop the rest
+  for pair in chromestatus:webmcp-page-loads chromestatus:built-in-ai-page-loads httparchive:site-builders \
+              netcraft:site-count npm:npm-agent-packages directories:agent-directories \
+              arena:arena-webdev nextjs-evals:nextjs-evals stackexchange:stackoverflow-questions \
+              radar:radar-agent-readiness radar:radar-request-share radar:radar-crawl-purpose radar:radar-crawl-refer \
+              uatracer:crawler-javascript uatracer:crawler-visits; do
+    python3 -B "tools/stats/collect-${pair%%:*}.py" --series "${pair#*:}" --run-date "$RUN_DATE" || echo "${pair%%:*} collector (${pair#*:}) failed; continuing"
+  done
   python3 -B tools/stats/collect-w3techs.py --series react-w3techs --run-date "$RUN_DATE" || echo "w3techs collector failed; continuing"
   for s in openrouter-tokens openrouter-task-share; do
     python3 -B tools/stats/collect-openrouter.py --series "$s" --run-date "$RUN_DATE" || echo "openrouter collector ($s) failed; continuing"
@@ -64,4 +74,4 @@ Next, write the monthly report (tools/stats/README.md, "The monthly report"). St
 
 Changed files:
 MSG
-git status --short static/data static/model-gap.json static/model-drops.tsv data/stats.json
+git status --short static/data static/model-gap.json static/model-drops.tsv data/stats.json data/stats_web.json
