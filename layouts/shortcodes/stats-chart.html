@@ -1,0 +1,42 @@
+{{- /* One chart of a stats report: {{< stats-chart "id" >}}. The SVGs are drawn by
+       tools/stats/report.py from data/statsreports/<date>.json. layouts/stats/rss.xml
+       swaps the whole <figure> for the PNG, because feed readers and email clients
+       do not show inline SVG; keep the id and the single closing tag it matches on. */ -}}
+{{- $id := .Get 0 -}}
+{{- $date := .Page.Params.run_date -}}
+{{- $chart := index (index site.Data.statsreports $date).charts $id -}}
+{{- if not $chart }}{{ errorf "stats-chart: no chart %q in data/statsreports/%s.json" $id $date }}{{ end -}}
+<figure class="sr-figure" id="chart-{{ $id }}">
+<figcaption><strong>{{ $chart.title }}</strong><span>{{ $chart.note }}</span></figcaption>
+{{- range slice "wide" "narrow" }}
+{{- with resources.Get (printf "stats-reports/%s/%s-%s.svg" $date $id .) }}
+<div class="sr-plot sr-{{ replaceRE `.*-(\w+)\.svg$` "$1" .Name }}">{{ .Content | safeHTML }}</div>
+{{- else }}{{ errorf "stats-chart: %s has no drawing; run tools/stats/report.py build %s" $id $date }}{{ end }}
+{{- end }}
+<details class="sr-data"><summary>Data and source</summary>
+<table>
+{{- if eq $chart.type "lines" }}
+<thead><tr><th scope="col">Period starting</th>{{ range $chart.lines }}<th scope="col">{{ .label }}</th>{{ end }}</tr></thead>
+<tbody>
+{{- $lines := $chart.lines }}
+{{- range $i, $p := (index $lines 0).points }}
+<tr><th scope="row">{{ index $p 0 }}</th>{{ range $lines }}<td>{{ with index .points $i }}{{ $v := index . 1 }}{{ if ge $v 1000 }}{{ lang.FormatNumber 0 $v }}{{ else }}{{ lang.FormatNumber 1 $v }}{{ end }}{{ end }}</td>{{ end }}</tr>
+{{- end }}
+</tbody>
+{{- else if eq $chart.type "ranges" }}
+<thead><tr><th scope="col">Tool</th><th scope="col">Then</th><th scope="col">Now</th></tr></thead>
+<tbody>{{ range $chart.rows }}<tr><th scope="row">{{ .label }}</th><td>{{ lang.FormatNumber 0 .then }}</td><td>{{ lang.FormatNumber 0 .now }}</td></tr>{{ end }}</tbody>
+{{- else if eq $chart.type "changes" }}
+<thead><tr><th scope="col">Count</th><th scope="col">Then</th><th scope="col">Now</th><th scope="col">Change</th></tr></thead>
+<tbody>{{ range $chart.rows }}<tr><th scope="row">{{ .label }}</th>{{ range slice .then .now }}<td>{{ if lt . 1000 }}{{ . }}%{{ else }}{{ lang.FormatNumber 0 . }}{{ end }}</td>{{ end }}<td>{{ index .values 0 }}%</td></tr>{{ end }}</tbody>
+{{- else if eq $chart.type "launch-gap" }}
+<thead><tr><th scope="col">Model</th><th scope="col">Training data ends</th><th scope="col">Released</th>{{ range $chart.segments }}<th scope="col">{{ . }}</th>{{ end }}</tr></thead>
+<tbody>{{ range $chart.rows }}<tr><th scope="row">{{ .label }}</th><td>{{ .cutoff }}</td><td>{{ .released }}</td>{{ range .values }}<td>{{ . }}</td>{{ end }}</tr>{{ end }}</tbody>
+{{- else }}
+<thead><tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Features</th></tr></thead>
+<tbody>{{ range $chart.bars }}<tr><th scope="row">{{ .label }}</th><td>{{ .date }}</td><td>{{ .value }}</td></tr>{{ end }}</tbody>
+{{- end }}
+</table>
+<p>Method, caveats and CSVs: {{ range $i, $s := $chart.source }}{{ if $i }}, {{ end }}{{ range where site.Data.stats.series "id" $s }}<a href="/stats/#{{ .id }}">{{ .title }}</a>{{ end }}{{ end }}.</p>
+</details>
+</figure>

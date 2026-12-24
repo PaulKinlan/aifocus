@@ -1,0 +1,5 @@
+{{- /* Who made a stats report. "rewritten" in the front matter marks an older update
+       that was redone later from the numbers of its day. */ -}}
+{{- with .Params.rewritten }}Rewritten on {{ (time .).Format "2 January 2006" }}, using the numbers as they were collected at the time. {{ end -}}
+The numbers are collected by a script. The text was drafted by an AI agent (Claude) and reviewed by Paul Kinlan before it was published.
+{{- /**/ -}}

@@ -74,6 +74,7 @@ main:has(> .stats-page) { max-width: 68rem; }
 }
 .stats-intro { max-width: 46rem; margin-bottom: 1.25rem; }
 .stats-intro p { margin: 0; }
+.stats-latest { margin: 0 0 1.25rem; }
 
 /* At-a-glance scorecard */
 .stats-scorecard {
@@ -827,9 +828,12 @@ main:has(> .stats-page) { max-width: 68rem; }
 <section class="stats-page">
   <div class="stats-header">
     <h1>{{ .Title }}</h1>
-    <p class="stats-updated">Compiled {{ $stats.generated }} · {{ len $stats.series }} tracked series · <a href="#updates">Monthly updates</a> · <a href="/stats/index.xml">RSS</a></p>
+    <p class="stats-updated">Compiled {{ $stats.generated }} · {{ len $stats.series }} tracked series · <a href="#updates">Monthly reports</a> · <a href="/stats/index.xml">RSS</a></p>
   </div>
   <div class="e-content stats-intro">{{ .Content }}</div>
+  {{- with index (first 1 .Pages.ByDate.Reverse) 0 }}
+  <p class="stats-latest">Latest report, {{ .Date.Format "2 January 2006" }}: <a href="{{ .RelPermalink }}">{{ .Title }}</a></p>
+  {{- end }}
 
   {{/* At-a-glance scorecard built dynamically from data/stats.json */}}
   <div class="stats-scorecard" aria-label="Latest headline measurements">
@@ -1018,9 +1022,9 @@ main:has(> .stats-page) { max-width: 68rem; }
 
   <section class="stats-group" id="updates" aria-labelledby="heading-group-updates">
     <div class="stats-group-head">
-      <span class="stats-group-kicker">Monthly changelog</span>
-      <h2 id="heading-group-updates">Monthly updates <a class="stat-link" href="#updates" aria-label="Link to Monthly updates" title="Link to this section">#</a></h2>
-      <p class="stats-group-lead">Dated snapshots published to <a href="/stats/index.xml">/stats/index.xml</a> whenever the underlying datasets are re-measured.</p>
+      <span class="stats-group-kicker">Monthly reports</span>
+      <h2 id="heading-group-updates">Monthly reports <a class="stat-link" href="#updates" aria-label="Link to Monthly reports" title="Link to this section">#</a></h2>
+      <p class="stats-group-lead">What changed each month, with the charts that show it. Also in the <a href="/stats/index.xml">RSS feed</a>.</p>
     </div>
     {{- with .Pages.ByDate.Reverse }}
     <ul class="stats-updates-list">

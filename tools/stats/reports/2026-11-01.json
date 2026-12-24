@@ -1,0 +1,231 @@
+{
+  "as_of": "2026-11-01",
+  "charts": {
+    "claude-vs-dependabot": {
+      "type": "lines",
+      "unit": "count",
+      "period": "{d:%B %Y}",
+      "title": "In August they were level. By October Claude Code opened twice as many",
+      "note": "Public GitHub pull requests opened per month",
+      "alt": "Line chart of pull requests per month from September 2025 to October 2026. Claude Code and Dependabot are level at about 2.1 million in August 2026. In October Claude Code reaches 7.4 million and Dependabot 3.2 million. Renovate ends at 774 thousand.",
+      "source": [
+        "ai-prs"
+      ],
+      "lines": [
+        {
+          "ref": "ai-prs/Claude Code (body)",
+          "label": "Claude Code",
+          "tone": "accent"
+        },
+        {
+          "ref": "ai-prs/Dependabot (author)",
+          "label": "Dependabot",
+          "tone": "muted"
+        },
+        {
+          "ref": "ai-prs/Renovate (author)",
+          "label": "Renovate",
+          "tone": "muted"
+        }
+      ]
+    },
+    "claude-commits": {
+      "type": "lines",
+      "unit": "count",
+      "period": "Four weeks to {end:%-d %b %Y}",
+      "title": "Claude Code commits held steady all summer, then doubled",
+      "note": "Public GitHub commits a week with Claude's co-author line, four-week average",
+      "alt": "Line chart of weekly Claude Code commits, four-week average. It climbs from 200 thousand in October 2025 to about 4 million by July 2026, stays there until the end of August, then reaches 8.9 million by 25 October.",
+      "source": [
+        "ai-commits"
+      ],
+      "mark": {
+        "date": "2026-08-24",
+        "label": "30 Aug"
+      },
+      "lines": [
+        {
+          "ref": "ai-commits/Claude (co-author)",
+          "label": "Claude Code",
+          "tone": "accent",
+          "avg": 4
+        }
+      ]
+    },
+    "react-counts": {
+      "type": "changes",
+      "title": "One count says React lost 41% of its sites. The others disagree",
+      "note": "Change over about a year in four counts of websites using React",
+      "alt": "Bar chart of change in four counts of React. BuiltWith live sites are down 41%, BuiltWith top million sites up 16%, HTTP Archive mobile sites up 10%, and W3Techs share down 2%.",
+      "source": [
+        "react-builtwith",
+        "react-httparchive",
+        "react-w3techs"
+      ],
+      "rows": [
+        {
+          "ref": "react-builtwith/BuiltWith: React live sites",
+          "label": "BuiltWith, live sites",
+          "then": "2025-10-09",
+          "now": "2026-11-01"
+        },
+        {
+          "ref": "react-builtwith/BuiltWith: React in top 1m",
+          "label": "BuiltWith, top million",
+          "then": "2025-10-09",
+          "now": "2026-11-01"
+        },
+        {
+          "ref": "react-httparchive/HTTP Archive: React origins (mobile)",
+          "label": "HTTP Archive, mobile",
+          "then": "2025-09-01",
+          "now": "2026-09-01"
+        },
+        {
+          "ref": "react-w3techs/React",
+          "label": "W3Techs, share",
+          "then": "2025-10-01",
+          "now": "2026-10-01"
+        }
+      ]
+    },
+    "all-commits": {
+      "type": "lines",
+      "unit": "count",
+      "period": "Week of {d:%-d %b %Y}",
+      "title": "GitHub's count of all public commits jumps by up to ten times",
+      "note": "Public commits per week, as returned by GitHub search",
+      "alt": "Line chart of all public GitHub commits per week. It sits between 28 and 68 million until August 2026, then swings between 65 and 596 million, and ends at 56 million.",
+      "source": [
+        "total-commits"
+      ],
+      "lines": [
+        {
+          "ref": "total-commits/All commits",
+          "label": "All commits",
+          "tone": "muted"
+        }
+      ]
+    }
+  },
+  "table": [
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Claude (co-author)",
+      "label": "Claude Code",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Copilot (co-author)",
+      "label": "GitHub Copilot",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Cursor (co-author)",
+      "label": "Cursor",
+      "unit": "commits a week",
+      "skip": [
+        "2026-07-06"
+      ]
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Codex (co-author)",
+      "label": "Codex",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Antigravity (co-author)",
+      "label": "Antigravity",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Devin (author)",
+      "label": "Devin",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Copilot Agent (author)",
+      "label": "Copilot coding agent",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Jules (author)",
+      "label": "Jules",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Claude Code (body)",
+      "label": "Claude Code",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Devin (author)",
+      "label": "Devin",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Cursor (author)",
+      "label": "Cursor",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Dependabot (author)",
+      "label": "Dependabot (not AI)",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Tokens per week",
+      "ref": "openrouter-tokens/All tokens per week",
+      "label": "OpenRouter",
+      "unit": "tokens a week"
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-w3techs/React",
+      "label": "React, share of sites",
+      "unit": "of websites",
+      "format": "percent",
+      "resolution": 0.1
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-w3techs/Next.js",
+      "label": "Next.js, share of sites",
+      "unit": "of websites",
+      "format": "percent",
+      "resolution": 0.1
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-w3techs/jQuery",
+      "label": "jQuery, share of sites",
+      "unit": "of websites",
+      "format": "percent",
+      "resolution": 0.1
+    },
+    {
+      "group": "Web platform",
+      "ref": "service-worker-page-loads/ServiceWorkerControlledPage",
+      "label": "Service worker page loads",
+      "unit": "of Chrome page loads",
+      "format": "percent"
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-httparchive/HTTP Archive: React origins (mobile)",
+      "label": "React sites, HTTP Archive",
+      "unit": "mobile origins"
+    }
+  ]
+}

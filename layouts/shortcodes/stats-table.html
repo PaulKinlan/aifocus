@@ -1,0 +1,10 @@
+{{- /* Every tracked figure in a stats report, each judged against its own noise.
+       layouts/stats/rss.xml swaps the whole <section> for a link. */ -}}
+<section class="sr-table" id="every-figure" aria-label="Every figure in this report"><table>
+<thead><tr><th scope="col">Figure</th><th scope="col">Now</th><th scope="col">Change in a quarter</th><th scope="col" class="sr-wide-only">Usual wobble</th><th scope="col">Reading</th></tr></thead>
+{{- $group := "" }}
+{{- range (index site.Data.statsreports .Page.Params.run_date).table }}
+{{- if ne .group $group }}{{ if $group }}</tbody>{{ end }}{{ $group = .group }}<tbody><tr class="sr-group"><th scope="rowgroup" colspan="5">{{ .group }}</th></tr>{{ end }}
+<tr><th scope="row"><a href="/stats/#{{ .series }}">{{ .label }}</a></th><td>{{ .now_text }}</td><td>{{ .change_text }}<svg class="sr-spark" viewBox="0 0 84 22" width="84" height="22" aria-hidden="true"><polyline points="{{ .spark }}" fill="none" stroke="var(--sr-soft)" stroke-width="1.5" stroke-linejoin="round"/></svg></td><td class="sr-wide-only">±{{ .wobble_pct }}%</td><td class="sr-verdict sr-verdict-{{ .verdict }}">{{ index (dict "up" "▲ Up" "down" "▼ Down" "flat" "Flat" "unclear" "Unclear") .verdict }}</td></tr>
+{{- end }}
+</tbody></table></section>
