@@ -391,6 +391,7 @@ def compile_series(series):
         updated = max((p["e"] for t in tools_out for p in t["points"]), default=None)
     return {
         **({"column": series["column"]} if series.get("column") else {}),
+        **({"license": series["license"]} if series.get("license") else {}),
         "id": series["id"], "title": series["title"], "kind": series.get("kind"), "unit": series["unit"],
         "granularity": series["granularity"], "value_format": vf, "method": series.get("method", ""),
         "caveats": series.get("caveats", []), "posts": series.get("posts", []), "updated": updated,

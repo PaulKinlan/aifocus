@@ -57,4 +57,4 @@ There is no GitHub Actions CI. Run the link check by hand with `npm run build &&
 
 ## License
 
-`ISC` (see `package.json`).
+`ISC` (see `package.json`), except data reused from other sources: `static/data/radar-*.csv` is [Cloudflare Radar](https://radar.cloudflare.com/) data under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and `static/data/arena-*.csv` is [Arena](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `data/stats_web.json` contains both.

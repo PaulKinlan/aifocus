@@ -1,6 +1,7 @@
 """Synthetic, repository-independent correctness cases for tools/stats/build.py."""
 import csv
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
@@ -35,6 +36,13 @@ class StatsBuildTest(unittest.TestCase):
     def test_scores_are_written_in_full(self):
         self.assertEqual(build.fmt_value(1822, "score"), "1,822")
         self.assertEqual(build.fmt_change(1822, 1810, "score")["fmt"], "+12 (+1%)")
+
+    def test_licensed_sources_are_credited(self):
+        with open(build.CONFIG, encoding="utf-8") as file:
+            for series in json.load(file)["series"]:
+                if series["kind"] in ("radar", "arena"):
+                    self.assertIn("creativecommons.org/licenses/", series["license"]["url"], series["id"])
+                    self.assertTrue(series["license"]["source"], series["id"])
 
     def test_sort_latest_ranks_current_rows_first(self):
         with tempfile.TemporaryDirectory() as directory:

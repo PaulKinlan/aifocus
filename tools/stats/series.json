@@ -2507,10 +2507,16 @@
       "method": "Cloudflare Radar API, /radar/agent_readiness/summary/CHECK, on the last scan of each month. Each count is divided by the domains that scan reached.",
       "caveats": [
         "The first scan is from spring 2026, so there is no earlier history.",
-        "Checks have been added since, so a line can start later than the others.",
-        "Source: <a href=\"https://radar.cloudflare.com/\">Cloudflare Radar</a>."
+        "Checks have been added since, so a line can start later than the others."
       ],
-      "column": "What the site offers"
+      "column": "What the site offers",
+      "license": {
+        "source": "Cloudflare Radar",
+        "source_url": "https://radar.cloudflare.com/",
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "changes": "counts converted to percentages"
+      }
     },
     {
       "id": "radar-request-share",
@@ -2572,10 +2578,16 @@
       "claims": [],
       "method": "Cloudflare Radar API, /radar/bots/crawlers/summary/CLIENT_TYPE, one request per calendar month.",
       "caveats": [
-        "The split depends on Cloudflare's own bot classification, which cannot be checked from outside.",
-        "Source: <a href=\"https://radar.cloudflare.com/bots\">Cloudflare Radar</a>."
+        "The split depends on Cloudflare's own bot classification, which cannot be checked from outside."
       ],
-      "column": "Client"
+      "column": "Client",
+      "license": {
+        "source": "Cloudflare Radar",
+        "source_url": "https://radar.cloudflare.com/",
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "changes": "figures rounded"
+      }
     },
     {
       "id": "radar-crawl-purpose",
@@ -2645,10 +2657,16 @@
       "claims": [],
       "method": "Cloudflare Radar API, /radar/ai/bots/summary/CRAWL_PURPOSE, one request per calendar month.",
       "caveats": [
-        "These are shares, so a rise in one purpose lowers the others even when their traffic is unchanged.",
-        "Source: <a href=\"https://radar.cloudflare.com/ai-insights\">Cloudflare Radar</a>."
+        "These are shares, so a rise in one purpose lowers the others even when their traffic is unchanged."
       ],
-      "column": "Purpose"
+      "column": "Purpose",
+      "license": {
+        "source": "Cloudflare Radar",
+        "source_url": "https://radar.cloudflare.com/",
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "changes": "figures rounded"
+      }
     },
     {
       "id": "radar-crawl-refer",
@@ -2733,10 +2751,16 @@
       "claims": [],
       "method": "Cloudflare Radar API, /radar/bots/crawlers/summary/CRAWL_REFER_RATIO, one request per calendar month. Months with no visits at all have no ratio and are left out.",
       "caveats": [
-        "The ratio swings widely when an operator sends few visits.",
-        "Source: <a href=\"https://radar.cloudflare.com/ai-insights\">Cloudflare Radar</a>."
+        "The ratio swings widely when an operator sends few visits."
       ],
-      "column": "Operator"
+      "column": "Operator",
+      "license": {
+        "source": "Cloudflare Radar",
+        "source_url": "https://radar.cloudflare.com/",
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "changes": "figures rounded"
+      }
     },
     {
       "id": "npm-agent-packages",
@@ -3080,7 +3104,14 @@
         "The same model can be listed at several reasoning settings; the best one counts."
       ],
       "column": "Lab",
-      "value_format": "score"
+      "value_format": "score",
+      "license": {
+        "source": "Arena",
+        "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+        "name": "CC BY 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "best model per lab selected, ratings rounded"
+      }
     },
     {
       "id": "nextjs-evals",

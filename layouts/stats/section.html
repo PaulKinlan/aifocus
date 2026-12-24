@@ -1293,6 +1293,9 @@ main:has(> .stats-page) { max-width: 68rem; }
 {{ end }}{{ end }}
 
 {{/* Standard stat card. */}}
+{{/* Source and license of data that is reused under a named license. */}}
+{{ define "stats-license" }}Data: <a href="{{ .source_url }}">{{ .source }}</a>, <a href="{{ .url }}" rel="license">{{ .name }}</a>{{ with .changes }}; {{ . }}{{ end }}.{{ end }}
+
 {{ define "stats-card" }}
 <article class="stat-card" id="{{ .id }}">
   <div class="stat-card-head">
@@ -1304,6 +1307,7 @@ main:has(> .stats-page) { max-width: 68rem; }
     {{- with .updated }} · measured {{ . }}{{ end }}
     {{- if .period_count }} · {{ .period_count }} {{ if eq .granularity "snapshot" }}snapshot{{ else }}{{ .granularity }} period{{ end }}{{ if ne (int .period_count) 1 }}s{{ end }}{{ end }}
   </p>
+  {{ with .license }}<p class="stat-meta">{{ template "stats-license" . }}</p>{{ end }}
   {{ template "stats-body" . }}
   {{- range .derived }}
   <div class="stat-derived">
@@ -1317,6 +1321,7 @@ main:has(> .stats-page) { max-width: 68rem; }
     {{ with .method }}<p>{{ . | safeHTML }}</p>{{ end }}
     {{ with .caveats }}<ul>{{ range . }}<li>{{ . | safeHTML }}</li>{{ end }}</ul>{{ end }}
     {{ with .runs }}<p>Runs: {{ range $i, $r := . }}{{ if $i }}, {{ end }}<a href="{{ $r.file }}">{{ $r.date }}</a> ({{ $r.rows }} rows){{ end }}.</p>{{ end }}
+    {{ with .license }}<p>These files: {{ template "stats-license" . }}</p>{{ end }}
   </details>
 </article>
 {{ end }}

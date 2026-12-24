@@ -166,7 +166,9 @@ high. And a weekly GitHub count can fall 5% to 25% when measured again.
    whose axis does not start at zero), `decimals` for very small percentages,
    `"sort": "latest"` to rank a snapshot by its newest values, `column` for the
    heading of the tool column, and `resample` to measure the last N complete
-   periods again.
+   periods again. Set `license` (`source`, `source_url`, `name`, `url`,
+   `changes`) when the source asks for attribution: it is shown above the chart
+   and beside the CSV links.
 5. Run the collector (or write the manual CSV), then `python3 tools/stats/build.py`.
 6. If it belongs in an existing chapter of `/stats/`, add its id to that chapter
    in `layouts/stats/section.html`; otherwise it appears under "Other tracked
@@ -182,6 +184,8 @@ that a source returning nothing fails the run.
   Read, in the environment variable `CF_RADAR`. A Claude cloud session only sees
   a variable that was saved before the session started. Without it the four
   `radar-*` series are skipped, and a series that has never run is not shown.
+  Radar's API data is [CC BY-NC 4.0](https://developers.cloudflare.com/radar/),
+  so the `radar-*` CSVs and charts are for non-commercial use with credit.
   The collector waits when Radar's rate limit asks it to, for up to five minutes.
 - **Stack Exchange** allows 300 requests a day per address, shared with everyone
   behind it. A run that reaches the limit keeps the months it has, newest first,
