@@ -85,7 +85,8 @@ It is a short argument with charts, not a list of every figure.
    you name, and say so when the cause is unknown.
 3. Copy the latest `tools/stats/reports/<date>.json` and edit it. Chart types:
    `lines` (one unit per chart; use `index_at` to compare different units, never
-   two axes), `ranges` (then and now, log scale) and `releases`. The title
+   two axes), `ranges` (then and now), `changes` (percent change, one bar each),
+   `launch-gap` (Chrome features a model's training data misses) and `releases`. The title
    states the finding, the note says what is plotted, `alt` is for people who
    cannot see it. `split` and `mark` label an event.
 4. Write `content/stats/<date>.md`: a lowercase title that states the main
@@ -101,6 +102,12 @@ It is a short argument with charts, not a list of every figure.
 cannot change a published report; `--refreeze` reads them again and is for
 drafts only. Keep a published report's URL: feed readers and Buttondown use it
 to tell whether they have already sent it.
+
+To write a report for an earlier date, set `as_of` in its spec: runs collected
+after that date are ignored, because later runs restate earlier periods
+(`report.py facts --as-of <date>` does the same). Give the page a `rewritten`
+date, and list what later data changed. A row can `skip` a period whose count is
+far from its neighbours; say so in the text.
 
 Two known traps. AI review and issue-comment counts are filed by GitHub under
 the month a pull request was *last* updated, so the newest month always looks

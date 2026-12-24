@@ -29,7 +29,7 @@
       {{- end }}
       {{- $content = replaceRE `(?s)<section class="sr-table".*?</section>` (printf `<p><a href="%s#every-figure">See every figure in one table</a></p>` $page.Permalink) $content }}
       {{- $content = replace $content `href="/` (printf `href="%s` (absURL "/")) }}
-      {{- $content = printf "%s<p><small>The numbers are collected by a script. The text was drafted by an AI agent (Claude) and reviewed by Paul Kinlan before it was published.</small></p>" $content }}
+      {{- $content = printf "%s<p><small>%s</small></p>" $content (partial "stats-provenance.html" $page) }}
     {{- end }}
     <item>
       <title>{{ .Title }}</title>

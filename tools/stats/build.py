@@ -134,8 +134,12 @@ def read_run(path):
             yield tool, row["period_start"], row["period_end"], gran, v, url, row.get("samples") or row.get("note") or ""
 
 
-def load_series(series):
-    """Merge every run for this series. Returns (points, runs, aliases_seen)."""
+def load_series(series, as_of=None):
+    """Merge every run for this series. Returns (points, runs).
+
+    as_of (YYYY-MM-DD) leaves out everything collected after that date, which
+    gives the numbers as they stood then: later runs restate earlier periods.
+    """
     prefix = series["file_prefix"]
     if series.get("kind") == "manual":
         files = [os.path.join(DATA_DIR, prefix + ".csv")]
@@ -155,10 +159,14 @@ def load_series(series):
             continue
         m = DATE_RE.search(os.path.basename(path))
         run_date = m.group(1) if m else None
+        if as_of and run_date and run_date > as_of:
+            continue
         n = 0
         for tool, s, e, gran, v, url, extra in read_run(path):
             tool = aliases.get(tool, tool)
             rd = run_date or e
+            if as_of and rd > as_of:
+                continue
             partial = False
             if series["granularity"] in ("weekly", "monthly"):
                 partial = pdate(e) < expected_end(s, series["granularity"]) or pdate(e) >= pdate(rd)

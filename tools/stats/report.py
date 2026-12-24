@@ -20,6 +20,7 @@ the newsletter (email clients do not show SVG).
 """
 
 import argparse
+import csv
 import glob
 import hashlib
 import html
@@ -38,6 +39,7 @@ SPEC_DIR = os.path.join(ROOT, "tools", "stats", "reports")
 FROZEN_DIR = os.path.join(ROOT, "data", "statsreports")
 SVG_DIR = os.path.join(ROOT, "assets", "stats-reports")
 MODEL_GAP = os.path.join(ROOT, "static", "model-gap.json")
+MODEL_DROPS = os.path.join(ROOT, "static", "model-drops.tsv")
 
 # --- numbers ----------------------------------------------------------------
 
@@ -50,13 +52,13 @@ QUARTER_MONTHS = 3
 NOISE_STEPS = 26
 
 
-def complete_points(config, ref):
+def complete_points(config, ref, as_of=None):
     """[(period_start, value)] of complete periods for "<series id>/<tool name>"."""
     series_id, _, tool = ref.partition("/")
     series = next((s for s in config["series"] if s["id"] == series_id), None)
     if series is None:
         raise ValueError(f"unknown series in {ref!r}")
-    points, _ = build.load_series(series)
+    points, _ = build.load_series(series, as_of)
     if tool not in points:
         raise ValueError(f"unknown tool in {ref!r}")
     rows = [(s, p["v"]) for s, p in sorted(points[tool].items()) if not p["partial"]]
@@ -84,15 +86,19 @@ def wobble(values, resolution=0.0):
     return max(math.exp(spread) - 1, resolution / tail[-1], 0.01)
 
 
-def compare(rows, granularity, resolution=0.0):
-    """Now against a quarter ago, with the verdict on whether it beats the noise."""
+def compare(rows, granularity, resolution=0.0, skip=()):
+    """Now against a quarter ago, with the verdict on whether it beats the noise.
+
+    skip lists period starts to leave out of the averages: a one-off count far
+    from its neighbours would otherwise decide the comparison by itself.
+    """
     weekly = granularity == "weekly"
     n, back = (AVG_WEEKS, QUARTER_WEEKS) if weekly else (1, QUARTER_MONTHS)
     values = [v for _, v in rows]
     if len(values) < n + back:
         return None
-    now = statistics.fmean(values[-n:])
-    then = statistics.fmean(values[-n - back:-back])
+    now = statistics.fmean(v for s, v in rows[-n:] if s not in skip)
+    then = statistics.fmean(v for s, v in rows[-n - back:-back] if s not in skip)
     noise = wobble(values, resolution)
     ratio = now / then if then else None
     verdict = "unclear"
@@ -104,8 +110,8 @@ def compare(rows, granularity, resolution=0.0):
 
 # --- freezing a spec into numbers -------------------------------------------
 
-def resolve_line(config, line):
-    rows, _ = complete_points(config, line["ref"])
+def resolve_line(config, line, as_of=None):
+    rows, _ = complete_points(config, line["ref"], as_of)
     if line.get("avg"):
         rows = rolling(rows, line["avg"])
     if line.get("index_at"):
@@ -119,17 +125,53 @@ def resolve_line(config, line):
     return {"label": line["label"], "tone": line["tone"], "points": [[s, round(v, 3)] for s, v in rows]}
 
 
-def freeze_chart(config, chart):
-    out = {k: v for k, v in chart.items() if k not in ("lines", "rows", "from")}
+def launch_gap(chart, as_of):
+    """Chrome features each model's training data misses: already on its release day, and since."""
+    with open(MODEL_GAP, encoding="utf-8") as f:
+        gap = json.load(f)
+    with open(MODEL_DROPS, encoding="utf-8") as f:
+        released = {r["model"]: r["date"] for r in csv.DictReader(f, delimiter="\t")}
+    cutoffs = {m["model"]: m["cutoff"] for m in gap["models"]}
+    # ChromeStatus lists change after a release; "features_then" keeps the count of the day
+    then = chart.get("features_then", {})
+    milestones = [(m["date"], then.get(str(m["m"]), len(m["features"]))) for m in gap["chromeMilestones"]]
+
+    def shipped(after, until):
+        return sum(n for d, n in milestones if after < d <= until)
+
+    rows = []
+    for name in chart["models"]:
+        cutoff, launch = cutoffs[name], released[name]
+        rows.append({"label": name, "cutoff": cutoff, "released": launch,
+                     "days": (date.fromisoformat(launch) - date.fromisoformat(cutoff)).days,
+                     "values": [shipped(cutoff, launch), shipped(launch, as_of or date.today().isoformat())]})
+    return sorted(rows, key=lambda r: r["values"][0])
+
+
+def freeze_chart(config, chart, as_of=None):
+    out = {k: v for k, v in chart.items() if k not in ("lines", "rows", "from", "models", "features_then")}
     if chart["type"] == "lines":
-        out["lines"] = [resolve_line(config, line) for line in chart["lines"]]
+        out["lines"] = [resolve_line(config, line, as_of) for line in chart["lines"]]
     elif chart["type"] == "ranges":
         rows = []
         for row in chart["rows"]:
-            points, granularity = complete_points(config, row["ref"])
-            c = compare(points, granularity)
+            points, granularity = complete_points(config, row["ref"], as_of)
+            if "then" in row:
+                # two named periods, for a comparison other than the last quarter
+                values = dict(points)
+                rows.append({"label": row["label"], "then": values[row["then"]], "now": values[row["now"]]})
+                continue
+            c = compare(points, granularity, skip=row.get("skip", ()))
             rows.append({"label": row["label"], "then": round(c["then"]), "now": round(c["now"]), "verdict": c["verdict"]})
         out["rows"] = sorted(rows, key=lambda r: -r["now"])
+    elif chart["type"] == "changes":
+        out["rows"] = []
+        for row in chart["rows"]:
+            values = dict(complete_points(config, row["ref"], as_of)[0])
+            out["rows"].append({"label": row["label"], "then": values[row["then"]], "now": values[row["now"]],
+                                "values": [round(100 * (values[row["now"]] / values[row["then"]] - 1), 1)]})
+    elif chart["type"] == "launch-gap":
+        out["rows"] = launch_gap(chart, as_of)
     elif chart["type"] == "releases":
         with open(MODEL_GAP, encoding="utf-8") as f:
             milestones = json.load(f)["chromeMilestones"]
@@ -141,10 +183,11 @@ def freeze_chart(config, chart):
 
 
 def freeze(config, spec, run_date):
+    as_of = spec.get("as_of")
     table = []
     for row in spec.get("table", []):
-        points, granularity = complete_points(config, row["ref"])
-        c = compare(points, granularity, row.get("resolution", 0.0))
+        points, granularity = complete_points(config, row["ref"], as_of)
+        c = compare(points, granularity, row.get("resolution", 0.0), row.get("skip", ()))
         spark = [v for _, v in (rolling(points, AVG_WEEKS) if granularity == "weekly" else points)][-26 if granularity == "weekly" else -13:]
         table.append({
             "group": row["group"], "label": row["label"], "format": row.get("format"), "series": row["ref"].split("/")[0],
@@ -154,7 +197,7 @@ def freeze(config, spec, run_date):
             "now_text": build.fmt_value(c["now"], row.get("format")),
             "change_text": change_text(c, row.get("format")),
         })
-    return {"date": run_date, "charts": {cid: freeze_chart(config, c) for cid, c in spec["charts"].items()}, "table": table}
+    return {"date": run_date, "charts": {cid: freeze_chart(config, c, as_of) for cid, c in spec["charts"].items()}, "table": table}
 
 
 def change_text(c, value_format):
@@ -207,6 +250,8 @@ def fmt(v, kind):
         return "0" if v == 0 else f"{'+' if v > 0 else '−'}{abs(v):g}"
     if kind == "index":
         return f"{v:.0f}"
+    if kind == "rate":
+        return f"{v:.1f}".removesuffix(".0")
     if v == 0:
         return "0"
     a = abs(v)
@@ -272,7 +317,8 @@ def draw_lines(chart, size):
     hi += (hi - lo) * 0.04
     if lo < 0:
         lo -= (hi - lo) * 0.04
-    left, right, top, bottom = 3.1 * c.font, c.w - SIZES[size]["right"], c.font + 4, c.h - 2 * c.font - 16
+    wide_labels = any(len(fmt(t, chart["unit"])) > 3 for t in ticks(lo, hi))
+    left, right, top, bottom = (3.7 if wide_labels else 3.1) * c.font, c.w - SIZES[size]["right"], c.font + 4, c.h - 2 * c.font - 16
 
     def x(d):
         return left + (d - start).days / (end - start).days * (right - left)
@@ -339,21 +385,30 @@ def draw_ranges(chart, size):
     hi = 10 ** math.ceil(math.log10(max(max(r["then"], r["now"]) for r in rows)))
     if max(r["now"] for r in rows) < hi / 5:
         hi /= 5
+    linear = chart.get("scale") == "linear"
+    if linear:
+        lo, hi = 0, max(max(r["then"], r["now"]) for r in rows) * 1.05
 
     def x(v):
-        return left + math.log(v / lo) / math.log(hi / lo) * (right - left)
+        return left + (v / hi if linear else math.log(v / lo) / math.log(hi / lo)) * (right - left)
 
+    grid = ticks(0, hi) if linear else []
     t = lo
-    while t <= hi:
+    while not linear and t <= hi:
+        grid.append(t)
+        t *= 10
+    for t in grid:
         c.add(f'<line x1="{x(t):.1f}" x2="{x(t):.1f}" y1="{top}" y2="{bottom:.1f}" stroke="var(--sr-grid)"/>',
               text(x(t), bottom + font + 5, fmt(t, "count"), anchor="middle" if t > lo or not stacked else "start", tone="soft"))
-        t *= 10
     c.add(text(left, bottom + 2 * font + 11, chart["axis"], tone="soft"))
     c.add(text(c.w - 2, top - 8, "change", anchor="end", tone="soft"))
-    hits = []
+    hits, per = [], chart.get("per", "a week")
     for i, r in enumerate(rows):
         cy = top + i * pitch + pitch * (0.72 if stacked else 0.5)
-        tone = "second" if r["now"] < r["then"] else "accent"
+        tone = "accent" if (r["now"] < r["then"]) == (chart.get("subject") == "down") else "second"
+        ratio = r["now"] / r["then"]
+        if abs(ratio - 1) < 0.1:
+            tone = "muted"
         a, b = x(r["then"]), x(r["now"])
         if stacked:
             # the name sits above its own line, on the side the marks are not
@@ -364,10 +419,9 @@ def draw_ranges(chart, size):
         c.add(f'<line x1="{a:.1f}" x2="{b:.1f}" y1="{cy:.1f}" y2="{cy:.1f}" stroke="var(--sr-{tone})" stroke-width="3" stroke-opacity=".45"/>',
               f'<circle cx="{a:.1f}" cy="{cy:.1f}" r="4.5" fill="var(--sr-bg)" stroke="var(--sr-{tone})" stroke-width="2"/>',
               f'<circle cx="{b:.1f}" cy="{cy:.1f}" r="6" fill="var(--sr-{tone})" stroke="var(--sr-bg)" stroke-width="2"/>')
-        ratio = r["now"] / r["then"]
-        label = f"{ratio:.1f}×" if ratio >= 1.5 else f"{'+' if ratio >= 1 else '−'}{abs(ratio - 1) * 100:.0f}%"
+        label = "0%" if ratio == 1 else f"{ratio:.1f}×" if ratio >= 1.5 else f"{'+' if ratio >= 1 else '−'}{abs(ratio - 1) * 100:.0f}%"
         c.add(text(c.w - 2, cy + font * 0.35, label, anchor="end", weight=700, size=font + 2))
-        hits.append((0, top + i * pitch, c.w, pitch, b, [r["label"], f"then {r['then']:,} a week", f"now {r['now']:,} a week"]))
+        hits.append((0, top + i * pitch, c.w, pitch, b, [r["label"], f"then {r['then']:,} {per}", f"now {r['now']:,} {per}"]))
     c.hits(hits)
     return c.svg(chart)
 
@@ -407,7 +461,64 @@ def draw_releases(chart, size):
     return c.svg(chart)
 
 
-DRAW = {"lines": draw_lines, "ranges": draw_ranges, "releases": draw_releases}
+def draw_bars(chart, size):
+    """Horizontal bars: one signed change per row, or segments that add up."""
+    rows = chart["rows"]
+    font = SIZES[size]["font"]
+    change = chart["type"] == "changes"
+    stacked = size != "wide"
+    keys = [] if change else chart["segments"]
+    pitch = (3.1 if stacked else 2.3) * font
+    top = 1.8 * font if keys else 4
+    c = Canvas(size, round(top + len(rows) * pitch + 6))
+    thick = 1.15 * font
+    left, right = (2 if stacked else 205), c.w - (6 if keys else 4.6) * font
+    totals = [sum(r["values"]) for r in rows]
+    lo, hi = min(0, *totals), max(0, *totals)
+    if lo < 0:
+        left += 3.8 * font
+
+    def x(v):
+        return left + (v - lo) / (hi - lo) * (right - left)
+
+    def label(v):
+        return f"{'+' if v > 0 else '−' if v < 0 else ''}{abs(v):.0f}%" if change else f"{v:g}"
+
+    tones = ["accent", "muted"]
+    kx = 2 if stacked else left
+    for key, tone in zip(keys, tones):
+        c.add(f'<rect x="{kx:.1f}" y="{font * 0.25:.1f}" width="{font * 0.8:.1f}" height="{font * 0.8:.1f}" rx="2" fill="var(--sr-{tone})"/>',
+              text(kx + font * 1.15, font, key, tone="soft"))
+        kx += font * (2.6 + 0.53 * len(key))
+    hits = []
+    for i, r in enumerate(rows):
+        y0 = top + i * pitch
+        by = y0 + (1.5 * font if stacked else (pitch - thick) / 2)
+        if stacked:
+            c.add(text(2, y0 + 1.15 * font, r["label"], weight=600))
+        else:
+            c.add(text(191, by + thick * 0.8, r["label"], anchor="end", weight=600))
+        at = 0
+        for v, tone in zip(r["values"], ["second" if change and r["values"][0] < 0 else "accent", "muted"]):
+            a, b = sorted((x(at), x(at + v)))
+            if b - a > 0:
+                # a 2px gap separates segments
+                c.add(f'<rect x="{a + (2 if at else 0):.1f}" y="{by:.1f}" width="{max(1.5, b - a - (2 if at else 0)):.1f}" height="{thick:.1f}" rx="2" fill="var(--sr-{tone})"/>')
+            at += v
+        end = x(at)
+        c.add(text(end + (-7 if at < 0 else 7), by + thick * 0.82, label(at) if change else " + ".join(label(v) for v in r["values"] if v), anchor="end" if at < 0 else "start", weight=700))
+        tip = [r["label"]]
+        if change:
+            tip += [f"{fmt(r['then'], 'count')} to {fmt(r['now'], 'count')}"]
+        else:
+            tip += [f"{k}: {v}" for k, v in zip(keys, r["values"])]
+        hits.append((0, y0, c.w, pitch, end, tip))
+    c.add(f'<line x1="{x(0):.1f}" x2="{x(0):.1f}" y1="{top}" y2="{top + len(rows) * pitch:.1f}" stroke="var(--sr-axis)"/>')
+    c.hits(hits)
+    return c.svg(chart)
+
+
+DRAW = {"lines": draw_lines, "ranges": draw_ranges, "releases": draw_releases, "changes": draw_bars, "launch-gap": draw_bars}
 
 
 def draw_all(frozen):
@@ -431,14 +542,14 @@ def read_json(path):
         return json.load(f)
 
 
-def cmd_facts():
+def cmd_facts(as_of=None):
     config = read_json(build.CONFIG)
     print("| series | now | quarter earlier | change | usual wobble | verdict |\n|---|---|---|---|---|---|")
     for s in config["series"]:
         if s["granularity"] not in ("weekly", "monthly") or s.get("cumulative") is False and s["kind"] == "model-gap":
             continue
-        for name in build.load_series(s)[0]:
-            rows, granularity = complete_points(config, f"{s['id']}/{name}")
+        for name in build.load_series(s, as_of)[0]:
+            rows, granularity = complete_points(config, f"{s['id']}/{name}", as_of)
             c = compare(rows, granularity)
             if not c or not c["ratio"] or c["noise"] is None or (c["now"] < 1000 and s.get("value_format") != "percent"):
                 continue
@@ -447,7 +558,7 @@ def cmd_facts():
                   f"{change_text(c, f)} | ±{100 * c['noise']:.0f}% | {c['verdict']} |")
     print("\nRestated by the source since the run before (complete periods, 5% or more):")
     for s in config["series"]:
-        for name, pts in build.load_series(s)[0].items():
+        for name, pts in build.load_series(s, as_of)[0].items():
             moved = []
             for start, p in sorted(pts.items()):
                 # a run made before the period ended is not a restatement
@@ -503,14 +614,15 @@ def cmd_check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
-    sub.add_parser("facts")
+    f = sub.add_parser("facts")
+    f.add_argument("--as-of", metavar="DATE", help="use only what had been collected by DATE (YYYY-MM-DD)")
     b = sub.add_parser("build")
     b.add_argument("date")
     b.add_argument("--refreeze", action="store_true", help="re-read the series instead of keeping the frozen numbers")
     sub.add_parser("check")
     args = ap.parse_args()
     if args.command == "facts":
-        cmd_facts()
+        cmd_facts(args.as_of)
     elif args.command == "build":
         cmd_build(args.date, args.refreeze)
     else:

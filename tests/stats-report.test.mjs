@@ -25,6 +25,35 @@ print(json.dumps([report.compare(rows(v), "weekly")["verdict"] for v in (noisy, 
   assert.deepEqual(JSON.parse(out), ["flat", "up", "down"]);
 });
 
+test("as_of ignores runs collected later, which restate earlier weeks", () => {
+  const out = python(["-c", `
+import sys, json
+sys.path.insert(0, "tools/stats")
+import build, report
+config = report.read_json(build.CONFIG)
+ref = "openrouter-tokens/All tokens per week"
+week = "2026-10-19"
+print(json.dumps([dict(report.complete_points(config, ref, d)[0])[week] for d in ("2026-11-01", None)]))
+print(report.complete_points(config, ref, "2026-11-01")[0][-1][0])
+`]).trim().split("\n");
+  const [then, now] = JSON.parse(out[0]);
+  assert.equal(then, 188039304051712);
+  assert.ok(now < then);
+  assert.equal(out[1], "2026-10-19");
+});
+
+test("a skipped period does not decide the comparison", () => {
+  const out = python(["-c", `
+import sys
+sys.path.insert(0, "tools/stats")
+import report
+rows = [(str(i), 100.0 + i % 3) for i in range(40)]
+rows[25] = ("25", 400.0)
+print(report.compare(rows, "weekly")["verdict"], report.compare(rows, "weekly", skip=["25"])["verdict"])
+`]).trim();
+  assert.equal(out, "down flat");
+});
+
 test("every chart matches its frozen numbers and has its image", () => {
   python(["tools/stats/report.py", "check"]);
 });

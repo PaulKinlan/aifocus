@@ -1,5 +1,4 @@
 ---
-aliases: ["/stats/2026-11-01/", "/stats/2026-11-12/"]
 title: "stats"
 seotitle: "Stats behind the essays: AI commits on GitHub, PR bots, OpenRouter tokens, React adoption, model cutoffs, release cadence"
 description: "The numbers used in aifoc.us essays, re-measured every month: AI coding tool commits and pull requests on public GitHub, OpenRouter programming tokens, React adoption, service worker usage, Chrome releases shipped since each model's knowledge cutoff, and model release cadence, each shown next to the figure as it was written."

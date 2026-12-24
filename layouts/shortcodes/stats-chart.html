@@ -26,6 +26,12 @@
 {{- else if eq $chart.type "ranges" }}
 <thead><tr><th scope="col">Tool</th><th scope="col">Then</th><th scope="col">Now</th></tr></thead>
 <tbody>{{ range $chart.rows }}<tr><th scope="row">{{ .label }}</th><td>{{ lang.FormatNumber 0 .then }}</td><td>{{ lang.FormatNumber 0 .now }}</td></tr>{{ end }}</tbody>
+{{- else if eq $chart.type "changes" }}
+<thead><tr><th scope="col">Count</th><th scope="col">Then</th><th scope="col">Now</th><th scope="col">Change</th></tr></thead>
+<tbody>{{ range $chart.rows }}<tr><th scope="row">{{ .label }}</th>{{ range slice .then .now }}<td>{{ if lt . 1000 }}{{ . }}%{{ else }}{{ lang.FormatNumber 0 . }}{{ end }}</td>{{ end }}<td>{{ index .values 0 }}%</td></tr>{{ end }}</tbody>
+{{- else if eq $chart.type "launch-gap" }}
+<thead><tr><th scope="col">Model</th><th scope="col">Training data ends</th><th scope="col">Released</th>{{ range $chart.segments }}<th scope="col">{{ . }}</th>{{ end }}</tr></thead>
+<tbody>{{ range $chart.rows }}<tr><th scope="row">{{ .label }}</th><td>{{ .cutoff }}</td><td>{{ .released }}</td>{{ range .values }}<td>{{ . }}</td>{{ end }}</tr>{{ end }}</tbody>
 {{- else }}
 <thead><tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Features</th></tr></thead>
 <tbody>{{ range $chart.bars }}<tr><th scope="row">{{ .label }}</th><td>{{ .date }}</td><td>{{ .value }}</td></tr>{{ end }}</tbody>
