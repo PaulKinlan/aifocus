@@ -1210,7 +1210,6 @@ def case_uatracer_counts_only_identified_crawlers():
     assert read("visits") == [("A", "2", "2"), ("B", "1", "1"), ("C", "2", "2")], read("visits")
     # B has fewer than min_visits page loads, so its share is not a reading
     assert read("scripts") == [("A", "50.0", "2"), ("C", "0.0", "2")], read("scripts")
-    assert read("files") == [("A", "50.0", "2"), ("C", "50.0", "2")], read("files")
     assert read("scripts", since="2026-03-01") == [("A", "50.0", "2")], "a crawler starts at its since month"
 
 

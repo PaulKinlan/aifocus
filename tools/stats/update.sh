@@ -39,7 +39,7 @@ if [ -z "$DRY" ]; then
               netcraft:site-count npm:npm-agent-packages directories:agent-directories \
               arena:arena-webdev nextjs-evals:nextjs-evals stackexchange:stackoverflow-questions \
               radar:radar-agent-readiness radar:radar-request-share radar:radar-crawl-purpose radar:radar-crawl-refer \
-              uatracer:crawler-javascript uatracer:crawler-files uatracer:crawler-visits; do
+              uatracer:crawler-javascript uatracer:crawler-visits; do
     python3 -B "tools/stats/collect-${pair%%:*}.py" --series "${pair#*:}" --run-date "$RUN_DATE" || echo "${pair%%:*} collector (${pair#*:}) failed; continuing"
   done
   python3 -B tools/stats/collect-w3techs.py --series react-w3techs --run-date "$RUN_DATE" || echo "w3techs collector failed; continuing"

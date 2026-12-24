@@ -19,11 +19,16 @@ operators whose addresses ua-tracer does not check).
 
 metric:
   visits   page loads by that crawler
-  files    % of those that requested anything beyond the HTML
   scripts  % of those on which JavaScript ran
-The two shares leave out a crawler in a month with fewer than `min_visits` page
+The share leaves out a crawler in a month with fewer than `min_visits` page
 loads, and any month before tools[].since. Only counts are written: the dataset
 has shortened addresses and user agents, and neither is copied.
+
+Do not add a share of visits that loaded images, CSS or other files. The dataset
+lists every file requested for a page load, whoever asked, and other crawlers
+often come back for them: it would credit meta-webindexer with files on all 52
+of its September 2026 visits, when it asked for any on 3. Script requests are
+rarely affected (1 OAI-SearchBot visit in July 2026).
 """
 
 import gzip
@@ -52,7 +57,6 @@ BASES = {
 }
 METRICS = {
     "visits": None,
-    "files": lambda row: row["asset_count"] > 0,
     "scripts": lambda row: bool(row["js_ran"] or RAN & set(row["kinds"])),
 }
 

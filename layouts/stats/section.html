@@ -25,9 +25,9 @@
   (dict "id" "agent-traffic" "nav" "Agent traffic" "kicker" "Who visits" "title" "Bots and agents as traffic"
     "lead" "How much of the traffic to web pages comes from bots and AI agents, what they come for, and whether they send people back."
     "series" (slice "radar-request-share" "radar-crawl-purpose" "radar-crawl-refer"))
-  (dict "id" "ai-crawlers" "nav" "AI crawlers" "kicker" "What crawlers can do" "title" "What AI crawlers do with a page"
-    "lead" "Whether the crawlers behind AI products run a page's JavaScript or read only its HTML, measured on uatracer.com, a test page that records every file a visitor requests."
-    "series" (slice "crawler-javascript" "crawler-files" "crawler-visits"))
+  (dict "id" "ai-crawlers" "nav" "AI crawlers" "kicker" "What crawlers can do" "title" "Which AI crawlers run JavaScript"
+    "lead" "Whether the crawlers behind AI products run a page's JavaScript, measured on uatracer.com, a test page that records every request a visitor makes."
+    "series" (slice "crawler-javascript" "crawler-visits"))
   (dict "id" "sites" "nav" "Size of the web" "kicker" "Supply of sites" "title" "How many sites, and who builds them"
     "lead" "The number of sites and domains online, and the sites that AI and visual builders leave a trace on."
     "series" (slice "site-builders" "site-count"))
