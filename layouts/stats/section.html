@@ -1,11 +1,41 @@
 {{ define "main" }}
 {{/* /stats/: the figures used in essays, re-measured monthly. Everything shown
-     here is read from data/stats.json (compiled by tools/stats/build.py) and
+     here is read from data/stats.json and data/stats_web.json (compiled by
+     tools/stats/build.py) and
      /model-gap.json (enriched live by assets/js/stats-model-gap.js). */}}
 {{ $stats := site.Data.stats }}
+{{/* A series with no runs yet (a source waiting for its credentials) is left out. */}}
+{{ $all := slice }}
+{{ range $stats.series }}{{ $all = $all | append . }}{{ end }}
+{{ range site.Data.stats_web.series }}{{ if .runs }}{{ $all = $all | append . }}{{ end }}{{ end }}
 {{ $byId := dict }}
-{{ range $stats.series }}
+{{ range $all }}
   {{ $byId = merge $byId (dict .id .) }}
+{{ end }}
+
+{{/* Chapters whose cards all use the standard template: the jump links, the
+     index and the chapter itself are drawn from this one list. */}}
+{{ $chapters := slice
+  (dict "id" "coding" "nav" "Web coding ability" "kicker" "Agents building for the web" "title" "How well models build web apps"
+    "lead" "Which models people prefer when they build a web page, and how often coding agents finish a real task on the first attempt."
+    "series" (slice "arena-webdev" "nextjs-evals"))
+  (dict "id" "agent-web" "nav" "Agent web" "kicker" "New web plumbing" "title" "The agent web"
+    "lead" "Which of the new ways for agents to use a site are being offered: WebMCP tools, built-in browser models, MCP servers, payments and identity."
+    "series" (slice "webmcp-page-loads" "built-in-ai-page-loads" "radar-agent-readiness" "npm-agent-packages" "agent-directories"))
+  (dict "id" "agent-traffic" "nav" "Agent traffic" "kicker" "Who visits" "title" "Bots and agents as traffic"
+    "lead" "How much of the traffic to web pages comes from bots and AI agents, what they come for, and whether they send people back."
+    "series" (slice "radar-request-share" "radar-crawl-purpose" "radar-crawl-refer"))
+  (dict "id" "sites" "nav" "Size of the web" "kicker" "Supply of sites" "title" "How many sites, and who builds them"
+    "lead" "The number of sites and domains online, and the sites that AI and visual builders leave a trace on."
+    "series" (slice "site-builders" "site-count"))
+  (dict "id" "software" "nav" "Software output" "kicker" "How software is made" "title" "The volume of public software"
+    "lead" "Everything people and tools open on public GitHub, and how often developers still ask each other for help in public."
+    "series" (slice "all-prs" "new-repositories" "stackoverflow-questions")) }}
+{{ $chapterById := dict }}
+{{ range $chapters }}
+  {{ $cards := slice }}
+  {{ range .series }}{{ with index $byId . }}{{ $cards = $cards | append . }}{{ end }}{{ end }}
+  {{ $chapterById = merge $chapterById (dict .id (merge . (dict "cards" $cards))) }}
 {{ end }}
 
 {{ $relGap := index $byId "model-gap-releases" }}
@@ -449,6 +479,7 @@ main:has(> .stats-page) { max-width: 68rem; }
   font-size: .86rem;
 }
 .snap-label {
+  text-align: left;
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -828,7 +859,7 @@ main:has(> .stats-page) { max-width: 68rem; }
 <section class="stats-page">
   <div class="stats-header">
     <h1>{{ .Title }}</h1>
-    <p class="stats-updated">Compiled {{ $stats.generated }} · {{ len $stats.series }} tracked series · <a href="#updates">Monthly reports</a> · <a href="/stats/index.xml">RSS</a></p>
+    <p class="stats-updated">Compiled {{ $stats.generated }} · {{ len $all }} tracked series · <a href="#updates">Monthly reports</a> · <a href="/stats/index.xml">RSS</a></p>
   </div>
   <div class="e-content stats-intro">{{ .Content }}</div>
   {{- with index (first 1 .Pages.ByDate.Reverse) 0 }}
@@ -894,13 +925,28 @@ main:has(> .stats-page) { max-width: 68rem; }
   <nav class="stats-toc" aria-label="Tracked stat groups">
     <ul class="stats-toc-groups">
       <li><a href="#group-model-gap">Model gap &amp; cadence <span class="stats-toc-count">(4)</span></a></li>
+      {{- with index $chapterById "coding" }}{{ if .cards }}
+      <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
+      {{- end }}{{ end }}
+      {{- with index $chapterById "agent-web" }}{{ if .cards }}
+      <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
+      {{- end }}{{ end }}
+      {{- with index $chapterById "agent-traffic" }}{{ if .cards }}
+      <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
+      {{- end }}{{ end }}
+      {{- with index $chapterById "sites" }}{{ if .cards }}
+      <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
+      {{- end }}{{ end }}
       <li><a href="#group-github">GitHub activity <span class="stats-toc-count">(5)</span></a></li>
+      {{- with index $chapterById "software" }}{{ if .cards }}
+      <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
+      {{- end }}{{ end }}
       <li><a href="#group-openrouter">OpenRouter tokens <span class="stats-toc-count">(3)</span></a></li>
       <li><a href="#group-frameworks">React adoption <span class="stats-toc-count">(3)</span></a></li>
       <li><a href="#group-browser">Service workers <span class="stats-toc-count">(1)</span></a></li>
     </ul>
     <details class="stats-index">
-      <summary>Jump to a specific chart or dataset ({{ len $stats.series }} series)</summary>
+      <summary>Jump to a specific chart or dataset ({{ len $all }} series)</summary>
       <div class="stats-index-grid">
         <div class="stats-index-col">
           <h3>Models vs. live web</h3>
@@ -937,6 +983,16 @@ main:has(> .stats-page) { max-width: 68rem; }
             <li><a href="#service-worker-page-loads">Service-worker Chrome page loads</a></li>
           </ul>
         </div>
+        {{- range $chapters }}{{ with index $chapterById .id }}{{ if .cards }}
+        <div class="stats-index-col">
+          <h3>{{ .title }}</h3>
+          <ul>
+            {{- range .cards }}
+            <li><a href="#{{ .id }}">{{ .title }}</a></li>
+            {{- end }}
+          </ul>
+        </div>
+        {{- end }}{{ end }}{{ end }}
       </div>
     </details>
   </nav>
@@ -958,6 +1014,12 @@ main:has(> .stats-page) { max-width: 68rem; }
     {{- end }}
   </section>
 
+  {{/* Web coding ability, the agent web, agent traffic, size of the web */}}
+  {{ template "stats-chapter" (index $chapterById "coding") }}
+  {{ template "stats-chapter" (index $chapterById "agent-web") }}
+  {{ template "stats-chapter" (index $chapterById "agent-traffic") }}
+  {{ template "stats-chapter" (index $chapterById "sites") }}
+
   {{/* Chapter 2: AI coding tools on GitHub */}}
   <section class="stats-group" id="group-github" aria-labelledby="heading-group-github">
     <div class="stats-group-head">
@@ -969,6 +1031,9 @@ main:has(> .stats-page) { max-width: 68rem; }
       {{- with (index $byId .) }}{{ template "stats-card" . }}{{ end }}
     {{- end }}
   </section>
+
+  {{/* All public software output, next to the AI tools' part of it */}}
+  {{ template "stats-chapter" (index $chapterById "software") }}
 
   {{/* Chapter 3: AI token volume (OpenRouter) */}}
   <section class="stats-group" id="group-openrouter" aria-labelledby="heading-group-openrouter">
@@ -1006,8 +1071,9 @@ main:has(> .stats-page) { max-width: 68rem; }
 
   {{/* Catch-all for any future series added to tools/stats/series.json */}}
   {{ $known := slice "model-gap-releases" "model-gap-features" "model-halflife-cadence" "model-halflife-drops" "ai-commits" "total-commits" "ai-prs" "ai-pr-interactions" "ai-issue-comments" "openrouter-tokens" "openrouter-task-share" "openrouter-programming" "react-httparchive" "react-w3techs" "react-builtwith" "service-worker-page-loads" }}
+  {{ range $chapters }}{{ $known = $known | append .series }}{{ end }}
   {{ $extra := slice }}
-  {{ range $stats.series }}
+  {{ range $all }}
     {{ if not (in $known .id) }}{{ $extra = $extra | append . }}{{ end }}
   {{ end }}
   {{- if $extra }}
@@ -1214,6 +1280,18 @@ main:has(> .stats-page) { max-width: 68rem; }
 </article>
 {{ end }}
 
+{{/* One chapter of standard cards; nothing at all when none has data. */}}
+{{ define "stats-chapter" }}{{ if .cards }}
+<section class="stats-group" id="group-{{ .id }}" aria-labelledby="heading-group-{{ .id }}">
+  <div class="stats-group-head">
+    <span class="stats-group-kicker">{{ .kicker }}</span>
+    <h2 id="heading-group-{{ .id }}">{{ .title }}</h2>
+    <p class="stats-group-lead">{{ .lead }}</p>
+  </div>
+  {{- range .cards }}{{ template "stats-card" . }}{{ end }}
+</section>
+{{ end }}{{ end }}
+
 {{/* Standard stat card. */}}
 {{ define "stats-card" }}
 <article class="stat-card" id="{{ .id }}">
@@ -1224,7 +1302,7 @@ main:has(> .stats-page) { max-width: 68rem; }
   <p class="stat-meta">
     {{- with .posts }}From {{ range $i, $p := . }}{{ if $i }} and {{ end }}<a href="{{ $p.url }}">{{ $p.title }}</a>{{ end }}{{ end }}
     {{- with .updated }} · measured {{ . }}{{ end }}
-    {{- if .period_count }} · {{ .period_count }} {{ if eq .granularity "snapshot" }}snapshots{{ else }}{{ .granularity }} periods{{ end }}{{ end }}
+    {{- if .period_count }} · {{ .period_count }} {{ if eq .granularity "snapshot" }}snapshot{{ else }}{{ .granularity }} period{{ end }}{{ if ne (int .period_count) 1 }}s{{ end }}{{ end }}
   </p>
   {{ template "stats-body" . }}
   {{- range .derived }}
@@ -1272,7 +1350,8 @@ main:has(> .stats-page) { max-width: 68rem; }
 </div>
 {{ end }}{{ end }}
 
-{{ if gt (len $s.chart.periods) 1 }}
+{{/* One snapshot still compares its rows as bars; one point is not a line. */}}
+{{ if or (gt (len $s.chart.periods) 1) (and (eq $s.granularity "snapshot") (gt (len $s.chart.series) 1)) }}
 <figure class="stat-chart" data-stat-chart data-title="{{ $s.title }}" data-unit="{{ $s.unit }}">
   <div class="chart-host"><p class="no-js-note">The chart needs JavaScript; the table below has the same data.</p></div>
   <script type="application/json">{{ $s.chart | jsonify | safeJS }}</script>
@@ -1292,7 +1371,8 @@ main:has(> .stats-page) { max-width: 68rem; }
 {{- end }}
 
 {{ $col := "Tool" }}
-{{ if eq $s.id "model-halflife-cadence" }}{{ $col = "Model series" }}
+{{ if $s.column }}{{ $col = $s.column }}
+{{ else if eq $s.id "model-halflife-cadence" }}{{ $col = "Model series" }}
 {{ else if eq $s.id "model-halflife-drops" }}{{ $col = "Lab / group" }}
 {{ else if eq $s.id "openrouter-task-share" }}{{ $col = "Category" }}
 {{ else if or (eq $s.id "openrouter-tokens") (eq $s.id "openrouter-programming") }}{{ $col = "Metric" }}
@@ -1305,7 +1385,7 @@ main:has(> .stats-page) { max-width: 68rem; }
 
 {{ with $s.table }}{{ if .rows }}
 <details class="stat-disclosure stat-table">
-  <summary>Last {{ len .periods }} {{ if eq $s.granularity "snapshot" }}snapshots{{ else }}periods{{ end }}, every tracked row</summary>
+  <summary>Last {{ with len .periods }}{{ if gt . 1 }}{{ . }} {{ end }}{{ if eq $s.granularity "snapshot" }}snapshot{{ else }}period{{ end }}{{ if ne . 1 }}s{{ end }}{{ end }}, every tracked row</summary>
   {{ template "stats-period-table" (dict "table" . "granularity" $s.granularity "col" $col) }}
   <p class="no-js-note">* period was incomplete when measured. Where a number links out, the link is the query or source behind it.</p>
 </details>

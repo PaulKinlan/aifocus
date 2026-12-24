@@ -16,9 +16,15 @@ so the guards deliberately raise CollectorDataError / SystemExit rather than
 falling back to anything.
 """
 
+import argparse
+import calendar
+import csv
+import glob
 import json
 import math
+import os
 import urllib.request
+from datetime import date, timedelta
 
 # The largest real response body measured across the five collectors is well
 # under 1 MiB (the chromestatus timeline is the biggest); a body over the cap
@@ -70,3 +76,77 @@ def finite_in_range(value, low, high, label):
 def non_negative_int(value, label):
     """Return int(value) if it is a finite number >= 0; raise otherwise."""
     return int(finite_in_range(value, 0, None, label))
+
+
+# --- the parts every collector's main() repeats ------------------------------
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+CONFIG = os.path.join(ROOT, "tools", "stats", "series.json")
+DATA_DIR = os.path.join(ROOT, "static", "data")
+CSV_HEADER = ["tool", "period_start", "period_end", "granularity", "total_count", "url", "samples"]
+
+
+def series_args(doc, kind, argv=None):
+    """Parse --series/--run-date/--full and return (series, run_date, full)."""
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--series", required=True)
+    ap.add_argument("--run-date", help="date stamp for the output CSV (default today)")
+    ap.add_argument("--full", action="store_true", help="measure every period again, not just missing ones")
+    args = ap.parse_args(argv)
+    with open(CONFIG, encoding="utf-8") as f:
+        series = next((s for s in json.load(f)["series"] if s["id"] == args.series), None)
+    if not series or series.get("kind") != kind:
+        raise SystemExit(f"{args.series} is not a {kind} series")
+    return series, args.run_date or date.today().isoformat(), args.full
+
+
+def months(epoch, run_date):
+    """[(first day, last day)] of every calendar month that ended before run_date."""
+    until = date.fromisoformat(run_date)
+    cur = date.fromisoformat(epoch).replace(day=1)
+    out = []
+    while True:
+        end = cur.replace(day=calendar.monthrange(cur.year, cur.month)[1])
+        if end >= until:
+            return out
+        out.append((cur.isoformat(), end.isoformat()))
+        cur = end + timedelta(days=1)
+
+
+def pending_months(series, run_date, full=False):
+    """The months still to measure: those no earlier run holds, plus the last
+    `resample` again, because most sources keep settling for a while."""
+    every = months(series["epoch"], run_date)
+    if full:
+        return every
+    have = set()
+    for path in glob.glob(os.path.join(DATA_DIR, series["file_prefix"] + "-*.csv")):
+        with open(path, encoding="utf-8", newline="") as f:
+            have |= {row["period_start"] for row in csv.DictReader(f)}
+    recent = every[-series["resample"]:] if series.get("resample") else []
+    return [m for m in every if m[0] not in have or m in recent]
+
+
+def write_rows(series, run_date, rows, merge=False):
+    """Write one run CSV. rows: (tool, start, end, value, url, samples).
+
+    merge keeps the rows an earlier run on the same date wrote for other tools
+    and periods, for a source that has to be measured over several runs.
+
+    No rows means the source changed or nothing was measured: fail, so that an
+    empty file never stands in for a measurement.
+    """
+    if not rows:
+        raise CollectorDataError(f"{series['id']}: the source returned no usable rows")
+    out = os.path.join(DATA_DIR, f"{series['file_prefix']}-{run_date}.csv")
+    lines = {}
+    if merge and os.path.exists(out):
+        with open(out, encoding="utf-8", newline="") as f:
+            lines = {(r["tool"], r["period_start"]): [r[h] for h in CSV_HEADER] for r in csv.DictReader(f)}
+    for tool, start, end, value, url, samples in rows:
+        lines[(tool, start)] = [tool, start, end, series["granularity"], value, url, samples]
+    with open(out, "w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_HEADER)
+        w.writerows(sorted(lines.values(), key=lambda r: r[1]) if merge else lines.values())
+    print(f"wrote {len(rows)} rows ({series['id']}) to static/data/{os.path.basename(out)}")

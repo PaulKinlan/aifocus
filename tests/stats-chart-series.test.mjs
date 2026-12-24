@@ -15,7 +15,7 @@ const read = (path) => readFileSync(fileURLToPath(new URL(`../${path}`, import.m
 
 const page = read("layouts/stats/section.html");
 const script = read("assets/js/stats-page.js");
-const stats = JSON.parse(read("data/stats.json"));
+const stats = [JSON.parse(read("data/stats.json")), JSON.parse(read("data/stats_web.json"))];
 const slots = new Set();
 (function collect(node) {
   if (Array.isArray(node)) return node.forEach(collect);

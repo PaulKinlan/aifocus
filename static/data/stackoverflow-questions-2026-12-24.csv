@@ -1,0 +1,7 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Stack Overflow,2026-11-01,2026-11-30,monthly,717,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-11-01..2026-11-30,1
+Stack Overflow,2026-10-01,2026-10-31,monthly,826,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-10-01..2026-10-31,1
+Stack Overflow,2026-09-01,2026-09-30,monthly,935,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-09-01..2026-09-30,1
+Stack Overflow,2026-08-01,2026-08-31,monthly,1006,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-08-01..2026-08-31,1
+Stack Overflow,2026-07-01,2026-07-31,monthly,1170,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-07-01..2026-07-31,1
+Stack Overflow,2026-06-01,2026-06-30,monthly,1683,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-06-01..2026-06-30,1

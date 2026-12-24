@@ -12,9 +12,16 @@ report is `content/stats/<YYYY-MM-DD>.md` rendered by `layouts/stats/page.html`
 | Path | Role |
 |------|------|
 | `tools/stats/series.json` | What is tracked: each series' source, granularity, tools and queries, the posts it comes from and the figures as written in them (`claims`). Edit this to add a series, a tool or a claim. |
-| `tools/stats/collect-github.py` | Incremental GitHub Search collector (commits, PRs, PR interactions, issue comments). |
-| `tools/stats/collect-chromestatus.py` | Chrome Platform Status use-counter collector (service worker page loads). |
-| `tools/stats/collect-httparchive.py` | HTTP Archive tech report collector (React origins, monthly, from `cdn.httparchive.org/v1`). |
+| `tools/stats/collect-github.py` | Incremental GitHub Search collector (commits, PRs, PR interactions, issue comments, new repositories). |
+| `tools/stats/collect-chromestatus.py` | Chrome Platform Status use-counter collector (service workers, WebMCP, built-in AI). |
+| `tools/stats/collect-httparchive.py` | HTTP Archive tech report collector (React and site builders, monthly, from `cdn.httparchive.org/v1`). |
+| `tools/stats/collect-npm.py` | Monthly npm downloads per package, with React as the yardstick. |
+| `tools/stats/collect-netcraft.py` | Sites and domains from Netcraft's monthly Web Server Survey. |
+| `tools/stats/collect-arena.py` | Best web development score per lab, from Arena's open leaderboard dataset. |
+| `tools/stats/collect-nextjs-evals.py` | First-attempt pass rates from the current Next.js agent evals (snapshot). |
+| `tools/stats/collect-directories.py` | Entries in the MCP registry and the x402 Bazaar (snapshot). |
+| `tools/stats/collect-stackexchange.py` | New Stack Overflow questions per month. |
+| `tools/stats/collect-radar.py` | Agent readiness, bot traffic, crawl purpose and crawl-to-visit ratio from Cloudflare Radar. Needs a token. |
 | `tools/stats/collect-openrouter.py` | OpenRouter collector: weekly token totals from the rankings chart and the task-category shares. |
 | `tools/stats/collect-w3techs.py` | W3Techs collector: share of all websites using React, monthly for the trailing year. |
 | `tools/stats/collect-model-gap.py` | Model-gap collector: fetches Chrome stable dates from Chromium Dash and shipped milestone features from `chromestatus.com`, updates `static/model-gap.json`, and writes weekly missed-release and missed-feature counts per model. |
@@ -30,7 +37,7 @@ report is `content/stats/<YYYY-MM-DD>.md` rendered by `layouts/stats/page.html`
 | `tools/stats/update.sh` | Runs all of the above for one monthly update. |
 | `static/data/<series>-<date>.csv` | One file per collection run, published as-is so readers can download it. The originals from the March 2026 post are the first runs. |
 | `static/data/manual/*.csv` | Hand-kept snapshots: BuiltWith (bot check blocks scripts) and the frozen OpenRouter programming readings the essays quoted. |
-| `data/stats.json` | Compiled output read by the Hugo layout. Generated; commit it with the CSVs. |
+| `data/stats.json`, `data/stats_web.json` | Compiled output read by the Hugo layout. Generated; commit both with the CSVs. A series goes to the second file when it sets `"page_file": "stats_web"`, which keeps each file under the 512 KiB asset limit. |
 
 ## Monthly routine (1st of the month)
 
@@ -53,7 +60,8 @@ Then:
 3. Write the report (next section).
 4. `npm test` (build, asset ratchet, unit tests, link check), look at
    `/stats/` and `/stats/<date>/` with `npm run dev`, and commit
-   `static/data/*.csv`, `static/data/manual/*.csv`, `data/stats.json`, and
+   `static/data/*.csv`, `static/data/manual/*.csv`, `data/stats.json`,
+   `data/stats_web.json`, and
    the report's files together.
 5. If a figure in an essay has drifted enough to mislead, update the essay and
    add or adjust the `claims` entry in `series.json` so the page keeps showing
@@ -136,6 +144,9 @@ high. And a weekly GitHub count can fall 5% to 25% when measured again.
    (`bucket_id`), `httparchive` (`technology`), `w3techs`, `openrouter-chart`,
    `openrouter-task-share`, `model-gap` (`metric`: `releases` or `features`),
    `model-halflife` (`metric`: `median_gap` or `monthly_drops`),
+   `npm` (`tools[].package`), `netcraft`, `stackexchange`, `arena`,
+   `nextjs-evals`, `directories`, `radar` (`metric`, `tools[].key`; each
+   collector's docstring lists its options),
    or `manual` (a CSV under `static/data/manual/`).
 2. Give the tools you want on the chart a `slot` (1-8; colour follows the
    slot), or set `chart_top` to pick the top N by latest value.
@@ -151,9 +162,29 @@ high. And a weekly GitHub count can fall 5% to 25% when measured again.
    table and derived series instead of drawing them as hollow points (the
    row stays in the CSV; `total-commits` does this because a five-day week
    reads as a collapse next to full weeks).
+   Other options: `value_format` (`percent`, `usd`, or `score` for a rating,
+   whose axis does not start at zero), `decimals` for very small percentages,
+   `"sort": "latest"` to rank a snapshot by its newest values, `column` for the
+   heading of the tool column, and `resample` to measure the last N complete
+   periods again.
 5. Run the collector (or write the manual CSV), then `python3 tools/stats/build.py`.
+6. If it belongs in an existing chapter of `/stats/`, add its id to that chapter
+   in `layouts/stats/section.html`; otherwise it appears under "Other tracked
+   series".
+
+New collectors take `series_args`, `pending_months` and `write_rows` from
+`collector_common.py`, so they share the arguments, the CSV columns and the rule
+that a source returning nothing fails the run.
 
 ## Sources that still need a hand
+
+- **Cloudflare Radar** needs an API token with one permission, Account > Radar >
+  Read, in the environment variable `CF_RADAR`. A Claude cloud session only sees
+  a variable that was saved before the session started. Without it the four
+  `radar-*` series are skipped, and a series that has never run is not shown.
+- **Stack Exchange** allows 300 requests a day per address, shared with everyone
+  behind it. A run that reaches the limit keeps the months it has, newest first,
+  and the next run continues with the missing ones.
 
 - **BuiltWith** has no free API and the trends page sits behind an image
   puzzle, so `curl` and fetch tools get a "BuiltWith verification" page, and the

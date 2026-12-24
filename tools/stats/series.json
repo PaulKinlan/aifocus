@@ -228,7 +228,7 @@
       "method": "GitHub Search API, /search/commits, with only an author-date range as the query. This is the denominator for the AI share chart.",
       "caveats": [
         "GitHub counts here spike unpredictably (early March 2026 was roughly double the norm), so the share series inherits that noise.",
-    "From w/c 10 Aug 2026 to w/c 5 Oct 2026 the Search API returned two to ten times the surrounding weeks (596M for w/c 21 Sep 2026 against about 55M either side). The level may be accurate. GitHub's <a href=\"https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/\">Octoverse 2026 report</a> (28 Oct 2026) counts 34.3 billion commits from Oct 2025 to Sep 2026 against 12.9 billion the year before, says the rise accelerated sharply after June, and puts September 2026 at about six times September 2025; that report covers public and private repositories, while this series is public only. The sampling is the weaker part: repeated queries of the same week on 1 Nov 2026 differed by more than 20% (w/c 5 Oct 2026: 451M, 476M, 577M), so a single query is not a stable reading. From Nov 2026 each week is queried three times and the median kept, and earlier weeks are re-sampled on later runs."
+        "From w/c 10 Aug 2026 to w/c 5 Oct 2026 the Search API returned two to ten times the surrounding weeks (596M for w/c 21 Sep 2026 against about 55M either side). The level may be accurate. GitHub's <a href=\"https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/\">Octoverse 2026 report</a> (28 Oct 2026) counts 34.3 billion commits from Oct 2025 to Sep 2026 against 12.9 billion the year before, says the rise accelerated sharply after June, and puts September 2026 at about six times September 2025; that report covers public and private repositories, while this series is public only. The sampling is the weaker part: repeated queries of the same week on 1 Nov 2026 differed by more than 20% (w/c 5 Oct 2026: 451M, 476M, 577M), so a single query is not a stable reading. From Nov 2026 each week is queried three times and the median kept, and earlier weeks are re-sampled on later runs."
       ],
       "derived": [
         {
@@ -444,10 +444,10 @@
       "method": "GitHub Search API, /search/issues with is:pr and a created date range per calendar month.",
       "caveats": [
         "Author-account queries only see bots that open PRs under their own account; Claude Code PRs are opened by the human, so the body marker is used instead.",
-    "The chatgpt-codex-connector bot account has authored almost no pull requests since March 2026 (three in August, one in October), so the Codex line here no longer reflects Codex use; PRs made with Codex now appear under the user's own account with no marker this series can match.",
-    "Copilot coding agent: bot-authored PRs fell from 61,177 in October 2026 to 18,581 in November while the bot's PR comments held steady (27,655 to 21,854), the same break as in the commit series, so months from November 2026 are kept in the CSV but left off the chart and table.",
-    "Jules: Google made Jules read-only on 11 November 2026 and shuts it down on 31 December 2026, so its November fall is real.",
-    "The sweep-ai bot account no longer exists on GitHub (the Search API returns a validation error for it), so its rows stop at the last successful run and it is not re-measured."
+        "The chatgpt-codex-connector bot account has authored almost no pull requests since March 2026 (three in August, one in October), so the Codex line here no longer reflects Codex use; PRs made with Codex now appear under the user's own account with no marker this series can match.",
+        "Copilot coding agent: bot-authored PRs fell from 61,177 in October 2026 to 18,581 in November while the bot's PR comments held steady (27,655 to 21,854), the same break as in the commit series, so months from November 2026 are kept in the CSV but left off the chart and table.",
+        "Jules: Google made Jules read-only on 11 November 2026 and shuts it down on 31 December 2026, so its November fall is real.",
+        "The sweep-ai bot account no longer exists on GitHub (the Search API returns a validation error for it), so its rows stop at the last successful run and it is not re-measured."
       ]
     },
     {
@@ -768,8 +768,8 @@
       "caveats": [
         "October 2026 counted again on 24 December fell from 1,921,408 to 1,688,616 for CodeRabbit and from 1,569,967 to 1,382,227 for the Codex connector, because GitHub moves a pull request to the month of its latest update.",
         "The post's six-month totals were single queries over the whole window; the monthly rows here come from separate queries and do not sum to exactly those totals.",
-    "The chart shows one line per bot, from its commenter query; the reviewed-by and text-marker variants of the same bots stay in the table.",
-    "The codiumai-pr-agent-pro and sweep-ai bot accounts no longer exist on GitHub (the Search API returns a validation error for them), so their rows stop at the last successful run and they are not re-measured."
+        "The chart shows one line per bot, from its commenter query; the reviewed-by and text-marker variants of the same bots stay in the table.",
+        "The codiumai-pr-agent-pro and sweep-ai bot accounts no longer exist on GitHub (the Search API returns a validation error for them), so their rows stop at the last successful run and they are not re-measured."
       ]
     },
     {
@@ -2258,6 +2258,1052 @@
         "01.AI (Yi) is in the 2024 historical rows of /model-drops.tsv and is included in All tracked labs and Frontier/Standard counts.",
         "Open-weight models that never appear on OpenRouter still need a manual row in static/model-drops.tsv."
       ]
+    },
+    {
+      "id": "webmcp-page-loads",
+      "title": "WebMCP on Chrome page loads",
+      "kind": "chromestatus",
+      "page_file": "stats_web",
+      "granularity": "weekly",
+      "epoch": "2026-03-02",
+      "decimals": 6,
+      "value_format": "percent",
+      "cumulative": false,
+      "primary": "ModelContextRegisterTool",
+      "unit": "% of page loads",
+      "how": "Chrome's use counters for the WebMCP calls, read as a share of page loads and averaged per week.",
+      "risk": "Weighted by page loads, not sites, so one large platform adding WebMCP moves the line on its own. It shows tools being offered, not agents using them.",
+      "file_prefix": "chromestatus-webmcp",
+      "tools": [
+        {
+          "name": "ModelContextRegisterTool",
+          "label": "Page registers a tool",
+          "method": "Chrome use counter, bucket 5791",
+          "query": "",
+          "slot": 1,
+          "bucket_id": 5791
+        },
+        {
+          "name": "ModelContextGetTools",
+          "label": "Page lists the registered tools",
+          "method": "Chrome use counter, bucket 5904",
+          "query": "",
+          "slot": 2,
+          "bucket_id": 5904
+        },
+        {
+          "name": "ModelContextRegisterDeclarativeTool",
+          "label": "Page declares a tool in HTML",
+          "method": "Chrome use counter, bucket 5792",
+          "query": "",
+          "slot": 3,
+          "bucket_id": 5792
+        }
+      ],
+      "posts": [
+        {
+          "title": "webmcp is the new web intents ... maybe",
+          "url": "/webmcp-is-the-new-web-intents/",
+          "date": "2026-04-27"
+        },
+        {
+          "title": "I think i've got it: WebMCP is the new web intents",
+          "url": "/i-think-ive-got-it-web-intents/",
+          "date": "2026-06-06"
+        }
+      ],
+      "claims": [],
+      "method": "Chrome Platform Status feature popularity timelines for <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5791\">ModelContextRegisterTool</a>, <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5904\">ModelContextGetTools</a> and <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5792\">ModelContextRegisterDeclarativeTool</a>, averaged per week.",
+      "caveats": [
+        "The share rose from about 0.001% of page loads in late June 2026 to about 0.6% a month later. A jump that fast points to a few large platforms switching it on, not to many separate sites.",
+        "Chrome also counts tool execution from page script, but no counter clearly covers a tool called by an agent, so none is shown.",
+        "WebMCP was in an origin trial during this period, so only pages with a trial token, or browsers with the flag on, could use it."
+      ],
+      "column": "Use counter"
+    },
+    {
+      "id": "built-in-ai-page-loads",
+      "title": "Chrome's built-in AI on page loads",
+      "kind": "chromestatus",
+      "page_file": "stats_web",
+      "granularity": "weekly",
+      "epoch": "2025-09-29",
+      "decimals": 6,
+      "value_format": "percent",
+      "cumulative": false,
+      "primary": "LanguageModel_Availability",
+      "unit": "% of page loads",
+      "how": "Chrome's use counters for the built-in AI APIs, read as a share of page loads and averaged per week.",
+      "risk": "Checking whether a model is available is not using it: pages that start a session are hundreds of times rarer than pages that check.",
+      "file_prefix": "chromestatus-built-in-ai",
+      "tools": [
+        {
+          "name": "LanguageModel_Availability",
+          "label": "Checks for the language model",
+          "method": "Chrome use counter, bucket 5406",
+          "query": "",
+          "slot": 1,
+          "bucket_id": 5406
+        },
+        {
+          "name": "LanguageModel_Create",
+          "label": "Starts a language model session",
+          "method": "Chrome use counter, bucket 5405",
+          "query": "",
+          "slot": 2,
+          "bucket_id": 5405
+        },
+        {
+          "name": "LanguageDetector_Availability",
+          "label": "Checks for language detection",
+          "method": "Chrome use counter, bucket 5402",
+          "query": "",
+          "slot": 3,
+          "bucket_id": 5402
+        },
+        {
+          "name": "Summarizer_Availability",
+          "label": "Checks for the summarizer",
+          "method": "Chrome use counter, bucket 5446",
+          "query": "",
+          "slot": 4,
+          "bucket_id": 5446
+        },
+        {
+          "name": "Translator_Availability",
+          "label": "Checks for translation",
+          "method": "Chrome use counter, bucket 5393",
+          "query": "",
+          "slot": 5,
+          "bucket_id": 5393
+        }
+      ],
+      "posts": [
+        {
+          "title": "on-device ai needs a trust model",
+          "url": "/on-device/",
+          "date": "2025-06-12"
+        }
+      ],
+      "claims": [],
+      "method": "Chrome Platform Status feature popularity timelines for <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5406\">LanguageModel.availability()</a>, <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5405\">LanguageModel.create()</a>, <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5402\">LanguageDetector.availability()</a>, <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5446\">Summarizer.availability()</a> and <a href=\"https://chromestatus.com/metrics/feature/timeline/popularity/5393\">Translator.availability()</a>, averaged per week.",
+      "caveats": [
+        "Weighted by page loads, so one widely embedded script can account for a rise or a fall by itself.",
+        "Chrome only. Other browsers' on-device models are not counted."
+      ],
+      "column": "Use counter"
+    },
+    {
+      "id": "radar-agent-readiness",
+      "title": "Sites that offer something to agents",
+      "kind": "radar",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "metric": "readiness",
+      "epoch": "2026-05-01",
+      "resample": 1,
+      "value_format": "percent",
+      "cumulative": false,
+      "primary": "WebMCP",
+      "unit": "% of scanned domains",
+      "how": "Cloudflare Radar's weekly scan checks each domain for these files and headers; each month shows its last scan.",
+      "risk": "The scan covers the domains Cloudflare picks, about 110,000 answered, so it is not a share of the whole web. Offering a protocol does not mean any agent uses it.",
+      "file_prefix": "radar-agent-readiness",
+      "tools": [
+        {
+          "name": "WebMCP",
+          "label": "WebMCP",
+          "method": "agent readiness check webMcp",
+          "query": "",
+          "slot": 1,
+          "key": "webMcp"
+        },
+        {
+          "name": "MCP server card",
+          "label": "MCP server card",
+          "method": "agent readiness check mcpServerCard",
+          "query": "",
+          "slot": 2,
+          "key": "mcpServerCard"
+        },
+        {
+          "name": "Agent skills",
+          "label": "Agent skills",
+          "method": "agent readiness check agentSkills",
+          "query": "",
+          "slot": 3,
+          "key": "agentSkills"
+        },
+        {
+          "name": "Web Bot Auth",
+          "label": "Web Bot Auth",
+          "method": "agent readiness check webBotAuth",
+          "query": "",
+          "slot": 4,
+          "key": "webBotAuth"
+        },
+        {
+          "name": "x402",
+          "label": "x402 payments",
+          "method": "agent readiness check x402",
+          "query": "",
+          "slot": 5,
+          "key": "x402"
+        },
+        {
+          "name": "OAuth discovery",
+          "label": "OAuth or OIDC discovery",
+          "method": "agent readiness check oauthDiscovery",
+          "query": "",
+          "slot": 6,
+          "key": "oauthDiscovery"
+        },
+        {
+          "name": "Markdown negotiation",
+          "label": "Markdown on request",
+          "method": "agent readiness check markdownNegotiation",
+          "query": "",
+          "slot": 7,
+          "key": "markdownNegotiation"
+        },
+        {
+          "name": "Universal Commerce Protocol",
+          "label": "Universal Commerce Protocol",
+          "method": "agent readiness check ucp",
+          "query": "",
+          "slot": 8,
+          "key": "ucp"
+        },
+        {
+          "name": "Content signals",
+          "label": "Content signals in robots.txt",
+          "method": "agent readiness check contentSignals",
+          "query": "",
+          "key": "contentSignals"
+        },
+        {
+          "name": "AI rules in robots.txt",
+          "label": "AI rules in robots.txt",
+          "method": "agent readiness check robotsTxtAiRules",
+          "query": "",
+          "key": "robotsTxtAiRules"
+        },
+        {
+          "name": "A2A agent card",
+          "label": "A2A agent card",
+          "method": "agent readiness check a2aAgentCard",
+          "query": "",
+          "key": "a2aAgentCard"
+        }
+      ],
+      "posts": [
+        {
+          "title": "webmcp is the new web intents ... maybe",
+          "url": "/webmcp-is-the-new-web-intents/",
+          "date": "2026-04-27"
+        }
+      ],
+      "claims": [],
+      "method": "Cloudflare Radar API, /radar/agent_readiness/summary/CHECK, on the last scan of each month. Each count is divided by the domains that scan reached.",
+      "caveats": [
+        "The first scan is from spring 2026, so there is no earlier history.",
+        "Checks have been added since, so a line can start later than the others.",
+        "Source: <a href=\"https://radar.cloudflare.com/\">Cloudflare Radar</a>."
+      ],
+      "column": "What the site offers"
+    },
+    {
+      "id": "radar-request-share",
+      "title": "Who is asking for web pages",
+      "kind": "radar",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "metric": "request-share",
+      "epoch": "2025-12-01",
+      "resample": 1,
+      "value_format": "percent",
+      "cumulative": false,
+      "primary": "Human",
+      "unit": "% of requests",
+      "how": "Cloudflare Radar's split of the requests in its crawler data by type of client, for each calendar month.",
+      "risk": "An agent driving someone's own browser looks like a person here, so the human share includes some agent traffic. Cloudflare's network only.",
+      "file_prefix": "radar-request-share",
+      "tools": [
+        {
+          "name": "Human",
+          "label": "People",
+          "method": "",
+          "query": "",
+          "slot": 1,
+          "key": "HUMAN"
+        },
+        {
+          "name": "Non-AI bot",
+          "label": "Bots that are not AI",
+          "method": "",
+          "query": "",
+          "slot": 2,
+          "key": "NON_AI_BOT"
+        },
+        {
+          "name": "AI bot",
+          "label": "AI bots",
+          "method": "",
+          "query": "",
+          "slot": 3,
+          "key": "AI_BOT"
+        },
+        {
+          "name": "Mixed purpose bot",
+          "label": "Bots with several purposes",
+          "method": "",
+          "query": "",
+          "slot": 4,
+          "key": "MIXED_PURPOSE"
+        }
+      ],
+      "posts": [
+        {
+          "title": "indexing",
+          "url": "/indexing/",
+          "date": "2025-05-18"
+        }
+      ],
+      "claims": [],
+      "method": "Cloudflare Radar API, /radar/bots/crawlers/summary/CLIENT_TYPE, one request per calendar month.",
+      "caveats": [
+        "The split depends on Cloudflare's own bot classification, which cannot be checked from outside.",
+        "Source: <a href=\"https://radar.cloudflare.com/bots\">Cloudflare Radar</a>."
+      ],
+      "column": "Client"
+    },
+    {
+      "id": "radar-crawl-purpose",
+      "title": "What AI bots are crawling for",
+      "kind": "radar",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "metric": "purpose",
+      "epoch": "2025-07-01",
+      "resample": 1,
+      "value_format": "percent",
+      "cumulative": false,
+      "primary": "User action",
+      "unit": "% of AI bot requests",
+      "how": "Requests from AI bots split by the purpose their operator declares, for each calendar month.",
+      "risk": "Only bots that identify themselves are counted. Googlebot and Bingbot count as several purposes, so that line includes ordinary search crawling.",
+      "file_prefix": "radar-crawl-purpose",
+      "tools": [
+        {
+          "name": "Training",
+          "label": "Training",
+          "method": "",
+          "query": "",
+          "slot": 1,
+          "key": "Training"
+        },
+        {
+          "name": "Search",
+          "label": "Search",
+          "method": "",
+          "query": "",
+          "slot": 2,
+          "key": "Search"
+        },
+        {
+          "name": "User action",
+          "label": "Acting for a user",
+          "method": "",
+          "query": "",
+          "slot": 3,
+          "key": "User Action"
+        },
+        {
+          "name": "Mixed purpose",
+          "label": "Several purposes",
+          "method": "",
+          "query": "",
+          "slot": 4,
+          "key": "Mixed Purpose"
+        },
+        {
+          "name": "Undeclared",
+          "label": "Not declared",
+          "method": "",
+          "query": "",
+          "slot": 5,
+          "key": "Undeclared"
+        }
+      ],
+      "posts": [
+        {
+          "title": "indexing",
+          "url": "/indexing/",
+          "date": "2025-05-18"
+        }
+      ],
+      "claims": [],
+      "method": "Cloudflare Radar API, /radar/ai/bots/summary/CRAWL_PURPOSE, one request per calendar month.",
+      "caveats": [
+        "These are shares, so a rise in one purpose lowers the others even when their traffic is unchanged.",
+        "Source: <a href=\"https://radar.cloudflare.com/ai-insights\">Cloudflare Radar</a>."
+      ],
+      "column": "Purpose"
+    },
+    {
+      "id": "radar-crawl-refer",
+      "title": "Pages crawled for each visit sent back",
+      "kind": "radar",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "metric": "crawl-refer",
+      "epoch": "2025-12-01",
+      "resample": 1,
+      "cumulative": false,
+      "primary": "OpenAI",
+      "unit": "pages crawled per visit",
+      "how": "Cloudflare Radar's ratio of pages an operator's crawlers fetch to the visits its products send to those sites, for each calendar month.",
+      "risk": "Apps often do not say where a visit came from, so the ratio overstates the imbalance for assistants used mainly in an app.",
+      "file_prefix": "radar-crawl-refer",
+      "tools": [
+        {
+          "name": "Anthropic",
+          "label": "Anthropic",
+          "method": "",
+          "query": "",
+          "slot": 1,
+          "key": "Anthropic"
+        },
+        {
+          "name": "OpenAI",
+          "label": "OpenAI",
+          "method": "",
+          "query": "",
+          "slot": 2,
+          "key": "OpenAI"
+        },
+        {
+          "name": "Perplexity",
+          "label": "Perplexity",
+          "method": "",
+          "query": "",
+          "slot": 3,
+          "key": "Perplexity"
+        },
+        {
+          "name": "Google",
+          "label": "Google",
+          "method": "",
+          "query": "",
+          "slot": 4,
+          "key": "Google"
+        },
+        {
+          "name": "Microsoft",
+          "label": "Microsoft",
+          "method": "",
+          "query": "",
+          "slot": 5,
+          "key": "Microsoft"
+        },
+        {
+          "name": "Mistral",
+          "label": "Mistral",
+          "method": "",
+          "query": "",
+          "slot": 6,
+          "key": "Mistral"
+        },
+        {
+          "name": "DuckDuckGo",
+          "label": "DuckDuckGo",
+          "method": "",
+          "query": "",
+          "slot": 7,
+          "key": "DuckDuckGo"
+        }
+      ],
+      "posts": [
+        {
+          "title": "indexing",
+          "url": "/indexing/",
+          "date": "2025-05-18"
+        }
+      ],
+      "claims": [],
+      "method": "Cloudflare Radar API, /radar/bots/crawlers/summary/CRAWL_REFER_RATIO, one request per calendar month. Months with no visits at all have no ratio and are left out.",
+      "caveats": [
+        "The ratio swings widely when an operator sends few visits.",
+        "Source: <a href=\"https://radar.cloudflare.com/ai-insights\">Cloudflare Radar</a>."
+      ],
+      "column": "Operator"
+    },
+    {
+      "id": "npm-agent-packages",
+      "title": "npm downloads of agent and protocol packages",
+      "kind": "npm",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "epoch": "2025-01-01",
+      "cumulative": false,
+      "primary": "MCP SDK",
+      "unit": "downloads per month",
+      "how": "Daily downloads from npm's public API, added up per month.",
+      "risk": "Automated builds download a package again on every run, and coding agents run more builds. Compare a package with React's line before reading its growth as adoption.",
+      "file_prefix": "npm-agent-packages",
+      "tools": [
+        {
+          "name": "MCP SDK",
+          "label": "MCP SDK",
+          "method": "npm package @modelcontextprotocol/sdk",
+          "query": "",
+          "slot": 1,
+          "package": "@modelcontextprotocol/sdk"
+        },
+        {
+          "name": "AI SDK",
+          "label": "AI SDK",
+          "method": "npm package ai",
+          "query": "",
+          "slot": 2,
+          "package": "ai"
+        },
+        {
+          "name": "Playwright MCP",
+          "label": "Playwright MCP",
+          "method": "npm package @playwright/mcp",
+          "query": "",
+          "slot": 3,
+          "package": "@playwright/mcp"
+        },
+        {
+          "name": "agent-browser",
+          "label": "agent-browser",
+          "method": "npm package agent-browser",
+          "query": "",
+          "slot": 4,
+          "package": "agent-browser"
+        },
+        {
+          "name": "Chrome DevTools MCP",
+          "label": "Chrome DevTools MCP",
+          "method": "npm package chrome-devtools-mcp",
+          "query": "",
+          "slot": 5,
+          "package": "chrome-devtools-mcp"
+        },
+        {
+          "name": "x402",
+          "label": "x402 payments",
+          "method": "npm package x402",
+          "query": "",
+          "slot": 6,
+          "package": "x402"
+        },
+        {
+          "name": "Web Bot Auth",
+          "label": "Web Bot Auth",
+          "method": "npm package web-bot-auth",
+          "query": "",
+          "slot": 7,
+          "package": "web-bot-auth"
+        },
+        {
+          "name": "React (baseline)",
+          "label": "React, for scale",
+          "method": "npm package react",
+          "query": "",
+          "slot": 8,
+          "package": "react"
+        },
+        {
+          "name": "Stagehand",
+          "label": "Stagehand",
+          "method": "npm package @browserbasehq/stagehand",
+          "query": "",
+          "package": "@browserbasehq/stagehand"
+        },
+        {
+          "name": "oidc-provider",
+          "label": "oidc-provider",
+          "method": "npm package oidc-provider",
+          "query": "",
+          "package": "oidc-provider"
+        }
+      ],
+      "posts": [
+        {
+          "title": "webmcp is the new web intents ... maybe",
+          "url": "/webmcp-is-the-new-web-intents/",
+          "date": "2026-04-27"
+        }
+      ],
+      "claims": [],
+      "method": "npm downloads API, https://api.npmjs.org/downloads/range, one request per package and year. The full history is fetched again on every run.",
+      "caveats": [
+        "npm occasionally publishes a day as zero. The samples column in the CSV gives the number of days with a count.",
+        "A package that is a dependency of a popular tool is downloaded without anyone choosing it."
+      ],
+      "column": "Package"
+    },
+    {
+      "id": "agent-directories",
+      "title": "Entries in agent directories",
+      "kind": "directories",
+      "page_file": "stats_web",
+      "granularity": "snapshot",
+      "primary": "MCP registry servers",
+      "unit": "entries listed",
+      "how": "The number of active servers in the official MCP registry and of paid resources in Coinbase's x402 directory, counted on the day of each run.",
+      "risk": "Being listed does not show that an entry works or that anyone uses it.",
+      "file_prefix": "agent-directories",
+      "tools": [
+        {
+          "name": "MCP registry servers",
+          "label": "Servers in the MCP registry",
+          "method": "distinct active server names",
+          "query": "",
+          "slot": 1,
+          "source": "mcp-registry"
+        },
+        {
+          "name": "x402 Bazaar resources",
+          "label": "Paid resources in the x402 Bazaar",
+          "method": "total in the discovery API",
+          "query": "",
+          "slot": 2,
+          "source": "x402-bazaar"
+        }
+      ],
+      "posts": [
+        {
+          "title": "webmcp is the new web intents ... maybe",
+          "url": "/webmcp-is-the-new-web-intents/",
+          "date": "2026-04-27"
+        }
+      ],
+      "claims": [],
+      "method": "Every page of https://registry.modelcontextprotocol.io/v0/servers is read and distinct active names are counted; the x402 figure is the total its discovery API reports.",
+      "caveats": [
+        "Neither directory publishes its history, so this starts with the first run on 24 December 2026."
+      ],
+      "column": "Directory"
+    },
+    {
+      "id": "site-builders",
+      "title": "Sites made with AI and visual builders",
+      "kind": "httparchive",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "epoch": "2025-01-01",
+      "cumulative": false,
+      "primary": "Lovable",
+      "unit": "origins, mobile",
+      "how": "Monthly counts of sites where the HTTP Archive crawl detects each builder. Lovable is the AI builder; the others are for comparison.",
+      "risk": "A minimum, not a total: only sites with enough Chrome visitors are crawled, and a site moved off the builder's hosting or cleaned of its markers is missed.",
+      "file_prefix": "httparchive-site-builders",
+      "tools": [
+        {
+          "name": "Lovable",
+          "label": "Lovable",
+          "method": "tech report adoption, rank ALL, mobile",
+          "query": "",
+          "slot": 1,
+          "technology": "Lovable",
+          "rank": "ALL",
+          "client": "mobile"
+        },
+        {
+          "name": "Framer",
+          "label": "Framer",
+          "method": "tech report adoption, rank ALL, mobile",
+          "query": "",
+          "slot": 2,
+          "technology": "Framer Sites",
+          "rank": "ALL",
+          "client": "mobile"
+        },
+        {
+          "name": "Webflow",
+          "label": "Webflow",
+          "method": "tech report adoption, rank ALL, mobile",
+          "query": "",
+          "slot": 3,
+          "technology": "Webflow",
+          "rank": "ALL",
+          "client": "mobile"
+        },
+        {
+          "name": "Wix",
+          "label": "Wix",
+          "method": "tech report adoption, rank ALL, mobile",
+          "query": "",
+          "slot": 4,
+          "technology": "Wix",
+          "rank": "ALL",
+          "client": "mobile"
+        }
+      ],
+      "posts": [
+        {
+          "title": "what happens to the cms when ai can build the site?",
+          "url": "/whither-cms/",
+          "date": "2025-07-05"
+        }
+      ],
+      "claims": [],
+      "method": "HTTP Archive tech report, https://cdn.httparchive.org/v1/adoption, one request per technology. The full history is fetched again on every run.",
+      "caveats": [
+        "Detection of Lovable starts in December 2025.",
+        "Other AI builders are not shown because detection does not work: Base44 fell from 165 sites to 4 between December 2025 and February 2026, and Replit has one site.",
+        "Hostinger's builder is left out because its count fell by two thirds between August and November 2026, which looks like a detection change.",
+        "The crawl itself covers fewer sites in late 2026 than a year earlier, which lowers every line."
+      ],
+      "column": "Builder"
+    },
+    {
+      "id": "site-count",
+      "title": "How many sites and domains there are",
+      "kind": "netcraft",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "epoch": "2025-01-01",
+      "cumulative": false,
+      "primary": "Sites",
+      "unit": "total",
+      "how": "Totals from the opening paragraph of Netcraft's monthly Web Server Survey.",
+      "risk": "Counts anything that answers, including parked domains and automatic pages. It says nothing about who or what made a site.",
+      "file_prefix": "netcraft-survey",
+      "tools": [
+        {
+          "name": "Sites",
+          "label": "Sites",
+          "method": "hostnames that answered",
+          "query": "",
+          "slot": 1,
+          "field": "sites"
+        },
+        {
+          "name": "Domains",
+          "label": "Domains",
+          "method": "unique domains",
+          "query": "",
+          "slot": 2,
+          "field": "domains"
+        }
+      ],
+      "posts": [
+        {
+          "title": "what happens to the cms when ai can build the site?",
+          "url": "/whither-cms/",
+          "date": "2025-07-05"
+        }
+      ],
+      "claims": [],
+      "method": "Netcraft Web Server Survey, one page per month at https://www.netcraft.com/blog/.",
+      "caveats": [
+        "The site total can drop from one survey to the next: August 2026 is 54 million below July, while domains rose."
+      ],
+      "column": "Measure"
+    },
+    {
+      "id": "arena-webdev",
+      "title": "Best web development score by lab",
+      "kind": "arena",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "config": "webdev",
+      "epoch": "2025-11-01",
+      "cumulative": false,
+      "primary": "Best overall",
+      "unit": "Arena WebDev rating",
+      "how": "The highest-rated model from each lab on the last leaderboard Arena published each month. People compare two web pages built from the same prompt and pick one.",
+      "risk": "It measures which page people prefer, not whether the code is correct or maintainable. Ratings are relative, so read the gaps between lines, not the height; the axis does not start at zero.",
+      "file_prefix": "arena-webdev",
+      "tools": [
+        {
+          "name": "Best overall",
+          "label": "Best of all models",
+          "method": "highest rating",
+          "query": ""
+        },
+        {
+          "name": "Anthropic",
+          "label": "Anthropic",
+          "method": "best model",
+          "query": "",
+          "slot": 1,
+          "organizations": [
+            "anthropic"
+          ]
+        },
+        {
+          "name": "OpenAI",
+          "label": "OpenAI",
+          "method": "best model",
+          "query": "",
+          "slot": 2,
+          "organizations": [
+            "openai"
+          ]
+        },
+        {
+          "name": "Google",
+          "label": "Google",
+          "method": "best model",
+          "query": "",
+          "slot": 3,
+          "organizations": [
+            "google"
+          ]
+        },
+        {
+          "name": "Best open-weight",
+          "label": "Best open-weight model",
+          "method": "best model with a licence other than Proprietary",
+          "query": "",
+          "slot": 4,
+          "open": true
+        }
+      ],
+      "posts": [
+        {
+          "title": "please mind the model gap",
+          "url": "/please-mind-the-model-gap/",
+          "date": "2026-05-23"
+        }
+      ],
+      "claims": [],
+      "method": "Arena's open dataset, https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset (CC BY 4.0), webdev leaderboard, overall category. The model behind each figure is in the samples column of the CSV.",
+      "caveats": [
+        "The published history starts in November 2025.",
+        "The same model can be listed at several reasoning settings; the best one counts."
+      ],
+      "column": "Lab",
+      "value_format": "score"
+    },
+    {
+      "id": "nextjs-evals",
+      "title": "Coding agents on Next.js tasks",
+      "kind": "nextjs-evals",
+      "page_file": "stats_web",
+      "granularity": "snapshot",
+      "value_format": "percent",
+      "cumulative": false,
+      "sort": "latest",
+      "chart_top": 8,
+      "unit": "% passed on the first attempt",
+      "how": "Vercel's evals give each agent a full application task in Next.js and count a pass only when every functional and browser check succeeds.",
+      "risk": "The 95% ranges are wide, about 14 points either side for the leader, so agents close together cannot be ranked. One framework, from the company that makes it.",
+      "file_prefix": "nextjs-evals",
+      "tools": [],
+      "posts": [
+        {
+          "title": "please mind the model gap",
+          "url": "/please-mind-the-model-gap/",
+          "date": "2026-05-23"
+        }
+      ],
+      "claims": [],
+      "method": "The current results table at <a href=\"https://nextjs.org/evals\">nextjs.org/evals</a>, dated with the page's own update date.",
+      "caveats": [
+        "The page keeps no history, so this starts with the results of 22 December 2026.",
+        "The Next.js version under test changes, so compare snapshots with care. The version and the range are in the samples column of the CSV."
+      ],
+      "column": "Model (agent)"
+    },
+    {
+      "id": "all-prs",
+      "title": "All public pull requests and issues",
+      "kind": "github-search",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "search": "issues",
+      "date_field": "created",
+      "epoch": "2025-09-01",
+      "resample": 2,
+      "cumulative": false,
+      "primary": "Pull requests opened",
+      "derived": [
+        {
+          "id": "ai-pr-share",
+          "title": "Share of all public pull requests",
+          "unit": "% of public pull requests per month",
+          "method": "numerator ÷ all public pull requests",
+          "how": "Each tool's pull requests, from the series above, divided by all public pull requests opened in the same month. Dependabot is included for scale.",
+          "risk": "A minimum for each tool: a pull request counts only if it carries the tool's marker or was opened by its bot account.",
+          "numerator_series": "ai-prs",
+          "tools": [
+            "Claude Code (body)",
+            "Cursor (author)",
+            "Devin (author)",
+            "Dependabot (author)"
+          ],
+          "denominator_tool": "Pull requests opened",
+          "claims": []
+        }
+      ],
+      "unit": "per month",
+      "how": "One GitHub issue search per calendar month with only a created date range.",
+      "risk": "Public repositories only. More pull requests is not more useful software, and one person working with an agent can open many.",
+      "file_prefix": "all-prs-monthly",
+      "tools": [
+        {
+          "name": "Pull requests opened",
+          "label": "Pull requests opened",
+          "method": "all pull requests",
+          "query": "is:pr",
+          "slot": 1
+        },
+        {
+          "name": "Pull requests merged",
+          "label": "Of those, merged so far",
+          "method": "merged by the day of the run",
+          "query": "is:pr is:merged",
+          "slot": 2
+        },
+        {
+          "name": "Issues opened",
+          "label": "Issues opened",
+          "method": "all issues",
+          "query": "is:issue",
+          "slot": 3
+        }
+      ],
+      "posts": [
+        {
+          "title": "damn claude, that's a lot of commits",
+          "url": "/damn-claude-thats-a-lot-of-commits/",
+          "date": "2026-03-30"
+        }
+      ],
+      "claims": [],
+      "method": "GitHub Search API, /search/issues, one query per row and month.",
+      "caveats": [
+        "GitHub's total_count is an estimate and settles for some weeks.",
+        "Pull requests opened late in a month have had less time to be merged when it is measured, so the newest month's merged count is low. Recent months are measured again on each run."
+      ],
+      "column": "Measure"
+    },
+    {
+      "id": "new-repositories",
+      "title": "New public repositories",
+      "kind": "github-search",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "search": "repositories",
+      "date_field": "created",
+      "epoch": "2025-01-01",
+      "resample": 1,
+      "cumulative": false,
+      "primary": "All repositories",
+      "unit": "repositories created per month",
+      "how": "One GitHub repository search per language and calendar month of creation.",
+      "risk": "Repositories deleted or made private since are missing, so older months are undercounted. Many new repositories are empty or tests.",
+      "file_prefix": "new-repositories",
+      "tools": [
+        {
+          "name": "All repositories",
+          "label": "All",
+          "method": "no language filter",
+          "query": "",
+          "slot": 1
+        },
+        {
+          "name": "Python",
+          "label": "Python",
+          "method": "main language Python",
+          "query": "language:Python",
+          "slot": 2
+        },
+        {
+          "name": "TypeScript",
+          "label": "TypeScript",
+          "method": "main language TypeScript",
+          "query": "language:TypeScript",
+          "slot": 3
+        },
+        {
+          "name": "JavaScript",
+          "label": "JavaScript",
+          "method": "main language JavaScript",
+          "query": "language:JavaScript",
+          "slot": 4
+        },
+        {
+          "name": "HTML",
+          "label": "HTML",
+          "method": "main language HTML",
+          "query": "language:HTML",
+          "slot": 5
+        },
+        {
+          "name": "Rust",
+          "label": "Rust",
+          "method": "main language Rust",
+          "query": "language:Rust",
+          "slot": 6
+        },
+        {
+          "name": "Go",
+          "label": "Go",
+          "method": "main language Go",
+          "query": "language:Go",
+          "slot": 7
+        }
+      ],
+      "posts": [
+        {
+          "title": "dead framework theory",
+          "url": "/dead-framework-theory/",
+          "date": "2025-10-12"
+        }
+      ],
+      "claims": [],
+      "method": "GitHub Search API, /search/repositories. Language is the one GitHub detects as the largest in the repository; repositories with no code have none.",
+      "caveats": [
+        "Forks are not included, which is GitHub search's default."
+      ],
+      "column": "Main language"
+    },
+    {
+      "id": "stackoverflow-questions",
+      "title": "New questions on Stack Overflow",
+      "kind": "stackexchange",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "epoch": "2022-01-01",
+      "resample": 3,
+      "cumulative": false,
+      "primary": "Stack Overflow",
+      "unit": "questions per month",
+      "how": "Questions created in each calendar month, counted by the Stack Exchange API.",
+      "risk": "Deleted questions are not counted, so every month is a little low. The fall began before ChatGPT was released in November 2022, so AI is not the only cause.",
+      "file_prefix": "stackoverflow-questions",
+      "tools": [
+        {
+          "name": "Stack Overflow",
+          "label": "Stack Overflow",
+          "method": "questions created",
+          "query": "",
+          "slot": 1,
+          "site": "stackoverflow",
+          "host": "stackoverflow.com"
+        }
+      ],
+      "posts": [
+        {
+          "title": "this transition feels different",
+          "url": "/transition/",
+          "date": "2025-05-09"
+        }
+      ],
+      "claims": [],
+      "method": "Stack Exchange API, /2.3/questions with filter=total, one request per month (UTC).",
+      "caveats": [
+        "Recent months are measured again on each run, because questions can be deleted after they are asked."
+      ],
+      "column": "Site"
     }
   ]
 }

@@ -87,8 +87,8 @@ def existing_complete(series):
 
 
 def web_search_url(search, query):
-    if search == "commits":
-        kind = "commits"
+    if search in ("commits", "repositories"):
+        kind = search
     else:
         kind = "pullrequests" if "is:pr" in query else "issues"
     return f"https://github.com/search?q={urllib.parse.quote(query)}&type={kind}"
@@ -97,7 +97,7 @@ def web_search_url(search, query):
 class Searcher:
     def __init__(self, token, search):
         self.token = token
-        self.endpoint = f"https://api.github.com/search/{'commits' if search == 'commits' else 'issues'}"
+        self.endpoint = f"https://api.github.com/search/{search if search in ('commits', 'repositories') else 'issues'}"
 
     def count(self, query):
         url = f"{self.endpoint}?{urllib.parse.urlencode({'q': query, 'per_page': 1})}"

@@ -555,6 +555,9 @@ def case_github_search_urls():
     assert mod.web_search_url("commits", query) == f"https://github.com/search?q={encoded}&type=commits"
     assert mod.web_search_url("issues", "is:pr label:bug").endswith("&type=pullrequests")
     assert mod.web_search_url("issues", "is:issue label:bug").endswith("&type=issues")
+    assert mod.web_search_url("repositories", "language:Rust").endswith("&type=repositories")
+    assert mod.Searcher("t", "repositories").endpoint.endswith("/search/repositories")
+    assert mod.Searcher("t", "issues").endpoint.endswith("/search/issues")
 
 
 def case_github_write_csv_merges_and_medians():
@@ -933,7 +936,242 @@ def case_model_halflife_over_cap_body_refused():
     assert resp.consumed <= mod.MODEL_LIST_MAX_BYTES + 1, resp.consumed
 
 
+# --- the sources added for the agent web and software chapters ---------------
+
+def source_main(module, series, responses, run_date="2026-03-02", existing=None):
+    """Run collect-<module>.main() on stubbed responses; return (rows, stub).
+    existing is an earlier run's CSV as {run date: rows}."""
+    mod = load("stats_collect_" + module.replace("-", "_"), f"tools/stats/collect-{module}.py")
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    (tmp / "data").mkdir()
+    series = {"id": "t", "file_prefix": "t", "granularity": "monthly", **series}
+    (tmp / "series.json").write_text(json.dumps({"series": [series]}), encoding="utf-8")
+    for day, rows in (existing or {}).items():
+        with (tmp / "data" / f"t-{day}.csv").open("w", encoding="utf-8", newline="") as f:
+            csv.writer(f).writerows([common.CSV_HEADER, *rows])
+    saved, argv = (common.CONFIG, common.DATA_DIR), sys.argv
+    common.CONFIG, common.DATA_DIR = str(tmp / "series.json"), str(tmp / "data")
+    sys.argv = [f"collect-{module}.py", "--series", "t", "--run-date", run_date]
+    stub = Stub([r if isinstance(r, (Exception, FakeResponse)) else
+                 FakeResponse(r if isinstance(r, (str, bytes)) else json.dumps(r)) for r in responses])
+    try:
+        with stub:
+            mod.main()
+    finally:
+        (common.CONFIG, common.DATA_DIR), sys.argv = saved, argv
+        written = tmp / "data" / f"t-{run_date}.csv"
+        stub.rows = list(csv.reader(written.open(encoding="utf-8", newline="")))[1:] if written.exists() else None
+        source_main.last = stub
+    return stub.rows, stub
+
+
+def api_error(code, payload):
+    return http_error(code, json.dumps(payload))
+
+
+NETCRAFT = {"kind": "netcraft", "epoch": "2026-01-01",
+            "tools": [{"name": "Sites", "field": "sites"}, {"name": "Domains", "field": "domains"}]}
+
+
+def netcraft_page(sites):
+    return (f"<p>In the survey we received responses from <b>{sites}</b> sites across 333,954,536 domains "
+            "and 15,859,723 web-facing computers.</p>")
+
+
+def case_chromestatus_reads_one_counter_per_tool():
+    week = aligned_week()
+    timeline = lambda v: ")]}'\n" + json.dumps([{"date": week.isoformat(), "day_percentage": v, "property_name": "p"}])
+    mod = load("stats_collect_chromestatus", "tools/stats/collect-chromestatus.py")
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    (tmp / "series.json").write_text(json.dumps({"series": [{
+        "id": "t", "kind": "chromestatus", "epoch": "2020-01-01", "file_prefix": "t", "decimals": 6,
+        "tools": [{"name": "A", "bucket_id": 1}, {"name": "B", "bucket_id": 2}]}]}), encoding="utf-8")
+    mod.CONFIG, mod.DATA_DIR, argv = str(tmp / "series.json"), str(tmp), sys.argv
+    sys.argv = ["collect-chromestatus.py", "--series", "t", "--run-date", "2026-03-02"]
+    try:
+        with Stub([FakeResponse(timeline(0.01)), FakeResponse(timeline(0.0000065))]):
+            mod.main()
+    finally:
+        sys.argv = argv
+    rows = list(csv.reader((tmp / "t-2026-03-02.csv").open(encoding="utf-8", newline="")))[1:]
+    assert [(r[0], float(r[4])) for r in rows] == [("A", 1.0), ("B", 0.00065)], rows
+
+
+def case_httparchive_reads_one_technology_per_tool():
+    mod = load("stats_collect_httparchive", "tools/stats/collect-httparchive.py")
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    (tmp / "series.json").write_text(json.dumps({"series": [{
+        "id": "t", "kind": "httparchive", "epoch": "2026-01-01", "file_prefix": "t",
+        "tools": [{"name": "A", "technology": "Tech A"}, {"name": "B", "technology": "Tech B"}]}]}), encoding="utf-8")
+    mod.CONFIG, mod.DATA_DIR, argv = str(tmp / "series.json"), str(tmp), sys.argv
+    sys.argv = ["collect-httparchive.py", "--series", "t", "--run-date", "2026-03-02"]
+    month = lambda n: json.dumps([{"date": "2026-01-01", "adoption": {"mobile": n}}])
+    try:
+        with Stub([FakeResponse(month(1)), FakeResponse(month(2))]) as stub:
+            mod.main()
+    finally:
+        sys.argv = argv
+    rows = list(csv.reader((tmp / "t-2026-03-02.csv").open(encoding="utf-8", newline="")))[1:]
+    assert stub.calls == 2 and [(r[0], r[4]) for r in rows] == [("A", "1"), ("B", "2")], rows
+    assert rows[1][5].endswith("tech=Tech%20B"), rows[1]
+
+
+def case_netcraft_reads_totals_and_skips_unpublished():
+    rows, _ = source_main("netcraft", NETCRAFT, [netcraft_page("1,546,204,128"), http_error(404, "")])
+    assert [r[:5] for r in rows] == [["Sites", "2026-01-01", "2026-01-31", "monthly", "1546204128"],
+                                     ["Domains", "2026-01-01", "2026-01-31", "monthly", "333954536"]], rows
+
+
+def case_netcraft_rejects_a_reworded_page():
+    expect_data_error(lambda: source_main("netcraft", NETCRAFT, ["<p>The survey found many sites.</p>"]), "netcraft wording")
+    assert source_main.last.rows is None, "a failed run must not write a CSV"
+
+
+def case_source_measures_only_missing_and_recent_months():
+    row = lambda month, end: ["Sites", month, end, "monthly", "1", "u", "1"]
+    earlier = {"2026-02-02": [row("2026-01-01", "2026-01-31")]}
+    rows, stub = source_main("netcraft", NETCRAFT, [netcraft_page("2")], existing=earlier)
+    assert stub.calls == 1 and {r[1] for r in rows} == {"2026-02-01"}, rows
+    _, stub = source_main("netcraft", {**NETCRAFT, "resample": 2}, [netcraft_page("2")], existing=earlier)
+    assert stub.calls == 2, "resample measures the last complete months again"
+
+
+def case_npm_sums_days_from_the_first_download():
+    days = [{"day": "2026-01-31", "downloads": 0}, {"day": "2026-02-01", "downloads": 5},
+            {"day": "2026-02-02", "downloads": 0}, {"day": "2026-02-03", "downloads": 7}]
+    series = {"kind": "npm", "epoch": "2026-01-01", "tools": [{"name": "X", "package": "@a/x"}]}
+    rows, _ = source_main("npm", series, [{"package": "@a/x", "downloads": days}])
+    assert len(rows) == 1 and rows[0][1] == "2026-02-01" and rows[0][4] == "12" and rows[0][6] == "2", rows
+    expect_data_error(lambda: source_main("npm", series, [{"package": "@a/x", "downloads": [{"day": "2026-01-01", "downloads": -1}]}]), "npm negative")
+    expect_data_error(lambda: source_main("npm", series, [{"package": "other", "downloads": days}]), "npm other package")
+
+
+STACK = {"kind": "stackexchange", "epoch": "2026-01-01", "tools": [{"name": "SO", "site": "stackoverflow", "host": "stackoverflow.com"}]}
+
+
+def case_stackexchange_keeps_newest_months_when_quota_ends():
+    spent = api_error(400, {"error_name": "throttle_violation", "error_message": "more requests available in 22893 seconds"})
+    try:
+        source_main("stackexchange", STACK, [{"total": 717}, spent])
+    except SystemExit as err:
+        assert "22893" in str(err), err
+    else:
+        raise AssertionError("a spent quota must end the run with an error")
+    assert [(r[1], r[4]) for r in source_main.last.rows] == [("2026-02-01", "717")], source_main.last.rows
+
+
+def case_stackexchange_waits_out_a_short_throttle():
+    short = api_error(400, {"error_name": "throttle_violation", "error_message": "more requests available in 9 seconds"})
+    rows, stub = source_main("stackexchange", STACK, [short, {"total": 3}, {"total": 4}])
+    assert 10 in stub.sleeps and [r[4] for r in rows] == ["4", "3"], (stub.sleeps, rows)
+    expect_data_error(lambda: source_main("stackexchange", STACK, [api_error(400, {"error_name": "bad_parameter"})]), "stackexchange error")
+
+
+def arena_row(model, org, rating, licence="Proprietary"):
+    return {"row": {"model_name": model, "organization": org, "rating": rating, "license": licence,
+                    "leaderboard_publish_date": "2026-02-20"}}
+
+
+ARENA = {"kind": "arena", "config": "webdev", "epoch": "2026-02-01",
+         "tools": [{"name": "Best"}, {"name": "B", "organizations": ["b"]}, {"name": "Open", "open": True}, {"name": "None", "organizations": ["z"]}]}
+
+
+def case_arena_picks_the_best_model_per_group():
+    board = [arena_row("a1", "a", 1500.4), arena_row("b1", "b", 1400), arena_row("b2", "b", 1450), arena_row("o", "a", 1300, "MIT")]
+    first = {"rows": board[:1], "num_rows_total": 4}
+    rows, stub = source_main("arena", ARENA, [first, {"rows": board[:2], "num_rows_total": 4}, {"rows": board[2:], "num_rows_total": 4}])
+    assert stub.calls == 3, "a leaderboard longer than one page is read to the end"
+    assert [(r[0], r[4], r[6]) for r in rows] == [("Best", "1500", "a1 on 2026-02-20"), ("B", "1450", "b2 on 2026-02-20"),
+                                                  ("Open", "1300", "o on 2026-02-20")], rows
+
+
+def case_arena_rejects_missing_rows_and_bad_ratings():
+    head = {"rows": [arena_row("a", "a", 1)], "num_rows_total": 1}
+    expect_data_error(lambda: source_main("arena", ARENA, [head, {"rows": [], "num_rows_total": 9}]), "arena short page")
+    expect_data_error(lambda: source_main("arena", ARENA, [head, {"rows": [arena_row("a", "a", float("inf"))], "num_rows_total": 1}]), "arena rating")
+
+
+EVALS = """- **Last updated:** December 22, 2026
+
+## Models on Next.js 16.5
+
+| Model | Harness | pass@1 | Cost |
+| --- | --- | --- | --- |
+| Model A | Tool X | 44% (31%–58%) | $6 |
+| All 9 models | — | 19% (15%–23%) | $2 |
+
+## Progress across releases
+
+| Next.js 16.3.8 | 16% (11%–24%) | 5% (1%–9%) |
+"""
+
+
+def case_nextjs_evals_reads_the_model_table_only():
+    series = {"kind": "nextjs-evals", "granularity": "snapshot", "tools": []}
+    rows, _ = source_main("nextjs-evals", series, [EVALS])
+    assert rows == [["Model A (Tool X)", "2026-12-22", "2026-12-22", "snapshot", "44.0", "https://nextjs.org/evals",
+                     "Next.js 16.5, 95% range 31%–58%"]], rows
+    expect_data_error(lambda: source_main("nextjs-evals", series, ["# Next.js Agent Evals"]), "nextjs layout")
+
+
+def case_directories_walks_every_page():
+    entry = lambda name, status="active": {"server": {"name": name}, "_meta": {"io.modelcontextprotocol.registry/official": {"status": status}}}
+    series = {"kind": "directories", "granularity": "snapshot", "tools": [{"name": "MCP", "source": "mcp-registry"}]}
+    pages = [{"servers": [entry("a"), entry("b", "deleted")], "metadata": {"nextCursor": "b:1"}},
+             {"servers": [entry("a"), entry("c")], "metadata": {}}]
+    rows, _ = source_main("directories", series, pages)
+    assert rows[0][4] == "2", rows
+    expect_data_error(lambda: source_main("directories", series, pages[:1]), "a cursor that never moves")
+
+
+def radar(summary, **meta):
+    return {"success": True, "result": {"summary_0": summary, "meta": meta}}
+
+
+def radar_series(metric, *keys):
+    return {"kind": "radar", "metric": metric, "epoch": "2026-02-01", "tools": [{"name": k, "key": k} for k in keys]}
+
+
+def case_radar_readiness_is_a_share_of_scanned_domains():
+    body = radar({"webMcp": "50", "x402": "1"}, date="2026-02-23", successfulDomains=1000)
+    rows, _ = source_main("radar", radar_series("readiness", "webMcp", "x402", "later"), [body])
+    assert [(r[0], r[4]) for r in rows] == [("webMcp", "5.0"), ("x402", "0.1")], rows
+    stale = radar({"webMcp": "50"}, date="2026-01-26", successfulDomains=1000)
+    expect_data_error(lambda: source_main("radar", radar_series("readiness", "webMcp"), [stale]), "scan from another month")
+
+
+def case_radar_ratio_skips_infinity_and_shares_stay_in_range():
+    rows, _ = source_main("radar", radar_series("crawl-refer", "A", "B"), [radar({"A": "inf", "B": "549.80535"})])
+    assert [(r[0], r[4]) for r in rows] == [("B", "549.805")], rows
+    expect_data_error(lambda: source_main("radar", radar_series("request-share", "HUMAN"), [radar({"HUMAN": "101"})]), "radar share")
+
+
+def case_radar_names_the_token_it_needs():
+    try:
+        source_main("radar", radar_series("purpose", "Search"), [api_error(400, {"success": False})])
+    except SystemExit as err:
+        assert "Radar > Read" in str(err), err
+    else:
+        raise AssertionError("a refused request must end the run")
+    assert source_main.last.rows is None
+
+
 CASES = {
+    "chromestatus-reads-one-counter-per-tool": case_chromestatus_reads_one_counter_per_tool,
+    "httparchive-reads-one-technology-per-tool": case_httparchive_reads_one_technology_per_tool,
+    "netcraft-reads-totals-and-skips-unpublished": case_netcraft_reads_totals_and_skips_unpublished,
+    "netcraft-rejects-a-reworded-page": case_netcraft_rejects_a_reworded_page,
+    "source-measures-only-missing-and-recent-months": case_source_measures_only_missing_and_recent_months,
+    "npm-sums-days-from-the-first-download": case_npm_sums_days_from_the_first_download,
+    "stackexchange-keeps-newest-months-when-quota-ends": case_stackexchange_keeps_newest_months_when_quota_ends,
+    "stackexchange-waits-out-a-short-throttle": case_stackexchange_waits_out_a_short_throttle,
+    "arena-picks-the-best-model-per-group": case_arena_picks_the_best_model_per_group,
+    "arena-rejects-missing-rows-and-bad-ratings": case_arena_rejects_missing_rows_and_bad_ratings,
+    "nextjs-evals-reads-the-model-table-only": case_nextjs_evals_reads_the_model_table_only,
+    "directories-walks-every-page": case_directories_walks_every_page,
+    "radar-readiness-is-a-share-of-scanned-domains": case_radar_readiness_is_a_share_of_scanned_domains,
+    "radar-ratio-skips-infinity-and-shares-stay-in-range": case_radar_ratio_skips_infinity_and_shares_stay_in_range,
+    "radar-names-the-token-it-needs": case_radar_names_the_token_it_needs,
     "common-rejects-non-numeric": case_common_rejects_non_numeric,
     "common-rejects-non-finite": case_common_rejects_non_finite,
     "common-rejects-boolean": case_common_rejects_boolean,

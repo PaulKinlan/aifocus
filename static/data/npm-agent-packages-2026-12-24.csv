@@ -1,0 +1,209 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+MCP SDK,2025-01-01,2025-01-31,monthly,176533,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2025-02-01,2025-02-28,monthly,350914,https://www.npmjs.com/package/@modelcontextprotocol/sdk,28
+MCP SDK,2025-03-01,2025-03-31,monthly,1874545,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2025-04-01,2025-04-30,monthly,4212709,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2025-05-01,2025-05-31,monthly,20933359,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2025-06-01,2025-06-30,monthly,16837593,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2025-07-01,2025-07-31,monthly,21605761,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2025-08-01,2025-08-31,monthly,24658353,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2025-09-01,2025-09-30,monthly,31258519,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2025-10-01,2025-10-31,monthly,33786684,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2025-11-01,2025-11-30,monthly,35008987,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2025-12-01,2025-12-31,monthly,38516712,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-01-01,2026-01-31,monthly,50249918,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-02-01,2026-02-28,monthly,71656771,https://www.npmjs.com/package/@modelcontextprotocol/sdk,28
+MCP SDK,2026-03-01,2026-03-31,monthly,141911796,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-04-01,2026-04-30,monthly,140092905,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2026-05-01,2026-05-31,monthly,153164130,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-06-01,2026-06-30,monthly,171229606,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2026-07-01,2026-07-31,monthly,202755593,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-08-01,2026-08-31,monthly,225916792,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-09-01,2026-09-30,monthly,269930250,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+MCP SDK,2026-10-01,2026-10-31,monthly,366183891,https://www.npmjs.com/package/@modelcontextprotocol/sdk,31
+MCP SDK,2026-11-01,2026-11-30,monthly,378566920,https://www.npmjs.com/package/@modelcontextprotocol/sdk,30
+AI SDK,2025-01-01,2025-01-31,monthly,3852074,https://www.npmjs.com/package/ai,31
+AI SDK,2025-02-01,2025-02-28,monthly,4830257,https://www.npmjs.com/package/ai,28
+AI SDK,2025-03-01,2025-03-31,monthly,4558190,https://www.npmjs.com/package/ai,31
+AI SDK,2025-04-01,2025-04-30,monthly,4529714,https://www.npmjs.com/package/ai,30
+AI SDK,2025-05-01,2025-05-31,monthly,5763834,https://www.npmjs.com/package/ai,31
+AI SDK,2025-06-01,2025-06-30,monthly,7222513,https://www.npmjs.com/package/ai,30
+AI SDK,2025-07-01,2025-07-31,monthly,8646862,https://www.npmjs.com/package/ai,31
+AI SDK,2025-08-01,2025-08-31,monthly,9904012,https://www.npmjs.com/package/ai,31
+AI SDK,2025-09-01,2025-09-30,monthly,12166333,https://www.npmjs.com/package/ai,30
+AI SDK,2025-10-01,2025-10-31,monthly,17214554,https://www.npmjs.com/package/ai,31
+AI SDK,2025-11-01,2025-11-30,monthly,19965492,https://www.npmjs.com/package/ai,30
+AI SDK,2025-12-01,2025-12-31,monthly,20497387,https://www.npmjs.com/package/ai,31
+AI SDK,2026-01-01,2026-01-31,monthly,26052688,https://www.npmjs.com/package/ai,31
+AI SDK,2026-02-01,2026-02-28,monthly,31880725,https://www.npmjs.com/package/ai,28
+AI SDK,2026-03-01,2026-03-31,monthly,44430907,https://www.npmjs.com/package/ai,31
+AI SDK,2026-04-01,2026-04-30,monthly,49229094,https://www.npmjs.com/package/ai,30
+AI SDK,2026-05-01,2026-05-31,monthly,55975542,https://www.npmjs.com/package/ai,31
+AI SDK,2026-06-01,2026-06-30,monthly,66214479,https://www.npmjs.com/package/ai,30
+AI SDK,2026-07-01,2026-07-31,monthly,80141669,https://www.npmjs.com/package/ai,31
+AI SDK,2026-08-01,2026-08-31,monthly,95504622,https://www.npmjs.com/package/ai,31
+AI SDK,2026-09-01,2026-09-30,monthly,124031258,https://www.npmjs.com/package/ai,30
+AI SDK,2026-10-01,2026-10-31,monthly,174168169,https://www.npmjs.com/package/ai,31
+AI SDK,2026-11-01,2026-11-30,monthly,193259083,https://www.npmjs.com/package/ai,30
+Playwright MCP,2025-03-01,2025-03-31,monthly,22661,https://www.npmjs.com/package/@playwright/mcp,19
+Playwright MCP,2025-04-01,2025-04-30,monthly,166871,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2025-05-01,2025-05-31,monthly,292210,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2025-06-01,2025-06-30,monthly,360974,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2025-07-01,2025-07-31,monthly,1031021,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2025-08-01,2025-08-31,monthly,1627604,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2025-09-01,2025-09-30,monthly,2217194,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2025-10-01,2025-10-31,monthly,2749629,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2025-11-01,2025-11-30,monthly,3298211,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2025-12-01,2025-12-31,monthly,3896660,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-01-01,2026-01-31,monthly,5003926,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-02-01,2026-02-28,monthly,5800893,https://www.npmjs.com/package/@playwright/mcp,28
+Playwright MCP,2026-03-01,2026-03-31,monthly,8223562,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-04-01,2026-04-30,monthly,10819074,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2026-05-01,2026-05-31,monthly,14064005,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-06-01,2026-06-30,monthly,24160090,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2026-07-01,2026-07-31,monthly,28334951,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-08-01,2026-08-31,monthly,25700340,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-09-01,2026-09-30,monthly,34828511,https://www.npmjs.com/package/@playwright/mcp,30
+Playwright MCP,2026-10-01,2026-10-31,monthly,36482182,https://www.npmjs.com/package/@playwright/mcp,31
+Playwright MCP,2026-11-01,2026-11-30,monthly,44071267,https://www.npmjs.com/package/@playwright/mcp,30
+agent-browser,2026-01-01,2026-01-31,monthly,157325,https://www.npmjs.com/package/agent-browser,21
+agent-browser,2026-02-01,2026-02-28,monthly,2735781,https://www.npmjs.com/package/agent-browser,28
+agent-browser,2026-03-01,2026-03-31,monthly,2385983,https://www.npmjs.com/package/agent-browser,31
+agent-browser,2026-04-01,2026-04-30,monthly,2605038,https://www.npmjs.com/package/agent-browser,30
+agent-browser,2026-05-01,2026-05-31,monthly,3321887,https://www.npmjs.com/package/agent-browser,31
+agent-browser,2026-06-01,2026-06-30,monthly,4520319,https://www.npmjs.com/package/agent-browser,30
+agent-browser,2026-07-01,2026-07-31,monthly,5109907,https://www.npmjs.com/package/agent-browser,31
+agent-browser,2026-08-01,2026-08-31,monthly,5449400,https://www.npmjs.com/package/agent-browser,31
+agent-browser,2026-09-01,2026-09-30,monthly,7671892,https://www.npmjs.com/package/agent-browser,30
+agent-browser,2026-10-01,2026-10-31,monthly,9796914,https://www.npmjs.com/package/agent-browser,31
+agent-browser,2026-11-01,2026-11-30,monthly,11162439,https://www.npmjs.com/package/agent-browser,30
+Chrome DevTools MCP,2025-05-01,2025-05-31,monthly,68,https://www.npmjs.com/package/chrome-devtools-mcp,13
+Chrome DevTools MCP,2025-06-01,2025-06-30,monthly,15,https://www.npmjs.com/package/chrome-devtools-mcp,10
+Chrome DevTools MCP,2025-07-01,2025-07-31,monthly,18,https://www.npmjs.com/package/chrome-devtools-mcp,13
+Chrome DevTools MCP,2025-08-01,2025-08-31,monthly,38,https://www.npmjs.com/package/chrome-devtools-mcp,22
+Chrome DevTools MCP,2025-09-01,2025-09-30,monthly,100556,https://www.npmjs.com/package/chrome-devtools-mcp,26
+Chrome DevTools MCP,2025-10-01,2025-10-31,monthly,481907,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2025-11-01,2025-11-30,monthly,466212,https://www.npmjs.com/package/chrome-devtools-mcp,30
+Chrome DevTools MCP,2025-12-01,2025-12-31,monthly,555330,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-01-01,2026-01-31,monthly,1313461,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-02-01,2026-02-28,monthly,1654939,https://www.npmjs.com/package/chrome-devtools-mcp,28
+Chrome DevTools MCP,2026-03-01,2026-03-31,monthly,2560005,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-04-01,2026-04-30,monthly,3973648,https://www.npmjs.com/package/chrome-devtools-mcp,30
+Chrome DevTools MCP,2026-05-01,2026-05-31,monthly,9461204,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-06-01,2026-06-30,monthly,10879722,https://www.npmjs.com/package/chrome-devtools-mcp,30
+Chrome DevTools MCP,2026-07-01,2026-07-31,monthly,9618284,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-08-01,2026-08-31,monthly,11488927,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-09-01,2026-09-30,monthly,9430669,https://www.npmjs.com/package/chrome-devtools-mcp,30
+Chrome DevTools MCP,2026-10-01,2026-10-31,monthly,10541517,https://www.npmjs.com/package/chrome-devtools-mcp,31
+Chrome DevTools MCP,2026-11-01,2026-11-30,monthly,9962079,https://www.npmjs.com/package/chrome-devtools-mcp,30
+x402,2025-02-01,2025-02-28,monthly,60,https://www.npmjs.com/package/x402,6
+x402,2025-03-01,2025-03-31,monthly,157,https://www.npmjs.com/package/x402,15
+x402,2025-04-01,2025-04-30,monthly,1359,https://www.npmjs.com/package/x402,25
+x402,2025-05-01,2025-05-31,monthly,4696,https://www.npmjs.com/package/x402,31
+x402,2025-06-01,2025-06-30,monthly,9899,https://www.npmjs.com/package/x402,30
+x402,2025-07-01,2025-07-31,monthly,15659,https://www.npmjs.com/package/x402,31
+x402,2025-08-01,2025-08-31,monthly,29699,https://www.npmjs.com/package/x402,31
+x402,2025-09-01,2025-09-30,monthly,46502,https://www.npmjs.com/package/x402,30
+x402,2025-10-01,2025-10-31,monthly,139092,https://www.npmjs.com/package/x402,31
+x402,2025-11-01,2025-11-30,monthly,165887,https://www.npmjs.com/package/x402,30
+x402,2025-12-01,2025-12-31,monthly,239456,https://www.npmjs.com/package/x402,31
+x402,2026-01-01,2026-01-31,monthly,317057,https://www.npmjs.com/package/x402,31
+x402,2026-02-01,2026-02-28,monthly,398840,https://www.npmjs.com/package/x402,28
+x402,2026-03-01,2026-03-31,monthly,630795,https://www.npmjs.com/package/x402,31
+x402,2026-04-01,2026-04-30,monthly,734759,https://www.npmjs.com/package/x402,30
+x402,2026-05-01,2026-05-31,monthly,1035111,https://www.npmjs.com/package/x402,31
+x402,2026-06-01,2026-06-30,monthly,1152392,https://www.npmjs.com/package/x402,30
+x402,2026-07-01,2026-07-31,monthly,1434783,https://www.npmjs.com/package/x402,31
+x402,2026-08-01,2026-08-31,monthly,1604778,https://www.npmjs.com/package/x402,31
+x402,2026-09-01,2026-09-30,monthly,2014217,https://www.npmjs.com/package/x402,30
+x402,2026-10-01,2026-10-31,monthly,2832783,https://www.npmjs.com/package/x402,31
+x402,2026-11-01,2026-11-30,monthly,2835640,https://www.npmjs.com/package/x402,30
+Web Bot Auth,2025-04-01,2025-04-30,monthly,325,https://www.npmjs.com/package/web-bot-auth,14
+Web Bot Auth,2025-05-01,2025-05-31,monthly,294,https://www.npmjs.com/package/web-bot-auth,26
+Web Bot Auth,2025-06-01,2025-06-30,monthly,197,https://www.npmjs.com/package/web-bot-auth,28
+Web Bot Auth,2025-07-01,2025-07-31,monthly,263,https://www.npmjs.com/package/web-bot-auth,27
+Web Bot Auth,2025-08-01,2025-08-31,monthly,312,https://www.npmjs.com/package/web-bot-auth,28
+Web Bot Auth,2025-09-01,2025-09-30,monthly,561,https://www.npmjs.com/package/web-bot-auth,28
+Web Bot Auth,2025-10-01,2025-10-31,monthly,885,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2025-11-01,2025-11-30,monthly,7474,https://www.npmjs.com/package/web-bot-auth,30
+Web Bot Auth,2025-12-01,2025-12-31,monthly,5332,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-01-01,2026-01-31,monthly,5177,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-02-01,2026-02-28,monthly,14715,https://www.npmjs.com/package/web-bot-auth,28
+Web Bot Auth,2026-03-01,2026-03-31,monthly,18469,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-04-01,2026-04-30,monthly,39993,https://www.npmjs.com/package/web-bot-auth,30
+Web Bot Auth,2026-05-01,2026-05-31,monthly,59748,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-06-01,2026-06-30,monthly,52769,https://www.npmjs.com/package/web-bot-auth,30
+Web Bot Auth,2026-07-01,2026-07-31,monthly,90539,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-08-01,2026-08-31,monthly,272508,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-09-01,2026-09-30,monthly,709672,https://www.npmjs.com/package/web-bot-auth,30
+Web Bot Auth,2026-10-01,2026-10-31,monthly,1071978,https://www.npmjs.com/package/web-bot-auth,31
+Web Bot Auth,2026-11-01,2026-11-30,monthly,1031237,https://www.npmjs.com/package/web-bot-auth,30
+React (baseline),2025-01-01,2025-01-31,monthly,119084176,https://www.npmjs.com/package/react,31
+React (baseline),2025-02-01,2025-02-28,monthly,127964819,https://www.npmjs.com/package/react,28
+React (baseline),2025-03-01,2025-03-31,monthly,142777706,https://www.npmjs.com/package/react,31
+React (baseline),2025-04-01,2025-04-30,monthly,162302571,https://www.npmjs.com/package/react,30
+React (baseline),2025-05-01,2025-05-31,monthly,164758694,https://www.npmjs.com/package/react,31
+React (baseline),2025-06-01,2025-06-30,monthly,185729287,https://www.npmjs.com/package/react,30
+React (baseline),2025-07-01,2025-07-31,monthly,187913732,https://www.npmjs.com/package/react,31
+React (baseline),2025-08-01,2025-08-31,monthly,191401715,https://www.npmjs.com/package/react,31
+React (baseline),2025-09-01,2025-09-30,monthly,192326808,https://www.npmjs.com/package/react,30
+React (baseline),2025-10-01,2025-10-31,monthly,216794500,https://www.npmjs.com/package/react,31
+React (baseline),2025-11-01,2025-11-30,monthly,214020736,https://www.npmjs.com/package/react,30
+React (baseline),2025-12-01,2025-12-31,monthly,236129342,https://www.npmjs.com/package/react,31
+React (baseline),2026-01-01,2026-01-31,monthly,275446152,https://www.npmjs.com/package/react,31
+React (baseline),2026-02-01,2026-02-28,monthly,333340617,https://www.npmjs.com/package/react,28
+React (baseline),2026-03-01,2026-03-31,monthly,464131240,https://www.npmjs.com/package/react,31
+React (baseline),2026-04-01,2026-04-30,monthly,526277028,https://www.npmjs.com/package/react,30
+React (baseline),2026-05-01,2026-05-31,monthly,562038855,https://www.npmjs.com/package/react,31
+React (baseline),2026-06-01,2026-06-30,monthly,623124800,https://www.npmjs.com/package/react,30
+React (baseline),2026-07-01,2026-07-31,monthly,705619835,https://www.npmjs.com/package/react,31
+React (baseline),2026-08-01,2026-08-31,monthly,732069689,https://www.npmjs.com/package/react,31
+React (baseline),2026-09-01,2026-09-30,monthly,853216577,https://www.npmjs.com/package/react,30
+React (baseline),2026-10-01,2026-10-31,monthly,1047347677,https://www.npmjs.com/package/react,31
+React (baseline),2026-11-01,2026-11-30,monthly,1108686812,https://www.npmjs.com/package/react,30
+Stagehand,2025-01-01,2025-01-31,monthly,426026,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2025-02-01,2025-02-28,monthly,771117,https://www.npmjs.com/package/@browserbasehq/stagehand,28
+Stagehand,2025-03-01,2025-03-31,monthly,951152,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2025-04-01,2025-04-30,monthly,1108533,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2025-05-01,2025-05-31,monthly,1303346,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2025-06-01,2025-06-30,monthly,1416543,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2025-07-01,2025-07-31,monthly,1707918,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2025-08-01,2025-08-31,monthly,1806954,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2025-09-01,2025-09-30,monthly,1884810,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2025-10-01,2025-10-31,monthly,2126905,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2025-11-01,2025-11-30,monthly,1815952,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2025-12-01,2025-12-31,monthly,1875858,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-01-01,2026-01-31,monthly,2139766,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-02-01,2026-02-28,monthly,2198197,https://www.npmjs.com/package/@browserbasehq/stagehand,28
+Stagehand,2026-03-01,2026-03-31,monthly,2900606,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-04-01,2026-04-30,monthly,3117264,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2026-05-01,2026-05-31,monthly,3939147,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-06-01,2026-06-30,monthly,4815377,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2026-07-01,2026-07-31,monthly,5072647,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-08-01,2026-08-31,monthly,6004999,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-09-01,2026-09-30,monthly,7581523,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+Stagehand,2026-10-01,2026-10-31,monthly,9583741,https://www.npmjs.com/package/@browserbasehq/stagehand,31
+Stagehand,2026-11-01,2026-11-30,monthly,10859923,https://www.npmjs.com/package/@browserbasehq/stagehand,30
+oidc-provider,2025-01-01,2025-01-31,monthly,262229,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2025-02-01,2025-02-28,monthly,284763,https://www.npmjs.com/package/oidc-provider,28
+oidc-provider,2025-03-01,2025-03-31,monthly,344154,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2025-04-01,2025-04-30,monthly,413430,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2025-05-01,2025-05-31,monthly,479940,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2025-06-01,2025-06-30,monthly,482744,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2025-07-01,2025-07-31,monthly,566308,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2025-08-01,2025-08-31,monthly,602868,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2025-09-01,2025-09-30,monthly,732289,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2025-10-01,2025-10-31,monthly,851177,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2025-11-01,2025-11-30,monthly,684494,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2025-12-01,2025-12-31,monthly,682170,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-01-01,2026-01-31,monthly,695505,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-02-01,2026-02-28,monthly,705446,https://www.npmjs.com/package/oidc-provider,28
+oidc-provider,2026-03-01,2026-03-31,monthly,925771,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-04-01,2026-04-30,monthly,1081530,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2026-05-01,2026-05-31,monthly,1592578,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-06-01,2026-06-30,monthly,2001875,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2026-07-01,2026-07-31,monthly,2382974,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-08-01,2026-08-31,monthly,2840992,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-09-01,2026-09-30,monthly,3960542,https://www.npmjs.com/package/oidc-provider,30
+oidc-provider,2026-10-01,2026-10-31,monthly,5473538,https://www.npmjs.com/package/oidc-provider,31
+oidc-provider,2026-11-01,2026-11-30,monthly,6874771,https://www.npmjs.com/package/oidc-provider,30

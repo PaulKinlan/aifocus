@@ -14,6 +14,7 @@ the full series and earlier months stay comparable with the report.
 
 Series config (tools/stats/series.json):
   "kind": "httparchive", "technology": "React", "granularity": "monthly",
+  tools[].technology overrides the series technology (one chart, several technologies),
   tools[].rank = "ALL" | "Top 1M" | "Top 100k" | ..., tools[].client = "mobile" | "desktop"
 """
 
@@ -53,9 +54,7 @@ def main():
         sys.exit(f"{args.series} is not an httparchive series")
 
     run_date = args.run_date or date.today().isoformat()
-    technology = series["technology"]
     epoch = datetime.strptime(series.get("epoch", "2020-01-01"), "%Y-%m-%d").date()
-    report = f"https://httparchive.org/reports/techreport/tech?tech={urllib.parse.quote(technology)}"
     cache = {}
     out = os.path.join(DATA_DIR, f"{series['file_prefix']}-{run_date}.csv")
     rows = 0
@@ -63,10 +62,13 @@ def main():
         w = csv.writer(f)
         w.writerow(["tool", "period_start", "period_end", "granularity", "total_count", "url", "samples"])
         for tool in series["tools"]:
+            technology = tool.get("technology") or series["technology"]
+            report = f"https://httparchive.org/reports/techreport/tech?tech={urllib.parse.quote(technology)}"
             rank = tool.get("rank", "ALL")
-            if rank not in cache:
-                cache[rank] = sorted(fetch(technology, rank), key=lambda p: p["date"])
-            for p in cache[rank]:
+            key = (technology, rank)
+            if key not in cache:
+                cache[key] = sorted(fetch(technology, rank), key=lambda p: p["date"])
+            for p in cache[key]:
                 d = datetime.strptime(p["date"], "%Y-%m-%d").date()
                 if d < epoch:
                     continue
@@ -80,7 +82,7 @@ def main():
                 end = d.replace(day=calendar.monthrange(d.year, d.month)[1])
                 w.writerow([tool["name"], d.isoformat(), end.isoformat(), "monthly", int(v), report, 1])
                 rows += 1
-    print(f"wrote {rows} monthly rows ({technology}) to {os.path.relpath(out, ROOT)}")
+    print(f"wrote {rows} monthly rows ({', '.join(sorted({k[0] for k in cache}))}) to {os.path.relpath(out, ROOT)}")
 
 
 if __name__ == "__main__":
