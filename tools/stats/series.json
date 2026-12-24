@@ -2763,6 +2763,283 @@
       }
     },
     {
+      "id": "crawler-javascript",
+      "title": "Which AI crawlers run a page's JavaScript",
+      "kind": "uatracer",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "metric": "scripts",
+      "epoch": "2026-07-01",
+      "resample": 1,
+      "value_format": "percent",
+      "min_visits": 5,
+      "cumulative": false,
+      "primary": "OAI-SearchBot",
+      "unit": "% of visits on which a script ran",
+      "how": "The uatracer.com test page has scripts that make a request once they run. This is the share of each crawler's visits on which at least one did, for each calendar month.",
+      "risk": "One test page that anyone can open, so this is what each crawler did there, not how it treats every site. Many crawlers visit only a few times a month, and a month with fewer than five visits is left out of this chart.",
+      "file_prefix": "crawler-javascript",
+      "tools": [
+        {
+          "name": "ChatGPT-User",
+          "label": "ChatGPT-User (OpenAI, for a user)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 1,
+          "token": "ChatGPT-User",
+          "basis": "verified"
+        },
+        {
+          "name": "OAI-SearchBot",
+          "label": "OAI-SearchBot (OpenAI, search)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 2,
+          "token": "OAI-SearchBot",
+          "basis": "verified"
+        },
+        {
+          "name": "PerplexityBot",
+          "label": "PerplexityBot",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 3,
+          "token": "PerplexityBot",
+          "basis": "verified"
+        },
+        {
+          "name": "ExaSearchBot",
+          "label": "ExaSearchBot",
+          "method": "valid Web Bot Auth signature",
+          "query": "",
+          "slot": 4,
+          "token": "ExaSearchBot",
+          "basis": "signed"
+        },
+        {
+          "name": "meta-webindexer",
+          "label": "meta-webindexer (name only)",
+          "method": "user agent name only, address not checked",
+          "query": "",
+          "slot": 5,
+          "token": "meta-webindexer",
+          "basis": "claimed"
+        },
+        {
+          "name": "GPTBot",
+          "label": "GPTBot (OpenAI, training)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 6,
+          "token": "GPTBot",
+          "basis": "verified"
+        },
+        {
+          "name": "meta-externalagent",
+          "label": "meta-externalagent (name only)",
+          "method": "user agent name only, address not checked",
+          "query": "",
+          "slot": 7,
+          "token": "meta-externalagent",
+          "basis": "claimed"
+        },
+        {
+          "name": "Googlebot",
+          "label": "Googlebot, for comparison",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 8,
+          "token": "Googlebot",
+          "basis": "verified",
+          "since": "2026-12-01"
+        },
+        {
+          "name": "ClaudeBot",
+          "label": "ClaudeBot (Anthropic)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "token": "ClaudeBot",
+          "basis": "verified"
+        },
+        {
+          "name": "Amazonbot",
+          "label": "Amazonbot",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "token": "Amazonbot",
+          "basis": "verified"
+        },
+        {
+          "name": "Applebot",
+          "label": "Applebot, for comparison",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "token": "Applebot",
+          "basis": "verified",
+          "since": "2026-12-01"
+        }
+      ],
+      "posts": [
+        {
+          "title": "does a url in a prompt steer an llm's output toward its content?",
+          "url": "/influencing-model-output-with-urls/",
+          "date": "2026-07-03"
+        }
+      ],
+      "claims": [],
+      "method": "ua-tracer open dataset, one entry per page load. A visit counts when it triggered any of the page's js-ran, module-ran, fetch-ran, worker-ran or wasm-ran requests.",
+      "caveats": [
+        "Crawlers are counted only when ua-tracer could confirm them: by address, or for ExaSearchBot by a Web Bot Auth signature. It does not check Meta's addresses, so the two Meta crawlers are counted by name and could include imitators.",
+        "Until 27 November 2026 the page could only detect scripts through an image request. Googlebot and Applebot run scripts without always loading that image, so they are left out before December 2026. The same gap could hide scripts run by other crawlers before then.",
+        "The dataset credits a request to whoever opened the page first, even when another crawler made it. For script requests this is rare: of the four OAI-SearchBot visits credited in July 2026, one was GPTBot asking four days later."
+      ],
+      "column": "Crawler",
+      "license": {
+        "source": "ua-tracer open dataset",
+        "source_url": "https://uatracer.com/dataset",
+        "name": "free to use with attribution",
+        "url": "https://uatracer.com/dataset",
+        "changes": "page loads counted per crawler and month"
+      }
+    },
+    {
+      "id": "crawler-visits",
+      "title": "How often each AI crawler visits the test page",
+      "kind": "uatracer",
+      "page_file": "stats_web",
+      "granularity": "monthly",
+      "metric": "visits",
+      "epoch": "2026-07-01",
+      "resample": 1,
+      "cumulative": false,
+      "primary": "ChatGPT-User",
+      "unit": "visits",
+      "how": "Page loads of the uatracer.com test page by each crawler, for each calendar month.",
+      "risk": "One test page that anyone can open, so this is what each crawler did there, not how it treats every site. The counts are small, and one burst can dominate a month. The log scale has no zero, so a month without visits has no point.",
+      "file_prefix": "crawler-visits",
+      "tools": [
+        {
+          "name": "ChatGPT-User",
+          "label": "ChatGPT-User (OpenAI, for a user)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 1,
+          "token": "ChatGPT-User",
+          "basis": "verified"
+        },
+        {
+          "name": "OAI-SearchBot",
+          "label": "OAI-SearchBot (OpenAI, search)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 2,
+          "token": "OAI-SearchBot",
+          "basis": "verified"
+        },
+        {
+          "name": "PerplexityBot",
+          "label": "PerplexityBot",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 3,
+          "token": "PerplexityBot",
+          "basis": "verified"
+        },
+        {
+          "name": "ExaSearchBot",
+          "label": "ExaSearchBot",
+          "method": "valid Web Bot Auth signature",
+          "query": "",
+          "slot": 4,
+          "token": "ExaSearchBot",
+          "basis": "signed"
+        },
+        {
+          "name": "meta-webindexer",
+          "label": "meta-webindexer (name only)",
+          "method": "user agent name only, address not checked",
+          "query": "",
+          "slot": 5,
+          "token": "meta-webindexer",
+          "basis": "claimed"
+        },
+        {
+          "name": "GPTBot",
+          "label": "GPTBot (OpenAI, training)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 6,
+          "token": "GPTBot",
+          "basis": "verified"
+        },
+        {
+          "name": "meta-externalagent",
+          "label": "meta-externalagent (name only)",
+          "method": "user agent name only, address not checked",
+          "query": "",
+          "slot": 7,
+          "token": "meta-externalagent",
+          "basis": "claimed"
+        },
+        {
+          "name": "Googlebot",
+          "label": "Googlebot, for comparison",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "slot": 8,
+          "token": "Googlebot",
+          "basis": "verified"
+        },
+        {
+          "name": "ClaudeBot",
+          "label": "ClaudeBot (Anthropic)",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "token": "ClaudeBot",
+          "basis": "verified"
+        },
+        {
+          "name": "Amazonbot",
+          "label": "Amazonbot",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "token": "Amazonbot",
+          "basis": "verified"
+        },
+        {
+          "name": "Applebot",
+          "label": "Applebot, for comparison",
+          "method": "address checked against the operator's published ranges or DNS",
+          "query": "",
+          "token": "Applebot",
+          "basis": "verified"
+        }
+      ],
+      "posts": [
+        {
+          "title": "does a url in a prompt steer an llm's output toward its content?",
+          "url": "/influencing-model-output-with-urls/",
+          "date": "2026-07-03"
+        }
+      ],
+      "claims": [],
+      "method": "ua-tracer open dataset, one entry per page load, counted by user agent name and identity check.",
+      "caveats": [
+        "Crawlers are counted only when ua-tracer could confirm them: by address, or for ExaSearchBot by a Web Bot Auth signature. It does not check Meta's addresses, so the two Meta crawlers are counted by name and could include imitators.",
+        "In July 2026 only 18 of the 60 visits naming ChatGPT-User passed the address check, against almost all of them from August, so July is probably an undercount.",
+        "ExaSearchBot visits are counted only when signed. Few of its visits before December 2026 were signed.",
+        "GPTBot often fetches the files of a page that OAI-SearchBot opened. Those requests are not visits, so they are not counted here."
+      ],
+      "column": "Crawler",
+      "license": {
+        "source": "ua-tracer open dataset",
+        "source_url": "https://uatracer.com/dataset",
+        "name": "free to use with attribution",
+        "url": "https://uatracer.com/dataset",
+        "changes": "page loads counted per crawler and month"
+      }
+    },
+    {
       "id": "npm-agent-packages",
       "title": "npm downloads of agent and protocol packages",
       "kind": "npm",

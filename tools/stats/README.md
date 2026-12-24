@@ -22,6 +22,7 @@ report is `content/stats/<YYYY-MM-DD>.md` rendered by `layouts/stats/page.html`
 | `tools/stats/collect-directories.py` | Entries in the MCP registry and the x402 Bazaar (snapshot). |
 | `tools/stats/collect-stackexchange.py` | New Stack Overflow questions per month. |
 | `tools/stats/collect-radar.py` | Agent readiness, bot traffic, crawl purpose and crawl-to-visit ratio from Cloudflare Radar. Needs a token. |
+| `tools/stats/collect-uatracer.py` | Visits by AI crawlers to one test page, and the share on which JavaScript ran, from the ua-tracer open dataset. |
 | `tools/stats/collect-openrouter.py` | OpenRouter collector: weekly token totals from the rankings chart and the task-category shares. |
 | `tools/stats/collect-w3techs.py` | W3Techs collector: share of all websites using React, monthly for the trailing year. |
 | `tools/stats/collect-model-gap.py` | Model-gap collector: fetches Chrome stable dates from Chromium Dash and shipped milestone features from `chromestatus.com`, updates `static/model-gap.json`, and writes weekly missed-release and missed-feature counts per model. |
@@ -145,7 +146,8 @@ high. And a weekly GitHub count can fall 5% to 25% when measured again.
    `openrouter-task-share`, `model-gap` (`metric`: `releases` or `features`),
    `model-halflife` (`metric`: `median_gap` or `monthly_drops`),
    `npm` (`tools[].package`), `netcraft`, `stackexchange`, `arena`,
-   `nextjs-evals`, `directories`, `radar` (`metric`, `tools[].key`; each
+   `nextjs-evals`, `directories`, `radar` (`metric`, `tools[].key`),
+   `uatracer` (`metric`, `tools[].token` and `basis`; each
    collector's docstring lists its options),
    or `manual` (a CSV under `static/data/manual/`).
 2. Give the tools you want on the chart a `slot` (1-8; colour follows the

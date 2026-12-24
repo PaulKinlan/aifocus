@@ -25,6 +25,9 @@
   (dict "id" "agent-traffic" "nav" "Agent traffic" "kicker" "Who visits" "title" "Bots and agents as traffic"
     "lead" "How much of the traffic to web pages comes from bots and AI agents, what they come for, and whether they send people back."
     "series" (slice "radar-request-share" "radar-crawl-purpose" "radar-crawl-refer"))
+  (dict "id" "ai-crawlers" "nav" "AI crawlers" "kicker" "What crawlers can do" "title" "Which AI crawlers run JavaScript"
+    "lead" "Whether the crawlers behind AI products run a page's JavaScript, measured on uatracer.com, a test page that records every request a visitor makes."
+    "series" (slice "crawler-javascript" "crawler-visits"))
   (dict "id" "sites" "nav" "Size of the web" "kicker" "Supply of sites" "title" "How many sites, and who builds them"
     "lead" "The number of sites and domains online, and the sites that AI and visual builders leave a trace on."
     "series" (slice "site-builders" "site-count"))
@@ -934,6 +937,9 @@ main:has(> .stats-page) { max-width: 68rem; }
       {{- with index $chapterById "agent-traffic" }}{{ if .cards }}
       <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
       {{- end }}{{ end }}
+      {{- with index $chapterById "ai-crawlers" }}{{ if .cards }}
+      <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
+      {{- end }}{{ end }}
       {{- with index $chapterById "sites" }}{{ if .cards }}
       <li><a href="#group-{{ .id }}">{{ .nav }} <span class="stats-toc-count">({{ len .cards }})</span></a></li>
       {{- end }}{{ end }}
@@ -1018,6 +1024,7 @@ main:has(> .stats-page) { max-width: 68rem; }
   {{ template "stats-chapter" (index $chapterById "coding") }}
   {{ template "stats-chapter" (index $chapterById "agent-web") }}
   {{ template "stats-chapter" (index $chapterById "agent-traffic") }}
+  {{ template "stats-chapter" (index $chapterById "ai-crawlers") }}
   {{ template "stats-chapter" (index $chapterById "sites") }}
 
   {{/* Chapter 2: AI coding tools on GitHub */}}
