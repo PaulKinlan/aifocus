@@ -10,7 +10,7 @@
 //                                 other activity is accepted (202) and dropped
 //   GET  /ap/outbox               the 20 most recent essays as Create activities
 //   GET  /ap/followers            follower count only (no list is published)
-//   GET  /ap/objects/<path>/      one essay as a Note
+//   GET  /ap/objects/v2/<path>/   one essay as a Note
 //
 // New essays reach followers through deliverNewEssays(), which the aifocus-cron
 // Worker calls through /api/activitypub/deliver every 15 minutes. Labs are not
@@ -265,8 +265,36 @@ export function publishedIso(date) {
   return Number.isFinite(t) ? new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z") : null;
 }
 
+// Object ids carry a version because a remote server refuses to accept an id
+// again once it has been deleted. The first 45 essays were sent to one server
+// under unversioned ids in the wrong order, and had to be deleted and resent.
+export const OBJECT_VERSION = "v2";
+
 export function objectIdFor(env, href) {
+  return `${apConfig(env).origin}/ap/objects/${OBJECT_VERSION}${href}`;
+}
+
+export function retiredObjectIdFor(env, href) {
   return `${apConfig(env).origin}/ap/objects${href}`;
+}
+
+export function tombstone(env, href) {
+  return { id: retiredObjectIdFor(env, href), type: "Tombstone" };
+}
+
+// Deletes the copy of an essay that was sent under its unversioned id.
+export function deleteActivity(env, href) {
+  const cfg = apConfig(env);
+  const object = tombstone(env, href);
+  return {
+    "@context": AS_CONTEXT,
+    id: `${object.id}#delete`,
+    type: "Delete",
+    actor: cfg.actorId,
+    to: [PUBLIC_COLLECTION],
+    cc: [cfg.followers],
+    object,
+  };
 }
 
 // An essay as a Note. Mastodon shows Notes in full but reduces Articles to a
@@ -637,6 +665,10 @@ function deliveryCandidates(essays, known, { now }) {
 //      back catalogue of its own server. Failures
 //      retry with backoff up to DELIVERY_MAX_ATTEMPTS. A 4xx is final except
 //      401 (the server could not fetch our key), 408 and 429.
+//
+// Setting a delivery's status to 'resend' by hand deletes the copy sent under
+// the unversioned id and sends the essay again. All of an inbox's deletes go
+// out before any of its essays, so the resent essays arrive oldest first.
 export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn = fetch, essays } = {}) {
   const db = env?.READER_DB;
   if (!db) throw new ActivityPubError("Reader features are not configured", { status: 503 });
@@ -681,7 +713,7 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
   await db.batch([
     // Inboxes nobody follows from any more.
     db.prepare(
-      `DELETE FROM ap_deliveries WHERE status = 'pending'
+      `DELETE FROM ap_deliveries WHERE status IN ('pending', 'resend')
          AND inbox NOT IN (SELECT COALESCE(shared_inbox, inbox) FROM ap_followers)`
     ),
     db
@@ -694,30 +726,104 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
       .bind(now, now, now),
   ]);
 
+
+  let sent = 0;
+  let failed = 0;
+  let deleted = 0;
+  // Inboxes that failed in this run. Their other deliveries wait for the same
+  // backoff, so one unreachable server cannot use up the batch.
+  const unreachable = new Set();
+
+  // Sends one activity and returns the statements that record a failure, or
+  // null when the server accepted it.
+  const attempt = async (d, activity) => {
+    let status = 0;
+    let error = null;
+    try {
+      const res = await sendSigned(env, d.inbox, activity, { fetchFn });
+      status = res.status;
+      if (!res.ok) error = `HTTP ${res.status}`;
+    } catch (err) {
+      error = err?.message || "request failed";
+    }
+    if (!error) return null;
+    const attempts = Number(d.attempts || 0) + 1;
+    const retryable = status < 400 || status >= 500 || [401, 408, 429].includes(status);
+    const final = !retryable || attempts >= DELIVERY_MAX_ATTEMPTS;
+    const nextAt = now + attempts * attempts * 15 * 60_000;
+    if (final) failed += 1;
+    const stmts = [];
+    if (retryable) {
+      unreachable.add(d.inbox);
+      stmts.push(
+        db
+          .prepare(
+            "UPDATE ap_deliveries SET next_at = ? WHERE inbox = ? AND status IN ('pending', 'resend') AND next_at < ?"
+          )
+          .bind(nextAt, d.inbox, nextAt)
+      );
+    }
+    stmts.push(
+      db
+        .prepare(
+          "UPDATE ap_deliveries SET status = ?, attempts = ?, last_error = ?, next_at = ?, updated_at = ? WHERE id = ?"
+        )
+        .bind(final ? "failed" : d.status, attempts, error.slice(0, 300), nextAt, now, d.id)
+    );
+    if (status === 410) {
+      stmts.push(
+        db.prepare("DELETE FROM ap_followers WHERE inbox = ? AND shared_inbox IS NULL").bind(d.inbox)
+      );
+    }
+    return stmts;
+  };
+
+  const { results: toDelete = [] } = await db
+    .prepare(
+      `SELECT id, href, inbox, attempts, status FROM ap_deliveries
+       WHERE status = 'resend' AND next_at <= ? ORDER BY id LIMIT ?`
+    )
+    .bind(now, DELIVERY_BATCH)
+    .all();
+  const deletes = [];
+  for (const d of toDelete) {
+    if (unreachable.has(d.inbox)) continue;
+    const failure = await attempt(d, deleteActivity(env, d.href));
+    if (failure) {
+      deletes.push(...failure);
+      continue;
+    }
+    deleted += 1;
+    deletes.push(
+      db
+        .prepare(
+          "UPDATE ap_deliveries SET status = 'pending', attempts = 0, last_error = NULL, next_at = ?, updated_at = ? WHERE id = ?"
+        )
+        .bind(now, now, d.id)
+    );
+  }
+  if (deletes.length) await db.batch(deletes);
+
   const oldestFirst = [...catalog]
     .sort((a, b) => String(publishedIso(a.date) || "").localeCompare(String(publishedIso(b.date) || "")))
     .map((e) => e.href);
   const { results: due = [] } = await db
     .prepare(
-      `SELECT d.id, d.href, d.inbox, d.attempts FROM ap_deliveries d
+      `SELECT d.id, d.href, d.inbox, d.attempts, d.status FROM ap_deliveries d
        JOIN ap_posts p ON p.href = d.href
        LEFT JOIN json_each(?) o ON o.value = d.href
        WHERE d.status = 'pending' AND d.next_at <= ?
+         AND d.inbox NOT IN (SELECT inbox FROM ap_deliveries WHERE status = 'resend')
        ORDER BY (p.status = 'queued' AND NOT EXISTS (
            SELECT 1 FROM ap_deliveries b JOIN ap_posts bp ON bp.href = b.href
            WHERE b.inbox = d.inbox AND b.status = 'pending' AND bp.status <> 'queued')) DESC,
          o.key, d.id
        LIMIT ?`
     )
-    .bind(JSON.stringify(oldestFirst), now, DELIVERY_BATCH)
+    .bind(JSON.stringify(oldestFirst), now, DELIVERY_BATCH - toDelete.length)
     .all();
 
-  let sent = 0;
-  let failed = 0;
   const updates = [];
-  // Inboxes that failed in this run. Their other deliveries wait for the same
-  // backoff, so one unreachable server cannot use up the batch.
-  const unreachable = new Set();
   for (const d of due) {
     if (unreachable.has(d.inbox)) continue;
     const essay = byHref.get(d.href);
@@ -730,49 +836,17 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
       failed += 1;
       continue;
     }
-    let status = 0;
-    let error = null;
-    try {
-      const res = await sendSigned(env, d.inbox, createActivity(env, essay), { fetchFn });
-      status = res.status;
-      if (!res.ok) error = `HTTP ${res.status}`;
-    } catch (err) {
-      error = err?.message || "request failed";
-    }
-    const attempts = Number(d.attempts || 0) + 1;
-    if (!error) {
-      sent += 1;
-      updates.push(
-        db
-          .prepare("UPDATE ap_deliveries SET status = 'sent', attempts = ?, last_error = NULL, updated_at = ? WHERE id = ?")
-          .bind(attempts, now, d.id)
-      );
+    const failure = await attempt(d, createActivity(env, essay));
+    if (failure) {
+      updates.push(...failure);
       continue;
     }
-    const retryable = status < 400 || status >= 500 || [401, 408, 429].includes(status);
-    const final = !retryable || attempts >= DELIVERY_MAX_ATTEMPTS;
-    const nextAt = now + attempts * attempts * 15 * 60_000;
-    if (final) failed += 1;
-    if (retryable) {
-      unreachable.add(d.inbox);
-      updates.push(
-        db
-          .prepare("UPDATE ap_deliveries SET next_at = ? WHERE inbox = ? AND status = 'pending' AND next_at < ?")
-          .bind(nextAt, d.inbox, nextAt)
-      );
-    }
+    sent += 1;
     updates.push(
       db
-        .prepare(
-          "UPDATE ap_deliveries SET status = ?, attempts = ?, last_error = ?, next_at = ?, updated_at = ? WHERE id = ?"
-        )
-        .bind(final ? "failed" : "pending", attempts, error.slice(0, 300), nextAt, now, d.id)
+        .prepare("UPDATE ap_deliveries SET status = 'sent', attempts = ?, last_error = NULL, updated_at = ? WHERE id = ?")
+        .bind(Number(d.attempts || 0) + 1, now, d.id)
     );
-    if (status === 410) {
-      updates.push(
-        db.prepare("DELETE FROM ap_followers WHERE inbox = ? AND shared_inbox IS NULL").bind(d.inbox)
-      );
-    }
   }
   if (updates.length) await db.batch(updates);
 
@@ -781,11 +855,12 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
     .prepare(
       `UPDATE ap_posts SET status = 'sent', updated_at = ?
        WHERE status = 'queued' AND NOT EXISTS (
-         SELECT 1 FROM ap_deliveries d WHERE d.href = ap_posts.href AND d.status = 'pending')`
+         SELECT 1 FROM ap_deliveries d WHERE d.href = ap_posts.href AND d.status IN ('pending', 'resend'))`
     )
     .bind(now)
     .run();
 
-  if (due.length) log("delivered", { sent, failed, attempted: due.length });
-  return { ok: true, seeded, queued, sent, failed };
+  const attempted = toDelete.length + due.length;
+  if (attempted) log("delivered", { sent, deleted, failed, attempted });
+  return { ok: true, seeded, queued, sent, deleted, failed };
 }

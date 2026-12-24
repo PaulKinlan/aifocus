@@ -7,10 +7,12 @@ import {
   actorDocument,
   apConfig,
   apResponse,
+  OBJECT_VERSION,
   essayNote,
   followersDocument,
   handleInbox,
   outboxDocument,
+  tombstone,
 } from "../_lib/activitypub.js";
 
 // ActivityPub routes for the fediverse account. See functions/_lib/activitypub.js.
@@ -74,11 +76,14 @@ async function handle({ request, env, waitUntil }) {
       return apResponse(await followersDocument(env));
     }
     if (sub.startsWith("objects/")) {
-      const href = normalizePostPath(`/${sub.slice("objects/".length)}`);
+      const rest = sub.slice("objects/".length);
+      const current = rest.startsWith(`${OBJECT_VERSION}/`);
+      const href = normalizePostPath(`/${current ? rest.slice(OBJECT_VERSION.length + 1) : rest}`);
       const essays = await loadEssays(env, url.origin);
       const essay = href && essays.find((e) => e.href === href);
       if (!essay) return apResponse({ error: "Not found" }, 404);
       if (wantsHtml(request)) return Response.redirect(essay.url, 302);
+      if (!current) return apResponse({ "@context": AS_CONTEXT, ...tombstone(env, essay.href) }, 410);
       return apResponse({ "@context": AS_CONTEXT, ...essayNote(env, essay) });
     }
   } catch (err) {

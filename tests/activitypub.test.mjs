@@ -284,13 +284,47 @@ test("a new essay goes ahead of another server's back catalogue", async () => {
   const { object, type } = sent[0].body;
   assert.equal(type, "Create");
   assert.equal(object.type, "Note");
-  assert.equal(object.id, `${ORIGIN}/ap/objects/2026/12/new/`);
+  assert.equal(object.id, `${ORIGIN}/ap/objects/v2/2026/12/new/`);
   assert.equal(object.url, `${ORIGIN}/2026/12/new/`);
   assert.equal(object.published, "2026-12-22T09:00:00Z");
   assert.match(object.content, /<strong>New essay<\/strong>/);
   await deliverNewEssays(env, { essays: [...old, fresh], now: NOW + 1, fetchFn });
   const post = await env.READER_DB.prepare("SELECT status FROM ap_posts WHERE href = ?").bind(fresh.href).first();
   assert.equal(post.status, "sent");
+});
+
+test("'resend' deletes every old copy, then sends the essays again oldest first", async () => {
+  const env = siteEnv();
+  const { sent, fetchFn } = recorder();
+  const n = DELIVERY_BATCH + 5;
+  const essays = Array.from({ length: n }, (_, i) =>
+    essay(`/old-${99 - i}/`, new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10)),
+  );
+  await deliverNewEssays(env, { essays, now: NOW });
+  await addFollower(env, 1);
+  await deliverNewEssays(env, { essays, now: NOW, fetchFn });
+  await deliverNewEssays(env, { essays, now: NOW, fetchFn });
+  assert.equal(sent.length, n);
+  sent.length = 0;
+
+  await env.READER_DB.prepare("UPDATE ap_deliveries SET status = 'resend', attempts = 0").run();
+  // One failed delete holds back every essay for that inbox.
+  const down = await deliverNewEssays(env, { essays, now: NOW, fetchFn: async () => new Response("", { status: 503 }) });
+  assert.deepEqual([down.deleted, down.sent], [0, 0]);
+
+  const runs = [];
+  for (let i = 0; i < 4; i++) {
+    const run = await deliverNewEssays(env, { essays, now: NOW + DAY + i, fetchFn });
+    assert.ok(run.deleted + run.sent <= DELIVERY_BATCH);
+    runs.push([run.deleted, run.sent]);
+  }
+  assert.deepEqual(runs, [[25, 0], [5, 20], [0, 10], [0, 0]]);
+  assert.deepEqual(sent.map((s) => s.body.type), [...Array(n).fill("Delete"), ...Array(n).fill("Create")]);
+  assert.deepEqual(
+    new Set(sent.slice(0, n).map((s) => s.body.object.id)),
+    new Set(essays.map((e) => `${ORIGIN}/ap/objects${e.href}`)),
+  );
+  assert.deepEqual(sent.slice(n).map((s) => s.body.object.id), essays.map((e) => `${ORIGIN}/ap/objects/v2${e.href}`));
 });
 
 test("delivery retries server errors with backoff and gives up on 4xx", async () => {
@@ -350,7 +384,7 @@ test("Create activity uses hook text over summary and escapes HTML", () => {
   const act = createActivity(env, { ...essay("/2026/12/x/", "2026-12-22", "A <b>title</b>"), hook: "Hook & more" });
   assert.match(act.object.content, /A &lt;b&gt;title&lt;\/b&gt;|A title/);
   assert.match(act.object.content, /Hook &amp; more/);
-  assert.equal(act.id, `${ORIGIN}/ap/objects/2026/12/x/#create`);
+  assert.equal(act.id, `${ORIGIN}/ap/objects/v2/2026/12/x/#create`);
 });
 
 function assetsWith(essays) {
@@ -381,9 +415,12 @@ test("/ap routes: actor JSON or redirect, outbox, followers count, objects, inbo
 
   assert.equal((await (await onAp(ctx("/ap/followers"))).json()).totalItems, 0);
 
-  const obj = await onAp(ctx("/ap/objects/2026/12/new/", { headers: { accept: "application/activity+json" } }));
+  const obj = await onAp(ctx("/ap/objects/v2/2026/12/new/", { headers: { accept: "application/activity+json" } }));
   assert.equal((await obj.json()).type, "Note");
-  assert.equal((await onAp(ctx("/ap/objects/2026/12/missing/"))).status, 404);
+  assert.equal((await onAp(ctx("/ap/objects/v2/2026/12/missing/"))).status, 404);
+  const retired = await onAp(ctx("/ap/objects/2026/12/new/", { headers: { accept: "application/activity+json" } }));
+  assert.equal(retired.status, 410);
+  assert.equal((await retired.json()).type, "Tombstone");
 
   assert.equal((await onAp(ctx("/ap/inbox"))).status, 405);
   const preview = await onAp({
