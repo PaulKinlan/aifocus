@@ -1,0 +1,88 @@
+{
+  "charts": {
+    "tokens-vs-commits": {
+      "type": "lines",
+      "unit": "index",
+      "period": "Four weeks to {end:%-d %b %Y}",
+      "title": "Since mid-October, token use has grown far faster than commits",
+      "note": "OpenRouter tokens and public Claude Code commits, four-week average, with the four weeks to 25 October set to 100",
+      "alt": "Line chart. Both lines meet at 100 in late October. By 20 December OpenRouter tokens reach 173 and Claude Code commits reach 113.",
+      "source": ["openrouter-tokens", "ai-commits"],
+      "mark": { "date": "2026-10-19", "label": "25 Oct = 100" },
+      "lines": [
+        { "ref": "openrouter-tokens/All tokens per week", "label": "Tokens", "tone": "accent", "avg": 4, "index_at": "2026-10-19", "from": "2026-05-25" },
+        { "ref": "ai-commits/Claude (co-author)", "label": "Commits", "tone": "second", "avg": 4, "index_at": "2026-10-19", "from": "2026-05-25" }
+      ]
+    },
+    "claude-vs-dependabot": {
+      "type": "lines",
+      "unit": "count",
+      "period": "{d:%B %Y}",
+      "title": "Claude Code now opens more than twice as many pull requests as Dependabot",
+      "note": "Public GitHub pull requests opened per month",
+      "alt": "Line chart of pull requests per month from September 2025 to November 2026. Claude Code rises from 33 thousand to 7.6 million, passing Dependabot, which goes from 1.6 to 3.2 million, in July 2026. Renovate ends at 776 thousand.",
+      "source": ["ai-prs"],
+      "lines": [
+        { "ref": "ai-prs/Claude Code (body)", "label": "Claude Code", "tone": "accent" },
+        { "ref": "ai-prs/Dependabot (author)", "label": "Dependabot", "tone": "muted" },
+        { "ref": "ai-prs/Renovate (author)", "label": "Renovate", "tone": "muted" }
+      ]
+    },
+    "field": {
+      "type": "ranges",
+      "title": "Most coding tools grew this quarter. Cursor shrank",
+      "note": "Public commits per week: four weeks to 20 September (open dot) and to 20 December (filled dot)",
+      "axis": "commits per week, each gridline is 10 times the last",
+      "alt": "Range chart of public commits per week for six coding tools, comparing September with December 2026. All grew except Cursor, which fell by about a third.",
+      "source": ["ai-commits"],
+      "rows": [
+        { "ref": "ai-commits/Claude (co-author)", "label": "Claude Code" },
+        { "ref": "ai-commits/Copilot (co-author)", "label": "GitHub Copilot" },
+        { "ref": "ai-commits/Codex (co-author)", "label": "Codex" },
+        { "ref": "ai-commits/Cursor (co-author)", "label": "Cursor" },
+        { "ref": "ai-commits/Antigravity (co-author)", "label": "Antigravity" },
+        { "ref": "ai-commits/Devin (author)", "label": "Devin" }
+      ]
+    },
+    "chrome-releases": {
+      "type": "releases",
+      "title": "Chrome releases now come twice as often, with fewer features in each",
+      "note": "Web platform features shipped in each Chrome stable release",
+      "alt": "Bar chart of features per Chrome release from August 2025 to December 2026. Releases every four weeks carried about 22 features each; since Chrome 153 on 8 September 2026 they come about every two weeks with about 14.",
+      "source": ["model-gap-features"],
+      "from": "2025-08-01",
+      "split": { "date": "2026-09-08", "before": "Every four weeks or so", "after": "Every two weeks" }
+    },
+    "libraries": {
+      "type": "lines",
+      "unit": "points",
+      "period": "{d:%B %Y}",
+      "title": "jQuery has lost almost ten points in 13 months",
+      "note": "Change in share of websites since October 2025, in percentage points",
+      "alt": "Line chart of change in share of websites since October 2025. jQuery is down 9.6 points, Next.js is up 2.1 and React is down 0.1.",
+      "source": ["react-w3techs"],
+      "lines": [
+        { "ref": "react-w3techs/jQuery", "label": "jQuery", "tone": "accent", "change_from": "2025-10-01" },
+        { "ref": "react-w3techs/Next.js", "label": "Next.js", "tone": "second", "change_from": "2025-10-01" },
+        { "ref": "react-w3techs/React", "label": "React", "tone": "muted", "change_from": "2025-10-01" }
+      ]
+    }
+  },
+  "table": [
+    { "group": "Commits per week", "ref": "ai-commits/Claude (co-author)", "label": "Claude Code", "unit": "commits a week" },
+    { "group": "Commits per week", "ref": "ai-commits/Copilot (co-author)", "label": "GitHub Copilot", "unit": "commits a week" },
+    { "group": "Commits per week", "ref": "ai-commits/Cursor (co-author)", "label": "Cursor", "unit": "commits a week" },
+    { "group": "Commits per week", "ref": "ai-commits/Codex (co-author)", "label": "Codex", "unit": "commits a week" },
+    { "group": "Commits per week", "ref": "ai-commits/Antigravity (co-author)", "label": "Antigravity", "unit": "commits a week" },
+    { "group": "Commits per week", "ref": "ai-commits/Devin (author)", "label": "Devin", "unit": "commits a week" },
+    { "group": "Pull requests per month", "ref": "ai-prs/Claude Code (body)", "label": "Claude Code", "unit": "pull requests a month" },
+    { "group": "Pull requests per month", "ref": "ai-prs/Devin (author)", "label": "Devin", "unit": "pull requests a month" },
+    { "group": "Pull requests per month", "ref": "ai-prs/Cursor (author)", "label": "Cursor", "unit": "pull requests a month" },
+    { "group": "Pull requests per month", "ref": "ai-prs/Dependabot (author)", "label": "Dependabot (not AI)", "unit": "pull requests a month" },
+    { "group": "Tokens per week", "ref": "openrouter-tokens/All tokens per week", "label": "OpenRouter", "unit": "tokens a week" },
+    { "group": "Web platform", "ref": "react-w3techs/React", "label": "React, share of sites", "unit": "of websites", "format": "percent", "resolution": 0.1 },
+    { "group": "Web platform", "ref": "react-w3techs/Next.js", "label": "Next.js, share of sites", "unit": "of websites", "format": "percent", "resolution": 0.1 },
+    { "group": "Web platform", "ref": "react-w3techs/jQuery", "label": "jQuery, share of sites", "unit": "of websites", "format": "percent", "resolution": 0.1 },
+    { "group": "Web platform", "ref": "service-worker-page-loads/ServiceWorkerControlledPage", "label": "Service worker page loads", "unit": "of Chrome page loads", "format": "percent" }
+  ]
+}

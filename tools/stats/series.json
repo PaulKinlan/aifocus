@@ -460,7 +460,7 @@
       "epoch": "2025-09-01",
       "unit": "pull requests per month",
       "how": "One GitHub issue search per bot per calendar month, counting pull requests the bot commented on or reviewed that were updated in that month.",
-      "risk": "A PR counts in every month it was updated, so months are not additive, and a comment from a bot does not show that anyone read or acted on it.",
+      "risk": "GitHub files a PR under the month it was last updated, so a month's count falls as its PRs are touched again and the newest month always looks high; do not read month against month. A comment from a bot does not show that anyone read or acted on it.",
       "file_prefix": "ai-pr-interactions",
       "resample": 1,
       "primary": "Copilot PR Reviewer (commenter)",
@@ -766,6 +766,7 @@
       "claims": [],
       "method": "GitHub Search API, /search/issues with is:pr and an updated date range per calendar month. A PR is counted in every month it was updated, so monthly figures are not strictly additive.",
       "caveats": [
+        "October 2026 counted again on 24 December fell from 1,921,408 to 1,688,616 for CodeRabbit and from 1,569,967 to 1,382,227 for the Codex connector, because GitHub moves a pull request to the month of its latest update.",
         "The post's six-month totals were single queries over the whole window; the monthly rows here come from separate queries and do not sum to exactly those totals.",
     "The chart shows one line per bot, from its commenter query; the reviewed-by and text-marker variants of the same bots stay in the table.",
     "The codiumai-pr-agent-pro and sweep-ai bot accounts no longer exist on GitHub (the Search API returns a validation error for them), so their rows stop at the last successful run and they are not re-measured."
@@ -781,7 +782,7 @@
       "epoch": "2025-09-01",
       "unit": "issues per month",
       "how": "One GitHub issue search per bot per calendar month, counting issues the bot commented on that were updated in that month.",
-      "risk": "An issue counts in every month it was updated, and a bot installed to comment on every new issue inflates its line without a human choosing to use it each time.",
+      "risk": "GitHub files an issue under the month it was last updated, so a month's count falls as its issues are touched again and the newest month always looks high. A bot installed to comment on every new issue inflates its line without a human choosing to use it each time.",
       "file_prefix": "ai-issue-comments",
       "resample": 1,
       "primary": "Claude",

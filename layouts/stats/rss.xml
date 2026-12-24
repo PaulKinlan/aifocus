@@ -1,0 +1,47 @@
+{{- printf "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" | safeHTML }}
+<rss version="2.0"
+  xmlns:atom="http://www.w3.org/2005/Atom"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>{{ if eq  .Title  .Site.Title }}{{ .Site.Title }}{{ else }}{{ with .Title }}{{.}} on {{ end }}{{ .Site.Title }}{{ end }}</title>
+    <link>{{ .Permalink }}</link>
+    <description>Recent content {{ if ne  .Title  .Site.Title }}{{ with .Title }}in {{.}} {{ end }}{{ end }}on {{ .Site.Title }}</description>
+    <generator>Hugo -- gohugo.io</generator>{{ with .Site.LanguageCode }}
+    <language>{{.}}</language>{{end}}
+    <managingEditor>paul@aifoc.us (Paul Kinlan)</managingEditor>
+    <webMaster>paul@aifoc.us (Paul Kinlan)</webMaster>{{ with .Site.Copyright }}
+    <copyright>{{.}}</copyright>{{end}}{{ if not .Date.IsZero }}
+    <lastBuildDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>{{ end }}
+    {{ with .OutputFormats.Get "RSS" }}{{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}{{ end }}
+    {{- /* This copy of the theme's rss.xml exists for the charts: each one is an
+           inline SVG on the page, and becomes its PNG here, because feed readers
+           and email clients do not show SVG. Buttondown builds the newsletter
+           from content:encoded. */ -}}
+    {{ range .Pages.ByDate.Reverse }}
+    {{- $page := . -}}
+    {{- $content := .Content -}}
+    {{- with index site.Data.statsreports (.Params.run_date | default "") }}
+      {{- $date := .date }}
+      {{- range $id, $chart := .charts }}
+        {{- $src := printf "/images/stats/%s/%s-%s.png" $date $id $chart.png | absURL }}
+        {{- $img := printf `<p><a href="%s#chart-%s"><img src="%s" alt="%s" width="512" style="max-width:100%%;height:auto;border:0"></a></p>` $page.Permalink $id $src (htmlEscape $chart.alt) }}
+        {{- $content = replaceRE (printf `(?s)<figure class="sr-figure" id="chart-%s">.*?</figure>` $id) $img $content }}
+      {{- end }}
+      {{- $content = replaceRE `(?s)<section class="sr-table".*?</section>` (printf `<p><a href="%s#every-figure">See every figure in one table</a></p>` $page.Permalink) $content }}
+      {{- $content = replace $content `href="/` (printf `href="%s` (absURL "/")) }}
+      {{- $content = printf "%s<p><small>The numbers are collected by a script. The text was drafted by an AI agent (Claude) and reviewed by Paul Kinlan before it was published.</small></p>" $content }}
+    {{- end }}
+    <item>
+      <title>{{ .Title }}</title>
+      <link>{{ .Permalink }}</link>
+      <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+      <author>{{ partial "authors_rss.html" .}}</author>
+      <guid>{{ .Permalink }}</guid>
+      <description>{{ with .Description }}{{ . | html }}{{ else }}{{ partial "list-summary.html" . | html }}{{ end }}</description>
+      <content:encoded>{{- printf "<![CDATA[" | safeHTML }}
+    {{- printf "%s" $content | safeHTML }}
+  {{- printf "]]>" | safeHTML }}</content:encoded>
+    </item>
+    {{ end }}
+  </channel>
+</rss>

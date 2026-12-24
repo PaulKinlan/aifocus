@@ -434,120 +434,10 @@ def change_report(compiled):
     return "\n".join(lines)
 
 
-def _unit_suffix(value_str, unit):
-    if value_str.endswith("%") and unit.startswith("%"):
-        return unit[1:].lstrip()
-    return unit
-
-
-def _yaml_quote(text):
-    return json.dumps(str(text), ensure_ascii=False)
-
-
-def format_update_page(compiled, run_date, *, title=None, description=None, intro=None, pub_date=None):
-    """Render a Hugo Markdown update page for content/stats/<run_date>.md.
-
-    Uses ## headings (never #) because layouts/stats/page.html renders the <h1>.
-    """
-    date_iso = pub_date or f"{run_date}T09:00:00Z"
-    if not title:
-        d = pdate(run_date)
-        title = f"stats update, {d.strftime('%b %Y').lower()}: re-measured {d.strftime('%-d %b %Y')}"
-    if not description:
-        series_with_data = sum(1 for s in compiled["series"] if s.get("runs"))
-        description = (
-            f"Monthly re-measurement of {series_with_data} tracked AI coding, token, "
-            f"model-gap, and web platform series on aifoc.us/stats/ ({run_date})."
-        )
-
-    lines = [
-        "---",
-        f"title: {_yaml_quote(title)}",
-        f"description: {_yaml_quote(description)}",
-        f"date: {date_iso}",
-        f"run_date: {_yaml_quote(run_date)}",
-        "---",
-        "",
-    ]
-    if intro:
-        lines.append(intro.strip())
-        lines.append("")
-
-    for s in compiled["series"]:
-        if not s.get("runs"):
-            continue
-        lines.append(f"## [{s['title']}](https://aifoc.us/stats/#{s['id']})")
-        lines.append("")
-        run_dates = sorted({r["date"] for r in s["runs"]})
-        latest_run = run_dates[-1]
-        prev_run = run_dates[-2] if len(run_dates) > 1 else None
-        lines.append(
-            f"- Latest run: {latest_run}"
-            + (f" (previous {prev_run})" if prev_run else "")
-            + f"; {s['period_count']} complete periods, last complete {s['last_period_label']}."
-        )
-        for t in s["tools"]:
-            if not t.get("chart") or not t["latest"]:
-                continue
-            unit = _unit_suffix(t["latest"]["full"], s["unit"])
-            val_part = f"{t['latest']['full']} {unit}".strip()
-            line = (
-                f"- **{t['label']}**: {val_part} "
-                f"({period_label(t['latest']['s'], t['latest']['e'], s['granularity'])})"
-            )
-            if t["ago"]:
-                line += (
-                    f"; vs {period_label(t['ago']['s'], t['ago']['e'], s['granularity'])}: "
-                    f"{t['change_ago']['fmt']}"
-                )
-            if prev_run:
-                revised = []
-                for p in t["points"]:
-                    if latest_run in p["runs"] and prev_run in p["runs"] and p["runs"][prev_run]:
-                        delta = pct_change(p["runs"][latest_run], p["runs"][prev_run])
-                        if delta is not None and abs(delta) >= 5:
-                            revised.append(f"{p['s']} {delta:+.0f}%")
-                if revised:
-                    line += (
-                        f"; revised since previous run: {', '.join(revised[:6])}"
-                        + (" …" if len(revised) > 6 else "")
-                    )
-            lines.append(line)
-        for c in s["claims"]:
-            if c["now"]:
-                lines.append(
-                    f"- Claim: {c['text']}: written as {c['value_fmt']}; "
-                    f"now {c['now']['fmt']} ({c['now_label']}): {c['change']['fmt']}."
-                )
-        for d in s.get("derived", []):
-            for t in d["tools"]:
-                if t["latest"]:
-                    lines.append(
-                        f"- {d['title']}, {t['label']}: {t['latest']['fmt']} "
-                        f"({period_label(t['latest']['s'], t['latest']['e'], d['granularity'])}); "
-                        f"vs a month earlier: {t['change_ago']['fmt']}"
-                    )
-        lines.append("")
-
-    return "\n".join(lines).rstrip() + "\n"
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--report", help="write the markdown change report here as well as stdout")
     ap.add_argument("--check", action="store_true", help="exit 1 if data/stats.json differs from a fresh build")
-    ap.add_argument(
-        "--write-update",
-        nargs="?",
-        const="__GENERATED__",
-        metavar="DATE",
-        help="write content/stats/<DATE>.md (defaults to generated date) if it does not already exist",
-    )
-    ap.add_argument(
-        "--force-update",
-        action="store_true",
-        help="overwrite an existing content/stats/<DATE>.md when used with --write-update",
-    )
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
@@ -587,16 +477,6 @@ def main():
     if args.report:
         with open(args.report, "w", encoding="utf-8") as f:
             f.write(report + "\n")
-    if args.write_update is not None:
-        update_date = compiled["generated"] if args.write_update == "__GENERATED__" else args.write_update
-        update_path = os.path.join(ROOT, "content", "stats", f"{update_date}.md")
-        if os.path.exists(update_path) and not args.force_update:
-            print(f"skipped existing {os.path.relpath(update_path, ROOT)}", file=sys.stderr)
-        else:
-            os.makedirs(os.path.dirname(update_path), exist_ok=True)
-            with open(update_path, "w", encoding="utf-8") as f:
-                f.write(format_update_page(compiled, update_date))
-            print(f"wrote {os.path.relpath(update_path, ROOT)}", file=sys.stderr)
     if not args.quiet:
         print(report)
     print(f"wrote {os.path.relpath(OUT, ROOT)} ({len(text) // 1024} KiB, {len(compiled['series'])} series)", file=sys.stderr)

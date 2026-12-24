@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # tools/stats/update.sh - the monthly re-measure behind /stats/.
 #
-# Run it on the 1st of the month (by hand, or from the journal timer in
-# ~/journal/scripts/aifocus-stats-monthly.sh). It:
+# Run it on the 1st of the month (the scheduled Claude task does, or by hand). It:
 #   1. pulls the no-auth sources: Chrome Status (service workers), the HTTP
 #      Archive tech report (React) and OpenRouter (tokens, task shares);
 #   2. runs the incremental GitHub Search collectors (needs `gh auth login` or
@@ -48,7 +47,7 @@ for s in $SERIES; do
 done
 [ -n "$DRY" ] && exit 0
 
-python3 -B tools/stats/build.py --write-update "$RUN_DATE" ${STATS_REPORT:+--report "$STATS_REPORT"}
+python3 -B tools/stats/build.py ${STATS_REPORT:+--report "$STATS_REPORT"}
 
 cat <<MSG
 
@@ -60,8 +59,9 @@ Manual series (edit the CSV, then re-run: python3 tools/stats/build.py):
   static/model-gap.json  Chrome milestones and chromestatus.com features refresh above; add new models and published cutoffs by hand
   static/model-drops.tsv  headline OpenRouter text models sync above; add off-OpenRouter releases or date corrections by hand
 
-Review content/stats/${RUN_DATE}.md before committing so the monthly RSS update reads clearly.
+Next, write the monthly report (tools/stats/README.md, "The monthly report"). Start with what moved:
+  python3 tools/stats/report.py facts
 
 Changed files:
 MSG
-git status --short static/data static/model-gap.json static/model-drops.tsv data/stats.json content/stats
+git status --short static/data static/model-gap.json static/model-drops.tsv data/stats.json
