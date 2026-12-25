@@ -6,6 +6,7 @@ import { askArchive } from "../ai-search.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
 import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
+import { forwardToAgentWebhook } from "./admin.js";
 import {
   isPublicWebhookUrl,
   prefersJson,
@@ -249,6 +250,24 @@ export async function handleInboxPost({
     .first();
   const etag = `W/"${id}-${lastRow?.last_id ?? 0}"`;
   const location = `${prefix}/_fabric/inbox/${id}`;
+
+  // Forward to the owner's configured agent relay webhook (new threads and follow-ups).
+  await forwardToAgentWebhook(
+    env,
+    {
+      type: "fabric_inbox",
+      site: `${origin}/`,
+      scope,
+      threadId: id,
+      isFollowUp: Boolean(existingThread),
+      threadUrl: `${origin}${location}`,
+      message,
+      agentReply: reply,
+      replyToVerified: Boolean(replyToVerified),
+      adminUrl: `${origin}/admin/#fabric`,
+    },
+    { fetchImpl },
+  );
 
   // Notify moderator on new threads, capped at 10 per day.
   if (!existingThread) {

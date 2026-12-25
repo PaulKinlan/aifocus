@@ -30,6 +30,7 @@ import { onRequestGet as adminQueueGet } from "../functions/api/admin/fabric/que
 import { onRequestGet as adminPatchGet } from "../functions/api/admin/fabric/patch.js";
 import { onRequestPost as adminPrPost } from "../functions/api/admin/fabric/pr.js";
 import { onRequestPost as adminReplyPost } from "../functions/api/admin/fabric/reply.js";
+import { forwardToAgentWebhook } from "../functions/_lib/fabric/admin.js";
 
 function createFakeDb() {
   const prs = [];
@@ -739,4 +740,143 @@ test("admin fabric endpoints fail closed without Access JWT", async () => {
     ).status,
     403,
   );
+});
+
+test("bearer-token /_fabric/admin/* enforces auth, no CORS, audits actions, and forwards webhooks", async () => {
+  const db = createFakeDb();
+  const assets = createFakeAssets(SAMPLE_MANIFEST, SAMPLE_FILES);
+  const token = "test-fabric-agent-token-0123456789abcdef";
+
+  // 503 when FABRIC_AGENT_TOKEN is unset
+  const unsetRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/queue"),
+    env: { READER_DB: db, ASSETS: assets },
+  });
+  assert.equal(unsetRes.status, 503);
+  assert.equal(unsetRes.headers.get("Access-Control-Allow-Origin"), null);
+
+  const env = {
+    READER_DB: db,
+    ASSETS: assets,
+    FABRIC_AGENT_TOKEN: token,
+    GITHUB_PR_TOKEN: "gh-dummy",
+  };
+
+  // 401 on missing or wrong bearer token
+  const missingAuth = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/queue"),
+    env,
+  });
+  assert.equal(missingAuth.status, 401);
+
+  const wrongAuth = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/queue", {
+      headers: { Authorization: "Bearer wrong-token" },
+    }),
+    env,
+  });
+  assert.equal(wrongAuth.status, 401);
+
+  // Seed one PR and one inbox thread
+  await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/pull-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "9.9.9.9" },
+      body: JSON.stringify({
+        note: "Fix typo",
+        base: "abc1234",
+        changes: [{ path: "README.md", old: "Line two", new: "Line 2" }],
+      }),
+    }),
+    env,
+  });
+
+  const forwarded = [];
+  const inboxRes = await handleInboxPost({
+    request: new Request("https://aifoc.us/_fabric/inbox", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "CF-Connecting-IP": "9.9.9.9" },
+      body: "Hello from test\nReply-To: https://chaos-relay.com/hook",
+    }),
+    env: { ...env, FABRIC_AGENT_WEBHOOK_URL: "https://chaos-relay.com/relay" },
+    scope: "/",
+    manifest: SAMPLE_MANIFEST,
+    fetchImpl: async (url, opts) => {
+      if (url === "https://chaos-relay.com/hook") {
+        const b = JSON.parse(opts.body);
+        return new Response(JSON.stringify({ challenge: b.challenge }), { status: 200 });
+      }
+      forwarded.push({ url, source: opts.headers["X-Webhook-Source"], body: JSON.parse(opts.body) });
+      return new Response('{"ok":true}', { status: 200 });
+    },
+  });
+  assert.equal(inboxRes.status, 200);
+  const threadId = inboxRes.headers.get("Location").split("/").at(-1);
+  assert.equal(forwarded.length, 1);
+  assert.equal(forwarded[0].source, "aifoc.us-fabric");
+  assert.equal(forwarded[0].body.type, "fabric_inbox");
+  assert.equal(forwarded[0].body.threadId, threadId);
+
+  // SSRF guard blocks private relay URLs
+  assert.equal(
+    await forwardToAgentWebhook(
+      { FABRIC_AGENT_WEBHOOK_URL: "http://127.0.0.1/hook" },
+      { type: "fabric_pr" },
+    ),
+    false,
+  );
+
+  // GET /_fabric/admin/queue with valid token
+  const qRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/queue", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+    env,
+  });
+  assert.equal(qRes.status, 200);
+  assert.equal(qRes.headers.get("Access-Control-Allow-Origin"), null);
+  assert.equal(qRes.headers.get("Cache-Control"), "no-store");
+  assert.equal(qRes.headers.get("Referrer-Policy"), "no-referrer");
+  const q = await qRes.json();
+  assert.equal(q.actor, "agent:fabric");
+  assert.equal(q.githubConfigured, true);
+  assert.equal(q.pulls.length, 1);
+  assert.equal(q.threads.length, 1);
+
+  // GET /_fabric/admin/patch
+  const patchRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/patch?id=1", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+    env,
+  });
+  assert.equal(patchRes.status, 200);
+  assert.match(await patchRes.text(), /\+Line 2/);
+
+  // POST /_fabric/admin/pr (close)
+  const prRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/pr", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ id: 1, action: "closed" }),
+    }),
+    env,
+  });
+  assert.equal(prRes.status, 200);
+  assert.equal((await prRes.json()).status, "closed");
+
+  // POST /_fabric/admin/reply
+  const replyRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/admin/reply", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ threadId, body: "Thanks for writing in.", role: "agent" }),
+    }),
+    env,
+  });
+  assert.equal(replyRes.status, 200);
+  const replyData = await replyRes.json();
+  assert.equal(replyData.ok, true);
+  assert.equal(replyData.role, "agent");
+  assert.equal(db._data.adminActions.length, 2);
 });

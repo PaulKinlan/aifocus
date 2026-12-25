@@ -2,6 +2,7 @@
 // Downloads the unified diff patch for a Fabric pull request.
 
 import { verifyAccess } from "../../../_lib/access.js";
+import { fetchFabricPatch } from "../../../_lib/fabric/admin.js";
 import { applySecurityHeaders } from "../../../_lib/headers.js";
 import { json } from "../../../_lib/reader.js";
 
@@ -16,10 +17,7 @@ export async function onRequestGet({ request, env }) {
     return json({ error: "Invalid pull request id" }, 400);
   }
 
-  const pr = await db
-    .prepare("SELECT id, patch_text FROM fabric_pull_requests WHERE id = ?")
-    .bind(id)
-    .first();
+  const pr = await fetchFabricPatch(db, id);
   if (!pr) return json({ error: "Pull request not found" }, 404);
 
   return applySecurityHeaders(

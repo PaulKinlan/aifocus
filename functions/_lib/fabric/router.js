@@ -8,6 +8,14 @@ import { verifyAccess } from "../access.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
 import { hashIp, json, screenText, UNKNOWN_IP_BUCKET } from "../reader.js";
+import {
+  fetchFabricPatch,
+  fetchFabricQueue,
+  forwardToAgentWebhook,
+  mutateFabricPr,
+  replyToFabricThread,
+  verifyFabricAgentToken,
+} from "./admin.js";
 import { handleInboxGet, handleInboxPost } from "./inbox.js";
 import {
   renderCodeBrowserHtml,
@@ -365,6 +373,21 @@ async function handlePullRequestPost({ request, env, scope, manifest }) {
   const id = inserted?.meta?.last_row_id ?? null;
   const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
 
+  // Forward to the owner's configured agent relay webhook.
+  await forwardToAgentWebhook(env, {
+    type: "fabric_pr",
+    site: `${origin}/`,
+    scope,
+    id,
+    baseVersion: manifest.version,
+    note,
+    screen,
+    statusUrl,
+    hasPatch: Boolean(patchText),
+    patchPreview: patchText.slice(0, 4000),
+    adminUrl: `${origin}/admin/#fabric`,
+  });
+
   try {
     const todayRow = await db
       .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE created_at > ?")
@@ -665,6 +688,102 @@ export async function handleFabricRequest(context) {
     if (method === "POST") {
       return handleInboxPost({ request, env, scope, manifest, threadId });
     }
+  }
+
+  // Least-privilege bearer-token agent management API under /_fabric/admin/*.
+  // Zero CORS, never cached, never indexed, fails closed without FABRIC_AGENT_TOKEN.
+  if (scope === "/" && subpath.startsWith("admin/")) {
+    const adminHeaders = {
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex, nofollow",
+    };
+    const auth = await verifyFabricAgentToken(request, env);
+    if (!auth.ok) {
+      return json({ error: auth.error }, auth.status, adminHeaders);
+    }
+    const db = env?.READER_DB;
+    if (!db) {
+      return json({ error: "Reader database is not configured" }, 503, adminHeaders);
+    }
+
+    if (subpath === "admin/queue" && method === "GET") {
+      try {
+        const data = await fetchFabricQueue(db, env);
+        return json({ actor: auth.actor, ...data }, 200, adminHeaders);
+      } catch (err) {
+        console.error("fabric agent queue error:", err?.message ?? err);
+        return json(
+          { error: "Fabric tables unavailable. Apply D1 migration 0018_fabric.sql." },
+          503,
+          adminHeaders,
+        );
+      }
+    }
+
+    if (subpath === "admin/patch" && method === "GET") {
+      const id = Number.parseInt(url.searchParams.get("id") || "", 10);
+      if (!Number.isFinite(id) || id <= 0) {
+        return json({ error: "Invalid pull request id" }, 400, adminHeaders);
+      }
+      const pr = await fetchFabricPatch(db, id);
+      if (!pr) return json({ error: "Pull request not found" }, 404, adminHeaders);
+      return applySecurityHeaders(
+        new Response(pr.patch_text || "", {
+          status: 200,
+          headers: {
+            ...adminHeaders,
+            "Content-Type": "text/plain; charset=utf-8",
+            "Content-Disposition": `attachment; filename="fabric-pr-${pr.id}.patch"`,
+            "X-Content-Type-Options": "nosniff",
+          },
+        }),
+      );
+    }
+
+    if (subpath === "admin/pr" && method === "POST") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400, adminHeaders);
+      }
+      const result = await mutateFabricPr({
+        db,
+        env,
+        origin,
+        actor: auth.actor,
+        id: Number.parseInt(body?.id, 10),
+        action: String(body?.action || ""),
+      });
+      if (!result.ok) {
+        return json({ error: result.error }, result.status || 400, adminHeaders);
+      }
+      return json(result, 200, adminHeaders);
+    }
+
+    if (subpath === "admin/reply" && method === "POST") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "Invalid JSON" }, 400, adminHeaders);
+      }
+      const result = await replyToFabricThread({
+        db,
+        origin,
+        actor: auth.actor,
+        threadId: body?.threadId,
+        body: body?.body,
+        role: body?.role === "agent" ? "agent" : "owner",
+      });
+      if (!result.ok) {
+        return json({ error: result.error }, result.status || 400, adminHeaders);
+      }
+      return json(result, 200, adminHeaders);
+    }
+
+    return json({ error: "Not found" }, 404, adminHeaders);
   }
 
   return json({ error: "Not found" }, 404);
