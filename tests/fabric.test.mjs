@@ -352,6 +352,24 @@ test("route parsing and HTML Link discovery header", async () => {
       }),
   });
   assert.equal(res.headers.get("Link"), '</stats/_fabric>; rel="fabric"');
+
+  const mdRes = await onRequest({
+    request: new Request("https://aifoc.us/extensible-web-apps/", {
+      headers: { Accept: "text/markdown" },
+    }),
+    env: {
+      ASSETS: {
+        fetch: async () =>
+          new Response("# extensible web apps\n", {
+            status: 200,
+            headers: { "Content-Type": "text/markdown" },
+          }),
+      },
+    },
+    next: async () => new Response("<html></html>", { status: 200 }),
+  });
+  assert.equal(mdRes.status, 200);
+  assert.equal(mdRes.headers.get("Link"), '</_fabric>; rel="fabric"');
 });
 
 test("discovery, source scoping, datasets, and conditional CORS", async () => {
@@ -369,7 +387,11 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   assert.equal(txtRes.status, 200);
   assert.match(txtRes.headers.get("Content-Type"), /^text\/plain/);
   assert.equal(txtRes.headers.get("Access-Control-Allow-Origin"), "*");
-  assert.match(await txtRes.text(), /Source manifest:/);
+  const helpText = await txtRes.text();
+  assert.match(helpText, /Source manifest:/);
+  assert.match(helpText, /content\/posts\//);
+  assert.match(helpText, /\/_fabric\/inbox/);
+  assert.doesNotMatch(helpText, /"path": "index\.js"/);
 
   // JSON discovery (unauthenticated -> CORS *)
   const jsonRes = await handleFabricRequest({

@@ -227,7 +227,7 @@ function appendVaryAccept(headers) {
   }
 }
 
-async function decorateMarkdown(response) {
+async function decorateMarkdown(response, pathname = "/") {
   if (!response.ok) return response;
   // Read body as text so any transport-level encoding is resolved before we
   // re-serve it; then strip encoding/length headers that no longer apply.
@@ -238,6 +238,10 @@ async function decorateMarkdown(response) {
   headers.delete("content-length");
   headers.set("x-markdown-tokens", String(estimateTokens(text)));
   appendVaryAccept(headers);
+  const existingLink = headers.get("Link") || "";
+  if (!existingLink.includes('rel="fabric"')) {
+    headers.append("Link", `<${fabricHrefForPath(pathname)}>; rel="fabric"`);
+  }
   // The middleware constructs this response in code, so the edge treats it as
   // a Function response and never applies static/_headers to it; the baseline
   // security set has to come from code (aifocus-w9gv).
@@ -300,7 +304,7 @@ export async function onRequest(context) {
   if (url.pathname.endsWith(".md")) {
     const response = await next();
     if (!isUnsafePath(request.url, url.pathname)) {
-      return decorateMarkdown(response);
+      return decorateMarkdown(response, url.pathname);
     }
     return response;
   }
@@ -338,7 +342,7 @@ export async function onRequest(context) {
       if (fetcher) {
         try {
           const mdResponse = await fetcher.fetch(assetRequest);
-          if (mdResponse?.ok) return await decorateMarkdown(mdResponse);
+          if (mdResponse?.ok) return await decorateMarkdown(mdResponse, normalized);
         } catch {
           // Transient binding failure or errored body stream: serve the HTML.
         }

@@ -108,8 +108,22 @@ function buildDiscoveryPayload(origin, scope, manifest) {
   };
   const datasets = scopeDatasets(manifest, scope);
   const appUrl = `${origin}${prefix}/`;
+  const examplePath =
+    scope === "/stats"
+      ? "tools/stats/build.py"
+      : scope === "/browser-changes"
+        ? "assets/js/browser-changes.js"
+        : "content/posts/extensible-web-apps.md";
   const help = [
     `${info.label}: ${info.description}`,
+    "",
+    "Repository layout:",
+    "- Essays: content/posts/<slug>.md (each Markdown view lists its exact Source path)",
+    "- Labs: content/labs/<track>/<slug>.md",
+    "- /stats/: layouts/stats/, assets/js/stats-*, tools/stats/, data/stats.json",
+    "- /browser-changes/: layouts/browser-changes/, assets/js/browser-changes.js, tools/browser-changes/, data/browserchanges/",
+    "- Standalone HTML tools: static/*.html",
+    "- Pages Functions: functions/",
     "",
     `Source manifest: ${origin}${prefix}/_fabric/source/${manifest.version}`,
     `Single file: ${origin}${prefix}/_fabric/source/live/<path>`,
@@ -117,11 +131,12 @@ function buildDiscoveryPayload(origin, scope, manifest) {
     `Code and standalone tool browser: ${origin}${prefix}/_fabric/code`,
     `Fork guide: ${origin}${prefix}/_fabric/fork`,
     "",
-    `Feedback and questions: POST plain text to ${origin}${prefix}/_fabric/inbox`,
+    `Commenting and feedback (no account needed): POST plain text to ${origin}${prefix}/_fabric/inbox`,
+    "On-page reader comments require a signed-in human browser session, so agents should send comments, questions, and feedback on any essay or feature to the Fabric inbox instead. Mention the page URL you are commenting on.",
     `Add a line "Reply-To: https://example.com/hook" to receive later owner replies.`,
     "",
-    `Propose a change: POST plain text or JSON to ${origin}${prefix}/_fabric/pull-requests`,
-    `JSON shape: {"note": "what and why", "base": "${manifest.version}", "changes": [{"path": "index.js", "old": "exact unique text", "new": "replacement"}]}`,
+    `Suggesting edits to articles, datasets, charts, or tools (no account needed): POST plain text or JSON to ${origin}${prefix}/_fabric/pull-requests`,
+    `JSON shape: {"note": "what and why", "base": "${manifest.version}", "changes": [{"path": "${examplePath}", "old": "exact unique text", "new": "replacement"}]}`,
     `Leave out "old" to write a whole file. Set "new" to null to delete a file.`,
     `The response includes a capability "statusUrl" for viewing the status and diff.`,
   ].join("\n");

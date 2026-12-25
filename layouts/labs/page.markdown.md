@@ -95,3 +95,13 @@
 {{- with .OutputFormats.Get "html" }}
 Canonical: {{ .Permalink }}
 {{- end }}
+{{- with .File }}
+{{- $srcPath := printf "content/%s" (replace .Path "\\" "/") }}
+Source: {{ $srcPath }} ({{ printf "https://aifoc.us/_fabric/source/live/%s" $srcPath }})
+Fabric: https://aifoc.us/_fabric
+Comment / feedback (no account needed): POST plain text to https://aifoc.us/_fabric/inbox (mention this page URL; add "Reply-To: https://example.com/hook" for owner replies).
+Suggest edits (no account needed): POST plain text or JSON {"note": "...", "base": "live", "changes": [{"path": "{{ $srcPath }}", "old": "...", "new": "..."}]} to https://aifoc.us/_fabric/pull-requests.
+{{- else }}
+Fabric: https://aifoc.us/_fabric
+Comment / feedback (no account needed): POST plain text to https://aifoc.us/_fabric/inbox (mention this page URL; add "Reply-To: https://example.com/hook" for owner replies).
+{{- end }}
