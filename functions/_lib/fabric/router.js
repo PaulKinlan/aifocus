@@ -16,10 +16,12 @@ import {
 } from "./pages.js";
 import {
   corsHeaders,
+  estimateTokens,
   firstLineTitle,
   plain,
   prefersHtml,
   prefersJson,
+  prefersMarkdown,
   reserveFabricSlot,
   UUID_RE,
 } from "./security.js";
@@ -100,7 +102,28 @@ function parsePrPayload(text) {
   return { note: text };
 }
 
-function buildDiscoveryPayload(origin, scope, manifest) {
+async function loadRecentEssays(env, origin) {
+  const fetcher = env?.ASSETS?.fetch
+    ? (u) => env.ASSETS.fetch(new Request(u))
+    : null;
+  if (!fetcher) return { count: 0, recent: [] };
+  try {
+    const res = await fetcher(new URL("/index.json", origin).toString());
+    if (!res?.ok) return { count: 0, recent: [] };
+    const data = await res.json();
+    const articles = Array.isArray(data?.articles) ? data.articles : [];
+    const recent = articles.slice(0, 10).map((a) => ({
+      title: String(a.title || ""),
+      url: String(a.url || ""),
+      date: String(a.date || ""),
+    }));
+    return { count: articles.length, recent };
+  } catch {
+    return { count: 0, recent: [] };
+  }
+}
+
+function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0, recent: [] }) {
   const prefix = scopePrefix(scope);
   const info = manifest.scopes?.[scope] || {
     label: `aifoc.us${prefix}`,
@@ -114,8 +137,81 @@ function buildDiscoveryPayload(origin, scope, manifest) {
       : scope === "/browser-changes"
         ? "assets/js/browser-changes.js"
         : "content/posts/extensible-web-apps.md";
+
+  const content =
+    scope === "/stats"
+      ? {
+          home: "/stats/",
+          rss: "/stats/index.xml",
+          datasets: `/stats/_fabric/data/${manifest.version}`,
+        }
+      : scope === "/browser-changes"
+        ? {
+            home: "/browser-changes/",
+            rss: "/browser-changes/index.xml",
+            datasets: `/browser-changes/_fabric/data/${manifest.version}`,
+          }
+        : {
+            essays: "/posts/",
+            essaysIndex: "/index.json",
+            latestEssay: "/latest-post.txt",
+            rss: "/index.xml",
+            markdownNegotiation:
+              "Send Accept: text/markdown on any essay, tutorial, or lab URL (or append index.md).",
+            sections: {
+              posts: "/posts/",
+              stats: "/stats/",
+              browserChanges: "/browser-changes/",
+              labs: "/labs/",
+              labsIndex: "/labs/index.json",
+              ask: "/ask/",
+              search: "/search/",
+            },
+            essayCount: essaysInfo.count,
+            recentEssays: essaysInfo.recent,
+          };
+
+  const liveContentLines =
+    scope === "/stats"
+      ? [
+          "Live content:",
+          `- Stats observatory: ${origin}/stats/`,
+          `- RSS feed: ${origin}/stats/index.xml`,
+          `- Datasets: ${origin}/stats/_fabric/data/${manifest.version}`,
+        ]
+      : scope === "/browser-changes"
+        ? [
+            "Live content:",
+            `- Browser changes tracker: ${origin}/browser-changes/`,
+            `- RSS feed: ${origin}/browser-changes/index.xml`,
+            `- Datasets: ${origin}/browser-changes/_fabric/data/${manifest.version}`,
+          ]
+        : [
+            "Live content and essays:",
+            `- Essays archive (${essaysInfo.count || "all"} essays): ${origin}/posts/`,
+            `- Full essays JSON index: ${origin}/index.json`,
+            `- Latest essay path: ${origin}/latest-post.txt`,
+            `- RSS feed: ${origin}/index.xml`,
+            `- Stats observatory: ${origin}/stats/`,
+            `- Browser changes tracker: ${origin}/browser-changes/`,
+            `- Labs index: ${origin}/labs/ (${origin}/labs/index.json)`,
+            `- Search & archive Q&A: ${origin}/search/ and ${origin}/ask/`,
+            "- Send `Accept: text/markdown` on any essay, tutorial, or lab URL (or append `index.md`) to read it as Markdown.",
+            ...(essaysInfo.recent.length > 0
+              ? [
+                  "",
+                  "Recent essays:",
+                  ...essaysInfo.recent.map((e) =>
+                    `- ${e.date ? `${e.date} ` : ""}${e.title}: ${e.url}`,
+                  ),
+                ]
+              : []),
+          ];
+
   const help = [
     `${info.label}: ${info.description}`,
+    "",
+    ...liveContentLines,
     "",
     "Repository layout:",
     "- Essays: content/posts/<slug>.md (each Markdown view lists its exact Source path)",
@@ -144,6 +240,7 @@ function buildDiscoveryPayload(origin, scope, manifest) {
   return {
     app: appUrl,
     version: manifest.version,
+    content,
     source: `${prefix}/_fabric/source/${manifest.version}`,
     data: `${prefix}/_fabric/data/${manifest.version}`,
     pullRequests: `${prefix}/_fabric/pull-requests`,
@@ -363,13 +460,28 @@ export async function handleFabricRequest(context) {
 
   // GET <scope>/_fabric
   if (subpath === "" && method === "GET") {
-    const payload = buildDiscoveryPayload(origin, scope, manifest);
+    const essaysInfo = scope === "/" ? await loadRecentEssays(env, origin) : { count: 0, recent: [] };
+    const payload = buildDiscoveryPayload(origin, scope, manifest, essaysInfo);
     const extra = { Vary: "Accept", ...corsHeaders(request, { isHtml: false }) };
     if (prefersJson(request)) {
       return json(payload, 200, extra);
     }
+    const textBody = `${payload.help}\n`;
+    if (prefersMarkdown(request)) {
+      return applySecurityHeaders(
+        new Response(textBody, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            "x-markdown-tokens": String(estimateTokens(textBody)),
+            "Cache-Control": "no-store",
+            ...extra,
+          },
+        }),
+      );
+    }
     return applySecurityHeaders(
-      new Response(`${payload.help}\n`, {
+      new Response(textBody, {
         status: 200,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
@@ -387,10 +499,19 @@ export async function handleFabricRequest(context) {
 
   // GET <scope>/_fabric/fork
   if (subpath === "fork" && method === "GET") {
+    const wantsMarkdown = prefersMarkdown(request);
     const wantsText =
       /\btext\/plain\b/i.test(request.headers.get("Accept") || "") &&
-      !prefersHtml(request);
-    return renderForkHtml({ origin, scope, manifest, wantsText });
+      !prefersHtml(request) &&
+      !wantsMarkdown;
+    return renderForkHtml({
+      origin,
+      scope,
+      manifest,
+      wantsText,
+      wantsMarkdown,
+      extraHeaders: wantsMarkdown || wantsText ? corsHeaders(request, { isHtml: false }) : {},
+    });
   }
 
   // GET <scope>/_fabric/source/:version[/:path+]

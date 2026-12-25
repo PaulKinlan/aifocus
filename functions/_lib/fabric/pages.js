@@ -4,7 +4,7 @@
 // - renderForkHtml: scriptless HTML or plain text guide.
 
 import { applySecurityHeaders } from "../headers.js";
-import { escapeHtml, firstLineTitle, plain } from "./security.js";
+import { escapeHtml, estimateTokens, firstLineTitle, plain } from "./security.js";
 import { scopePrefix } from "./source.js";
 
 const BASE_CSS = `
@@ -234,7 +234,14 @@ export function renderCodeBrowserHtml({ origin, scope, manifest }) {
   );
 }
 
-export function renderForkHtml({ origin, scope, manifest, wantsText = false }) {
+export function renderForkHtml({
+  origin,
+  scope,
+  manifest,
+  wantsText = false,
+  wantsMarkdown = false,
+  extraHeaders = {},
+}) {
   const prefix = scopePrefix(scope);
   const scopeInfo = manifest?.scopes?.[scope] || {
     label: `aifoc.us${prefix}`,
@@ -273,6 +280,20 @@ export function renderForkHtml({ origin, scope, manifest, wantsText = false }) {
     "",
   ].join("\n");
 
+  if (wantsMarkdown) {
+    return applySecurityHeaders(
+      new Response(plainText, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/markdown; charset=utf-8",
+          "x-markdown-tokens": String(estimateTokens(plainText)),
+          Vary: "Accept",
+          ...extraHeaders,
+        },
+      }),
+    );
+  }
+
   if (wantsText) {
     return applySecurityHeaders(
       new Response(plainText, {
@@ -280,6 +301,7 @@ export function renderForkHtml({ origin, scope, manifest, wantsText = false }) {
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
           Vary: "Accept",
+          ...extraHeaders,
         },
       }),
     );

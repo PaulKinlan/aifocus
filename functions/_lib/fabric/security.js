@@ -138,6 +138,19 @@ export function prefersHtml(request) {
   return /\btext\/html\b/i.test(accept) && !/\bapplication\/json\b/i.test(accept);
 }
 
+export function prefersMarkdown(request) {
+  const accept = request?.headers?.get("Accept") || "";
+  return (
+    /\b(?:text\/markdown|text\/x-markdown|application\/markdown)\b/i.test(accept) &&
+    !/\bapplication\/json\b/i.test(accept)
+  );
+}
+
+export function estimateTokens(text) {
+  if (!text) return 0;
+  return Math.ceil(String(text).length / 4);
+}
+
 export function firstLineTitle(note, maxLen = 120) {
   const line = String(note ?? "")
     .trim()

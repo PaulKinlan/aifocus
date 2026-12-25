@@ -375,7 +375,15 @@ test("route parsing and HTML Link discovery header", async () => {
 test("discovery, source scoping, datasets, and conditional CORS", async () => {
   const env = {
     ASSETS: createFakeAssets(SAMPLE_MANIFEST, SAMPLE_FILES, {
-      "/index.json": JSON.stringify({ articles: [] }),
+      "/index.json": JSON.stringify({
+        articles: [
+          {
+            title: "extensible web apps",
+            url: "https://aifoc.us/extensible-web-apps/",
+            date: "2026-11-08",
+          },
+        ],
+      }),
     }),
   };
 
@@ -389,9 +397,33 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   assert.equal(txtRes.headers.get("Access-Control-Allow-Origin"), "*");
   const helpText = await txtRes.text();
   assert.match(helpText, /Source manifest:/);
+  assert.match(helpText, /Live content and essays:/);
+  assert.match(helpText, /https:\/\/aifoc\.us\/extensible-web-apps\//);
   assert.match(helpText, /content\/posts\//);
   assert.match(helpText, /\/_fabric\/inbox/);
   assert.doesNotMatch(helpText, /"path": "index\.js"/);
+
+  // Markdown discovery on /_fabric and /_fabric/fork
+  const mdFabricRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric", {
+      headers: { Accept: "text/markdown" },
+    }),
+    env,
+  });
+  assert.equal(mdFabricRes.status, 200);
+  assert.match(mdFabricRes.headers.get("Content-Type"), /^text\/markdown/);
+  assert.ok(mdFabricRes.headers.get("x-markdown-tokens"));
+  assert.equal(mdFabricRes.headers.get("Access-Control-Allow-Origin"), "*");
+
+  const mdForkRes = await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/fork", {
+      headers: { Accept: "text/markdown" },
+    }),
+    env,
+  });
+  assert.equal(mdForkRes.status, 200);
+  assert.match(mdForkRes.headers.get("Content-Type"), /^text\/markdown/);
+  assert.ok(mdForkRes.headers.get("x-markdown-tokens"));
 
   // JSON discovery (unauthenticated -> CORS *)
   const jsonRes = await handleFabricRequest({
@@ -403,6 +435,10 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   const meta = await jsonRes.json();
   assert.equal(meta.version, "abc1234");
   assert.equal(meta.tools.length, 1);
+  assert.equal(meta.content.essays, "/posts/");
+  assert.equal(meta.content.essaysIndex, "/index.json");
+  assert.equal(meta.content.recentEssays.length, 1);
+  assert.equal(meta.content.recentEssays[0].url, "https://aifoc.us/extensible-web-apps/");
   assert.equal(jsonRes.headers.get("Access-Control-Allow-Origin"), "*");
 
   // Authenticated request omits CORS *
