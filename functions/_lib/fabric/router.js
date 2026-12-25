@@ -38,6 +38,7 @@ const PR_PER_DAY = 15;
 const MAX_OPEN_PRS = 100;
 const MAX_PR_BODY_BYTES = 256 * 1024;
 const MAX_DAILY_PR_EMAILS = 10;
+const PROTOCOL_URL = "https://stevekrouse.com/_fabric/source/live/PROTOCOL.md";
 
 export function parseFabricRoute(pathname) {
   if (typeof pathname !== "string") return null;
@@ -210,6 +211,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
 
   const help = [
     `${info.label}: ${info.description}`,
+    `Protocol: ${PROTOCOL_URL}`,
     "",
     ...liveContentLines,
     "",
@@ -240,6 +242,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
   return {
     app: appUrl,
     version: manifest.version,
+    protocol: PROTOCOL_URL,
     content,
     source: `${prefix}/_fabric/source/${manifest.version}`,
     data: `${prefix}/_fabric/data/${manifest.version}`,

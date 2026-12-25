@@ -396,6 +396,7 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   assert.match(txtRes.headers.get("Content-Type"), /^text\/plain/);
   assert.equal(txtRes.headers.get("Access-Control-Allow-Origin"), "*");
   const helpText = await txtRes.text();
+  assert.match(helpText, /Protocol: https:\/\/stevekrouse\.com\/_fabric\/source\/live\/PROTOCOL\.md/);
   assert.match(helpText, /Source manifest:/);
   assert.match(helpText, /Live content and essays:/);
   assert.match(helpText, /https:\/\/aifoc\.us\/extensible-web-apps\//);
@@ -434,6 +435,7 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   });
   const meta = await jsonRes.json();
   assert.equal(meta.version, "abc1234");
+  assert.equal(meta.protocol, "https://stevekrouse.com/_fabric/source/live/PROTOCOL.md");
   assert.equal(meta.tools.length, 1);
   assert.equal(meta.content.essays, "/posts/");
   assert.equal(meta.content.essaysIndex, "/index.json");
