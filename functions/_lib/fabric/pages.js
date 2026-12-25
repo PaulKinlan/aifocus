@@ -38,7 +38,11 @@ pre.codebox { background: var(--surface); border: 1px solid var(--line); border-
 .fabric-filter { width: 100%; font: inherit; font-size: .9rem; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); margin-bottom: .5rem; }
 .fabric-list { list-style: none; margin: 0; padding: 0; }
 .fabric-list button { display: block; width: 100%; text-align: left; font: 13px/1.4 var(--mono); padding: .3rem .4rem; border: 0; background: transparent; color: var(--text); border-radius: 4px; cursor: pointer; overflow-wrap: anywhere; }
-.fabric-list button:hover, .fabric-list button[aria-current="true"] { background: var(--bg); color: var(--link); }
+.fabric-list button:hover { background: var(--bg); color: var(--link); }
+.fabric-list button[aria-current="true"] { background: var(--link); color: #fff; font-weight: 600; }
+.fabric-banner { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .65rem .85rem; margin: 0 0 .85rem; font-size: .92rem; color: var(--muted); }
+.fabric-banner strong { color: var(--text); }
+.fabric-banner code { font: 12.5px/1.4 var(--mono); color: var(--text); }
 .fabric-pane { border: 1px solid var(--line); border-radius: 6px; padding: .85rem; min-width: 0; }
 .fabric-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
 .fabric-editor { width: 100%; min-height: 360px; font: 13px/1.5 var(--mono); padding: .75rem; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--text); resize: vertical; }
@@ -215,6 +219,7 @@ export function renderCodeBrowserHtml({ origin, scope, manifest }) {
 </header>
 <main id="fabric-app" data-scope="${escapeHtml(scope)}" data-version="${escapeHtml(manifest?.version || "")}" data-origin="${escapeHtml(origin)}">
   <h1>${escapeHtml(scopeInfo.label)}</h1>
+  <p class="fabric-banner"><strong>Human view of an agent interface.</strong> Fabric is built for coding agents and scripts to inspect this site and propose changes over HTTP; this page is a browser-friendly viewer over the same endpoints (<a href="${escapeHtml(prefix)}/_fabric"><code>${escapeHtml(prefix)}/_fabric</code></a>, <a href="${escapeHtml(prefix)}/_fabric/source/live"><code>source/live</code></a>, <a href="${escapeHtml(prefix)}/_fabric/data/live"><code>data/live</code></a>, <a href="https://stevekrouse.com/_fabric/source/live/PROTOCOL.md" rel="noopener noreferrer"><code>PROTOCOL.md</code></a>).</p>
   <p class="fabric-status" id="fabric-status" role="status" aria-live="polite">Loading Fabric manifest...</p>
 </main>
 <script type="module" src="/js/fabric-code.js${escapeHtml(scriptVersion)}"></script>

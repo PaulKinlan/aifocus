@@ -894,6 +894,12 @@ test("code browser HTML emits #fabric-status and versioned script, and fabric-co
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /id="fabric-status"/);
+  assert.match(html, /class="fabric-banner".*Human view of an agent interface/);
+  assert.match(html, /href="\/_fabric"/);
+  assert.match(html, /href="\/_fabric\/source\/live"/);
+  assert.match(html, /href="\/_fabric\/data\/live"/);
+  assert.match(html, /https:\/\/stevekrouse\.com\/_fabric\/source\/live\/PROTOCOL\.md/);
+  assert.match(html, /\.fabric-list button\[aria-current="true"\] \{ background: var\(--link\); color: #fff; font-weight: 600; \}/);
   assert.match(html, /<script type="module" src="\/js\/fabric-code\.js\?v=abc1234"><\/script>/);
 
   const clientSrc = fs.readFileSync(
@@ -904,6 +910,9 @@ test("code browser HTML emits #fabric-status and versioned script, and fabric-co
   assert.doesNotMatch(clientSrc, /app\.append\(statusLine,\s*tabsBar/);
   assert.match(clientSrc, /if \(!statusLine\.isConnected\) app\.append\(statusLine\);/);
   assert.doesNotMatch(clientSrc, /\.slice\(0,\s*300\)/);
-  assert.match(clientSrc, /scrollIntoView/);
+  assert.match(clientSrc, /let fileFilter = "";/);
+  assert.match(clientSrc, /syncSidebarScroll/);
+  assert.match(clientSrc, /getBoundingClientRect\(\)/);
+  assert.match(clientSrc, /loadFile\(currentPath, \{ updateUrl: false, forceCenter: true \}\)/);
   assert.match(clientSrc, /const btn = ev\.currentTarget;/);
 });

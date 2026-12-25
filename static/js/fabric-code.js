@@ -52,6 +52,7 @@ if (app) {
   let currentPath = "";
   let currentDataset = "";
   let currentText = "";
+  let fileFilter = "";
   let editing = false;
   let previewUrl = null;
   let inboxThreadPath = null;
@@ -208,7 +209,7 @@ if (app) {
     return container;
   };
 
-  const loadFile = async (repoPath, { updateUrl = true } = {}) => {
+  const loadFile = async (repoPath, { updateUrl = true, forceCenter = false } = {}) => {
     revokePreview();
     currentPath = repoPath;
     editing = false;
@@ -219,11 +220,11 @@ if (app) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       currentText = await res.text();
       setStatus(`${repoPath} (${currentText.length.toLocaleString()} bytes)`);
-      renderActiveTab();
+      renderActiveTab({ forceCenter });
     } catch (err) {
       currentText = "";
       setStatus(`Could not load ${repoPath}: ${err.message}`);
-      renderActiveTab();
+      renderActiveTab({ forceCenter });
     }
   };
 
@@ -385,6 +386,7 @@ if (app) {
       placeholder: "Filter files...",
       ariaLabel: "Filter files",
     });
+    filterInput.value = fileFilter;
     const listEl = el("ul", { className: "fabric-list" });
     const allPaths = Object.keys(filesMap).sort();
 
@@ -405,10 +407,11 @@ if (app) {
           ),
         ),
       );
-      const activeBtn = listEl.querySelector('button[aria-current="true"]');
-      activeBtn?.scrollIntoView?.({ block: "nearest" });
     };
-    filterInput.addEventListener("input", drawList);
+    filterInput.addEventListener("input", () => {
+      fileFilter = filterInput.value;
+      drawList();
+    });
     drawList();
 
     return el(
@@ -456,6 +459,10 @@ if (app) {
 
     const loadDataset = async (name) => {
       currentDataset = name;
+      for (const b of listEl.querySelectorAll("button")) {
+        if (b.textContent === name) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+      }
       writeUrlState();
       const info = datasetsMap[name];
       if (!info) return;
@@ -617,7 +624,36 @@ if (app) {
     );
   };
 
-  const renderActiveTab = () => {
+  const syncSidebarScroll = (savedScrollTop, forceCenter = false) => {
+    const sidebar = bodyHost.querySelector(".fabric-sidebar");
+    if (!sidebar) return;
+    if (savedScrollTop !== null && !forceCenter) {
+      sidebar.scrollTop = savedScrollTop;
+    }
+    const activeBtn = sidebar.querySelector('button[aria-current="true"]');
+    if (!activeBtn) return;
+    const sidebarRect = sidebar.getBoundingClientRect();
+    const btnRect = activeBtn.getBoundingClientRect();
+    const relTop = btnRect.top - sidebarRect.top + sidebar.scrollTop;
+    const relBottom = relTop + btnRect.height;
+    const viewTop = sidebar.scrollTop;
+    const viewBottom = viewTop + sidebar.clientHeight;
+    if (
+      forceCenter ||
+      savedScrollTop === null ||
+      relTop < viewTop ||
+      relBottom > viewBottom
+    ) {
+      sidebar.scrollTop = Math.max(
+        0,
+        relTop - sidebar.clientHeight / 2 + btnRect.height / 2,
+      );
+    }
+  };
+
+  const renderActiveTab = ({ forceCenter = false } = {}) => {
+    const prevSidebar = bodyHost.querySelector(".fabric-sidebar");
+    const savedScrollTop = prevSidebar ? prevSidebar.scrollTop : null;
     renderTabs();
     let content;
     if (currentTab === "tools" && scope === "/") content = renderToolsTab();
@@ -625,6 +661,7 @@ if (app) {
     else if (currentTab === "inbox") content = renderInboxTab();
     else content = renderFilesTab();
     bodyHost.replaceChildren(content);
+    syncSidebarScroll(savedScrollTop, forceCenter);
   };
 
   const init = async () => {
@@ -648,7 +685,7 @@ if (app) {
       );
       if ((currentTab === "files" || currentTab === "tools") && currentPath) {
         if (filesMap[currentPath]) {
-          await loadFile(currentPath, { updateUrl: false });
+          await loadFile(currentPath, { updateUrl: false, forceCenter: true });
         } else {
           setStatus(`File not found in this scope: ${currentPath}`);
           currentPath = "";
@@ -671,7 +708,7 @@ if (app) {
       currentPath !== prevPath &&
       filesMap[currentPath]
     ) {
-      loadFile(currentPath, { updateUrl: false });
+      loadFile(currentPath, { updateUrl: false, forceCenter: true });
     } else {
       renderActiveTab();
     }
