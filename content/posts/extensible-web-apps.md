@@ -374,6 +374,8 @@ I even recreated the Markdown Editor mentioned at the start of this post as [an 
 
 So, anyway, I will get around to writing about merge issues, but for now you have a new way of creating web apps that 100% aren't SharePoint (I promise). I would love you to have a look and send me feedback on this experiment, and to hear if you are working on something similar.
 
+**Update:** If you are interested in the server-first side of this space, read Steve Krouse's [Fabric](https://stevekrouse.com/fabric) — living, self-hosted, forkable web apps with `/_fabric` discovery, content-addressed source trees, and accountless pull requests. I built a live [Fabric × Extensible Web Apps](https://fabric-ewa.kinlan-test.workers.dev/) bridge and collected both experiments in the [Malleable Software labs track](/labs/malleable-software/).
+
 If you want to learn more, here are some good links to get started: 
 
 Core:
