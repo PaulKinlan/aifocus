@@ -68,7 +68,7 @@ theme = 'aifocustheme'
 [outputs]
   home = ['html', 'rss', 'json', 'latest']
   page = ['html', 'markdown']
-  section = ['html', 'rss']
+  section = ['html', 'rss', 'markdown']
   taxonomy = ['html']
   term = ['html', 'rss']
 

@@ -584,6 +584,22 @@ test("PR submission, capability statusUrl JSON vs hardened HTML, and bidi escapi
     githubPrUrl: null,
   });
 
+  // Markdown status view
+  const mdStatus = await handleFabricRequest({
+    request: new Request(created.statusUrl, {
+      headers: { Accept: "text/markdown" },
+    }),
+    env,
+  });
+  assert.equal(mdStatus.status, 200);
+  assert.match(mdStatus.headers.get("Content-Type"), /^text\/markdown/);
+  assert.ok(mdStatus.headers.get("x-markdown-tokens"));
+  assert.equal(mdStatus.headers.get("Referrer-Policy"), "no-referrer");
+  const mdStatusBody = await mdStatus.text();
+  assert.match(mdStatusBody, /# Fabric PR #1:/);
+  assert.match(mdStatusBody, /```diff/);
+  assert.match(mdStatusBody, /\+Line TWO/);
+
   // Browser HTML status view: strict CSP, no scripts, no CORS, bidi escaped, no owner link
   const htmlStatus = await handleFabricRequest({
     request: new Request(created.statusUrl, {

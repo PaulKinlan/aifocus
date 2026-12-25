@@ -2,7 +2,7 @@
 title: "labs"
 seotitle: "Web platform and AI labs — live experiments in development"
 description: "Experimental web platform and AI prototypes in active development. Runnable immediately under /labs/ and kept off the main essay RSS feed until graduated."
-outputs: ["html", "rss", "json"]
+outputs: ["html", "rss", "json", "markdown"]
 cascade:
   - target:
       kind: page

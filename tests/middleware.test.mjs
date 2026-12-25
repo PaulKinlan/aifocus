@@ -317,10 +317,9 @@ test("onRequest: rejects paths outside allowed content roots without calling ASS
   const restrictedPaths = [
     "https://aifocus.blog/account/",
     "https://aifocus.blog/account",
-    "https://aifocus.blog/stats/",
-    "https://aifocus.blog/stats",
-    "https://aifocus.blog/posts/",
-    "https://aifocus.blog/POSTS/",
+    "https://aifocus.blog/admin/",
+    "https://aifocus.blog/ask/",
+    "https://aifocus.blog/search/",
     "https://aifocus.blog/CSS/",
     "https://aifocus.blog/Images/",
     "https://aifocus.blog/authors/paulkinlan/",
@@ -600,7 +599,7 @@ test("onRequest: leaves other methods and routes, including feed, JSON, archive 
   }
 });
 
-test("onRequest: negotiation drives reserved behavior for /account and /stats while normal content negotiates markdown", async () => {
+test("onRequest: negotiation drives reserved behavior for /account and /ask while content sections and reports negotiate markdown", async () => {
   const cases = [
     {
       path: "/account/",
@@ -608,9 +607,9 @@ test("onRequest: negotiation drives reserved behavior for /account and /stats wh
       htmlBody: "<html>Account Page</html>",
     },
     {
-      path: "/stats/",
+      path: "/ask/",
       isReserved: true,
-      htmlBody: "<html>Stats Page</html>",
+      htmlBody: "<html>Ask Page</html>",
     },
     {
       path: "/model-half-life/",
@@ -660,8 +659,6 @@ test("onRequest: negotiation drives reserved behavior for /account and /stats wh
     const res = await onRequest(context);
 
     if (c.isReserved) {
-      // Reserved roots must take reserved behaviour: bypass negotiation,
-      // never call ASSETS.fetch, and delegate straight to next() HTML.
       assert.equal(assetFetchCalled, false, `ASSETS.fetch must not be called for reserved route: ${c.path}`);
       assert.equal(nextCalled, true, `next() must be called for reserved route: ${c.path}`);
       assert.equal(res.status, 200);
@@ -669,8 +666,6 @@ test("onRequest: negotiation drives reserved behavior for /account and /stats wh
       assert.equal(res.headers.get("Vary"), "Accept");
       assert.equal(await res.text(), c.htmlBody);
     } else {
-      // Normal content route negotiates markdown: fetches markdown asset,
-      // decorates with tokens, does not call next().
       assert.equal(assetFetchCalled, true, `ASSETS.fetch must be called for content route: ${c.path}`);
       assert.equal(fetchedPath, "/model-half-life/index.md");
       assert.equal(nextCalled, false, `next() must not be called for content route: ${c.path}`);
@@ -681,6 +676,38 @@ test("onRequest: negotiation drives reserved behavior for /account and /stats wh
       const body = await res.text();
       assert.match(body, /# Model Half-Life/);
     }
+  }
+
+  for (const [sectionPath, expectedMd] of [
+    ["/stats/", "/stats/index.md"],
+    ["/stats/2026-12-23/", "/stats/2026-12-23/index.md"],
+    ["/browser-changes/", "/browser-changes/index.md"],
+    ["/browser-changes/2026-w51/", "/browser-changes/2026-w51/index.md"],
+    ["/labs/", "/labs/index.md"],
+    ["/posts/", "/posts/index.md"],
+  ]) {
+    let fetched = null;
+    const res = await onRequest({
+      request: new Request(`https://aifocus.blog${sectionPath}`, {
+        headers: { Accept: "text/markdown" },
+      }),
+      env: {
+        ASSETS: {
+          fetch: async (req) => {
+            fetched = new URL(req.url).pathname;
+            return new Response(`# ${sectionPath}\n`, {
+              status: 200,
+              headers: { "Content-Type": "text/markdown" },
+            });
+          },
+        },
+      },
+      next: async () => new Response("<html>html</html>", { status: 200 }),
+    });
+    assert.equal(fetched, expectedMd, `expected markdown sibling for ${sectionPath}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+    assert.ok(res.headers.has("x-markdown-tokens"));
   }
 });
 

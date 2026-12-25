@@ -66,6 +66,15 @@ const RESERVED_ROOTS = new Set([
   "xrpc",
 ]);
 
+// Section index pages that expose a Hugo-built index.md for Accept: text/markdown
+// while staying in RESERVED_ROOTS for single-segment post permalink checks.
+const MARKDOWN_SECTIONS = new Set([
+  "/posts/",
+  "/stats/",
+  "/browser-changes/",
+  "/labs/",
+]);
+
 // Rough heuristic matching Cloudflare's own "Markdown for Agents" behaviour:
 // ~4 characters per token for typical English prose. Good enough for clients
 // that want to budget context windows; not a substitute for a real tokenizer.
@@ -198,9 +207,16 @@ function isValidContentPath(normalizedPath) {
     return /^[a-z0-9][a-z0-9-]*$/i.test(slug);
   }
 
-  // 3. Tutorials / training / labs section: /training/:slug, /tutorials/:slug, or /labs/:slug
+  // 3. Multi-segment content sections: /training/:slug, /tutorials/:slug, /labs/:slug, /stats/:slug, /browser-changes/:slug
   const section = segments[0].toLowerCase();
-  if ((section === "training" || section === "tutorials" || section === "labs") && segments.length >= 2) {
+  if (
+    (section === "training" ||
+      section === "tutorials" ||
+      section === "labs" ||
+      section === "stats" ||
+      section === "browser-changes") &&
+    segments.length >= 2
+  ) {
     for (let i = 1; i < segments.length; i++) {
       const seg = segments[i];
       if (!seg || seg.startsWith(".") || seg.startsWith("_")) return false;
@@ -210,6 +226,12 @@ function isValidContentPath(normalizedPath) {
   }
 
   return false;
+}
+
+function isMarkdownNegotiablePath(normalizedPath) {
+  if (isValidContentPath(normalizedPath)) return true;
+  const withSlash = normalizedPath.endsWith("/") ? normalizedPath : `${normalizedPath}/`;
+  return MARKDOWN_SECTIONS.has(withSlash.toLowerCase());
 }
 
 function markdownSiblingPath(pathname) {
@@ -321,7 +343,7 @@ export async function onRequest(context) {
     !isUnsafePath(request.url, url.pathname)
   ) {
     const normalized = normalizePath(url.pathname);
-    if (isValidContentPath(normalized)) {
+    if (isMarkdownNegotiablePath(normalized)) {
       const mdUrl = new URL(url);
       mdUrl.pathname = markdownSiblingPath(normalized);
       const assetRequest = new Request(mdUrl.toString(), {
@@ -372,6 +394,7 @@ export async function onRequest(context) {
 
 export {
   MARKDOWN_TYPES,
+  MARKDOWN_SECTIONS,
   RESERVED_ROOTS,
   estimateTokens,
   parseAccept,
@@ -379,6 +402,7 @@ export {
   isUnsafePath,
   normalizePath,
   isValidContentPath,
+  isMarkdownNegotiablePath,
   markdownSiblingPath,
   decorateMarkdown,
   isValidLatestPostPath,

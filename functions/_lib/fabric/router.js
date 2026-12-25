@@ -414,32 +414,65 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
     return json({ error: "No such pull request" }, 404);
   }
 
-  if (!prefersHtml(request)) {
-    return json(
-      {
-        id: pr.id,
-        status: pr.status,
-        version: pr.status === "merged" ? manifest.version : null,
-        githubPrUrl: pr.github_pr_url || null,
-      },
-      200,
-      {
-        "Cache-Control": "no-store",
-        "Referrer-Policy": "no-referrer",
-        "X-Robots-Tag": "noindex, nofollow",
-        Vary: "Accept",
-        ...corsHeaders(request, { isHtml: false }),
-      },
+  if (prefersHtml(request)) {
+    const owner = await verifyAccess(request, env).catch(() => null);
+    return renderPullStatusHtml({
+      origin: new URL(request.url).origin,
+      scope,
+      pr,
+      isOwner: Boolean(owner),
+    });
+  }
+
+  if (prefersMarkdown(request)) {
+    const title = firstLineTitle(plain(pr.note));
+    const lines = [
+      `# Fabric PR #${pr.id}: ${title}`,
+      "",
+      `- Status: \`${pr.status}\``,
+      `- Scope: \`${pr.scope || scope}\``,
+      `- Base version: \`${pr.base_version}\``,
+      `- Created: ${new Date(pr.created_at).toISOString()}`,
+      ...(pr.github_pr_url ? [`- GitHub PR: ${pr.github_pr_url}`] : []),
+      "",
+      plain(pr.note || ""),
+    ];
+    if (pr.patch_text) {
+      lines.push("", "```diff", plain(pr.patch_text).trimEnd(), "```");
+    }
+    const mdBody = `${lines.join("\n")}\n`;
+    return applySecurityHeaders(
+      new Response(mdBody, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/markdown; charset=utf-8",
+          "x-markdown-tokens": String(estimateTokens(mdBody)),
+          "Cache-Control": "no-store",
+          "Referrer-Policy": "no-referrer",
+          "X-Robots-Tag": "noindex, nofollow",
+          Vary: "Accept",
+          ...corsHeaders(request, { isHtml: false }),
+        },
+      }),
     );
   }
 
-  const owner = await verifyAccess(request, env).catch(() => null);
-  return renderPullStatusHtml({
-    origin: new URL(request.url).origin,
-    scope,
-    pr,
-    isOwner: Boolean(owner),
-  });
+  return json(
+    {
+      id: pr.id,
+      status: pr.status,
+      version: pr.status === "merged" ? manifest.version : null,
+      githubPrUrl: pr.github_pr_url || null,
+    },
+    200,
+    {
+      "Cache-Control": "no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex, nofollow",
+      Vary: "Accept",
+      ...corsHeaders(request, { isHtml: false }),
+    },
+  );
 }
 
 export async function handleFabricRequest(context) {
