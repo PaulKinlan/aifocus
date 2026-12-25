@@ -31,6 +31,7 @@ import { onRequestGet as adminPatchGet } from "../functions/api/admin/fabric/pat
 import { onRequestPost as adminPrPost } from "../functions/api/admin/fabric/pr.js";
 import { onRequestPost as adminReplyPost } from "../functions/api/admin/fabric/reply.js";
 import { forwardToAgentWebhook } from "../functions/_lib/fabric/admin.js";
+import { renderCodeBrowserHtml } from "../functions/_lib/fabric/pages.js";
 
 function createFakeDb() {
   const prs = [];
@@ -879,4 +880,30 @@ test("bearer-token /_fabric/admin/* enforces auth, no CORS, audits actions, and 
   assert.equal(replyData.ok, true);
   assert.equal(replyData.role, "agent");
   assert.equal(db._data.adminActions.length, 2);
+});
+
+test("code browser HTML emits #fabric-status and versioned script, and fabric-code.js reuses #fabric-status", async () => {
+  const res = renderCodeBrowserHtml({
+    origin: "https://aifoc.us",
+    scope: "/",
+    manifest: {
+      version: "abc1234",
+      scopes: { "/": { label: "aifoc.us (whole site)" } },
+    },
+  });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /id="fabric-status"/);
+  assert.match(html, /<script type="module" src="\/js\/fabric-code\.js\?v=abc1234"><\/script>/);
+
+  const clientSrc = fs.readFileSync(
+    path.resolve("static/js/fabric-code.js"),
+    "utf8",
+  );
+  assert.match(clientSrc, /app\.querySelector\("#fabric-status"\)/);
+  assert.doesNotMatch(clientSrc, /app\.append\(statusLine,\s*tabsBar/);
+  assert.match(clientSrc, /if \(!statusLine\.isConnected\) app\.append\(statusLine\);/);
+  assert.doesNotMatch(clientSrc, /\.slice\(0,\s*300\)/);
+  assert.match(clientSrc, /scrollIntoView/);
+  assert.match(clientSrc, /const btn = ev\.currentTarget;/);
 });

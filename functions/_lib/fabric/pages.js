@@ -193,6 +193,7 @@ export function renderPullStatusHtml({ origin, scope, pr, isOwner = false }) {
 export function renderCodeBrowserHtml({ origin, scope, manifest }) {
   const prefix = scopePrefix(scope);
   const scopeInfo = manifest?.scopes?.[scope] || { label: `aifoc.us${prefix}` };
+  const scriptVersion = manifest?.version ? `?v=${encodeURIComponent(manifest.version)}` : "";
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -216,7 +217,7 @@ export function renderCodeBrowserHtml({ origin, scope, manifest }) {
   <h1>${escapeHtml(scopeInfo.label)}</h1>
   <p class="fabric-status" id="fabric-status" role="status" aria-live="polite">Loading Fabric manifest...</p>
 </main>
-<script type="module" src="/js/fabric-code.js"></script>
+<script type="module" src="/js/fabric-code.js${escapeHtml(scriptVersion)}"></script>
 </body>
 </html>`;
 

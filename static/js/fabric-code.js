@@ -22,6 +22,7 @@ const el = (tag, props = {}, ...children) => {
     } else if (k === "ariaCurrent") node.setAttribute("aria-current", String(v));
     else if (k === "ariaPressed") node.setAttribute("aria-pressed", String(v));
     else if (k === "ariaLabel") node.setAttribute("aria-label", String(v));
+    else if (k === "ariaLive") node.setAttribute("aria-live", String(v));
     else if (k === "role") node.setAttribute("role", String(v));
     else if (k === "sandbox") node.setAttribute("sandbox", String(v));
     else if (k === "referrerPolicy") node.setAttribute("referrerpolicy", String(v));
@@ -56,7 +57,14 @@ if (app) {
   let inboxThreadPath = null;
   let inboxMessages = [];
 
-  const statusLine = el("p", { className: "fabric-status", role: "status" });
+  const statusLine =
+    app.querySelector("#fabric-status") ||
+    el("p", {
+      id: "fabric-status",
+      className: "fabric-status",
+      role: "status",
+      ariaLive: "polite",
+    });
   const tabsBar = el("div", { className: "fabric-tabs", role: "group", ariaLabel: "Fabric sections" });
   const bodyHost = el("div");
 
@@ -200,11 +208,11 @@ if (app) {
     return container;
   };
 
-  const loadFile = async (repoPath) => {
+  const loadFile = async (repoPath, { updateUrl = true } = {}) => {
     revokePreview();
     currentPath = repoPath;
     editing = false;
-    writeUrlState();
+    if (updateUrl) writeUrlState();
     setStatus(`Loading ${repoPath}...`);
     try {
       const res = await fetch(`${prefix}/_fabric/source/live/${encodeRepoPath(repoPath)}`);
@@ -248,10 +256,11 @@ if (app) {
         className: "fabric-btn",
         text: "Copy link",
         onClick: async (ev) => {
+          const btn = ev.currentTarget;
           await navigator.clipboard.writeText(location.href).catch(() => {});
-          ev.currentTarget.textContent = "Copied";
+          btn.textContent = "Copied";
           setTimeout(() => {
-            ev.target.textContent = "Copy link";
+            btn.textContent = "Copy link";
           }, 1500);
         },
       }),
@@ -381,7 +390,7 @@ if (app) {
 
     const drawList = () => {
       const q = filterInput.value.trim().toLowerCase();
-      const shown = allPaths.filter((p) => !q || p.toLowerCase().includes(q)).slice(0, 300);
+      const shown = allPaths.filter((p) => !q || p.toLowerCase().includes(q));
       listEl.replaceChildren(
         ...shown.map((p) =>
           el(
@@ -396,6 +405,8 @@ if (app) {
           ),
         ),
       );
+      const activeBtn = listEl.querySelector('button[aria-current="true"]');
+      activeBtn?.scrollIntoView?.({ block: "nearest" });
     };
     filterInput.addEventListener("input", drawList);
     drawList();
@@ -618,7 +629,8 @@ if (app) {
 
   const init = async () => {
     readUrlState();
-    app.append(statusLine, tabsBar, bodyHost);
+    if (!statusLine.isConnected) app.append(statusLine);
+    app.append(tabsBar, bodyHost);
     try {
       const [metaRes, filesRes, dataRes] = await Promise.all([
         fetch(`${prefix}/_fabric`, { headers: { Accept: "application/json" } }),
@@ -634,8 +646,14 @@ if (app) {
       setStatus(
         `Version ${manifest.version} · ${Object.keys(filesMap).length} files · scope ${scope}`,
       );
-      if ((currentTab === "files" || currentTab === "tools") && currentPath && filesMap[currentPath]) {
-        await loadFile(currentPath);
+      if ((currentTab === "files" || currentTab === "tools") && currentPath) {
+        if (filesMap[currentPath]) {
+          await loadFile(currentPath, { updateUrl: false });
+        } else {
+          setStatus(`File not found in this scope: ${currentPath}`);
+          currentPath = "";
+          renderActiveTab();
+        }
       } else {
         renderActiveTab();
       }
@@ -645,8 +663,18 @@ if (app) {
   };
 
   window.addEventListener("popstate", () => {
+    const prevPath = currentPath;
     readUrlState();
-    renderActiveTab();
+    if (
+      (currentTab === "files" || currentTab === "tools") &&
+      currentPath &&
+      currentPath !== prevPath &&
+      filesMap[currentPath]
+    ) {
+      loadFile(currentPath, { updateUrl: false });
+    } else {
+      renderActiveTab();
+    }
   });
 
   init();
