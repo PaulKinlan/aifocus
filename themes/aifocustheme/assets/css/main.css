@@ -1408,3 +1408,218 @@ footer {
     border: 2px solid ButtonText;
   }
 }
+
+/* --- Fabric bottom-right dock & agent-to-agent modal dialog ------------ */
+.fabric-dock {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem;
+  background: var(--background);
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+}
+
+.fabric-dock-btn,
+.fabric-dock-link,
+.fabric-intent-btn,
+.fabric-dialog-close,
+.fabric-btn-primary {
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-line);
+  background: var(--control-bg);
+  color: var(--color);
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.fabric-dock-btn:hover,
+.fabric-dock-link:hover,
+.fabric-intent-btn:hover,
+.fabric-dialog-close:hover {
+  background: var(--control-bg-hover);
+  text-decoration: none;
+}
+
+.fabric-btn-primary {
+  background: var(--color);
+  color: var(--background);
+  border-color: var(--color);
+  font-weight: 600;
+}
+
+.fabric-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.fabric-intent-btn[aria-pressed="true"] {
+  background: var(--color);
+  color: var(--background);
+  border-color: var(--color);
+}
+
+dialog.fabric-dialog {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.25rem;
+  background: var(--background);
+  color: var(--color);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  overflow: auto;
+}
+
+dialog.fabric-dialog[open] {
+  display: grid;
+  gap: 0.9rem;
+}
+
+dialog.fabric-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.fabric-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.48);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.fabric-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fabric-dialog-head h1 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.fabric-dialog-lede {
+  font-size: 0.92rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.fabric-intents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.fabric-prompt,
+.fabric-direct-input,
+.fabric-direct-webhook {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  padding: 0.6rem 0.7rem;
+  background: var(--bg-secondary);
+  color: var(--color);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+
+.fabric-direct-webhook {
+  font-family: inherit;
+  font-size: 0.88rem;
+  resize: none;
+}
+
+.fabric-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.fabric-copy-status {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.fabric-dialog-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.88rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.fabric-dialog-link {
+  color: var(--color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fabric-direct {
+  border-top: 1px solid var(--line);
+  padding-top: 0.65rem;
+}
+
+.fabric-direct summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.fabric-direct-body {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+}
+
+.fabric-direct-reply {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+  .fabric-dock {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    justify-content: center;
+  }
+
+  .fabric-dock-btn,
+  .fabric-dock-link {
+    flex: 1 1 0;
+    min-height: 2.5rem;
+  }
+}
+
+@media print {
+  .fabric-dock,
+  dialog.fabric-dialog {
+    display: none !important;
+  }
+}

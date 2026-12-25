@@ -15,6 +15,7 @@ export const NAV_LINKS = [
   { id: "go-essays", label: "Browse all essays", href: "/posts/", keywords: "archive list posts" },
   { id: "go-search", label: "Open the search page", href: "/search/", keywords: "find" },
   { id: "go-ask", label: "Open the Ask the archive page", href: "/ask/", keywords: "question answer" },
+  { id: "go-fabric", label: "Edit via Fabric (code, tools & agent inbox)", href: "/_fabric/code", keywords: "fabric edit source pr agent talk" },
   { id: "go-account", label: "Your account", href: "/account/", keywords: "profile sign in login comments notes linked" },
 ];
 

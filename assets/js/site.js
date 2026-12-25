@@ -11,6 +11,8 @@
 // stylesheet in head.html. The newsletter form submits natively with
 // target="_blank" rel="noopener noreferrer" and requires no JS.
 
+import { mountFabricWidget } from "./fabric-widget.js";
+
 // Promote the preloaded font stylesheet. The preload starts the fetch without
 // blocking first paint; this swaps it to a real stylesheet as soon as the module
 // runs, which is the same moment the old onload handler fired.
@@ -86,3 +88,5 @@ for (const btn of document.querySelectorAll("[data-dismiss-subscribe]")) {
     syncAccountSubscribed(true);
   });
 }
+
+mountFabricWidget();

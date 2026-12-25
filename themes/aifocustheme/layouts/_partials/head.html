@@ -87,6 +87,9 @@
 {{- $fabricHref := "/_fabric" }}
 {{- if eq .Section "stats" }}{{ $fabricHref = "/stats/_fabric" }}{{- else if eq .Section "browser-changes" }}{{ $fabricHref = "/browser-changes/_fabric" }}{{- end }}
 <link rel="fabric" href="{{ $fabricHref }}">
+{{- with .File }}
+<meta name="fabric-source" content="content/{{ replace .Path "\\" "/" }}">
+{{- end }}
 {{ with .OutputFormats.Get "markdown" }}
 {{ printf `
 <link rel="alternate" type=%q href=%q title="Markdown">` .MediaType.Type .RelPermalink | safeHTML }}
