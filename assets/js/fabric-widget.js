@@ -2,7 +2,18 @@
 // and native <dialog> for handing off a page to another agent via Fabric.
 // Built strictly with safe DOM APIs and native HTML dialog/command semantics.
 
-import { safePostPath } from "./safe-href.js";
+import { safeHref, safePostPath } from "./safe-href.js";
+
+export function buildAgentLaunchers(prompt = "") {
+  const encoded = encodeURIComponent(String(prompt));
+  return [
+    { id: "claude", label: "Claude", url: `https://claude.ai/new?q=${encoded}` },
+    { id: "chatgpt", label: "ChatGPT", url: `https://chatgpt.com/?q=${encoded}` },
+    { id: "perplexity", label: "Perplexity", url: `https://www.perplexity.ai/search?q=${encoded}` },
+    { id: "grok", label: "Grok", url: `https://grok.com/?q=${encoded}` },
+    { id: "cursor", label: "Cursor", url: `https://cursor.com/link/prompt?text=${encoded}` },
+  ];
+}
 
 export function buildAgentPrompt({
   pageUrl,
@@ -114,6 +125,42 @@ export function mountFabricWidget() {
     "aria-live": "polite",
   });
 
+  const launcherAnchors = new Map();
+  const launchersRow = el(
+    "div",
+    { className: "fabric-launchers", role: "group", "aria-label": "Launch prompt in an agent" },
+    el("span", { className: "fabric-launchers-label", text: "Launch in" }),
+  );
+  for (const item of buildAgentLaunchers("")) {
+    const anchor = el("a", {
+      className: "fabric-launch-link",
+      target: "_blank",
+      rel: "noopener noreferrer",
+      text: item.label,
+    });
+    const safeUrl = safeHref(item.url);
+    if (safeUrl) anchor.href = safeHref(safeUrl);
+    launcherAnchors.set(item.id, anchor);
+    launchersRow.append(anchor);
+  }
+  const geminiBtn = el("button", {
+    type: "button",
+    className: "fabric-launch-btn",
+    text: "Gemini (copy & open)",
+    onClick: async () => {
+      try {
+        await navigator.clipboard.writeText(promptBox.value);
+        copyStatus.textContent = "Prompt copied. Paste it in Gemini.";
+      } catch {
+        promptBox.focus();
+        promptBox.select();
+        copyStatus.textContent = "Select and copy the prompt above, then paste it in Gemini.";
+      }
+      window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+    },
+  });
+  launchersRow.append(geminiBtn);
+
   const updatePrompt = () => {
     promptBox.value = buildAgentPrompt({
       pageUrl,
@@ -121,6 +168,11 @@ export function mountFabricWidget() {
       sourcePath,
       intent: currentIntent,
     });
+    for (const item of buildAgentLaunchers(promptBox.value)) {
+      const anchor = launcherAnchors.get(item.id);
+      const safeUrl = safeHref(item.url);
+      if (anchor && safeUrl) anchor.href = safeHref(safeUrl);
+    }
   };
   updatePrompt();
 
@@ -273,6 +325,7 @@ export function mountFabricWidget() {
     ),
     promptBox,
     el("div", { className: "fabric-dialog-actions" }, copyBtn, copyStatus),
+    launchersRow,
     quickLinks,
     el(
       "details",

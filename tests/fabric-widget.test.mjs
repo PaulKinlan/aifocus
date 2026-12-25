@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildAgentPrompt } from "../assets/js/fabric-widget.js";
+import { buildAgentLaunchers, buildAgentPrompt } from "../assets/js/fabric-widget.js";
 
 test("buildAgentPrompt builds discuss prompt with Markdown negotiation and inbox URL", () => {
   const prompt = buildAgentPrompt({
@@ -43,4 +43,19 @@ test("buildAgentPrompt builds edit prompt using exact sourcePath when provided",
     intent: "edit",
   });
   assert.match(withoutSource, /https:\/\/aifoc\.us\/stats\/_fabric\/source\/live/);
+});
+
+test("buildAgentLaunchers returns encoded HTTPS deep links for major agents", () => {
+  const prompt = "Read https://aifoc.us/ & discuss";
+  const launchers = buildAgentLaunchers(prompt);
+  const byId = Object.fromEntries(launchers.map((item) => [item.id, item.url]));
+  const enc = encodeURIComponent(prompt);
+  assert.equal(byId.claude, `https://claude.ai/new?q=${enc}`);
+  assert.equal(byId.chatgpt, `https://chatgpt.com/?q=${enc}`);
+  assert.equal(byId.perplexity, `https://www.perplexity.ai/search?q=${enc}`);
+  assert.equal(byId.grok, `https://grok.com/?q=${enc}`);
+  assert.equal(byId.cursor, `https://cursor.com/link/prompt?text=${enc}`);
+  for (const item of launchers) {
+    assert.match(item.url, /^https:\/\//);
+  }
 });

@@ -1552,6 +1552,44 @@ dialog.fabric-dialog::backdrop {
   gap: 0.65rem;
 }
 
+.fabric-launchers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fabric-launchers-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-right: 0.15rem;
+}
+
+.fabric-launch-link,
+.fabric-launch-btn {
+  font: inherit;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  min-height: 2.1rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-line);
+  background: var(--control-bg);
+  color: var(--color);
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.fabric-launch-link:hover,
+.fabric-launch-btn:hover {
+  background: var(--control-bg-hover);
+  text-decoration: none;
+}
+
 .fabric-copy-status {
   font-size: 0.85rem;
   color: var(--muted);
