@@ -2,16 +2,25 @@
 
 import { safeHref, safePostPath } from "./safe-href.js";
 import { mountBlueskyAdmin } from "./admin-bluesky.js";
+import { mountFabricAdmin } from "./admin-fabric.js";
 
 const statusEl = document.querySelector("#mod-status");
 const list = document.querySelector("#mod-list");
 const blueskyPanel = document.querySelector("#mod-bluesky");
 const blueskyCountEl = document.querySelector('[data-count="bluesky"]');
+const fabricPanel = document.querySelector("#mod-fabric");
+const fabricCountEl = document.querySelector('[data-count="fabric"]');
 const tabs = [...document.querySelectorAll(".mod-tabs button")];
 const searchForm = document.querySelector("#mod-search");
-let current = location.hash === "#bluesky" || location.hash === "#atproto" ? "bluesky" : "pending";
+let current =
+  location.hash === "#bluesky" || location.hash === "#atproto"
+    ? "bluesky"
+    : location.hash === "#fabric"
+      ? "fabric"
+      : "pending";
 for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.status === current));
 const bluesky = mountBlueskyAdmin({ container: blueskyPanel, statusEl, countEl: blueskyCountEl });
+const fabric = mountFabricAdmin({ container: fabricPanel, statusEl, countEl: fabricCountEl });
 
 const ACTIONS = {
   pending: [["approved", "Approve"], ["rejected", "Reject"], ["spam", "Spam"]],
@@ -290,11 +299,16 @@ const saveCard = async (body) => {
 const load = async () => {
   statusEl.textContent = "Loading…";
   searchForm.hidden = current !== "accounts";
-  list.hidden = current === "bluesky";
+  list.hidden = current === "bluesky" || current === "fabric";
   if (blueskyPanel) blueskyPanel.hidden = current !== "bluesky";
+  if (fabricPanel) fabricPanel.hidden = current !== "fabric";
   try {
     if (current === "bluesky") {
       await bluesky.load();
+      return;
+    }
+    if (current === "fabric") {
+      await fabric.load();
       return;
     }
     if (current === "trusted") {
@@ -365,7 +379,13 @@ for (const tab of tabs) {
     for (const t of tabs) t.setAttribute("aria-pressed", String(t === tab));
     if (current === "bluesky" && location.hash !== "#atproto") {
       history.replaceState(null, "", "#bluesky");
-    } else if (current !== "bluesky" && (location.hash === "#bluesky" || location.hash === "#atproto")) {
+    } else if (current === "fabric") {
+      history.replaceState(null, "", "#fabric");
+    } else if (
+      current !== "bluesky" &&
+      current !== "fabric" &&
+      (location.hash === "#bluesky" || location.hash === "#atproto" || location.hash === "#fabric")
+    ) {
       history.replaceState(null, "", location.pathname + location.search);
     }
     load();

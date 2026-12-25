@@ -22,9 +22,33 @@ const INDEX = {
 // installed once and every test sees the same index. /api/search is made to
 // fail so search_articles exercises the keyword fallback (matchArticles),
 // which is the path a wrong-typed query used to crash.
-globalThis.fetch = async (url) => {
-  if (String(url).startsWith("/index.json")) {
+globalThis.fetch = async (url, opts = {}) => {
+  const target = String(url);
+  if (target.startsWith("/index.json")) {
     return { ok: true, json: async () => INDEX };
+  }
+  if (target === "/_fabric" || target === "/stats/_fabric" || target === "/browser-changes/_fabric") {
+    return {
+      ok: true,
+      json: async () => ({ app: `https://aifoc.us${target.replace(/_fabric$/, "")}`, version: "abc1234" }),
+    };
+  }
+  if (target.endsWith("/_fabric/inbox") && opts.method === "POST") {
+    return {
+      ok: true,
+      headers: new Headers({ Location: "/_fabric/inbox/00000000-0000-4000-8000-000000000001" }),
+      text: async () => "Received by inbox.",
+    };
+  }
+  if (target.endsWith("/_fabric/pull-requests") && opts.method === "POST") {
+    return {
+      ok: true,
+      json: async () => ({
+        id: 7,
+        status: "Sent. The owner will review it.",
+        statusUrl: "https://aifoc.us/_fabric/pull-requests/status/00000000-0000-4000-8000-000000000002",
+      }),
+    };
   }
   throw new Error(`/api/search unavailable (test stub): ${url}`);
 };
@@ -123,4 +147,54 @@ test("contact_paul still drafts the mail with validated string arguments", async
   );
   assert.equal(calls.confirm.length, 1);
   assert.equal(calls.href, "mailto:paul@aifoc.us?subject=Hello&body=A+body");
+});
+
+test("inspect_fabric validates scope and returns discovery JSON", async () => {
+  const inspect = tools.get("inspect_fabric");
+  const bad = await inspect.execute({ scope: "/admin" });
+  assert.match(resultText(bad), /Invalid scope/);
+  const ok = JSON.parse(resultText(await inspect.execute({ scope: "/stats" })));
+  assert.equal(ok.version, "abc1234");
+  assert.equal(ok.app, "https://aifoc.us/stats/");
+});
+
+test("send_fabric_feedback validates inputs and posts after confirmation", async () => {
+  const send = tools.get("send_fabric_feedback");
+  const badMsg = await send.execute({ message: 123 }, approvingAgent);
+  assert.match(resultText(badMsg), /non-empty message string/);
+  const badScope = await send.execute({ message: "hi", scope: "/nope" }, approvingAgent);
+  assert.match(resultText(badScope), /Invalid scope/);
+  const calls = await withWindow(
+    () => true,
+    async () => {
+      const ok = JSON.parse(resultText(await send.execute({ message: "Nice stats" }, approvingAgent)));
+      assert.equal(ok.reply, "Received by inbox.");
+      assert.equal(ok.location, "/_fabric/inbox/00000000-0000-4000-8000-000000000001");
+    },
+  );
+  assert.equal(calls.confirm.length, 1);
+});
+
+test("propose_fabric_change validates inputs and posts PR after confirmation", async () => {
+  const propose = tools.get("propose_fabric_change");
+  assert.match(resultText(await propose.execute({ note: "" }, approvingAgent)), /non-empty note string/);
+  assert.match(
+    resultText(await propose.execute({ note: "Fix", changes: [{ path: 42, new: "x" }] }, approvingAgent)),
+    /Invalid arguments: changes/,
+  );
+  const calls = await withWindow(
+    () => true,
+    async () => {
+      const ok = JSON.parse(
+        resultText(
+          await propose.execute(
+            { note: "Fix typo", changes: [{ path: "README.md", old: "a", new: "b" }] },
+            approvingAgent,
+          ),
+        ),
+      );
+      assert.equal(ok.id, 7);
+    },
+  );
+  assert.equal(calls.confirm.length, 1);
 });

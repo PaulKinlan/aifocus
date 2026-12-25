@@ -88,6 +88,7 @@
     <button type="button" data-status="accounts" aria-pressed="false">All accounts</button>
     <button type="button" data-status="og" aria-pressed="false">Share cards</button>
     <button type="button" data-status="bluesky" aria-pressed="false">Bluesky <span data-count="bluesky"></span></button>
+    <button type="button" data-status="fabric" aria-pressed="false">Fabric <span data-count="fabric"></span></button>
   </div>
   <form class="mod-search" id="mod-search" role="search" hidden>
     <label for="mod-search-q" class="visually-hidden">Find an account</label>
@@ -96,6 +97,7 @@
   </form>
   <ol class="mod-list" id="mod-list"></ol>
   <div class="bsky-panel" id="mod-bluesky" hidden></div>
+  <div class="bsky-panel" id="mod-fabric" hidden></div>
 </section>
 {{- with resources.Get "js/admin-page.js" }}
   {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/admin-page.js" }}

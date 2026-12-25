@@ -1,0 +1,341 @@
+#!/usr/bin/env node
+// tools/fabric-build.mjs - generate content-addressed source snapshot and
+// manifest for the Fabric protocol endpoints (/_fabric, /stats/_fabric,
+// /browser-changes/_fabric).
+//
+// Outputs (both inside public/, never committed to git):
+//   public/_fabric-manifest.json
+//   public/_fabric-src/<sha256>.txt
+//
+// All blobs use the .txt extension so public/_fabric-src/ contains zero .html
+// files (tools/link-check.mjs and tools/csp-hashes.mjs scan public/**/*.html).
+
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const TEXT_EXTENSIONS = new Set([
+  ".js",
+  ".mjs",
+  ".ts",
+  ".tsx",
+  ".html",
+  ".css",
+  ".md",
+  ".json",
+  ".toml",
+  ".sql",
+  ".py",
+  ".sh",
+  ".tsv",
+  ".csv",
+  ".txt",
+  ".xml",
+  ".svg",
+  ".yml",
+  ".yaml",
+]);
+
+const TEXT_BASENAMES = new Set(["_headers", "Makefile", "LICENSE"]);
+
+const EXCLUDED_PREFIXES = [
+  "node_modules/",
+  "public/",
+  "resources/",
+  ".git/",
+  "static/images/",
+  "assets/images/",
+  ".dev.vars",
+  ".env",
+];
+
+const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+const SCOPES = {
+  "/": {
+    label: "aifoc.us (whole site)",
+    description:
+      "Essays, templates, Cloudflare Pages Functions, datasets, stats, browser changes, and standalone tools.",
+    matchPrefixes: [""],
+  },
+  "/stats": {
+    label: "AI Focus /stats/",
+    description:
+      "Empirical observatory tracking AI's impact on the web: collectors, CSVs, compiled datasets, and interactive charts.",
+    matchPrefixes: [
+      "layouts/stats/",
+      "assets/js/stats-",
+      "tools/stats/",
+      "data/stats",
+      "data/statsreports/",
+      "static/data/",
+      "content/stats/",
+    ],
+  },
+  "/browser-changes": {
+    label: "AI Focus /browser-changes/",
+    description:
+      "Weekly Chromium, Gecko, and WebKit changes analyzed for AI and web agents.",
+    matchPrefixes: [
+      "layouts/browser-changes/",
+      "layouts/_partials/browser-change",
+      "assets/js/browser-changes.js",
+      "tools/browser-changes/",
+      "data/browserchanges/",
+      "content/browser-changes/",
+    ],
+  },
+};
+
+const DATASET_DEFS = [
+  {
+    name: "stats",
+    path: "data/stats.json",
+    contentType: "application/json; charset=utf-8",
+    scope: "/stats",
+    description: "Compiled /stats/ metrics document.",
+  },
+  {
+    name: "stats_web",
+    path: "data/stats_web.json",
+    contentType: "application/json; charset=utf-8",
+    scope: "/stats",
+    description: "Web telemetry dataset (Cloudflare Radar, Arena, HTTP Archive).",
+  },
+  {
+    name: "browser_changes_topics",
+    path: "data/browserchanges/topics.json",
+    contentType: "application/json; charset=utf-8",
+    scope: "/browser-changes",
+    description: "Browser-changes topic index.",
+  },
+  {
+    name: "browser_changes_ledger",
+    path: "data/browserchanges/ledger.json",
+    contentType: "application/json; charset=utf-8",
+    scope: "/browser-changes",
+    description: "Browser-changes weekly ledger.",
+  },
+  {
+    name: "model_gap",
+    path: "static/model-gap.json",
+    contentType: "application/json; charset=utf-8",
+    scope: "/",
+    description: "Model gap benchmark dataset.",
+  },
+  {
+    name: "model_drops",
+    path: "static/model-drops.tsv",
+    contentType: "text/tab-separated-values; charset=utf-8",
+    scope: "/",
+    description: "Model release drops timeline TSV.",
+  },
+  {
+    name: "articles",
+    assetPath: "/index.json",
+    contentType: "application/json; charset=utf-8",
+    scope: "/",
+    description: "Published essay index (titles, URLs, dates, summaries).",
+  },
+];
+
+function sha256Hex(buffer) {
+  return createHash("sha256").update(buffer).digest("hex");
+}
+
+function isExcludedPath(relPath) {
+  const normalized = relPath.replace(/\\/g, "/");
+  if (normalized.startsWith("/") || normalized.includes("..")) return true;
+  for (const prefix of EXCLUDED_PREFIXES) {
+    if (normalized.startsWith(prefix)) return true;
+  }
+  const base = path.posix.basename(normalized);
+  if (base === ".env" || base.startsWith(".env.") || base === ".dev.vars") return true;
+  return false;
+}
+
+function isAllowedTextPath(relPath) {
+  const base = path.posix.basename(relPath);
+  if (TEXT_BASENAMES.has(base)) return true;
+  const ext = path.posix.extname(base).toLowerCase();
+  return TEXT_EXTENSIONS.has(ext);
+}
+
+function walkFiles(dir, rootDir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = path.relative(rootDir, full).replace(/\\/g, "/");
+    if (isExcludedPath(rel + (entry.isDirectory() ? "/" : ""))) continue;
+    if (entry.isDirectory()) {
+      walkFiles(full, rootDir, out);
+    } else if (entry.isFile()) {
+      out.push(rel);
+    }
+  }
+  return out;
+}
+
+function discoverFiles(rootDir) {
+  try {
+    const raw = execFileSync("git", ["ls-files", "-z"], {
+      cwd: rootDir,
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    return raw
+      .toString("utf8")
+      .split("\0")
+      .filter(Boolean)
+      .map((p) => p.replace(/\\/g, "/"))
+      .sort();
+  } catch {
+    return walkFiles(rootDir, rootDir).sort();
+  }
+}
+
+function tryGit(rootDir, args) {
+  try {
+    return execFileSync("git", args, {
+      cwd: rootDir,
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .toString("utf8")
+      .trim();
+  } catch {
+    return null;
+  }
+}
+
+function extractHtmlTitle(text, fallbackName) {
+  const match = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text);
+  if (!match) return fallbackName;
+  const cleaned = match[1]
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || fallbackName;
+}
+
+export function buildFabricManifest(rootDir, publicDir) {
+  const srcDir = path.join(publicDir, "_fabric-src");
+  fs.rmSync(srcDir, { recursive: true, force: true });
+  fs.mkdirSync(srcDir, { recursive: true });
+
+  const candidates = discoverFiles(rootDir);
+  const files = {};
+  const sizes = {};
+  const writtenHashes = new Set();
+  const tools = [];
+
+  for (const relPath of candidates) {
+    if (isExcludedPath(relPath) || !isAllowedTextPath(relPath)) continue;
+    const fullPath = path.join(rootDir, relPath);
+    let stat;
+    try {
+      stat = fs.lstatSync(fullPath);
+    } catch {
+      continue;
+    }
+    if (!stat.isFile() || stat.size > MAX_FILE_BYTES) continue;
+
+    const buf = fs.readFileSync(fullPath);
+    if (buf.includes(0)) continue;
+
+    const hash = sha256Hex(buf);
+    files[relPath] = hash;
+    sizes[relPath] = buf.byteLength;
+
+    if (!writtenHashes.has(hash)) {
+      fs.writeFileSync(path.join(srcDir, `${hash}.txt`), buf);
+      writtenHashes.add(hash);
+    }
+
+    if (relPath.startsWith("static/") && relPath.endsWith(".html")) {
+      const url = `/${relPath.slice("static/".length)}`;
+      const fallback = path.posix.basename(relPath, ".html");
+      const name = extractHtmlTitle(buf.toString("utf8"), fallback);
+      tools.push({ name, path: relPath, url, size: buf.byteLength });
+    }
+  }
+
+  tools.sort((a, b) => a.path.localeCompare(b.path));
+
+  const sortedEntries = Object.keys(files)
+    .sort()
+    .map((p) => `${p}:${files[p]}`)
+    .join("\n");
+  const fallbackVersion = createHash("sha256")
+    .update(sortedEntries)
+    .digest("hex")
+    .slice(0, 12);
+
+  const commit = tryGit(rootDir, ["rev-parse", "HEAD"]);
+  const shortCommit = tryGit(rootDir, ["rev-parse", "--short", "HEAD"]);
+  const builtAt =
+    tryGit(rootDir, ["log", "-1", "--format=%cI"]) || new Date().toISOString();
+
+  const datasets = {};
+  for (const def of DATASET_DEFS) {
+    if (def.assetPath) {
+      datasets[def.name] = {
+        assetPath: def.assetPath,
+        contentType: def.contentType,
+        scope: def.scope,
+        description: def.description,
+      };
+    } else if (def.path && Object.hasOwn(files, def.path)) {
+      datasets[def.name] = {
+        path: def.path,
+        hash: files[def.path],
+        size: sizes[def.path],
+        contentType: def.contentType,
+        scope: def.scope,
+        description: def.description,
+      };
+    }
+  }
+
+  const manifest = {
+    version: shortCommit || fallbackVersion,
+    commit: commit || null,
+    builtAt,
+    fileCount: Object.keys(files).length,
+    uniqueBlobs: writtenHashes.size,
+    scopes: SCOPES,
+    tools,
+    datasets,
+    files,
+    sizes,
+  };
+
+  fs.mkdirSync(publicDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(publicDir, "_fabric-manifest.json"),
+    JSON.stringify(manifest),
+  );
+
+  return manifest;
+}
+
+const isMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMain) {
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const publicDir = process.argv[2]
+    ? path.resolve(process.argv[2])
+    : path.join(rootDir, "public");
+  const manifest = buildFabricManifest(rootDir, publicDir);
+  console.log(
+    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, version ${manifest.version})`,
+  );
+}

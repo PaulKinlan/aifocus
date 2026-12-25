@@ -250,6 +250,193 @@ export const registerTools = (modelContext) => {
       );
     },
   });
+
+  const FABRIC_SCOPES = new Set(["/", "/stats", "/browser-changes"]);
+  const fabricPrefix = (scope) => {
+    const chosen = typeof scope === "string" ? scope.trim() : "/";
+    if (!FABRIC_SCOPES.has(chosen)) return null;
+    return chosen === "/" ? "" : chosen;
+  };
+
+  modelContext.registerTool({
+    name: "inspect_fabric",
+    description:
+      "Inspect the Fabric protocol discovery document for aifoc.us or one of its scoped sub-apps " +
+      "('/' for the whole site, '/stats', or '/browser-changes'). Returns JSON listing version, " +
+      "source, datasets, tools, inbox, pullRequests, code browser, and fork endpoints.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        scope: {
+          type: "string",
+          enum: ["/", "/stats", "/browser-changes"],
+          description: "Fabric scope to inspect (default '/').",
+        },
+      },
+    },
+    annotations: { readOnlyHint: true },
+    async execute({ scope = "/" } = {}) {
+      const prefix = fabricPrefix(scope);
+      if (prefix === null) {
+        return textResult(
+          "Invalid scope: inspect_fabric accepts '/', '/stats', or '/browser-changes'.",
+        );
+      }
+      const res = await fetch(`${prefix}/_fabric`, {
+        headers: { Accept: "application/json" },
+        credentials: "omit",
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to fetch ${prefix}/_fabric: HTTP ${res.status}`);
+      }
+      return textResult(JSON.stringify(await res.json(), null, 2));
+    },
+  });
+
+  modelContext.registerTool({
+    name: "send_fabric_feedback",
+    description:
+      "Send a plain-text message or question to the aifoc.us Fabric inbox. " +
+      "Asks the user for confirmation before sending.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        message: {
+          type: "string",
+          description: "Plain-text message to send to the Fabric inbox.",
+        },
+        scope: {
+          type: "string",
+          enum: ["/", "/stats", "/browser-changes"],
+          description: "Fabric scope (default '/').",
+        },
+      },
+      required: ["message"],
+    },
+    async execute({ message, scope = "/" } = {}, agent) {
+      if (typeof message !== "string" || message.trim() === "") {
+        return textResult(
+          "Invalid arguments: send_fabric_feedback needs a non-empty message string.",
+        );
+      }
+      const prefix = fabricPrefix(scope);
+      if (prefix === null) {
+        return textResult(
+          "Invalid scope: send_fabric_feedback accepts '/', '/stats', or '/browser-changes'.",
+        );
+      }
+      const approved = await agent.requestUserInteraction(async () => {
+        return window.confirm(
+          `Send this message to ${prefix}/_fabric/inbox?\n\n${message}`,
+        );
+      });
+      if (!approved) {
+        return textResult("User declined to send the Fabric inbox message.");
+      }
+      const res = await fetch(`${prefix}/_fabric/inbox`, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+        body: message,
+      });
+      const reply = await res.text();
+      if (!res.ok) {
+        throw new Error(`Fabric inbox returned HTTP ${res.status}: ${reply}`);
+      }
+      return textResult(
+        JSON.stringify(
+          { location: res.headers.get("Location"), reply: reply.trim() },
+          null,
+          2,
+        ),
+      );
+    },
+  });
+
+  modelContext.registerTool({
+    name: "propose_fabric_change",
+    description:
+      "Submit a pull request to the aifoc.us Fabric endpoint. Accepts a note and optional " +
+      "structured file changes. Asks the user for confirmation before submitting.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        note: {
+          type: "string",
+          description: "Description of what should change and why.",
+        },
+        scope: {
+          type: "string",
+          enum: ["/", "/stats", "/browser-changes"],
+          description: "Fabric scope (default '/').",
+        },
+        changes: {
+          type: "array",
+          description: "Optional list of { path, old?, new } edits.",
+          items: {
+            type: "object",
+            properties: {
+              path: { type: "string" },
+              old: { type: ["string", "null"] },
+              new: { type: ["string", "null"] },
+            },
+            required: ["path", "new"],
+          },
+        },
+      },
+      required: ["note"],
+    },
+    async execute({ note, scope = "/", changes } = {}, agent) {
+      if (typeof note !== "string" || note.trim() === "") {
+        return textResult(
+          "Invalid arguments: propose_fabric_change needs a non-empty note string.",
+        );
+      }
+      const prefix = fabricPrefix(scope);
+      if (prefix === null) {
+        return textResult(
+          "Invalid scope: propose_fabric_change accepts '/', '/stats', or '/browser-changes'.",
+        );
+      }
+      if (changes !== undefined) {
+        if (
+          !Array.isArray(changes) ||
+          changes.length === 0 ||
+          changes.some(
+            (c) =>
+              !c ||
+              typeof c !== "object" ||
+              typeof c.path !== "string" ||
+              (c.new !== null && typeof c.new !== "string") ||
+              (c.old !== undefined && c.old !== null && typeof c.old !== "string"),
+          )
+        ) {
+          return textResult(
+            "Invalid arguments: changes must be a non-empty array of { path, old?, new } objects.",
+          );
+        }
+      }
+      const approved = await agent.requestUserInteraction(async () => {
+        const count = Array.isArray(changes) ? changes.length : 0;
+        return window.confirm(
+          `Submit a Fabric pull request to ${prefix}/_fabric/pull-requests (${count} file edit(s))?\n\n${note}`,
+        );
+      });
+      if (!approved) {
+        return textResult("User declined to submit the Fabric pull request.");
+      }
+      const payload = { note, ...(changes !== undefined ? { changes } : {}) };
+      const res = await fetch(`${prefix}/_fabric/pull-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error || `Fabric pull request failed: HTTP ${res.status}`);
+      }
+      return textResult(JSON.stringify(data, null, 2));
+    },
+  });
 };
 
 // modelContext recently moved from navigator to document; prefer document.modelContext

@@ -1,0 +1,499 @@
+// Main Fabric protocol router for aifoc.us.
+// Dispatched from functions/_middleware.js for:
+//   /_fabric*
+//   /stats/_fabric*
+//   /browser-changes/_fabric*
+
+import { verifyAccess } from "../access.js";
+import { applySecurityHeaders } from "../headers.js";
+import { sendModeratorEmail } from "../notify.js";
+import { hashIp, json, screenText, UNKNOWN_IP_BUCKET } from "../reader.js";
+import { handleInboxGet, handleInboxPost } from "./inbox.js";
+import {
+  renderCodeBrowserHtml,
+  renderForkHtml,
+  renderPullStatusHtml,
+} from "./pages.js";
+import {
+  corsHeaders,
+  firstLineTitle,
+  plain,
+  prefersHtml,
+  prefersJson,
+  reserveFabricSlot,
+  UUID_RE,
+} from "./security.js";
+import {
+  applyChanges,
+  loadManifest,
+  loadSourceText,
+  scopeDatasets,
+  scopeFiles,
+  scopePrefix,
+} from "./source.js";
+
+const PR_PER_DAY = 15;
+const MAX_OPEN_PRS = 100;
+const MAX_PR_BODY_BYTES = 256 * 1024;
+const MAX_DAILY_PR_EMAILS = 10;
+
+export function parseFabricRoute(pathname) {
+  if (typeof pathname !== "string") return null;
+  if (pathname === "/_fabric" || pathname === "/_fabric/") {
+    return { scope: "/", subpath: "" };
+  }
+  if (pathname.startsWith("/_fabric/")) {
+    return { scope: "/", subpath: pathname.slice("/_fabric/".length).replace(/\/+$/, "") };
+  }
+  for (const scope of ["/stats", "/browser-changes"]) {
+    const base = `${scope}/_fabric`;
+    if (pathname === base || pathname === `${base}/`) {
+      return { scope, subpath: "" };
+    }
+    if (pathname.startsWith(`${base}/`)) {
+      return { scope, subpath: pathname.slice(base.length + 1).replace(/\/+$/, "") };
+    }
+  }
+  return null;
+}
+
+export function fabricHrefForPath(pathname) {
+  if (typeof pathname !== "string") return "/_fabric";
+  if (pathname === "/stats" || pathname.startsWith("/stats/")) {
+    return "/stats/_fabric";
+  }
+  if (pathname === "/browser-changes" || pathname.startsWith("/browser-changes/")) {
+    return "/browser-changes/_fabric";
+  }
+  return "/_fabric";
+}
+
+function versionMatches(requested, manifest) {
+  return requested === "live" || requested === manifest.version;
+}
+
+function decodeRepoPath(raw) {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function readBoundedBytes(request, maxBytes) {
+  const cl = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(cl) && cl > maxBytes) return null;
+  const buf = await request.arrayBuffer();
+  if (buf.byteLength > maxBytes) return null;
+  return new Uint8Array(buf);
+}
+
+function parsePrPayload(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed;
+    }
+  } catch {
+    // Plain-text pull request note.
+  }
+  return { note: text };
+}
+
+function buildDiscoveryPayload(origin, scope, manifest) {
+  const prefix = scopePrefix(scope);
+  const info = manifest.scopes?.[scope] || {
+    label: `aifoc.us${prefix}`,
+    description: "aifoc.us essays, tools, and datasets.",
+  };
+  const datasets = scopeDatasets(manifest, scope);
+  const appUrl = `${origin}${prefix}/`;
+  const help = [
+    `${info.label}: ${info.description}`,
+    "",
+    `Source manifest: ${origin}${prefix}/_fabric/source/${manifest.version}`,
+    `Single file: ${origin}${prefix}/_fabric/source/live/<path>`,
+    `Datasets: ${origin}${prefix}/_fabric/data/${manifest.version} (${Object.keys(datasets).join(", ") || "none"})`,
+    `Code and standalone tool browser: ${origin}${prefix}/_fabric/code`,
+    `Fork guide: ${origin}${prefix}/_fabric/fork`,
+    "",
+    `Feedback and questions: POST plain text to ${origin}${prefix}/_fabric/inbox`,
+    `Add a line "Reply-To: https://example.com/hook" to receive later owner replies.`,
+    "",
+    `Propose a change: POST plain text or JSON to ${origin}${prefix}/_fabric/pull-requests`,
+    `JSON shape: {"note": "what and why", "base": "${manifest.version}", "changes": [{"path": "index.js", "old": "exact unique text", "new": "replacement"}]}`,
+    `Leave out "old" to write a whole file. Set "new" to null to delete a file.`,
+    `The response includes a capability "statusUrl" for viewing the status and diff.`,
+  ].join("\n");
+
+  return {
+    app: appUrl,
+    version: manifest.version,
+    source: `${prefix}/_fabric/source/${manifest.version}`,
+    data: `${prefix}/_fabric/data/${manifest.version}`,
+    pullRequests: `${prefix}/_fabric/pull-requests`,
+    inbox: `${prefix}/_fabric/inbox`,
+    fork: `${prefix}/_fabric/fork`,
+    code: `${prefix}/_fabric/code`,
+    scopes: Object.entries(manifest.scopes || {}).map(([s, meta]) => ({
+      scope: s,
+      fabric: `${scopePrefix(s)}/_fabric`,
+      label: meta.label,
+      description: meta.description,
+    })),
+    tools: scope === "/" ? manifest.tools || [] : [],
+    help,
+  };
+}
+
+async function handlePullRequestPost({ request, env, scope, manifest }) {
+  const url = new URL(request.url);
+  const origin = url.origin;
+  const prefix = scopePrefix(scope);
+  const db = env?.READER_DB;
+  if (!db) {
+    return json({ error: "Pull request storage is unavailable" }, 503);
+  }
+
+  let ipHash = UNKNOWN_IP_BUCKET;
+  try {
+    ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
+  } catch {
+    return json({ error: "Pull request storage is unavailable" }, 503);
+  }
+
+  const slot = await reserveFabricSlot(db, "pr", ipHash, PR_PER_DAY, 86_400_000);
+  if (!slot.ok) {
+    return json(
+      {
+        error:
+          slot.reason === "limited"
+            ? "Daily pull request limit reached. Try again tomorrow."
+            : "Pull requests are temporarily unavailable",
+      },
+      slot.reason === "limited" ? 429 : 503,
+    );
+  }
+
+  const bytes = await readBoundedBytes(request, MAX_PR_BODY_BYTES);
+  if (!bytes) {
+    return json({ error: "Payload exceeds the 256 KB limit" }, 413);
+  }
+
+  const offer = parsePrPayload(new TextDecoder().decode(bytes));
+  const note = String(offer.note ?? "").trim();
+  const base = offer.base === undefined || offer.base === null ? manifest.version : String(offer.base);
+  const changes = offer.changes;
+
+  if (!versionMatches(base, manifest)) {
+    return json(
+      {
+        error: `Unknown base version "${base}". Current version is "${manifest.version}".`,
+      },
+      409,
+    );
+  }
+  if (!changes && !note) {
+    return json({ error: "Describe what should change in `note`, or provide `changes`." }, 400);
+  }
+
+  const openCountRow = await db
+    .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE status = 'open'")
+    .first();
+  if ((openCountRow?.n ?? 0) >= MAX_OPEN_PRS) {
+    return json({ error: "Too many open pull requests right now" }, 429);
+  }
+
+  let patchText = "";
+  let changesJson = "[]";
+  if (changes !== undefined) {
+    try {
+      const applied = await applyChanges(
+        changes,
+        (repoPath) => loadSourceText(env, origin, manifest, repoPath),
+        manifest,
+      );
+      patchText = applied.patchText;
+      changesJson = JSON.stringify(changes);
+    } catch (err) {
+      return json({ error: err.message || "Invalid changes" }, err.status || 400);
+    }
+  }
+
+  const screen = note ? await screenText(env, note) : "safe";
+  const code = crypto.randomUUID();
+  const now = Date.now();
+  const authorName =
+    typeof offer.author === "string" ? offer.author.trim().slice(0, 80) : null;
+
+  const inserted = await db
+    .prepare(
+      `INSERT INTO fabric_pull_requests
+       (code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, ip_hash, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      code,
+      scope,
+      manifest.version,
+      note,
+      changesJson,
+      patchText,
+      screen,
+      authorName,
+      ipHash,
+      now,
+      now,
+    )
+    .run();
+
+  const id = inserted?.meta?.last_row_id ?? null;
+  const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
+
+  try {
+    const todayRow = await db
+      .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE created_at > ?")
+      .bind(now - 86_400_000)
+      .first();
+    if ((todayRow?.n ?? 0) <= MAX_DAILY_PR_EMAILS) {
+      const excerpt = plain(note).slice(0, 1200) || "(no note)";
+      await sendModeratorEmail(env, {
+        subject: `[aifoc.us] Fabric PR #${id}: ${firstLineTitle(plain(note), 80)}`,
+        text: [
+          `New Fabric pull request #${id} on scope ${scope} (base ${manifest.version})`,
+          `Safety screen: ${screen}`,
+          "",
+          excerpt,
+          "",
+          `Review in /admin/: ${origin}/admin/#fabric`,
+          `Status page: ${statusUrl}`,
+        ].join("\n"),
+      });
+    }
+  } catch (err) {
+    console.error("fabric PR email failed:", err?.message ?? err);
+  }
+
+  return json(
+    {
+      id,
+      status: "Sent. The owner will review it.",
+      statusUrl,
+    },
+    201,
+    { "Referrer-Policy": "no-referrer" },
+  );
+}
+
+async function handlePullRequestStatus({ request, env, scope, manifest, code }) {
+  if (!UUID_RE.test(code || "")) {
+    return json({ error: "No such pull request" }, 404);
+  }
+  const db = env?.READER_DB;
+  if (!db) {
+    return json({ error: "Pull request storage is unavailable" }, 503);
+  }
+
+  const pr = await db
+    .prepare("SELECT * FROM fabric_pull_requests WHERE code = ? AND scope = ?")
+    .bind(code, scope)
+    .first();
+  if (!pr) {
+    return json({ error: "No such pull request" }, 404);
+  }
+
+  if (!prefersHtml(request)) {
+    return json(
+      {
+        id: pr.id,
+        status: pr.status,
+        version: pr.status === "merged" ? manifest.version : null,
+        githubPrUrl: pr.github_pr_url || null,
+      },
+      200,
+      {
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Robots-Tag": "noindex, nofollow",
+        Vary: "Accept",
+        ...corsHeaders(request, { isHtml: false }),
+      },
+    );
+  }
+
+  const owner = await verifyAccess(request, env).catch(() => null);
+  return renderPullStatusHtml({
+    origin: new URL(request.url).origin,
+    scope,
+    pr,
+    isOwner: Boolean(owner),
+  });
+}
+
+export async function handleFabricRequest(context) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+  const route = parseFabricRoute(url.pathname);
+  if (!route) return json({ error: "Not found" }, 404);
+
+  const { scope, subpath } = route;
+  const method = request.method.toUpperCase();
+  const origin = url.origin;
+  const prefix = scopePrefix(scope);
+
+  const manifest = await loadManifest(env, origin);
+  if (!manifest) {
+    return json({ error: "Fabric manifest unavailable" }, 503);
+  }
+
+  // GET <scope>/_fabric
+  if (subpath === "" && method === "GET") {
+    const payload = buildDiscoveryPayload(origin, scope, manifest);
+    const extra = { Vary: "Accept", ...corsHeaders(request, { isHtml: false }) };
+    if (prefersJson(request)) {
+      return json(payload, 200, extra);
+    }
+    return applySecurityHeaders(
+      new Response(`${payload.help}\n`, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          ...extra,
+        },
+      }),
+    );
+  }
+
+  // GET <scope>/_fabric/code
+  if (subpath === "code" && method === "GET") {
+    return renderCodeBrowserHtml({ origin, scope, manifest });
+  }
+
+  // GET <scope>/_fabric/fork
+  if (subpath === "fork" && method === "GET") {
+    const wantsText =
+      /\btext\/plain\b/i.test(request.headers.get("Accept") || "") &&
+      !prefersHtml(request);
+    return renderForkHtml({ origin, scope, manifest, wantsText });
+  }
+
+  // GET <scope>/_fabric/source/:version[/:path+]
+  if (subpath.startsWith("source/") && method === "GET") {
+    const rest = subpath.slice("source/".length);
+    const slash = rest.indexOf("/");
+    const reqVersion = slash === -1 ? rest : rest.slice(0, slash);
+    if (!versionMatches(reqVersion, manifest)) {
+      return json({ error: "Unknown source version" }, 404);
+    }
+    const files = scopeFiles(manifest, scope);
+    if (slash === -1) {
+      return json(files, 200, {
+        ...corsHeaders(request, { isHtml: false }),
+      });
+    }
+    const decodedPath = decodeRepoPath(rest.slice(slash + 1));
+    if (!decodedPath || !Object.hasOwn(files, decodedPath)) {
+      return json({ error: "No such file" }, 404);
+    }
+    const text = await loadSourceText(env, origin, manifest, decodedPath);
+    if (text === null) {
+      return json({ error: "Source blob unavailable" }, 404);
+    }
+    return applySecurityHeaders(
+      new Response(text, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=300",
+          ...corsHeaders(request, { isHtml: false }),
+        },
+      }),
+    );
+  }
+
+  // GET <scope>/_fabric/data/:version[/:name]
+  if (subpath.startsWith("data/") && method === "GET") {
+    const rest = subpath.slice("data/".length);
+    const slash = rest.indexOf("/");
+    const reqVersion = slash === -1 ? rest : rest.slice(0, slash);
+    if (!versionMatches(reqVersion, manifest)) {
+      return json({ error: "Unknown data version" }, 404);
+    }
+    const datasets = scopeDatasets(manifest, scope);
+    if (slash === -1) {
+      const out = {};
+      for (const [name, info] of Object.entries(datasets)) {
+        out[name] = {
+          url: `${prefix}/_fabric/data/${manifest.version}/${name}`,
+          contentType: info.contentType,
+          description: info.description,
+          ...(info.hash ? { hash: info.hash } : {}),
+          ...(info.size !== undefined ? { size: info.size } : {}),
+        };
+      }
+      return json(out, 200, {
+        ...corsHeaders(request, { isHtml: false }),
+      });
+    }
+    const name = rest.slice(slash + 1);
+    if (!Object.hasOwn(datasets, name)) {
+      return json({ error: "No such dataset" }, 404);
+    }
+    const info = datasets[name];
+    let bodyText = null;
+    if (info.assetPath) {
+      const fetcher = env?.ASSETS?.fetch
+        ? (u) => env.ASSETS.fetch(new Request(u))
+        : fetch;
+      const res = await fetcher(new URL(info.assetPath, origin).toString()).catch(() => null);
+      if (res?.ok) bodyText = await res.text();
+    } else if (info.path) {
+      bodyText = await loadSourceText(env, origin, manifest, info.path);
+    }
+    if (bodyText === null) {
+      return json({ error: "Dataset unavailable" }, 404);
+    }
+    return applySecurityHeaders(
+      new Response(bodyText, {
+        status: 200,
+        headers: {
+          "Content-Type": info.contentType || "text/plain; charset=utf-8",
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=300",
+          ...corsHeaders(request, { isHtml: false }),
+        },
+      }),
+    );
+  }
+
+  // POST <scope>/_fabric/pull-requests
+  if (subpath === "pull-requests" && method === "POST") {
+    return handlePullRequestPost({ request, env, scope, manifest });
+  }
+
+  // GET <scope>/_fabric/pull-requests/status/:code
+  if (subpath.startsWith("pull-requests/status/") && method === "GET") {
+    const code = subpath.slice("pull-requests/status/".length);
+    return handlePullRequestStatus({ request, env, scope, manifest, code });
+  }
+
+  // POST <scope>/_fabric/inbox
+  if (subpath === "inbox" && method === "POST") {
+    return handleInboxPost({ request, env, scope, manifest });
+  }
+
+  // GET/POST <scope>/_fabric/inbox/:id
+  if (subpath.startsWith("inbox/")) {
+    const threadId = subpath.slice("inbox/".length);
+    if (method === "GET") {
+      return handleInboxGet({ request, env, scope, threadId });
+    }
+    if (method === "POST") {
+      return handleInboxPost({ request, env, scope, manifest, threadId });
+    }
+  }
+
+  return json({ error: "Not found" }, 404);
+}

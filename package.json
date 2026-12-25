@@ -8,7 +8,7 @@
     "check": "bash tools/check-cmd.sh",
     "hugo": "hugo",
     "dev": "hugo server --disableFastRender -D --bind 0.0.0.0 --port 1313",
-    "build": "hugo --minify"
+    "build": "hugo --minify && node tools/fabric-build.mjs"
   },
   "keywords": [],
   "author": "",

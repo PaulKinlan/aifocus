@@ -15,6 +15,11 @@ const MARKDOWN_TYPES = new Set([
 
 import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
+import {
+  fabricHrefForPath,
+  handleFabricRequest,
+  parseFabricRoute,
+} from "./_lib/fabric/router.js";
 
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
@@ -256,6 +261,9 @@ export async function onRequest(context) {
     return next();
   }
   const url = new URL(request.url);
+  if (parseFabricRoute(url.pathname)) {
+    return handleFabricRequest(context);
+  }
   const method = request.method.toUpperCase();
   const isSubscribedReturn =
     (method === "GET" || method === "HEAD") && url.searchParams.get("subscribed") === "1";
@@ -343,6 +351,13 @@ export async function onRequest(context) {
   if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
+  if (headers.get("Content-Type")?.toLowerCase().startsWith("text/html")) {
+    const fabricHref = fabricHrefForPath(url.pathname);
+    const existingLink = headers.get("Link") || "";
+    if (!existingLink.includes('rel="fabric"')) {
+      headers.append("Link", `<${fabricHref}>; rel="fabric"`);
+    }
+  }
   if (isSubscribedReturn) headers.append("Set-Cookie", subscribedCookie());
   return new Response(response.body, {
     status: response.status,
