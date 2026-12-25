@@ -125,7 +125,7 @@ async function generateGroundedReply(env, scope, manifest, history, message) {
     }
   }
 
-  return "Received. Your message has been stored for Paul to review in /admin/#fabric. AI search retrieval is unavailable right now, so no automated answer was generated.";
+  return "Received. Your message has been saved for Paul to review. AI search retrieval is unavailable right now, so no automated answer was generated.";
 }
 
 export async function handleInboxPost({

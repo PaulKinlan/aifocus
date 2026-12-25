@@ -562,7 +562,7 @@ if (app) {
       className: "fabric-status",
       text: inboxThreadPath
         ? `Conversation: ${inboxThreadPath}`
-        : "Grounded in aifoc.us essays and datasets. Messages are saved for Paul to review in /admin/#fabric.",
+        : "Grounded in aifoc.us essays and datasets. Messages are saved for Paul to review.",
     });
 
     sendBtn.addEventListener("click", async () => {

@@ -915,4 +915,13 @@ test("code browser HTML emits #fabric-status and versioned script, and fabric-co
   assert.match(clientSrc, /getBoundingClientRect\(\)/);
   assert.match(clientSrc, /loadFile\(currentPath, \{ updateUrl: false, forceCenter: true \}\)/);
   assert.match(clientSrc, /const btn = ev\.currentTarget;/);
+  assert.doesNotMatch(clientSrc, /\/admin\/#fabric/);
+  assert.match(clientSrc, /Messages are saved for Paul to review\./);
+
+  const inboxSrc = fs.readFileSync(
+    path.resolve("functions/_lib/fabric/inbox.js"),
+    "utf8",
+  );
+  assert.doesNotMatch(inboxSrc, /stored for Paul to review in \/admin\/#fabric/);
+  assert.match(inboxSrc, /saved for Paul to review\./);
 });
