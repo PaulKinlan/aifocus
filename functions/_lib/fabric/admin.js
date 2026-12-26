@@ -4,7 +4,7 @@
 import { adminActionStmt } from "../access.js";
 import { openGithubPr } from "./github.js";
 import { sendPullOutcome } from "./pulls.js";
-import { hmacSha256Hex, isPublicWebhookUrl, UUID_RE } from "./security.js";
+import { hmacSha256Hex, isPublicWebhookUrl, plain, UUID_RE } from "./security.js";
 import { loadManifest, loadSourceText, scopePrefix } from "./source.js";
 
 export const VALID_PR_ACTIONS = new Set([
@@ -60,6 +60,8 @@ export async function verifyFabricAgentToken(request, env) {
 
 // Forward inbound Fabric events (inbox messages, PRs) to the owner's configured
 // agent relay webhook. Best effort: never fails the visitor's request.
+// Signed with FABRIC_AGENT_TOKEN, which the agent already holds, so it can check
+// that an event came from this site. `sentAt` is signed too, so old events can be refused.
 export async function forwardToAgentWebhook(
   env,
   event,
@@ -67,18 +69,28 @@ export async function forwardToAgentWebhook(
 ) {
   const target = env?.FABRIC_AGENT_WEBHOOK_URL;
   if (!isPublicWebhookUrl(target)) return false;
+  const body = JSON.stringify({
+    untrustedUserContent: true,
+    ...event,
+    eventId: crypto.randomUUID(),
+    sentAt: new Date().toISOString(),
+  });
+  const headers = {
+    "Content-Type": "application/json",
+    "X-Webhook-Source": "aifoc.us-fabric",
+  };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
+    if (env.FABRIC_AGENT_TOKEN) {
+      headers["fabric-signature"] = `sha256=${await hmacSha256Hex(env.FABRIC_AGENT_TOKEN, body)}`;
+    }
     const res = await fetchImpl(target, {
       method: "POST",
       redirect: "error",
       signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Webhook-Source": "aifoc.us-fabric",
-      },
-      body: JSON.stringify({ untrustedUserContent: true, ...event }),
+      headers,
+      body,
     });
     return Boolean(res?.ok);
   } catch (err) {
@@ -89,6 +101,8 @@ export async function forwardToAgentWebhook(
   }
 }
 
+// The queue is what the owner and their agent review, so visitor text in it is escaped with
+// plain(). The .patch download stays exact: it has to match the submitted bytes to apply.
 export async function fetchFabricQueue(db, env) {
   const [prCountsRes, pullsRes, threadsRes] = await db.batch([
     db.prepare("SELECT status, COUNT(*) AS n FROM fabric_pull_requests GROUP BY status"),
@@ -148,12 +162,14 @@ export async function fetchFabricQueue(db, env) {
     pulls: (pullsRes?.results ?? []).map((r) => ({
       ...r,
       has_changes: Boolean(r.has_changes),
-      patch_preview: r.patch_preview || "",
+      note: plain(r.note),
+      author_name: r.author_name ? plain(r.author_name) : r.author_name,
+      patch_preview: plain(r.patch_preview),
       patch_truncated: Number(r.patch_length || 0) > 16000,
     })),
     threads: threads.map((t) => ({
       ...t,
-      messages: messagesByThread.get(t.id) ?? [],
+      messages: (messagesByThread.get(t.id) ?? []).map((m) => ({ ...m, body: plain(m.body) })),
     })),
   };
 }

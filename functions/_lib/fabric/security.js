@@ -8,9 +8,10 @@ export const UUID_RE =
 
 // Replace invisible formatting, bidi control, and tag characters with explicit
 // escape sequences so reviewers see spoofed text in notes and diffs.
+// U+FE0F is left alone because ordinary emoji contain it.
 export function plain(text) {
   return String(text ?? "").replace(
-    /[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]/gu,
+    /[\u00ad\u061c\u115f\u1160\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufe00-\ufe0e\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e01ef}]/gu,
     (ch) => `\\u{${ch.codePointAt(0).toString(16)}}`,
   );
 }
@@ -84,6 +85,16 @@ export function isPublicWebhookUrl(raw, { forbiddenHosts = [] } = {}) {
   if (!host.includes(".")) return false;
   if (/^(?:0x[0-9a-f]+|\d+)$/i.test(host)) return false;
   return true;
+}
+
+// Finish slow side work, such as notifications, after the response has been sent.
+// Without a runtime `waitUntil` (in tests), wait for it instead.
+export async function runAfterResponse(waitUntil, work) {
+  const running = Promise.resolve()
+    .then(work)
+    .catch((err) => console.error("fabric background work failed:", err?.message ?? err));
+  if (typeof waitUntil === "function") waitUntil(running);
+  else await running;
 }
 
 export async function hmacSha256Hex(secret, payload) {

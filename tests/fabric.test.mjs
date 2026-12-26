@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { buildFabricManifest } from "../tools/fabric-build.mjs";
 import {
   applyChanges,
@@ -36,6 +37,7 @@ import { onRequestGet as adminPatchGet } from "../functions/api/admin/fabric/pat
 import { onRequestPost as adminPrPost } from "../functions/api/admin/fabric/pr.js";
 import { onRequestPost as adminReplyPost } from "../functions/api/admin/fabric/reply.js";
 import {
+  fetchFabricPatch,
   fetchFabricQueue,
   forwardToAgentWebhook,
   replyToFabricThread,
@@ -438,7 +440,10 @@ test("route parsing and HTML Link discovery header", async () => {
     next: async () => new Response("<html></html>", { status: 200 }),
   });
   assert.equal(mdRes.status, 200);
-  assert.equal(mdRes.headers.get("Link"), '</_fabric>; rel="fabric"');
+  assert.equal(
+    mdRes.headers.get("Link"),
+    '</_fabric>; rel="fabric", </extensible-web-apps/api/suggest>; rel="suggest"',
+  );
 });
 
 test("discovery, source scoping, datasets, and conditional CORS", async () => {
@@ -1328,4 +1333,129 @@ test("security: scoped PR rejects out-of-scope paths and fabric-build excludes s
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("unifiedDiff output applies with git for any mix of line endings and final newlines", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fabric-diff-"));
+  try {
+    // Small fixed-seed generator, so a failure can be reproduced.
+    let seed = 7;
+    const rand = (n) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return Math.floor((seed / 2147483648) * n);
+    };
+    const randomText = () => {
+      const eol = rand(4) === 0 ? "\r\n" : "\n";
+      const lines = Array.from({ length: rand(14) }, () => `line ${rand(6)}`);
+      return lines.join(eol) + (lines.length && rand(2) ? eol : "");
+    };
+    const cases = [
+      ["a\nb\nc", "a\nB\nc"],
+      ["a\nb", "a\nb\nc"],
+      ["a\nb", "a\nb\n"],
+      ["a\nb\n", "a\nb"],
+      ["a\r\nb\r\n", "a\r\nB\r\n"],
+      [null, "x"],
+      ["x", null],
+      [null, ""],
+      ["", null],
+      ["", "x"],
+    ];
+    for (let i = 0; i < 80; i++) cases.push([randomText(), randomText()]);
+
+    const patches = [];
+    cases.forEach(([before, after], i) => {
+      if (before !== null) fs.writeFileSync(path.join(dir, `f${i}.txt`), before);
+      patches.push(unifiedDiff(`f${i}.txt`, before, after));
+    });
+    // One combined patch, as applyChanges() builds it.
+    fs.writeFileSync(path.join(dir, "all.patch"), patches.filter(Boolean).join("\n"));
+    execFileSync("git", ["apply", "--whitespace=nowarn", "all.patch"], { cwd: dir });
+    cases.forEach(([before, after], i) => {
+      const file = path.join(dir, `f${i}.txt`);
+      const got = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+      assert.equal(got, after, `case ${i}: ${JSON.stringify([before, after])}`);
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function createEnv() {
+  return {
+    READER_DB: createFakeDb(),
+    ASSETS: createFakeAssets(SAMPLE_MANIFEST, SAMPLE_FILES),
+  };
+}
+
+test("submissions respond before the agent webhook answers, and its events are signed", async () => {
+  const token = "agent-token";
+  const env = {
+    ...createEnv(),
+    FABRIC_AGENT_TOKEN: token,
+    FABRIC_AGENT_WEBHOOK_URL: "https://relay.example.com/hook",
+  };
+  const realFetch = globalThis.fetch;
+  const sent = [];
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  globalThis.fetch = async (url, opts) => {
+    if (String(url) !== "https://relay.example.com/hook") return realFetch(url, opts);
+    sent.push(opts);
+    await gate;
+    return new Response("ok");
+  };
+  try {
+    for (const [route, type] of [["pull-requests", "fabric_pr"], ["inbox", "fabric_inbox"]]) {
+      const background = [];
+      const res = await handleFabricRequest({
+        request: new Request(`https://aifoc.us/_fabric/${route}`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain", "CF-Connecting-IP": "9.9.9.1" },
+          body: "Please fix a typo",
+        }),
+        env,
+        waitUntil: (work) => background.push(work),
+      });
+      assert.ok(res.ok, route);
+      assert.equal(background.length, 1);
+      release();
+      await Promise.all(background);
+      const { headers, body } = sent.at(-1);
+      const event = JSON.parse(body);
+      assert.equal(event.type, type);
+      assert.ok(event.eventId && Number.isFinite(Date.parse(event.sentAt)));
+      assert.equal(headers["fabric-signature"], `sha256=${await hmacSha256Hex(token, body)}`);
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("the admin queue shows invisible characters, and the .patch download stays exact", async () => {
+  const env = createEnv();
+  const db = env.READER_DB;
+  const hidden = "a\u202eb\u061cc\u00add\u{e0101}e";
+  await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/pull-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "9.9.9.2" },
+      body: JSON.stringify({ note: hidden, changes: [{ path: "content/new.md", new: hidden }] }),
+    }),
+    env,
+  });
+  await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/inbox", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "CF-Connecting-IP": "9.9.9.2" },
+      body: hidden,
+    }),
+    env,
+  });
+  const shown = "a\\u{202e}b\\u{61c}c\\u{ad}d\\u{e0101}e";
+  const queue = await fetchFabricQueue(db, env);
+  assert.equal(queue.pulls[0].note, shown);
+  assert.ok(queue.pulls[0].patch_preview.includes(shown));
+  assert.equal(queue.threads[0].messages[0].body, shown);
+  assert.ok((await fetchFabricPatch(db, 1)).patch_text.includes(hidden));
 });

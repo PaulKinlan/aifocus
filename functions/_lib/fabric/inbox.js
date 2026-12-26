@@ -14,6 +14,7 @@ import {
   prefersJson,
   recordFabricEvent,
   reserveFabricSlot,
+  runAfterResponse,
   UUID_RE,
 } from "./security.js";
 import { scopePrefix } from "./source.js";
@@ -204,6 +205,7 @@ export async function handleInboxPost({
   manifest,
   threadId = null,
   fetchImpl = fetch,
+  waitUntil,
 }) {
   const url = new URL(request.url);
   const origin = url.origin;
@@ -352,49 +354,51 @@ export async function handleInboxPost({
   const etag = `W/"${id}-${lastRow?.last_id ?? 0}"`;
   const location = `${prefix}/_fabric/inbox/${id}`;
 
-  // Forward to the owner's configured agent relay webhook (new threads and follow-ups).
-  await forwardToAgentWebhook(
-    env,
-    {
-      type: "fabric_inbox",
-      site: `${origin}/`,
-      scope,
-      threadId: id,
-      isFollowUp: Boolean(existingThread),
-      threadUrl: `${origin}${location}`,
-      message: plain(message),
-      agentReply: plain(reply),
-      replyToVerified: Boolean(replyToVerified),
-      adminUrl: `${origin}/admin/#fabric`,
-    },
-    { fetchImpl },
-  );
+  await runAfterResponse(waitUntil, async () => {
+    // Forward to the owner's configured agent relay webhook (new threads and follow-ups).
+    await forwardToAgentWebhook(
+      env,
+      {
+        type: "fabric_inbox",
+        site: `${origin}/`,
+        scope,
+        threadId: id,
+        isFollowUp: Boolean(existingThread),
+        threadUrl: `${origin}${location}`,
+        message: plain(message),
+        agentReply: plain(reply),
+        replyToVerified: Boolean(replyToVerified),
+        adminUrl: `${origin}/admin/#fabric`,
+      },
+      { fetchImpl },
+    );
 
-  // Notify moderator on new threads, capped at 10 per day.
-  if (!existingThread) {
-    try {
-      const countRow = await db
-        .prepare("SELECT COUNT(*) AS n FROM fabric_inbox_threads WHERE created_at > ?")
-        .bind(now - 86_400_000)
-        .first();
-      if ((countRow?.n ?? 0) <= MAX_DAILY_EMAILS) {
-        const excerpt = message.length > 1200 ? `${message.slice(0, 1200)}…` : message;
-        await sendModeratorEmail(env, {
-          subject: `[aifoc.us] New Fabric inbox message (${scope})`,
-          text: [
-            `New Fabric inbox message on scope ${scope}`,
-            "",
-            excerpt,
-            "",
-            `Review and reply: ${origin}/admin/#fabric`,
-            `Thread: ${origin}${location}`,
-          ].join("\n"),
-        });
+    // Notify moderator on new threads, capped at 10 per day.
+    if (!existingThread) {
+      try {
+        const countRow = await db
+          .prepare("SELECT COUNT(*) AS n FROM fabric_inbox_threads WHERE created_at > ?")
+          .bind(now - 86_400_000)
+          .first();
+        if ((countRow?.n ?? 0) <= MAX_DAILY_EMAILS) {
+          const excerpt = message.length > 1200 ? `${message.slice(0, 1200)}…` : message;
+          await sendModeratorEmail(env, {
+            subject: `[aifoc.us] New Fabric inbox message (${scope})`,
+            text: [
+              `New Fabric inbox message on scope ${scope}`,
+              "",
+              excerpt,
+              "",
+              `Review and reply: ${origin}/admin/#fabric`,
+              `Thread: ${origin}${location}`,
+            ].join("\n"),
+          });
+        }
+      } catch (err) {
+        console.error("fabric inbox email failed:", err?.message ?? err);
       }
-    } catch (err) {
-      console.error("fabric inbox email failed:", err?.message ?? err);
     }
-  }
+  });
 
   return applySecurityHeaders(
     new Response(`${reply}${webhookNote}\n`, {

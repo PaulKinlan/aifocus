@@ -32,7 +32,7 @@ Fabric: https://aifoc.us{{ $fabricHref }}
 Comment / feedback (no account needed): POST plain text to https://aifoc.us{{ $fabricHref }}/inbox (mention this page URL; add "Reply-To: https://example.com/hook" for owner replies).
 Suggest edits (no account needed): POST plain text or JSON {"note": "...", "base": "live", "changes": [{"path": "{{ $srcPath }}", "old": "...", "new": "..."}]} to https://aifoc.us{{ $fabricHref }}/pull-requests.
 {{- if eq $.Section "posts" }}
-Suggest new words for this page (no account needed): GET {{ $.Permalink }}api/suggest for its text and how to send them.
+Suggest new words for this page (no account needed): GET {{ ($.OutputFormats.Get "html").Permalink }}api/suggest for its text and how to send them.
 {{- end }}
 {{- else }}
 Fabric: https://aifoc.us{{ $fabricHref }}

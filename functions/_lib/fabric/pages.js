@@ -63,6 +63,17 @@ function parsePatchFiles(patchText) {
   const lines = patchText.replace(/\r\n/g, "\n").split("\n");
   let current = null;
   for (const line of lines) {
+    // Only empty files have this header, because they have no changed lines to show.
+    const empty = /^diff --git (a\/\S+) (b\/\S+)$/.exec(line);
+    if (empty) {
+      if (current) files.push(current);
+      current = { from: empty[1], to: empty[2], lines: [] };
+      continue;
+    }
+    if (current && current.lines.length === 0 && /^(?:new|deleted) file mode /.test(line)) {
+      current[line.startsWith("new") ? "from" : "to"] = "/dev/null";
+      continue;
+    }
     if (line.startsWith("--- ")) {
       if (current) files.push(current);
       current = { from: line.slice(4).trim(), to: "", lines: [] };
