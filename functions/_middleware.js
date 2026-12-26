@@ -15,13 +15,8 @@ const MARKDOWN_TYPES = new Set([
 
 import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
-import {
-  fabricHrefForPath,
-  handleFabricRequest,
-  parseFabricRoute,
-} from "./_lib/fabric/router.js";
-
-import { handleSuggestRequest, parseSuggestRoute } from "./_lib/fabric/suggest.js";
+import { fabric, suggestedEdits } from "./_lib/fabric/plugin.js";
+import { compose } from "./_lib/plugins.js";
 
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
@@ -235,10 +230,6 @@ function isEssayPath(pathname) {
   return isValidContentPath(pathname) && pathname.split("/").filter(Boolean).length === 1;
 }
 
-function suggestLink(pathname) {
-  return `<${pathname.replace(/\/$/, "")}/api/suggest>; rel="suggest"`;
-}
-
 function isMarkdownNegotiablePath(normalizedPath) {
   if (isValidContentPath(normalizedPath)) return true;
   const withSlash = normalizedPath.endsWith("/") ? normalizedPath : `${normalizedPath}/`;
@@ -260,7 +251,7 @@ function appendVaryAccept(headers) {
   }
 }
 
-async function decorateMarkdown(response, pathname = "/") {
+async function decorateMarkdown(response) {
   if (!response.ok) return response;
   // Read body as text so any transport-level encoding is resolved before we
   // re-serve it; then strip encoding/length headers that no longer apply.
@@ -271,11 +262,6 @@ async function decorateMarkdown(response, pathname = "/") {
   headers.delete("content-length");
   headers.set("x-markdown-tokens", String(estimateTokens(text)));
   appendVaryAccept(headers);
-  const existingLink = headers.get("Link") || "";
-  if (!existingLink.includes('rel="fabric"')) {
-    headers.append("Link", `<${fabricHrefForPath(pathname)}>; rel="fabric"`);
-  }
-  if (isEssayPath(pathname)) headers.append("Link", suggestLink(pathname));
   // The middleware constructs this response in code, so the edge treats it as
   // a Function response and never applies static/_headers to it; the baseline
   // security set has to come from code (aifocus-w9gv).
@@ -293,28 +279,15 @@ function isValidLatestPostPath(path) {
     isValidContentPath(path);
 }
 
-export async function onRequest(context) {
-  const { request, next, env } = context;
-  if ((request.headers.get("upgrade") || "").toLowerCase() === "websocket") {
-    return next();
-  }
-  const url = new URL(request.url);
-  if (parseFabricRoute(url.pathname)) {
-    return handleFabricRequest(context);
-  }
-  const suggestPage = parseSuggestRoute(url.pathname);
-  if (suggestPage && isEssayPath(suggestPage)) {
-    return handleSuggestRequest({
-      request,
-      env,
-      waitUntil: typeof context.waitUntil === "function" ? (work) => context.waitUntil(work) : undefined,
-    });
-  }
-  const method = request.method.toUpperCase();
-  const isSubscribedReturn =
-    (method === "GET" || method === "HEAD") && url.searchParams.get("subscribed") === "1";
+const isRead = (request) => request.method === "GET" || request.method === "HEAD";
 
-  if (url.pathname === "/" && (method === "GET" || method === "HEAD") && env?.ASSETS) {
+// The newsletter provider returns readers with ?subscribed=1.
+const isSubscribedReturn = (request, url) =>
+  isRead(request) && url.searchParams.get("subscribed") === "1";
+
+// "/" redirects to the newest essay.
+const latestEssay = () => async (request, { env, url }, next) => {
+  if (url.pathname === "/" && isRead(request) && env?.ASSETS) {
     try {
       const assetUrl = new URL("/latest-post.txt", url.origin);
       const latest = await env.ASSETS.fetch(new Request(assetUrl));
@@ -324,7 +297,7 @@ export async function onRequest(context) {
           const destination = new URL(path, url.origin);
           destination.search = url.search;
           const headers = { Location: destination.href, "Cache-Control": "no-store" };
-          if (isSubscribedReturn) headers["Set-Cookie"] = subscribedCookie();
+          if (isSubscribedReturn(request, url)) headers["Set-Cookie"] = subscribedCookie();
           return applySecurityHeaders(new Response(null, {
             status: 302,
             headers,
@@ -335,7 +308,11 @@ export async function onRequest(context) {
       // Missing/unreadable build asset: keep serving the existing homepage.
     }
   }
+  return next();
+};
 
+// Serves a page's Markdown version, at its own address or by Accept.
+const markdownPages = () => async (request, { env, url }, next) => {
   // Direct `.md` request — serve as markdown with token count if path is safe.
   // Eligibility here is deliberate and broader than page negotiation: any
   // PUBLISHED .md is served decorated - `static/` ships .md artifacts such as
@@ -346,7 +323,7 @@ export async function onRequest(context) {
   if (url.pathname.endsWith(".md")) {
     const response = await next();
     if (!isUnsafePath(request.url, url.pathname)) {
-      return decorateMarkdown(response, url.pathname);
+      return decorateMarkdown(response);
     }
     return response;
   }
@@ -357,7 +334,7 @@ export async function onRequest(context) {
     url.pathname.endsWith("/") || !/\.[a-z0-9]+$/i.test(url.pathname);
 
   if (
-    (method === "GET" || method === "HEAD") &&
+    isRead(request) &&
     looksLikePage &&
     prefersMarkdown(request.headers.get("accept")) &&
     !isUnsafePath(request.url, url.pathname)
@@ -367,7 +344,7 @@ export async function onRequest(context) {
       const mdUrl = new URL(url);
       mdUrl.pathname = markdownSiblingPath(normalized);
       const assetRequest = new Request(mdUrl.toString(), {
-        method,
+        method: request.method,
         headers: request.headers,
       });
       // On Cloudflare Pages the static asset binding is exposed as env.ASSETS.
@@ -384,7 +361,7 @@ export async function onRequest(context) {
       if (fetcher) {
         try {
           const mdResponse = await fetcher.fetch(assetRequest);
-          if (mdResponse?.ok) return await decorateMarkdown(mdResponse, normalized);
+          if (mdResponse?.ok) return await decorateMarkdown(mdResponse);
         } catch {
           // Transient binding failure or errored body stream: serve the HTML.
         }
@@ -393,25 +370,50 @@ export async function onRequest(context) {
     }
   }
 
+  return next();
+};
+
+const pageHeaders = () => async (request, { url }, next) => {
   const response = await next();
   if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
-  if (headers.get("Content-Type")?.toLowerCase().startsWith("text/html")) {
-    const fabricHref = fabricHrefForPath(url.pathname);
-    const existingLink = headers.get("Link") || "";
-    if (!existingLink.includes('rel="fabric"')) {
-      headers.append("Link", `<${fabricHref}>; rel="fabric"`);
-    }
-    if (response.ok && isEssayPath(url.pathname)) {
-      headers.append("Link", suggestLink(url.pathname));
-    }
-  }
-  if (isSubscribedReturn) headers.append("Set-Cookie", subscribedCookie());
+  if (isSubscribedReturn(request, url)) headers.append("Set-Cookie", subscribedCookie());
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
+  });
+};
+
+// In order, outermost first. See _lib/plugins.js for how to write one.
+const plugins = [
+  suggestedEdits({ isEssay: isEssayPath }),
+  fabric(),
+  latestEssay(),
+  markdownPages(),
+  pageHeaders(),
+];
+
+// The rest of the site: Pages Functions and static files.
+const site = (request, { pages }) =>
+  request === pages.request ? pages.next() : pages.next(request);
+
+const handle = compose([...plugins, site]);
+
+export async function onRequest(pages) {
+  const { request, env } = pages;
+  if ((request.headers.get("upgrade") || "").toLowerCase() === "websocket") {
+    return pages.next();
+  }
+  const url = new URL(request.url);
+  return handle(request, {
+    env,
+    url,
+    path: url.pathname,
+    waitUntil:
+      typeof pages.waitUntil === "function" ? (work) => pages.waitUntil(work) : undefined,
+    pages,
   });
 }
 
