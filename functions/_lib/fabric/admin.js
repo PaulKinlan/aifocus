@@ -240,10 +240,14 @@ export async function replyToFabricThread({
   actor,
   threadId,
   body,
-  role = "owner",
+  role,
   fetchImpl = fetch,
 }) {
-  const safeRole = VALID_REPLY_ROLES.has(role) ? role : "owner";
+  // "owner" is shown to visitors as Paul, so callers must name the role; there is no default.
+  if (!VALID_REPLY_ROLES.has(role)) {
+    return { ok: false, status: 400, error: "Unknown reply role" };
+  }
+  const safeRole = role;
   const trimmedId = String(threadId || "").trim();
   const trimmedBody = String(body || "").trim();
   if (!UUID_RE.test(trimmedId) || !trimmedBody || trimmedBody.length > 8000) {

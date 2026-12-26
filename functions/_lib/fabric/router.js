@@ -810,7 +810,8 @@ export async function handleFabricRequest(context) {
         actor: auth.actor,
         threadId: body?.threadId,
         body: body?.body,
-        role: body?.role === "agent" ? "agent" : "owner",
+        // The bearer token identifies the agent, never Paul, whatever role the body asks for.
+        role: "agent",
       });
       if (!result.ok) {
         return json({ error: result.error }, result.status || 400, adminHeaders);
