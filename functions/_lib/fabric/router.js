@@ -35,6 +35,7 @@ import {
 } from "./security.js";
 import {
   applyChanges,
+  isPathInScope,
   loadManifest,
   loadSourceText,
   scopeDatasets,
@@ -45,7 +46,10 @@ import {
 const PR_PER_DAY = 15;
 const MAX_OPEN_PRS = 100;
 const MAX_PR_BODY_BYTES = 256 * 1024;
+const MAX_PATCH_BYTES = 512 * 1024;
+const MAX_ADMIN_BODY_BYTES = 32 * 1024;
 const MAX_DAILY_PR_EMAILS = 10;
+const AGENT_PR_ACTIONS = new Set(["closed", "open"]);
 const PROTOCOL_URL = "https://stevekrouse.com/_fabric/source/live/PROTOCOL.md";
 
 export function parseFabricRoute(pathname) {
@@ -330,6 +334,18 @@ async function handlePullRequestPost({ request, env, scope, manifest }) {
   let patchText = "";
   let changesJson = "[]";
   if (changes !== undefined) {
+    if (scope !== "/" && Array.isArray(changes)) {
+      for (const edit of changes) {
+        if (!isPathInScope(manifest, scope, edit?.path)) {
+          return json(
+            {
+              error: `File path "${String(edit?.path)}" is outside the ${scope} scope`,
+            },
+            403,
+          );
+        }
+      }
+    }
     try {
       const applied = await applyChanges(
         changes,
@@ -337,6 +353,9 @@ async function handlePullRequestPost({ request, env, scope, manifest }) {
         manifest,
       );
       patchText = applied.patchText;
+      if (new TextEncoder().encode(patchText).byteLength > MAX_PATCH_BYTES) {
+        patchText = `${patchText.slice(0, MAX_PATCH_BYTES)}\n... (patch truncated at 512 KB)\n`;
+      }
       changesJson = JSON.stringify(changes);
     } catch (err) {
       return json({ error: err.message || "Invalid changes" }, err.status || 400);
@@ -380,11 +399,11 @@ async function handlePullRequestPost({ request, env, scope, manifest }) {
     scope,
     id,
     baseVersion: manifest.version,
-    note,
+    note: plain(note),
     screen,
     statusUrl,
     hasPatch: Boolean(patchText),
-    patchPreview: patchText.slice(0, 4000),
+    patchPreview: plain(patchText.slice(0, 4000)),
     adminUrl: `${origin}/admin/#fabric`,
   });
 
@@ -742,11 +761,23 @@ export async function handleFabricRequest(context) {
     }
 
     if (subpath === "admin/pr" && method === "POST") {
+      const bytes = await readBoundedBytes(request, MAX_ADMIN_BODY_BYTES);
+      if (!bytes) {
+        return json({ error: "Payload exceeds the 32 KB limit" }, 413, adminHeaders);
+      }
       let body;
       try {
-        body = await request.json();
+        body = JSON.parse(new TextDecoder().decode(bytes));
       } catch {
         return json({ error: "Invalid JSON" }, 400, adminHeaders);
+      }
+      const action = String(body?.action || "");
+      if (!AGENT_PR_ACTIONS.has(action)) {
+        return json(
+          { error: "Action requires human Cloudflare Access approval in /admin/" },
+          403,
+          adminHeaders,
+        );
       }
       const result = await mutateFabricPr({
         db,
@@ -754,7 +785,7 @@ export async function handleFabricRequest(context) {
         origin,
         actor: auth.actor,
         id: Number.parseInt(body?.id, 10),
-        action: String(body?.action || ""),
+        action,
       });
       if (!result.ok) {
         return json({ error: result.error }, result.status || 400, adminHeaders);
@@ -763,9 +794,13 @@ export async function handleFabricRequest(context) {
     }
 
     if (subpath === "admin/reply" && method === "POST") {
+      const bytes = await readBoundedBytes(request, MAX_ADMIN_BODY_BYTES);
+      if (!bytes) {
+        return json({ error: "Payload exceeds the 32 KB limit" }, 413, adminHeaders);
+      }
       let body;
       try {
-        body = await request.json();
+        body = JSON.parse(new TextDecoder().decode(bytes));
       } catch {
         return json({ error: "Invalid JSON" }, 400, adminHeaders);
       }

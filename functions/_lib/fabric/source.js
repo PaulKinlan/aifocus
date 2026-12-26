@@ -26,6 +26,38 @@ const ALLOWED_EXTENSIONS = new Set([
 ]);
 
 const ALLOWED_BASENAMES = new Set(["_headers", "Makefile", "LICENSE"]);
+const BLOCKED_WRITE_EXACT = new Set([
+  "package.json",
+  "package-lock.json",
+  "wrangler.toml",
+  "static/_headers",
+  "tools/fabric-build.mjs",
+  "tools/csp-hashes.mjs",
+  "functions/_lib/access.js",
+  "functions/_lib/headers.js",
+  "functions/_lib/auth.js",
+  "functions/_lib/atproto-oauth.js",
+  "functions/_lib/pds-admin.js",
+]);
+const BLOCKED_WRITE_PREFIXES = [
+  ".github/",
+  ".wrangler/",
+  "workers/",
+  "migrations/",
+  "functions/api/admin/",
+  "functions/admin/",
+  "functions/api/auth/",
+  "functions/oauth/",
+];
+const SAFE_GITHUB_PR_PREFIXES = [
+  "content/",
+  "layouts/",
+  "themes/",
+  "assets/",
+  "static/",
+  "data/",
+  "archetypes/",
+];
 const MAX_TOTAL_CHANGE_BYTES = 256 * 1024;
 const MAX_CHANGES = 100;
 
@@ -64,6 +96,27 @@ export function isAllowedRepoFile(p) {
   const dot = base.lastIndexOf(".");
   if (dot < 0) return false;
   return ALLOWED_EXTENSIONS.has(base.slice(dot).toLowerCase());
+}
+
+export function isWritableRepoFile(p) {
+  if (!isAllowedRepoFile(p)) return false;
+  if (BLOCKED_WRITE_EXACT.has(p)) return false;
+  if (BLOCKED_WRITE_PREFIXES.some((prefix) => p.startsWith(prefix))) return false;
+  return true;
+}
+
+export function isSafeGithubPrPath(p) {
+  if (!isWritableRepoFile(p)) return false;
+  if (p.startsWith("assets/js/admin-")) return false;
+  if (p === "README.md") return true;
+  return SAFE_GITHUB_PR_PREFIXES.some((prefix) => p.startsWith(prefix));
+}
+
+export function isPathInScope(manifest, scope, filePath) {
+  if (scope === "/") return true;
+  if (typeof filePath !== "string" || !filePath) return false;
+  const prefixes = manifest?.scopes?.[scope]?.matchPrefixes || [];
+  return prefixes.some((prefix) => filePath.startsWith(prefix));
 }
 
 export async function loadManifest(env, origin, { fetchImpl = fetch } = {}) {
@@ -140,7 +193,7 @@ export function computeEdits(a, b) {
   const x = a.slice(start, a.length - end);
   const y = b.slice(start, b.length - end);
   if (x.length === 0 && y.length === 0) return [];
-  if (x.length * y.length > 4_000_000) {
+  if (x.length > 1500 || y.length > 1500 || x.length * y.length > 250_000) {
     return [{ from: start, to: a.length - end, lines: y }];
   }
 
@@ -311,7 +364,7 @@ export async function applyChanges(changes, readFile, manifest) {
       });
     }
     const { path: filePath, old = null, new: body } = edit;
-    if (!isAllowedRepoFile(filePath)) {
+    if (!isWritableRepoFile(filePath)) {
       throw Object.assign(new Error(`Disallowed or invalid file path: ${String(filePath)}`), {
         status: 400,
       });

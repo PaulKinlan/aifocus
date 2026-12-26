@@ -44,8 +44,8 @@ export function corsHeaders(request, { isHtml = false } = {}) {
 }
 
 // Reject any webhook URL that could reach loopback, private networks, metadata
-// endpoints, non-HTTPS schemes, credentials, or non-default ports.
-export function isPublicWebhookUrl(raw) {
+// endpoints, non-HTTPS schemes, credentials, non-default ports, or forbidden hosts.
+export function isPublicWebhookUrl(raw, { forbiddenHosts = [] } = {}) {
   if (typeof raw !== "string") return false;
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 500) return false;
@@ -69,6 +69,13 @@ export function isPublicWebhookUrl(raw) {
   ) {
     return false;
   }
+  for (const entry of forbiddenHosts) {
+    const forbidden = String(entry || "").trim().toLowerCase();
+    if (!forbidden) continue;
+    if (host === forbidden || host.endsWith(`.${forbidden}`)) {
+      return false;
+    }
+  }
   // Reject bare IPv6 literals ([::1], [fc00::], etc.)
   if (host.startsWith("[") || host.includes(":")) return false;
   // Reject bare IPv4 literals (private, loopback, link-local, metadata, public IPs)
@@ -77,6 +84,74 @@ export function isPublicWebhookUrl(raw) {
   if (!host.includes(".")) return false;
   if (/^(?:0x[0-9a-f]+|\d+)$/i.test(host)) return false;
   return true;
+}
+
+export async function hmacSha256Hex(secret, payload) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(String(secret ?? "")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(String(payload ?? "")),
+  );
+  return [...new Uint8Array(sig)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+export async function countFabricEvents(
+  db,
+  bucket,
+  key,
+  windowMs,
+  now = Date.now(),
+) {
+  if (!db || typeof db.prepare !== "function") return 0;
+  try {
+    const row = await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM fabric_rate_events
+         WHERE bucket = ?1 AND ip_hash = ?2 AND created_at > ?3`,
+      )
+      .bind(bucket, String(key || UNKNOWN_IP_BUCKET), now - windowMs)
+      .first();
+    return Number(row?.n ?? 0);
+  } catch (err) {
+    console.error("fabric event count failed:", err?.message ?? err);
+    return 0;
+  }
+}
+
+export async function recordFabricEvent(
+  db,
+  bucket,
+  key,
+  now = Date.now(),
+  windowMs = 86_400_000,
+) {
+  if (!db || typeof db.batch !== "function") return;
+  try {
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO fabric_rate_events (bucket, ip_hash, created_at) VALUES (?1, ?2, ?3)`,
+        )
+        .bind(bucket, String(key || UNKNOWN_IP_BUCKET), now),
+      db
+        .prepare(
+          `DELETE FROM fabric_rate_events WHERE bucket = ?1 AND created_at <= ?2`,
+        )
+        .bind(bucket, now - windowMs * 2),
+    ]);
+  } catch (err) {
+    console.error("fabric event record failed:", err?.message ?? err);
+  }
 }
 
 // Atomically reserve one rate-limit slot in fabric_rate_events.

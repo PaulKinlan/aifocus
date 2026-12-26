@@ -63,13 +63,18 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       meta.append(el("span", { className: "mod-flag", text: `Screen: ${pr.screen}` }));
     }
 
+    const patchPreview = pr.patch_preview ?? pr.patch_text ?? "";
+    const hasChanges = Boolean(
+      pr.has_changes || (pr.changes_json && pr.changes_json !== "[]"),
+    );
+
     const actions = el("div", { className: "mod-actions" });
     if (statusPath) {
       const statusLink = el("a", { text: "Status page", rel: "noreferrer" });
       statusLink.href = safePostPath(statusPath);
       actions.append(statusLink);
     }
-    if (patchPath && pr.patch_text) {
+    if (patchPath && (patchPreview || hasChanges)) {
       const patchLink = el("a", { text: "Download .patch", download: `fabric-pr-${pr.id}.patch` });
       patchLink.href = safePostPath(patchPath);
       actions.append(patchLink);
@@ -78,10 +83,11 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
           type: "button",
           text: "Copy git apply",
           onClick: async (ev) => {
+            const btn = ev.currentTarget;
             await navigator.clipboard
               .writeText(`git apply ~/Downloads/fabric-pr-${pr.id}.patch`)
               .catch(() => {});
-            ev.currentTarget.textContent = "Copied";
+            btn.textContent = "Copied";
           },
         }),
       );
@@ -90,7 +96,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       const ghLink = el("a", { text: "GitHub PR", rel: "noopener noreferrer", target: "_blank" });
       ghLink.href = safeHref(ghUrl);
       actions.append(ghLink);
-    } else if (pr.changes_json && pr.changes_json !== "[]") {
+    } else if (hasChanges) {
       const ghBtn = el("button", {
         type: "button",
         text: githubConfigured ? "Open GitHub PR" : "Open GitHub PR (set GITHUB_PR_TOKEN)",
@@ -140,12 +146,17 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       { className: "mod-item" },
       meta,
       el("p", { text: pr.note || "(no note)" }),
-      pr.patch_text
+      patchPreview
         ? el(
             "details",
             { className: "bsky-details" },
             el("summary", { text: "Diff" }),
-            el("pre", { className: "bsky-pre", text: pr.patch_text }),
+            el("pre", {
+              className: "bsky-pre",
+              text: pr.patch_truncated
+                ? `${patchPreview}\n... (preview truncated; download .patch for full diff)`
+                : patchPreview,
+            }),
           )
         : null,
       actions,

@@ -45,6 +45,8 @@ const EXCLUDED_PREFIXES = [
   "public/",
   "resources/",
   ".git/",
+  ".wrangler/",
+  ".npmrc",
   "static/images/",
   "assets/images/",
   ".dev.vars",
@@ -152,7 +154,20 @@ function isExcludedPath(relPath) {
     if (normalized.startsWith(prefix)) return true;
   }
   const base = path.posix.basename(normalized);
-  if (base === ".env" || base.startsWith(".env.") || base === ".dev.vars") return true;
+  const lower = base.toLowerCase();
+  if (
+    base === ".env" ||
+    base.startsWith(".env.") ||
+    base === ".dev.vars" ||
+    base === ".npmrc" ||
+    lower.endsWith(".pem") ||
+    lower.endsWith(".key") ||
+    lower.endsWith(".p12") ||
+    lower.endsWith(".pfx") ||
+    lower.includes(".secret")
+  ) {
+    return true;
+  }
   return false;
 }
 

@@ -6,14 +6,19 @@ import path from "node:path";
 import { buildFabricManifest } from "../tools/fabric-build.mjs";
 import {
   applyChanges,
+  isPathInScope,
+  isSafeGithubPrPath,
   isSafeRepoPath,
+  isWritableRepoFile,
   unifiedDiff,
 } from "../functions/_lib/fabric/source.js";
 import {
   corsHeaders,
+  hmacSha256Hex,
   isPublicWebhookUrl,
   plain,
 } from "../functions/_lib/fabric/security.js";
+import { openGithubPr } from "../functions/_lib/fabric/github.js";
 import {
   fabricHrefForPath,
   handleFabricRequest,
@@ -30,7 +35,11 @@ import { onRequestGet as adminQueueGet } from "../functions/api/admin/fabric/que
 import { onRequestGet as adminPatchGet } from "../functions/api/admin/fabric/patch.js";
 import { onRequestPost as adminPrPost } from "../functions/api/admin/fabric/pr.js";
 import { onRequestPost as adminReplyPost } from "../functions/api/admin/fabric/reply.js";
-import { forwardToAgentWebhook } from "../functions/_lib/fabric/admin.js";
+import {
+  fetchFabricQueue,
+  forwardToAgentWebhook,
+  replyToFabricThread,
+} from "../functions/_lib/fabric/admin.js";
 import { renderCodeBrowserHtml } from "../functions/_lib/fabric/pages.js";
 
 function createFakeDb() {
@@ -50,16 +59,28 @@ function createFakeDb() {
     if (s.startsWith("INSERT OR IGNORE INTO settings")) {
       return { changes: 0, results: [] };
     }
-    if (s.startsWith("INSERT INTO fabric_rate_events")) {
-      const [bucket, ipHash, now, cutoff, limit] = params;
-      const count = rateEvents.filter(
-        (e) => e.bucket === bucket && e.ip_hash === ipHash && e.created_at > cutoff,
+    if (s.startsWith("SELECT COUNT(*) AS n FROM fabric_rate_events")) {
+      const [bucket, key, cutoff] = params;
+      const n = rateEvents.filter(
+        (e) => e.bucket === bucket && e.ip_hash === key && e.created_at > cutoff,
       ).length;
-      if (count < limit) {
-        rateEvents.push({ bucket, ip_hash: ipHash, created_at: now });
-        return { changes: 1, results: [] };
+      return { first: { n }, results: [{ n }], changes: 0 };
+    }
+    if (s.startsWith("INSERT INTO fabric_rate_events")) {
+      if (s.includes("SELECT ?1, ?2, ?3")) {
+        const [bucket, ipHash, now, cutoff, limit] = params;
+        const count = rateEvents.filter(
+          (e) => e.bucket === bucket && e.ip_hash === ipHash && e.created_at > cutoff,
+        ).length;
+        if (count < limit) {
+          rateEvents.push({ bucket, ip_hash: ipHash, created_at: now });
+          return { changes: 1, results: [] };
+        }
+        return { changes: 0, results: [] };
       }
-      return { changes: 0, results: [] };
+      const [bucket, ipHash, now] = params;
+      rateEvents.push({ bucket, ip_hash: ipHash, created_at: now });
+      return { changes: 1, results: [] };
     }
     if (s.startsWith("DELETE FROM fabric_rate_events")) {
       const [bucket, cutoff] = params;
@@ -127,7 +148,27 @@ function createFakeDb() {
       return { first: results[0] || null, results, changes: 0 };
     }
     if (s.includes("FROM fabric_pull_requests ORDER BY")) {
-      const results = [...prs].sort((a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || b.id - a.id);
+      const results = [...prs]
+        .sort((a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || b.id - a.id)
+        .map((p) => ({
+          id: p.id,
+          code: p.code,
+          scope: p.scope,
+          base_version: p.base_version,
+          note: p.note,
+          has_changes: p.changes_json && p.changes_json !== "[]" ? 1 : 0,
+          patch_preview: (p.patch_text || "").slice(0, 16000),
+          patch_length: (p.patch_text || "").length,
+          status: p.status,
+          github_pr_url: p.github_pr_url,
+          github_branch: p.github_branch,
+          screen: p.screen,
+          author_name: p.author_name,
+          created_at: p.created_at,
+          updated_at: p.updated_at,
+          reviewed_by: p.reviewed_by,
+          reviewed_at: p.reviewed_at,
+        }));
       return { results, changes: 0 };
     }
     if (s.startsWith("SELECT * FROM fabric_inbox_threads WHERE id = ? AND scope = ?")) {
@@ -140,7 +181,16 @@ function createFakeDb() {
       return { first: row, results: row ? [row] : [], changes: 0 };
     }
     if (s.startsWith("SELECT id, scope, reply_to_webhook")) {
-      const results = [...threads.values()].sort((a, b) => b.updated_at - a.updated_at);
+      const results = [...threads.values()]
+        .sort((a, b) => b.updated_at - a.updated_at)
+        .map((t) => ({
+          id: t.id,
+          scope: t.scope,
+          reply_to_webhook: t.reply_to_webhook,
+          reply_to_verified: t.reply_to_verified,
+          created_at: t.created_at,
+          updated_at: t.updated_at,
+        }));
       return { results, changes: 0 };
     }
     if (s.startsWith("SELECT COUNT(*) AS n FROM fabric_inbox_threads WHERE created_at > ?")) {
@@ -148,14 +198,14 @@ function createFakeDb() {
       return { first: { n }, results: [{ n }], changes: 0 };
     }
     if (s.startsWith("INSERT INTO fabric_inbox_threads")) {
-      const [id, scope, reply_to_webhook, reply_to_verified, created_at, updated_at] = params;
-      threads.set(id, { id, scope, reply_to_webhook, reply_to_verified, created_at, updated_at });
+      const [id, scope, reply_to_webhook, reply_to_verified, reply_to_secret, created_at, updated_at] = params;
+      threads.set(id, { id, scope, reply_to_webhook, reply_to_verified, reply_to_secret, created_at, updated_at });
       return { changes: 1, results: [] };
     }
     if (s.startsWith("UPDATE fabric_inbox_threads SET reply_to_webhook = ?")) {
-      const [reply_to_webhook, reply_to_verified, updated_at, id] = params;
+      const [reply_to_webhook, reply_to_verified, reply_to_secret, updated_at, id] = params;
       const t = threads.get(id);
-      if (t) Object.assign(t, { reply_to_webhook, reply_to_verified, updated_at });
+      if (t) Object.assign(t, { reply_to_webhook, reply_to_verified, reply_to_secret, updated_at });
       return { changes: t ? 1 : 0, results: [] };
     }
     if (s.startsWith("UPDATE fabric_inbox_threads SET updated_at = ?")) {
@@ -924,4 +974,293 @@ test("code browser HTML emits #fabric-status and versioned script, and fabric-co
   );
   assert.doesNotMatch(inboxSrc, /stored for Paul to review in \/admin\/#fabric/);
   assert.match(inboxSrc, /saved for Paul to review\./);
+});
+
+test("security: blocks sensitive write paths and restricts automated GitHub PR paths", async () => {
+  const blocked = [
+    ".github/workflows/ci.yml",
+    "package.json",
+    "package-lock.json",
+    "wrangler.toml",
+    "static/_headers",
+    "tools/fabric-build.mjs",
+    "tools/csp-hashes.mjs",
+    "functions/_lib/access.js",
+    "functions/api/admin/queue.js",
+    "migrations/0020_bad.sql",
+    "workers/mailer/index.js",
+  ];
+  for (const p of blocked) {
+    assert.equal(isWritableRepoFile(p), false, `expected blocked: ${p}`);
+    await assert.rejects(
+      () =>
+        applyChanges(
+          [{ path: p, new: "x" }],
+          async () => "",
+          { files: {} },
+        ),
+      (err) => err.status === 400,
+    );
+  }
+
+  assert.equal(isSafeGithubPrPath("content/posts/hello.md"), true);
+  assert.equal(isSafeGithubPrPath("README.md"), true);
+  assert.equal(isSafeGithubPrPath("functions/_lib/reader.js"), false);
+  assert.equal(isSafeGithubPrPath("assets/js/admin-fabric.js"), false);
+
+  const ghRes = await openGithubPr(
+    { GITHUB_PR_TOKEN: "tok" },
+    {
+      id: 99,
+      note: "bad",
+      scope: "/",
+      base_version: "abc",
+      changes_json: JSON.stringify([{ path: "functions/_lib/reader.js", new: "bad" }]),
+    },
+    { version: "abc", files: {} },
+    async () => "",
+    { fetchImpl: () => { throw new Error("must not call GitHub"); } },
+  );
+  assert.equal(ghRes.ok, false);
+  assert.equal(ghRes.status, 403);
+});
+
+test("security: agent bearer token cannot invoke github_pr or merged", async () => {
+  const db = createFakeDb();
+  const manifest = { version: "abc1234", files: {}, tools: [], datasets: {}, scopes: {} };
+  const token = "secret-agent-token-xyz";
+  const env = {
+    READER_DB: db,
+    ASSETS: createFakeAssets(manifest, {}),
+    FABRIC_AGENT_TOKEN: token,
+    GITHUB_PR_TOKEN: "ghp_test",
+  };
+  await db.prepare(
+    `INSERT INTO fabric_pull_requests (code, scope, base_version, note, changes_json, patch_text, screen, author_name, ip_hash, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).bind("11111111-1111-1111-1111-111111111111", "/", "abc1234", "note", "[]", "", "safe", null, "ip1", Date.now(), Date.now()).run();
+
+  for (const forbiddenAction of ["github_pr", "merged"]) {
+    const res = await handleFabricRequest({
+      request: new Request("https://aifoc.us/_fabric/admin/pr", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: 1, action: forbiddenAction }),
+      }),
+      env,
+    });
+    assert.equal(res.status, 403, `expected 403 for ${forbiddenAction}`);
+  }
+});
+
+test("security: outbound webhook self-origin block, response cap, failed host cap, and HMAC signing", async () => {
+  assert.equal(
+    isPublicWebhookUrl("https://aifoc.us/hook", { forbiddenHosts: ["aifoc.us", "aifocus.pages.dev"] }),
+    false,
+  );
+  assert.equal(
+    isPublicWebhookUrl("https://sub.aifocus.pages.dev/hook", { forbiddenHosts: ["aifoc.us", "aifocus.pages.dev"] }),
+    false,
+  );
+  assert.equal(
+    isPublicWebhookUrl("https://example.org/hook", { forbiddenHosts: ["aifoc.us", "aifocus.pages.dev"] }),
+    true,
+  );
+
+  // Oversized challenge response (> 4 KB)
+  const bigChallenge = await verifyWebhookChallenge(
+    "https://example.org/hook",
+    "https://aifoc.us",
+    {
+      fetchImpl: async () =>
+        new Response("a".repeat(5000), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    },
+  );
+  assert.equal(bigChallenge.verified, false);
+  assert.equal(bigChallenge.reason, "response_too_large");
+
+  // 5 failed challenges block further outbound attempts for that host
+  const db = createFakeDb();
+  const manifest = { version: "v1", files: {}, tools: [], datasets: {}, scopes: {} };
+  const env = { READER_DB: db };
+  let fetchCalls = 0;
+  const failingFetch = async () => {
+    fetchCalls++;
+    return new Response("no", { status: 500 });
+  };
+  for (let i = 0; i < 6; i++) {
+    const res = await handleInboxPost({
+      request: new Request("https://aifoc.us/_fabric/inbox", {
+        method: "POST",
+        headers: { "CF-Connecting-IP": `203.0.113.${i + 10}` },
+        body: "Hello\nReply-To: https://bad-host.example/hook",
+      }),
+      env,
+      scope: "/",
+      manifest,
+      fetchImpl: failingFetch,
+    });
+    assert.equal(res.status, 200);
+  }
+  assert.equal(fetchCalls, 5);
+  for (const t of db._data.threads.values()) {
+    assert.equal(t.reply_to_webhook, null);
+    assert.equal(t.reply_to_verified, 0);
+  }
+
+  // Verified webhook gets HMAC-SHA256 fabric-signature header on reply
+  let receivedChallenge = "";
+  let sentBody = "";
+  let sentSig = "";
+  const okRes = await handleInboxPost({
+    request: new Request("https://aifoc.us/_fabric/inbox", {
+      method: "POST",
+      headers: { "CF-Connecting-IP": "198.51.100.5" },
+      body: "Hi\nReply-To: https://good-host.example/hook",
+    }),
+    env,
+    scope: "/",
+    manifest,
+    fetchImpl: async (_url, opts) => {
+      const payload = JSON.parse(opts.body);
+      receivedChallenge = payload.challenge;
+      return new Response(JSON.stringify({ challenge: payload.challenge }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  });
+  const loc = okRes.headers.get("Location");
+  const threadId = loc.split("/").at(-1);
+  const replyOut = await replyToFabricThread({
+    db,
+    origin: "https://aifoc.us",
+    actor: "paul@example.com",
+    threadId,
+    body: "Signed reply",
+    role: "owner",
+    fetchImpl: async (_url, opts) => {
+      sentBody = opts.body;
+      sentSig = opts.headers["fabric-signature"];
+      return new Response("ok", { status: 200 });
+    },
+  });
+  assert.equal(replyOut.webhookDelivered, true);
+  assert.equal(sentSig, `sha256=${await hmacSha256Hex(receivedChallenge, sentBody)}`);
+
+  // Queue never exposes reply_to_secret or raw changes_json
+  const queue = await fetchFabricQueue(db, env);
+  assert.equal("reply_to_secret" in queue.threads[0], false);
+});
+
+test("security: inbox enforces per-thread message cap and global AI daily cap", async () => {
+  const db = createFakeDb();
+  const manifest = { version: "v1", files: {}, tools: [], datasets: {}, scopes: {} };
+  let aiCalls = 0;
+  const env = {
+    READER_DB: db,
+    AI: {
+      run: async () => {
+        aiCalls++;
+        return { response: "AI answer" };
+      },
+    },
+  };
+
+  // Exhaust global AI budget (100/day)
+  for (let i = 0; i < 100; i++) {
+    db._data.rateEvents.push({
+      bucket: "inbox_ai_global",
+      ip_hash: "global",
+      created_at: Date.now(),
+    });
+  }
+  const firstRes = await handleInboxPost({
+    request: new Request("https://aifoc.us/_fabric/inbox", {
+      method: "POST",
+      headers: { "CF-Connecting-IP": "198.51.100.20" },
+      body: "Question after AI budget exhausted",
+    }),
+    env,
+    scope: "/",
+    manifest,
+  });
+  assert.equal(firstRes.status, 200);
+  assert.equal(aiCalls, 0);
+  assert.match(await firstRes.text(), /saved for Paul to review/);
+
+  const threadId = firstRes.headers.get("Location").split("/").at(-1);
+  // Fill thread to 40 messages
+  while (db._data.messages.filter((m) => m.thread_id === threadId).length < 40) {
+    db._data.messages.push({
+      id: db._data.messages.length + 1000,
+      thread_id: threadId,
+      role: "visitor",
+      body: "m",
+      created_at: Date.now(),
+    });
+  }
+  const cappedRes = await handleInboxPost({
+    request: new Request(`https://aifoc.us/_fabric/inbox/${threadId}`, {
+      method: "POST",
+      headers: { "CF-Connecting-IP": "198.51.100.21" },
+      body: "One too many",
+    }),
+    env,
+    scope: "/",
+    manifest,
+    threadId,
+  });
+  assert.equal(cappedRes.status, 429);
+});
+
+test("security: scoped PR rejects out-of-scope paths and fabric-build excludes secrets", async () => {
+  const manifest = {
+    version: "v1",
+    files: { "content/posts/a.md": "a".repeat(64) },
+    tools: [],
+    datasets: {},
+    scopes: {
+      "/stats": { label: "stats", description: "stats", matchPrefixes: ["data/stats", "layouts/stats/"] },
+    },
+  };
+  assert.equal(isPathInScope(manifest, "/stats", "data/stats.json"), true);
+  assert.equal(isPathInScope(manifest, "/stats", "content/posts/a.md"), false);
+
+  const db = createFakeDb();
+  const res = await handleFabricRequest({
+    request: new Request("https://aifoc.us/stats/_fabric/pull-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.55" },
+      body: JSON.stringify({
+        note: "out of scope edit",
+        base: "v1",
+        changes: [{ path: "content/posts/a.md", new: "nope" }],
+      }),
+    }),
+    env: { READER_DB: db, ASSETS: createFakeAssets(manifest, {}) },
+  });
+  assert.equal(res.status, 403);
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fabric-sec-"));
+  const pub = path.join(tmp, "public");
+  try {
+    fs.writeFileSync(path.join(tmp, "README.md"), "# hi\n");
+    fs.writeFileSync(path.join(tmp, ".npmrc"), "//registry.npmjs.org/:_authToken=secret\n");
+    fs.writeFileSync(path.join(tmp, "server.pem"), "PEM\n");
+    fs.writeFileSync(path.join(tmp, "private.key"), "KEY\n");
+    fs.mkdirSync(path.join(tmp, ".wrangler"), { recursive: true });
+    fs.writeFileSync(path.join(tmp, ".wrangler", "state.json"), "{}\n");
+    const built = buildFabricManifest(tmp, pub);
+    assert.ok(built.files["README.md"]);
+    assert.equal(built.files[".npmrc"], undefined);
+    assert.equal(built.files["server.pem"], undefined);
+    assert.equal(built.files["private.key"], undefined);
+    assert.equal(built.files[".wrangler/state.json"], undefined);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

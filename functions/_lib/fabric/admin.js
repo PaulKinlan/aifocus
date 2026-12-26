@@ -3,7 +3,7 @@
 
 import { adminActionStmt } from "../access.js";
 import { openGithubPr } from "./github.js";
-import { isPublicWebhookUrl, UUID_RE } from "./security.js";
+import { hmacSha256Hex, isPublicWebhookUrl, UUID_RE } from "./security.js";
 import { loadManifest, loadSourceText, scopePrefix } from "./source.js";
 
 export const VALID_PR_ACTIONS = new Set(["merged", "closed", "open", "github_pr"]);
@@ -68,7 +68,7 @@ export async function forwardToAgentWebhook(
         "Content-Type": "application/json",
         "X-Webhook-Source": "aifoc.us-fabric",
       },
-      body: JSON.stringify(event),
+      body: JSON.stringify({ untrustedUserContent: true, ...event }),
     });
     return Boolean(res?.ok);
   } catch (err) {
@@ -83,9 +83,12 @@ export async function fetchFabricQueue(db, env) {
   const [prCountsRes, pullsRes, threadsRes] = await db.batch([
     db.prepare("SELECT status, COUNT(*) AS n FROM fabric_pull_requests GROUP BY status"),
     db.prepare(
-      `SELECT id, code, scope, base_version, note, changes_json, patch_text, status,
-              github_pr_url, github_branch, screen, author_name, created_at, updated_at,
-              reviewed_by, reviewed_at
+      `SELECT id, code, scope, base_version, note,
+              CASE WHEN changes_json IS NOT NULL AND changes_json != '[]' THEN 1 ELSE 0 END AS has_changes,
+              SUBSTR(patch_text, 1, 16000) AS patch_preview,
+              LENGTH(patch_text) AS patch_length,
+              status, github_pr_url, github_branch, screen, author_name,
+              created_at, updated_at, reviewed_by, reviewed_at
        FROM fabric_pull_requests
        ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, id DESC
        LIMIT 50`,
@@ -130,7 +133,12 @@ export async function fetchFabricQueue(db, env) {
       closed: counts.closed ?? 0,
       threads: threads.length,
     },
-    pulls: pullsRes?.results ?? [],
+    pulls: (pullsRes?.results ?? []).map((r) => ({
+      ...r,
+      has_changes: Boolean(r.has_changes),
+      patch_preview: r.patch_preview || "",
+      patch_truncated: Number(r.patch_length || 0) > 16000,
+    })),
     threads: threads.map((t) => ({
       ...t,
       messages: messagesByThread.get(t.id) ?? [],
@@ -275,12 +283,30 @@ export async function replyToFabricThread({
   ]);
 
   let webhookDelivered = false;
+  const forbiddenHosts = [];
+  try {
+    forbiddenHosts.push(new URL(origin).hostname.toLowerCase(), "aifocus.pages.dev");
+  } catch {
+    forbiddenHosts.push("aifocus.pages.dev");
+  }
   if (
     thread.reply_to_verified === 1 &&
     thread.reply_to_webhook &&
-    isPublicWebhookUrl(thread.reply_to_webhook)
+    isPublicWebhookUrl(thread.reply_to_webhook, { forbiddenHosts })
   ) {
     const prefix = scopePrefix(thread.scope || "/");
+    const bodyStr = JSON.stringify({
+      type: "message",
+      id: crypto.randomUUID(),
+      conversation: `${origin}${prefix}/_fabric/inbox/${trimmedId}`,
+      from: `${origin}/`,
+      text: trimmedBody,
+    });
+    const headers = { "Content-Type": "application/json" };
+    if (thread.reply_to_secret) {
+      const sig = await hmacSha256Hex(thread.reply_to_secret, bodyStr);
+      headers["fabric-signature"] = `sha256=${sig}`;
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {
@@ -288,13 +314,8 @@ export async function replyToFabricThread({
         method: "POST",
         redirect: "error",
         signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "message",
-          conversation: `${origin}${prefix}/_fabric/inbox/${trimmedId}`,
-          from: `${origin}/`,
-          text: trimmedBody,
-        }),
+        headers,
+        body: bodyStr,
       });
       webhookDelivered = Boolean(res?.ok);
     } catch {

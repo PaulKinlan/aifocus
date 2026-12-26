@@ -3,7 +3,7 @@
 // contents:write and pull_requests:write on the target repo).
 
 import { firstLineTitle } from "./security.js";
-import { applyChanges } from "./source.js";
+import { applyChanges, isSafeGithubPrPath } from "./source.js";
 
 const DEFAULT_REPO = "PaulKinlan/aifocus";
 
@@ -57,6 +57,16 @@ export async function openGithubPr(
       status: 400,
       error: "This pull request contains no file changes to open on GitHub",
     };
+  }
+
+  for (const edit of changes) {
+    if (!isSafeGithubPrPath(edit?.path)) {
+      return {
+        ok: false,
+        status: 403,
+        error: `Path cannot be pushed via automated GitHub PR; download the .patch file instead: ${String(edit?.path)}`,
+      };
+    }
   }
 
   let applied;

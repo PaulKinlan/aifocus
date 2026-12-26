@@ -8,16 +8,68 @@ import { sendModeratorEmail } from "../notify.js";
 import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
 import { forwardToAgentWebhook } from "./admin.js";
 import {
+  countFabricEvents,
   isPublicWebhookUrl,
+  plain,
   prefersJson,
+  recordFabricEvent,
   reserveFabricSlot,
   UUID_RE,
 } from "./security.js";
 import { scopePrefix } from "./source.js";
 
 const INBOX_PER_HOUR = 20;
+const INBOX_AI_GLOBAL_PER_DAY = 100;
+const MAX_MESSAGES_PER_THREAD = 40;
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_DAILY_EMAILS = 10;
+const MAX_CHALLENGE_RESPONSE_BYTES = 4096;
+const MAX_FAILED_CHALLENGES_PER_HOST_PER_DAY = 5;
+const MAX_AI_MESSAGE_CHARS = 4000;
+const MAX_AI_HISTORY_ENTRY_CHARS = 1000;
+
+function forbiddenWebhookHosts(origin) {
+  try {
+    return [new URL(origin).hostname.toLowerCase(), "aifocus.pages.dev"];
+  } catch {
+    return ["aifocus.pages.dev"];
+  }
+}
+
+async function readBoundedResponseText(res, maxBytes) {
+  const cl = Number(res?.headers?.get?.("Content-Length"));
+  if (Number.isFinite(cl) && cl > maxBytes) return null;
+  if (res?.body && typeof res.body.getReader === "function") {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+        total += chunk.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return null;
+        }
+        chunks.push(chunk);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    return new TextDecoder().decode(merged);
+  }
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength > maxBytes) return null;
+  return new TextDecoder().decode(buf);
+}
 
 export const FABRIC_INBOX_SYSTEM_PROMPT = [
   "You answer questions and feedback sent to the Fabric inbox of aifoc.us by Paul Kinlan.",
@@ -41,7 +93,11 @@ export async function verifyWebhookChallenge(
   fromOrigin,
   { fetchImpl = fetch, timeoutMs = 5000 } = {},
 ) {
-  if (!isPublicWebhookUrl(webhookUrl)) {
+  if (
+    !isPublicWebhookUrl(webhookUrl, {
+      forbiddenHosts: forbiddenWebhookHosts(fromOrigin),
+    })
+  ) {
     return { verified: false, reason: "rejected_url" };
   }
   const challenge = crypto.randomUUID();
@@ -60,9 +116,18 @@ export async function verifyWebhookChallenge(
       }),
     });
     if (!res.ok) return { verified: false, reason: `http_${res.status}` };
-    const data = await res.json().catch(() => null);
+    const text = await readBoundedResponseText(res, MAX_CHALLENGE_RESPONSE_BYTES);
+    if (text === null) {
+      return { verified: false, reason: "response_too_large" };
+    }
+    let data = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
     if (data && data.challenge === challenge) {
-      return { verified: true, reason: "ok" };
+      return { verified: true, reason: "ok", secret: challenge };
     }
     return { verified: false, reason: "challenge_mismatch" };
   } catch {
@@ -92,12 +157,16 @@ async function generateGroundedReply(env, scope, manifest, history, message) {
 
   const historyText = history
     .slice(-6)
-    .map((m) => `${m.role === "visitor" ? "Visitor" : "Reply"}: ${m.body}`)
+    .map(
+      (m) =>
+        `${m.role === "visitor" ? "Visitor" : "Reply"}: ${String(m.body || "").slice(0, MAX_AI_HISTORY_ENTRY_CHARS)}`,
+    )
     .join("\n\n");
 
+  const boundedMessage = String(message || "").slice(0, MAX_AI_MESSAGE_CHARS);
   const prompt = historyText
-    ? `${siteSummary}\n\nPrevious conversation:\n${historyText}\n\nNew message:\n${message}`
-    : `${siteSummary}\n\nMessage:\n${message}`;
+    ? `${siteSummary}\n\nPrevious conversation:\n${historyText}\n\nNew message:\n${boundedMessage}`
+    : `${siteSummary}\n\nMessage:\n${boundedMessage}`;
 
   // Prefer AI Search retrieval when configured.
   if (env?.AI_SEARCH || env?.AI?.autorag || env?.AI_SEARCH_PUBLIC_URL) {
@@ -193,6 +262,9 @@ export async function handleInboxPost({
       .bind(id)
       .all();
     history = msgs?.results ?? [];
+    if (history.length >= MAX_MESSAGES_PER_THREAD) {
+      return json({ error: "This conversation has reached its message limit." }, 429);
+    }
   } else {
     id = crypto.randomUUID();
   }
@@ -200,38 +272,67 @@ export async function handleInboxPost({
   let webhookNote = "";
   let replyToWebhook = existingThread?.reply_to_webhook ?? null;
   let replyToVerified = existingThread?.reply_to_verified ?? 0;
+  let replyToSecret = existingThread?.reply_to_secret ?? null;
 
   const candidateWebhook = parseReplyTo(message);
   if (candidateWebhook && !replyToWebhook) {
-    if (!isPublicWebhookUrl(candidateWebhook)) {
+    const forbiddenHosts = forbiddenWebhookHosts(origin);
+    if (!isPublicWebhookUrl(candidateWebhook, { forbiddenHosts })) {
       webhookNote =
-        "\n\nNote: Reply-To webhook was rejected. Only public https:// URLs on port 443 are allowed.";
+        "\n\nNote: Reply-To webhook was rejected. Only public external https:// URLs on port 443 are allowed.";
     } else {
-      replyToWebhook = candidateWebhook;
-      const check = await verifyWebhookChallenge(candidateWebhook, origin, { fetchImpl });
-      replyToVerified = check.verified ? 1 : 0;
-      webhookNote = check.verified
-        ? "\n\nWebhook verified."
-        : `\n\nNote: Reply-To webhook did not complete the challenge (${check.reason}).`;
+      const targetHost = new URL(candidateWebhook).hostname.toLowerCase();
+      const failedCount = await countFabricEvents(
+        db,
+        "webhook_fail",
+        targetHost,
+        86_400_000,
+        now,
+      );
+      if (failedCount >= MAX_FAILED_CHALLENGES_PER_HOST_PER_DAY) {
+        webhookNote =
+          "\n\nNote: Reply-To webhook host temporarily blocked after repeated failed challenges.";
+      } else {
+        const check = await verifyWebhookChallenge(candidateWebhook, origin, { fetchImpl });
+        if (check.verified) {
+          replyToWebhook = candidateWebhook;
+          replyToVerified = 1;
+          replyToSecret = check.secret || null;
+          webhookNote = "\n\nWebhook verified.";
+        } else {
+          await recordFabricEvent(db, "webhook_fail", targetHost, now, 86_400_000);
+          webhookNote = `\n\nNote: Reply-To webhook did not complete the challenge (${check.reason}).`;
+        }
+      }
     }
   }
 
-  const reply = await generateGroundedReply(env, scope, manifest, history, message);
+  const aiSlot = await reserveFabricSlot(
+    db,
+    "inbox_ai_global",
+    "global",
+    INBOX_AI_GLOBAL_PER_DAY,
+    86_400_000,
+    now,
+  );
+  const reply = aiSlot.ok
+    ? await generateGroundedReply(env, scope, manifest, history, message)
+    : "Received. Your message has been saved for Paul to review.";
 
   if (!existingThread) {
     await db
       .prepare(
-        `INSERT INTO fabric_inbox_threads (id, scope, reply_to_webhook, reply_to_verified, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO fabric_inbox_threads (id, scope, reply_to_webhook, reply_to_verified, reply_to_secret, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, scope, replyToWebhook, replyToVerified, now, now)
+      .bind(id, scope, replyToWebhook, replyToVerified, replyToSecret, now, now)
       .run();
   } else {
     await db
       .prepare(
-        `UPDATE fabric_inbox_threads SET reply_to_webhook = ?, reply_to_verified = ?, updated_at = ? WHERE id = ?`,
+        `UPDATE fabric_inbox_threads SET reply_to_webhook = ?, reply_to_verified = ?, reply_to_secret = ?, updated_at = ? WHERE id = ?`,
       )
-      .bind(replyToWebhook, replyToVerified, now, id)
+      .bind(replyToWebhook, replyToVerified, replyToSecret, now, id)
       .run();
   }
 
@@ -261,8 +362,8 @@ export async function handleInboxPost({
       threadId: id,
       isFollowUp: Boolean(existingThread),
       threadUrl: `${origin}${location}`,
-      message,
-      agentReply: reply,
+      message: plain(message),
+      agentReply: plain(reply),
       replyToVerified: Boolean(replyToVerified),
       adminUrl: `${origin}/admin/#fabric`,
     },
