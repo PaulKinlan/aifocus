@@ -31,6 +31,7 @@ import {
   prefersJson,
   prefersMarkdown,
   reserveFabricSlot,
+  runAfterResponse,
   UUID_RE,
 } from "./security.js";
 import {
@@ -273,7 +274,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
   };
 }
 
-async function handlePullRequestPost({ request, env, scope, manifest }) {
+async function handlePullRequestPost({ request, env, scope, manifest, waitUntil }) {
   const url = new URL(request.url);
   const origin = url.origin;
   const prefix = scopePrefix(scope);
@@ -392,44 +393,46 @@ async function handlePullRequestPost({ request, env, scope, manifest }) {
   const id = inserted?.meta?.last_row_id ?? null;
   const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
 
-  // Forward to the owner's configured agent relay webhook.
-  await forwardToAgentWebhook(env, {
-    type: "fabric_pr",
-    site: `${origin}/`,
-    scope,
-    id,
-    baseVersion: manifest.version,
-    note: plain(note),
-    screen,
-    statusUrl,
-    hasPatch: Boolean(patchText),
-    patchPreview: plain(patchText.slice(0, 4000)),
-    adminUrl: `${origin}/admin/#fabric`,
-  });
+  await runAfterResponse(waitUntil, async () => {
+    // Forward to the owner's configured agent relay webhook.
+    await forwardToAgentWebhook(env, {
+      type: "fabric_pr",
+      site: `${origin}/`,
+      scope,
+      id,
+      baseVersion: manifest.version,
+      note: plain(note),
+      screen,
+      statusUrl,
+      hasPatch: Boolean(patchText),
+      patchPreview: plain(patchText.slice(0, 4000)),
+      adminUrl: `${origin}/admin/#fabric`,
+    });
 
-  try {
-    const todayRow = await db
-      .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE created_at > ?")
-      .bind(now - 86_400_000)
-      .first();
-    if ((todayRow?.n ?? 0) <= MAX_DAILY_PR_EMAILS) {
-      const excerpt = plain(note).slice(0, 1200) || "(no note)";
-      await sendModeratorEmail(env, {
-        subject: `[aifoc.us] Fabric PR #${id}: ${firstLineTitle(plain(note), 80)}`,
-        text: [
-          `New Fabric pull request #${id} on scope ${scope} (base ${manifest.version})`,
-          `Safety screen: ${screen}`,
-          "",
-          excerpt,
-          "",
-          `Review in /admin/: ${origin}/admin/#fabric`,
-          `Status page: ${statusUrl}`,
-        ].join("\n"),
-      });
+    try {
+      const todayRow = await db
+        .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE created_at > ?")
+        .bind(now - 86_400_000)
+        .first();
+      if ((todayRow?.n ?? 0) <= MAX_DAILY_PR_EMAILS) {
+        const excerpt = plain(note).slice(0, 1200) || "(no note)";
+        await sendModeratorEmail(env, {
+          subject: `[aifoc.us] Fabric PR #${id}: ${firstLineTitle(plain(note), 80)}`,
+          text: [
+            `New Fabric pull request #${id} on scope ${scope} (base ${manifest.version})`,
+            `Safety screen: ${screen}`,
+            "",
+            excerpt,
+            "",
+            `Review in /admin/: ${origin}/admin/#fabric`,
+            `Status page: ${statusUrl}`,
+          ].join("\n"),
+        });
+      }
+    } catch (err) {
+      console.error("fabric PR email failed:", err?.message ?? err);
     }
-  } catch (err) {
-    console.error("fabric PR email failed:", err?.message ?? err);
-  }
+  });
 
   return json(
     {
@@ -522,6 +525,8 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
 
 export async function handleFabricRequest(context) {
   const { request, env } = context;
+  const waitUntil =
+    typeof context.waitUntil === "function" ? (work) => context.waitUntil(work) : undefined;
   const url = new URL(request.url);
   const route = parseFabricRoute(url.pathname);
   if (!route) return json({ error: "Not found" }, 404);
@@ -684,7 +689,7 @@ export async function handleFabricRequest(context) {
 
   // POST <scope>/_fabric/pull-requests
   if (subpath === "pull-requests" && method === "POST") {
-    return handlePullRequestPost({ request, env, scope, manifest });
+    return handlePullRequestPost({ request, env, scope, manifest, waitUntil });
   }
 
   // GET <scope>/_fabric/pull-requests/status/:code
@@ -695,7 +700,7 @@ export async function handleFabricRequest(context) {
 
   // POST <scope>/_fabric/inbox
   if (subpath === "inbox" && method === "POST") {
-    return handleInboxPost({ request, env, scope, manifest });
+    return handleInboxPost({ request, env, scope, manifest, waitUntil });
   }
 
   // GET/POST <scope>/_fabric/inbox/:id
@@ -705,7 +710,7 @@ export async function handleFabricRequest(context) {
       return handleInboxGet({ request, env, scope, threadId });
     }
     if (method === "POST") {
-      return handleInboxPost({ request, env, scope, manifest, threadId });
+      return handleInboxPost({ request, env, scope, manifest, threadId, waitUntil });
     }
   }
 
