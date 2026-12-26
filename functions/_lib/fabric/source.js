@@ -38,6 +38,8 @@ const BLOCKED_WRITE_EXACT = new Set([
   "functions/_lib/auth.js",
   "functions/_lib/atproto-oauth.js",
   "functions/_lib/pds-admin.js",
+  "functions/_lib/fabric/admin.js",
+  "functions/_lib/fabric/admin-mcp.js",
 ]);
 const BLOCKED_WRITE_PREFIXES = [
   ".github/",
