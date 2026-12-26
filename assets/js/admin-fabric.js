@@ -152,10 +152,22 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       threads.find((t) => t.id === selectedThreadId) ||
       (threads.length > 0 ? threads[0] : null);
     if (!active) {
+      const noThreads = (data.threads || []).length === 0;
       return el(
         "section",
         { className: "fab-detail-pane" },
-        el("div", { className: "fab-empty", text: "No inbox threads match the current filter." }),
+        el(
+          "div",
+          { className: "fab-empty-state" },
+          el("strong", { text: noThreads ? "Your Fabric inbox is quiet" : "No threads match this filter" }),
+          el(
+            "p",
+            {},
+            noThreads ? "Messages sent to " : "Try clearing your search or switching scope.",
+            noThreads ? el("code", { text: "POST /_fabric/inbox" }) : null,
+            noThreads ? " appear here." : null,
+          ),
+        ),
       );
     }
     if (active.id !== selectedThreadId) {
@@ -189,7 +201,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       el("span", { text: `${(active.messages || []).length} messages` }),
     );
 
-    const headActions = el("div", { className: "mod-actions", style: "margin-top:0" });
+    const headActions = el("div", { className: "mod-actions" });
     if (rawPath) {
       const a = el("a", { text: "Raw thread", rel: "noreferrer" });
       a.href = safePostPath(rawPath);
@@ -295,10 +307,22 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       pulls.find((p) => p.id === selectedPrId) ||
       (pulls.length > 0 ? pulls[0] : null);
     if (!active) {
+      const noPulls = (data.pulls || []).length === 0;
       return el(
         "section",
         { className: "fab-detail-pane" },
-        el("div", { className: "fab-empty", text: "No pull requests match the current filter." }),
+        el(
+          "div",
+          { className: "fab-empty-state" },
+          el("strong", { text: noPulls ? "No pull requests yet" : "No pull requests match this filter" }),
+          el(
+            "p",
+            {},
+            noPulls ? "Submissions to " : "Try switching the status filter or clearing your search.",
+            noPulls ? el("code", { text: "POST /_fabric/pull-requests" }) : null,
+            noPulls ? " appear here." : null,
+          ),
+        ),
       );
     }
     if (active.id !== selectedPrId) {
@@ -338,7 +362,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
         : null,
     );
 
-    const headActions = el("div", { className: "mod-actions", style: "margin-top:0" });
+    const headActions = el("div", { className: "mod-actions" });
     if (statusPath) {
       const a = el("a", { text: "Status page", rel: "noreferrer" });
       a.href = safePostPath(statusPath);
@@ -429,7 +453,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       }
     };
 
-    const actionButtons = el("div", { className: "mod-actions", style: "margin-top:0" });
+    const actionButtons = el("div", { className: "mod-actions" });
     if (active.status === "open") {
       actionButtons.append(
         el("button", { type: "button", className: "fab-primary", text: "Mark merged", onClick: () => transition("merged") }),
@@ -501,7 +525,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       }),
     );
 
-    const filterGroup = el("div", { className: "fab-filters", role: "group", ariaLabel: "Filter items" });
+    const filterGroup = el("div", { className: "fab-seg", role: "group", ariaLabel: "Filter items" });
     const filterItems =
       view === "inbox"
         ? [
@@ -519,7 +543,6 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       filterGroup.append(
         el("button", {
           type: "button",
-          className: "fab-pill-btn",
           ariaPressed: (view === "inbox" ? inboxFilter : prFilter) === id ? "true" : "false",
           text: label,
           onClick: () => {
@@ -564,27 +587,34 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       onClick: () => load({ preserveSelection: true }),
     });
 
-    const toolbar = el(
+    const railControls = el(
       "div",
-      { className: "fab-toolbar" },
-      seg,
-      filterGroup,
-      el("span", { className: "fab-spacer" }),
-      scopeSelect,
+      { className: "fab-rail-controls" },
+      el("div", { className: "fab-rail-row" }, seg, refreshBtn),
+      el("div", { className: "fab-rail-row" }, filterGroup, scopeSelect),
       searchInput,
-      refreshBtn,
+      feedbackEl,
     );
 
-    const listPane = el("aside", { className: "fab-list-pane", ariaLabel: view === "inbox" ? "Inbox threads" : "Pull requests" });
+    const listScroll = el("div", { className: "fab-list-scroll" });
+    const listPane = el(
+      "aside",
+      { className: "fab-list-pane", ariaLabel: view === "inbox" ? "Inbox threads" : "Pull requests" },
+      railControls,
+      listScroll,
+    );
     const populateList = () => {
       const currentThreads = filteredThreads();
       const currentPulls = filteredPulls();
       if (view === "inbox") {
         if (currentThreads.length === 0) {
-          listPane.replaceChildren(el("p", { className: "fab-empty", text: "No threads yet." }));
+          const noThreads = (data.threads || []).length === 0;
+          listScroll.replaceChildren(
+            el("p", { className: "fab-empty", text: noThreads ? "No threads yet." : "No matching threads." }),
+          );
           return;
         }
-        listPane.replaceChildren(
+        listScroll.replaceChildren(
           ...currentThreads.map((t) => {
             const needs = threadNeedsReply(t);
             const active = t.id === selectedThreadId;
@@ -620,10 +650,13 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
         );
       } else {
         if (currentPulls.length === 0) {
-          listPane.replaceChildren(el("p", { className: "fab-empty", text: "No pull requests match." }));
+          const noPulls = (data.pulls || []).length === 0;
+          listScroll.replaceChildren(
+            el("p", { className: "fab-empty", text: noPulls ? "No pull requests yet." : "No matching PRs." }),
+          );
           return;
         }
-        listPane.replaceChildren(
+        listScroll.replaceChildren(
           ...currentPulls.map((pr) => {
             const active = pr.id === selectedPrId;
             return el(
@@ -666,7 +699,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
 
     const detailPane = view === "inbox" ? renderInboxDetail(threads, feedbackEl) : renderPullDetail(pulls, feedbackEl);
     const split = el("div", { className: "fab-split", "data-mobile-pane": mobilePane }, listPane, detailPane);
-    container.replaceChildren(toolbar, feedbackEl, split);
+    container.replaceChildren(split);
 
     if (!keyHandlerBound) {
       keyHandlerBound = true;
