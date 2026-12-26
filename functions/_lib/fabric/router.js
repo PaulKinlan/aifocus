@@ -59,7 +59,7 @@ const MAX_PATCH_BYTES = 512 * 1024;
 const MAX_ADMIN_BODY_BYTES = 32 * 1024;
 const MAX_DAILY_PR_EMAILS = 10;
 const AGENT_PR_ACTIONS = new Set(["closed", "open"]);
-const PROTOCOL_URL = "https://stevekrouse.com/_fabric/source/live/PROTOCOL.md";
+const PROTOCOL_URL = "https://fabric.stevekrouse.com/protocol";
 
 export function parseFabricRoute(pathname) {
   if (typeof pathname !== "string") return null;

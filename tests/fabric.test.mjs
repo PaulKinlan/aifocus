@@ -470,7 +470,7 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   assert.match(txtRes.headers.get("Content-Type"), /^text\/plain/);
   assert.equal(txtRes.headers.get("Access-Control-Allow-Origin"), "*");
   const helpText = await txtRes.text();
-  assert.match(helpText, /Protocol: https:\/\/stevekrouse\.com\/_fabric\/source\/live\/PROTOCOL\.md/);
+  assert.match(helpText, /Protocol: https:\/\/fabric\.stevekrouse\.com\/protocol/);
   assert.match(helpText, /Source manifest:/);
   assert.match(helpText, /Live content and essays:/);
   assert.match(helpText, /https:\/\/aifoc\.us\/extensible-web-apps\//);
@@ -509,7 +509,7 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   });
   const meta = await jsonRes.json();
   assert.equal(meta.version, "abc1234");
-  assert.equal(meta.protocol, "https://stevekrouse.com/_fabric/source/live/PROTOCOL.md");
+  assert.equal(meta.protocol, "https://fabric.stevekrouse.com/protocol");
   assert.equal(meta.tools.length, 1);
   assert.equal(meta.content.essays, "/posts/");
   assert.equal(meta.content.essaysIndex, "/index.json");
@@ -986,7 +986,7 @@ test("code browser HTML emits #fabric-status and versioned script, and fabric-co
   assert.match(html, /href="\/_fabric"/);
   assert.match(html, /href="\/_fabric\/source\/live"/);
   assert.match(html, /href="\/_fabric\/data\/live"/);
-  assert.match(html, /https:\/\/stevekrouse\.com\/_fabric\/source\/live\/PROTOCOL\.md/);
+  assert.match(html, /https:\/\/fabric\.stevekrouse\.com\/protocol/);
   assert.match(html, /\.fabric-list button\[aria-current="true"\] \{ background: var\(--link\); color: #fff; font-weight: 600; \}/);
   assert.match(html, /<script type="module" src="\/js\/fabric-code\.js\?v=abc1234"><\/script>/);
 
