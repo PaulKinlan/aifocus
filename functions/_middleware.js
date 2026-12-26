@@ -21,6 +21,8 @@ import {
   parseFabricRoute,
 } from "./_lib/fabric/router.js";
 
+import { handleSuggestRequest, parseSuggestRoute } from "./_lib/fabric/suggest.js";
+
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
 //
@@ -228,6 +230,15 @@ function isValidContentPath(normalizedPath) {
   return false;
 }
 
+// Essays are the only published pages one segment deep that aren't reserved.
+function isEssayPath(pathname) {
+  return isValidContentPath(pathname) && pathname.split("/").filter(Boolean).length === 1;
+}
+
+function suggestLink(pathname) {
+  return `<${pathname.replace(/\/$/, "")}/api/suggest>; rel="suggest"`;
+}
+
 function isMarkdownNegotiablePath(normalizedPath) {
   if (isValidContentPath(normalizedPath)) return true;
   const withSlash = normalizedPath.endsWith("/") ? normalizedPath : `${normalizedPath}/`;
@@ -264,6 +275,7 @@ async function decorateMarkdown(response, pathname = "/") {
   if (!existingLink.includes('rel="fabric"')) {
     headers.append("Link", `<${fabricHrefForPath(pathname)}>; rel="fabric"`);
   }
+  if (isEssayPath(pathname)) headers.append("Link", suggestLink(pathname));
   // The middleware constructs this response in code, so the edge treats it as
   // a Function response and never applies static/_headers to it; the baseline
   // security set has to come from code (aifocus-w9gv).
@@ -289,6 +301,14 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   if (parseFabricRoute(url.pathname)) {
     return handleFabricRequest(context);
+  }
+  const suggestPage = parseSuggestRoute(url.pathname);
+  if (suggestPage && isEssayPath(suggestPage)) {
+    return handleSuggestRequest({
+      request,
+      env,
+      waitUntil: typeof context.waitUntil === "function" ? (work) => context.waitUntil(work) : undefined,
+    });
   }
   const method = request.method.toUpperCase();
   const isSubscribedReturn =
@@ -382,6 +402,9 @@ export async function onRequest(context) {
     const existingLink = headers.get("Link") || "";
     if (!existingLink.includes('rel="fabric"')) {
       headers.append("Link", `<${fabricHref}>; rel="fabric"`);
+    }
+    if (response.ok && isEssayPath(url.pathname)) {
+      headers.append("Link", suggestLink(url.pathname));
     }
   }
   if (isSubscribedReturn) headers.append("Set-Cookie", subscribedCookie());

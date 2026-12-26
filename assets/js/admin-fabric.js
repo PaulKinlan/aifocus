@@ -59,6 +59,9 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       el("span", { text: `base ${pr.base_version}` }),
       el("time", { text: new Date(pr.created_at).toLocaleString() }),
     );
+    if (pr.author_name) meta.append(el("span", { text: `From (unverified): ${pr.author_name}` }));
+    if (pr.has_reply_to) meta.append(el("span", { className: "bsky-badge", text: "Webhook verified" }));
+    if (pr.listed) meta.append(el("span", { className: "bsky-badge", text: "public" }));
     if (pr.screen && pr.screen !== "safe") {
       meta.append(el("span", { className: "mod-flag", text: `Screen: ${pr.screen}` }));
     }
@@ -118,13 +121,24 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       actions.append(ghBtn);
     }
 
+    const answerBox = el("textarea", {
+      className: "bsky-textarea",
+      rows: 2,
+      placeholder: "Answer to the sender (optional). Shown on the status page.",
+      "aria-label": `Answer to the sender of pull request #${pr.id}`,
+    });
     const transition = async (action) => {
       try {
-        await api("/api/admin/fabric/pr", {
+        const out = await api("/api/admin/fabric/pr", {
           method: "POST",
-          body: JSON.stringify({ id: pr.id, action }),
+          body: JSON.stringify({ id: pr.id, action, answer: answerBox.value }),
         });
         await load();
+        if (out.webhookDelivered) {
+          statusEl.textContent = `Pull request #${pr.id} updated, and the sender's webhook was told.`;
+        } else if (pr.has_reply_to && out.status && out.status !== "open") {
+          statusEl.textContent = `Pull request #${pr.id} updated, but the sender's webhook could not be reached.`;
+        }
       } catch (err) {
         statusEl.textContent = `Could not update PR #${pr.id}: ${err.message}`;
       }
@@ -133,6 +147,11 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     if (pr.status === "open") {
       actions.append(
         el("button", { type: "button", text: "Mark merged", onClick: () => transition("merged") }),
+        el("button", {
+          type: "button",
+          text: "Accepted another way",
+          onClick: () => transition("accepted"),
+        }),
         el("button", { type: "button", text: "Close", onClick: () => transition("closed") }),
       );
     } else {
@@ -140,6 +159,13 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
         el("button", { type: "button", text: "Reopen", onClick: () => transition("open") }),
       );
     }
+    actions.append(
+      el("button", {
+        type: "button",
+        text: pr.listed ? "Make private" : "Make public",
+        onClick: () => transition(pr.listed ? "unlist" : "list"),
+      }),
+    );
 
     const item = el(
       "li",
@@ -159,6 +185,8 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
             }),
           )
         : null,
+      pr.answer ? el("p", { text: `Your answer: ${pr.answer}` }) : null,
+      pr.status === "open" ? el("div", { className: "bsky-col" }, answerBox) : null,
       actions,
     );
     return item;

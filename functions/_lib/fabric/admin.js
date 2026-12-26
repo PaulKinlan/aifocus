@@ -3,10 +3,20 @@
 
 import { adminActionStmt } from "../access.js";
 import { openGithubPr } from "./github.js";
+import { sendPullOutcome } from "./pulls.js";
 import { hmacSha256Hex, isPublicWebhookUrl, UUID_RE } from "./security.js";
 import { loadManifest, loadSourceText, scopePrefix } from "./source.js";
 
-export const VALID_PR_ACTIONS = new Set(["merged", "closed", "open", "github_pr"]);
+export const VALID_PR_ACTIONS = new Set([
+  "merged",
+  "accepted",
+  "closed",
+  "open",
+  "list",
+  "unlist",
+  "github_pr",
+]);
+const MAX_ANSWER_CHARS = 4000;
 const VALID_REPLY_ROLES = new Set(["owner", "agent"]);
 
 // Constant-time string equality over SHA-256 digests so comparison does not
@@ -88,6 +98,7 @@ export async function fetchFabricQueue(db, env) {
               SUBSTR(patch_text, 1, 16000) AS patch_preview,
               LENGTH(patch_text) AS patch_length,
               status, github_pr_url, github_branch, screen, author_name,
+              answer, listed, reply_to_webhook IS NOT NULL AS has_reply_to,
               created_at, updated_at, reviewed_by, reviewed_at
        FROM fabric_pull_requests
        ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, id DESC
@@ -130,6 +141,7 @@ export async function fetchFabricQueue(db, env) {
     counts: {
       open: counts.open ?? 0,
       merged: counts.merged ?? 0,
+      accepted: counts.accepted ?? 0,
       closed: counts.closed ?? 0,
       threads: threads.length,
     },
@@ -160,6 +172,7 @@ export async function mutateFabricPr({
   actor,
   id,
   action,
+  answer = "",
   fetchImpl = fetch,
 }) {
   if (!Number.isFinite(id) || id <= 0 || !VALID_PR_ACTIONS.has(action)) {
@@ -168,6 +181,11 @@ export async function mutateFabricPr({
       status: 400,
       error: "Provide a valid pull request `id` and `action`",
     };
+  }
+
+  const said = String(answer ?? "").trim();
+  if (said.length > MAX_ANSWER_CHARS) {
+    return { ok: false, status: 400, error: `An answer can have up to ${MAX_ANSWER_CHARS} characters` };
   }
 
   const pr = await db
@@ -214,14 +232,32 @@ export async function mutateFabricPr({
     return { ok: true, id, githubPrUrl: result.url, branch: result.branch };
   }
 
+  if (action === "list" || action === "unlist") {
+    const listed = action === "list" ? 1 : 0;
+    await db.batch([
+      db
+        .prepare("UPDATE fabric_pull_requests SET listed = ?, updated_at = ? WHERE id = ?")
+        .bind(listed, now, id),
+      adminActionStmt(db, {
+        actor,
+        action: `fabric_pr_${action}`,
+        subject: `fabric_pr:${id}`,
+        before: { listed: pr.listed },
+        after: { listed },
+        now,
+      }),
+    ]);
+    return { ok: true, id, listed: Boolean(listed) };
+  }
+
   await db.batch([
     db
       .prepare(
         `UPDATE fabric_pull_requests
-         SET status = ?, updated_at = ?, reviewed_by = ?, reviewed_at = ?
+         SET status = ?, answer = ?, updated_at = ?, reviewed_by = ?, reviewed_at = ?
          WHERE id = ?`,
       )
-      .bind(action, now, actor, now, id),
+      .bind(action, said || null, now, actor, now, id),
     adminActionStmt(db, {
       actor,
       action: `fabric_pr_${action}`,
@@ -231,7 +267,14 @@ export async function mutateFabricPr({
       now,
     }),
   ]);
-  return { ok: true, id, status: action };
+  const webhookDelivered = await sendPullOutcome({
+    origin,
+    pr,
+    status: action,
+    answer: said,
+    fetchImpl,
+  });
+  return { ok: true, id, status: action, webhookDelivered };
 }
 
 export async function replyToFabricThread({

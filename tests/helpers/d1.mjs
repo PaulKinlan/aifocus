@@ -20,7 +20,7 @@ class Statement {
   }
   async run() {
     const info = this.db.prepare(this.sql).run(...this.params);
-    return { success: true, meta: { changes: Number(info.changes) } };
+    return { success: true, meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
   }
   async exec() {
     return /^\s*select/i.test(this.sql) ? this.all() : this.run();

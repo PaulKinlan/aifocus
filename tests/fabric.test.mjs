@@ -127,6 +127,10 @@ function createFakeDb() {
       const row = prs.find((p) => p.code === params[0] && p.scope === params[1]) || null;
       return { first: row, results: row ? [row] : [], changes: 0 };
     }
+    if (s.includes("fabric_pull_requests WHERE id = ? AND scope = ? AND listed = 1")) {
+      const row = prs.find((p) => p.id === params[0] && p.scope === params[1] && p.listed) || null;
+      return { first: row, results: row ? [row] : [], changes: 0 };
+    }
     if (s.startsWith("SELECT * FROM fabric_pull_requests WHERE id = ?")) {
       const row = prs.find((p) => p.id === params[0]) || null;
       return { first: row, results: row ? [row] : [], changes: 0 };
@@ -136,10 +140,20 @@ function createFakeDb() {
       return { first: row ? { id: row.id, patch_text: row.patch_text } : null, results: [], changes: 0 };
     }
     if (s.startsWith("UPDATE fabric_pull_requests SET status = ?")) {
-      const [status, updated_at, reviewed_by, reviewed_at, id] = params;
+      const [status, answer, updated_at, reviewed_by, reviewed_at, id] = params;
       const row = prs.find((p) => p.id === id);
-      if (row) Object.assign(row, { status, updated_at, reviewed_by, reviewed_at });
+      if (row) Object.assign(row, { status, answer, updated_at, reviewed_by, reviewed_at });
       return { changes: row ? 1 : 0, results: [] };
+    }
+    if (s.startsWith("UPDATE fabric_pull_requests SET listed = ?")) {
+      const [listed, updated_at, id] = params;
+      const row = prs.find((p) => p.id === id);
+      if (row) Object.assign(row, { listed, updated_at });
+      return { changes: row ? 1 : 0, results: [] };
+    }
+    if (s.includes("FROM fabric_pull_requests WHERE listed = 1 AND scope = ?")) {
+      const results = prs.filter((p) => p.listed && p.scope === params[0]).reverse();
+      return { results, changes: 0 };
     }
     if (s.startsWith("SELECT status, COUNT(*) AS n FROM fabric_pull_requests GROUP BY status")) {
       const counts = new Map();
@@ -164,6 +178,9 @@ function createFakeDb() {
           github_branch: p.github_branch,
           screen: p.screen,
           author_name: p.author_name,
+          answer: p.answer,
+          listed: p.listed,
+          has_reply_to: p.reply_to_webhook ? 1 : 0,
           created_at: p.created_at,
           updated_at: p.updated_at,
           reviewed_by: p.reviewed_by,
@@ -635,6 +652,8 @@ test("PR submission, capability statusUrl JSON vs hardened HTML, and bidi escapi
     id: 1,
     status: "open",
     version: null,
+    answer: null,
+    url: null,
     githubPrUrl: null,
   });
 

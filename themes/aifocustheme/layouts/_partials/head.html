@@ -87,6 +87,9 @@
 {{- $fabricHref := "/_fabric" }}
 {{- if eq .Section "stats" }}{{ $fabricHref = "/stats/_fabric" }}{{- else if eq .Section "browser-changes" }}{{ $fabricHref = "/browser-changes/_fabric" }}{{- end }}
 <link rel="fabric" href="{{ $fabricHref }}">
+{{- if and .IsPage (eq .Section "posts") }}
+<link rel="suggest" href="{{ .RelPermalink }}api/suggest">
+{{- end }}
 {{- with .File }}
 <meta name="fabric-source" content="content/{{ replace .Path "\\" "/" }}">
 {{- end }}
