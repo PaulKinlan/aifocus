@@ -15,8 +15,8 @@ how_it_works:
   - "Add, toggle, or delete an item in the live **Shared Items** board—every operation runs inside the `server/app.js` Dynamic Worker Durable Object facet backed by SQLite."
   - "Click **Customize**, inspect the linked plugins (`notes-board`, `tag-stats`, `priority-filter`), and click **Review & Add** on **High-Priority Banner** or **Midnight Paper Theme** to inspect its permission card before launching its isolated Web Worker."
   - "Edit or write a plugin inside **Customize**, then click **Promote to Fabric PR** to submit `client/plugins/<id>.js` directly to `POST /_fabric/pull-requests` against the live version tree."
-  - "Click **Fabric Inspector → Pull Requests & Trials** and press **Trial on Cloned Facet** to run the PR's patched `server/app.js` and static plugin manifest checks inside an ephemeral cloned Dynamic Worker facet (`POST /_fabric/pull-requests/:id/trial`) without touching live production."
-  - "Inspect `POST /_fabric/source`, `POST /_fabric/undo`, and `POST /_fabric/mcp`: owner routes work immediately under `wrangler dev` on localhost and fail closed (`403`) on the public deployment without `ADMIN_TOKEN`."
+  - "Click **Fabric Inspector → Pull Requests & Trials** to open the **Sandboxed Preview ↗** shell (`/demos/<app>/_preview/pr/<id>/shell`) for any client PR with isolated OPFS shadow storage, or sign in as owner to run Dynamic Worker server trials and previews."
+  - "Inspect `POST /_fabric/source`, `POST /_fabric/undo`, `POST /_fabric/mcp`, and `GET/POST /demos/survey/_preview/pr/<id>/answer`: owner routes work with Passkey owner auth (or `ADMIN_TOKEN` Bearer) and fail closed (`403`) publicly with a `forkUrl` to deploy your own copy."
 inspiration_posts:
   - title: "extensible web apps"
     href: "/extensible-web-apps/"
@@ -46,6 +46,8 @@ open_questions:
 iterations:
   - date: "2026-12-25"
     summary: "Created clean-room `PaulKinlan/fabric-ewa` repository and deployed live Cloudflare Worker combining `Boot` DO, `worker_loaders` Dynamic Workers, cloned SQLite facet trials, `/_fabric` + MCP endpoints, and a capability-gated Web Worker plugin host."
+  - date: "2026-12-26"
+    summary: "Added hard Dynamic Worker limits (`cpuMs`/`subRequests`), parent wall-clock aborts, preview rate limiting, and a 3-strike fault circuit breaker; sandboxed client PR previews behind an opaque-origin shell with host-brokered OPFS shadow storage (`MessageChannel`); gated server PR previews/trials to owner auth on fresh seeded facets; and added 1-click Deploy to Cloudflare plus `/_fabric/fork.mjs` CLI forking."
 related_labs:
   - title: "fabric protocol lab"
     href: "/labs/malleable-software/fabric-protocol-lab/"
@@ -71,11 +73,53 @@ primitives:
 graduated_post: ""
 ---
 
-## Under the hood
+## Architecture
 
-[fabric-ewa](https://fabric-ewa.kinlan-test.workers.dev) ([source on GitHub](https://github.com/PaulKinlan/fabric-ewa)) stores every layer of an application inside one content-addressed version tree in `Boot`:
+[fabric-ewa](https://fabric-ewa.kinlan-test.workers.dev) ([source on GitHub](https://github.com/PaulKinlan/fabric-ewa)) separates **control plane**, **versioned app logic**, and **isolated app data** so unmerged pull requests cannot mutate live state or read private data:
 
-- **`server/app.js`:** Loaded dynamically via `env.LOADER` (`compatibilityFlags: ["no_nodejs_compat", "no_nodejs_compat_v2"]`, `globalOutbound: null`) and mounted inside a Durable Object SQLite facet.
-- **`client/plugins/*.js`:** Executed in the browser inside isolated Web Workers (`blob:` URLs governed by `worker-src 'self' blob:`). Every call (`ui`, `items:read`, `items:write`, `theme`) passes through the host kernel's manifest gate and renders declarative JSON node trees with zero raw HTML string sinks.
-- **Cloned-facet trial runs (`POST /_fabric/pull-requests/:id/trial`):** Applies a queued PR's patches in memory, boots candidate `server/app.js` on a cloned ephemeral SQLite facet (falling back safely to a fresh facet when `clone()` is unavailable), runs `/_health`, `/api/items`, and `/_share` probes plus static manifest checks on every plugin, and deletes the temporary facet in `finally`.
-- **13 Fabric-hosted EWA apps + Option C `survey` server plugin:** Serves the real built EWA platform runtime (`/platform/`, `/assets/`, `/elements/`, `/std/`, `/sw/`, `/vendor/`) alongside 13 unbuilt demo source trees stored in `Boot` SQLite (each with its own `/demos/<app>/_fabric` endpoint and `?embed=1` bridge via `/fabric-embed.js`). `demos/survey/collect.js` (`runs: "server"`) executes directly from `Boot`'s live version inside an isolated Dynamic Worker facet serving [`GET/POST /demos/survey/answer?survey=demo`](https://fabric-ewa.kinlan-test.workers.dev/demos/survey/answer?survey=demo) and supports cloned-facet PR trials.
+```text
+Browser
+  Trusted Host Shell (/demos/<app>/_preview/pr/<id>/shell, preview-shell.js)
+    |-- MessageChannel (fs.*, kv.*) --> Opaque-Origin PR Iframe
+    |                                   (sandbox="allow-scripts allow-forms",
+    |                                    preview-bridge.js, origin: null)
+    |-- Shadow OPFS: fabric-pr-drafts/<app>-pr-<id>/ (512 KB/file, 4 MB/draft)
+    '-- Explicit human clicks only --> Copy live work / Export / Promote / Discard
+
+Cloudflare Worker (src/worker.ts)
+  |-- Read-only static runtime (/platform, /assets, /std, /elements, CORS: *)
+  |-- Passkey & ADMIN_TOKEN auth (/_fabric/auth/*)
+  '-- Boot SQLite Durable Object (src/boot.ts)
+        |-- Control Plane SQLite (versions, pull_requests, users, passkeys,
+        |   sessions, inbox_threads, rate_limits, faults:<codeKey> KV)
+        |-- Live Dynamic Worker Facet (env.LOADER, globalOutbound: null,
+        |   cpuMs: 50, subRequests: 10, 4s wall timeout)
+        '-- Ephemeral PR / Trial Facet (owner-only, fresh seeded SQLite,
+            cpuMs: 25, subRequests: 5, 2.5s wall timeout, 3-strike breaker)
+```
+
+## How isolation and data separation work
+
+- **Control plane vs. sub-workers:** `Boot` holds versions, PR queues, accounts, passkeys, sessions, rate limits, and fault counters in its own SQLite database. Every Dynamic Worker loaded via `env.LOADER` runs with `compatibilityFlags: ["no_nodejs_compat", "no_nodejs_compat_v2"]`, `env: {}`, and `globalOutbound: null`.
+- **Client PR previews with Pattern 1 shadow storage:** Unmerged client PRs render inside `/demos/<app>/_preview/pr/<id>/shell`. The outer shell runs on the trusted origin under `WORKBENCH_CSP` while the PR itself runs inside `<iframe sandbox="allow-scripts allow-forms">` (`origin: null`, `form-action 'none'`, `Referrer-Policy: no-referrer`, `/preview-bridge.js` injected before app scripts, `/fabric-embed.js` omitted).
+  - Because an opaque origin blocks direct `localStorage`, IndexedDB, and OPFS, `preview-shell.js` brokers scoped `fs.*` and `kv.*` RPCs over a transferred `MessageChannel` into `fabric-pr-drafts/<app>-pr-<id>/`, and `preview-bridge.js` shims `navigator.locks.request` and `localStorage` `SecurityError`s so EWA boots cleanly.
+  - Users keep their work across reloads without giving untrusted PR code ambient access to live storage. Only explicit human toolbar clicks (**Copy live work into draft**, **Export draft JSON**, **Promote draft to live**, **Discard draft**) cross the boundary.
+- **No live data cloning into unmerged PRs:** `forwardToPrPreviewServerPlugin()` and `trialPullRequest()` run against a **fresh seeded SQLite facet** and delete the ephemeral facet in `finally`. Copy-on-write `facets.clone()` is reserved for owner-authenticated pre-merge/publish checks inside `publishVersion()` and `mergePullRequest()`.
+
+## Runtime limits and server PR boundaries
+
+- **CPU and subrequest caps:** `workerd` enforces `cpuMs: 50 / subRequests: 10` on live facets and `cpuMs: 25 / subRequests: 5` on untrusted trials/previews, halting synchronous loops (such as `do {} while (true)`) immediately.
+- **Wall-clock aborts:** `fetchFacetWithTimeout()` enforces a `4s` live deadline and `2.5s` trial/preview deadline, calling `facets.abort()` so async loops cannot hang requests.
+- **Rate limit and circuit breaker:** Server PR previews are capped at `30/hour` per sender prefix (`429`). After `3` consecutive CPU/timeout/boot faults for the same `codeKey`, further requests fail fast (`422`) without spawning an isolate.
+- **Owner-only server previews:** `GET/POST /demos/survey/_preview/pr/<id>/answer` and Dynamic Worker server trials require owner sign-in (returning `403` with `forkUrl` otherwise).
+
+## Forking into your own Cloudflare account
+
+- **Option A — 1-click Deploy to Cloudflare:** Visit [`/_fabric/fork`](https://fabric-ewa.kinlan-test.workers.dev/_fabric/fork) or use [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/PaulKinlan/fabric-ewa) to fork `PaulKinlan/fabric-ewa` into your own GitHub and Cloudflare account with its own Durable Object and Worker Loader.
+- **Option B — One-command CLI / agent fork:** Download and run [`fork.mjs`](https://fabric-ewa.kinlan-test.workers.dev/_fabric/fork.mjs) to pull a content-addressed source snapshot and deploy into your own account without GitHub:
+  ```sh
+  curl -sSL https://fabric-ewa.kinlan-test.workers.dev/_fabric/fork.mjs -o fork.mjs
+  node fork.mjs --app=beats --dir=./fabric-fork-beats
+  cd fabric-fork-beats && npx wrangler deploy
+  ```
+- **13 Fabric-hosted EWA apps + Option C `survey` server plugin:** Serves the built EWA runtime (`/platform/`, `/assets/`, `/elements/`, `/std/`, `/sw/`, `/vendor/`, with `Access-Control-Allow-Origin: *` for sandboxed module loads) alongside 13 unbuilt demo source trees stored in `Boot` SQLite. `demos/survey/collect.js` (`runs: "server"`) executes directly from `Boot`'s live version at [`GET/POST /demos/survey/answer?survey=demo`](https://fabric-ewa.kinlan-test.workers.dev/demos/survey/answer?survey=demo).
