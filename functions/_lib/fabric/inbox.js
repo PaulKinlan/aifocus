@@ -7,6 +7,7 @@ import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
 import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
 import { forwardToAgentWebhook } from "./admin.js";
+import { resolveContributorAgent } from "./agents.js";
 import {
   countFabricEvents,
   isPublicWebhookUrl,
@@ -249,6 +250,10 @@ export async function handleInboxPost({
   }
 
   const now = Date.now();
+  const agent = await resolveContributorAgent(request, db);
+  if (agent && !agent.scopes.includes("inbox")) {
+    return json({ error: 'This agent token lacks the "inbox" scope.' }, 403);
+  }
   let id = threadId;
   let existingThread = null;
   let history = [];
@@ -324,17 +329,44 @@ export async function handleInboxPost({
   if (!existingThread) {
     await db
       .prepare(
-        `INSERT INTO fabric_inbox_threads (id, scope, reply_to_webhook, reply_to_verified, reply_to_secret, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO fabric_inbox_threads
+         (id, scope, reply_to_webhook, reply_to_verified, reply_to_secret, author_user_id, author_agent_id, author_agent_name, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(id, scope, replyToWebhook, replyToVerified, replyToSecret, now, now)
+      .bind(
+        id,
+        scope,
+        replyToWebhook,
+        replyToVerified,
+        replyToSecret,
+        agent?.userId ?? null,
+        agent?.agentId ?? null,
+        agent?.agentName ?? null,
+        now,
+        now,
+      )
       .run();
   } else {
     await db
       .prepare(
-        `UPDATE fabric_inbox_threads SET reply_to_webhook = ?, reply_to_verified = ?, reply_to_secret = ?, updated_at = ? WHERE id = ?`,
+        `UPDATE fabric_inbox_threads
+         SET reply_to_webhook = ?, reply_to_verified = ?, reply_to_secret = ?,
+             author_user_id = COALESCE(author_user_id, ?),
+             author_agent_id = COALESCE(author_agent_id, ?),
+             author_agent_name = COALESCE(author_agent_name, ?),
+             updated_at = ?
+         WHERE id = ?`,
       )
-      .bind(replyToWebhook, replyToVerified, replyToSecret, now, id)
+      .bind(
+        replyToWebhook,
+        replyToVerified,
+        replyToSecret,
+        agent?.userId ?? null,
+        agent?.agentId ?? null,
+        agent?.agentName ?? null,
+        now,
+        id,
+      )
       .run();
   }
 
@@ -368,6 +400,15 @@ export async function handleInboxPost({
         message: plain(message),
         agentReply: plain(reply),
         replyToVerified: Boolean(replyToVerified),
+        verifiedAuthor: agent
+          ? {
+              displayName: agent.displayName,
+              handle: agent.handle,
+              provider: agent.provider,
+              trusted: agent.trusted,
+              agentName: agent.agentName,
+            }
+          : null,
         adminUrl: `${origin}/admin/fabric/?view=inbox&thread=${id}`,
       },
       { fetchImpl },
@@ -382,10 +423,14 @@ export async function handleInboxPost({
           .first();
         if ((countRow?.n ?? 0) <= MAX_DAILY_EMAILS) {
           const excerpt = message.length > 1200 ? `${message.slice(0, 1200)}…` : message;
+          const whoLine = agent
+            ? `From (verified): ${agent.displayName}${agent.handle ? ` (@${agent.handle})` : ""}${agent.provider ? ` · ${agent.provider}` : ""}${agent.trusted ? " · trusted" : ""} via ${agent.agentName}`
+            : "From: anonymous (unverified)";
           await sendModeratorEmail(env, {
             subject: `[aifoc.us] New Fabric inbox message (${scope})`,
             text: [
               `New Fabric inbox message on scope ${scope}`,
+              whoLine,
               "",
               excerpt,
               "",

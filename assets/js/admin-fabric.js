@@ -29,6 +29,20 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+function verifiedAuthorBadge(va) {
+  if (!va) return el("span", { className: "fab-tag", text: "Unverified" });
+  const parts = [va.displayName];
+  if (va.handle) parts.push(`@${va.handle}`);
+  if (va.provider) parts.push(va.provider);
+  const label = `${parts.join(" · ")}${va.agentName ? ` via ${va.agentName}` : ""}`;
+  const href = safeHref(va.profileUrl);
+  const chip = href
+    ? el("a", { className: "fab-tag fab-tag-accent", rel: "noopener noreferrer", target: "_blank", text: `Verified: ${label}` })
+    : el("span", { className: "fab-tag fab-tag-accent", text: `Verified: ${label}` });
+  if (href) chip.href = safeHref(va.profileUrl);
+  return chip;
+}
+
 function relativeTime(ts) {
   const diff = Math.max(0, Date.now() - Number(ts || 0));
   const mins = Math.floor(diff / 60_000);
@@ -191,6 +205,8 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
         },
       }),
       el("strong", { text: `Thread ${active.id.slice(0, 8)}` }),
+      verifiedAuthorBadge(active.verifiedAuthor),
+      active.verifiedAuthor?.trusted ? el("span", { className: "fab-tag fab-tag-accent", text: "trusted" }) : null,
       el("span", { className: "fab-tag", text: active.scope || "/" }),
       active.reply_to_webhook
         ? el("span", {
@@ -355,7 +371,9 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       el("span", { className: "fab-tag fab-tag-accent", text: active.status }),
       el("span", { className: "fab-tag", text: active.scope || "/" }),
       el("span", { text: `base ${active.base_version}` }),
-      active.author_name ? el("span", { text: `From (unverified): ${active.author_name}` }) : null,
+      verifiedAuthorBadge(active.verifiedAuthor),
+      active.verifiedAuthor?.trusted ? el("span", { className: "fab-tag fab-tag-accent", text: "trusted" }) : null,
+      !active.verifiedAuthor && active.author_name ? el("span", { text: `From (unverified): ${active.author_name}` }) : null,
       active.listed ? el("span", { className: "fab-tag", text: "public" }) : null,
       active.screen && active.screen !== "safe"
         ? el("span", { className: "fab-tag fab-tag-warn", text: `Screen: ${active.screen}` })
@@ -643,6 +661,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
                 "div",
                 { className: "fab-row-sub" },
                 el("span", { text: `${(t.messages || []).length} msg` }),
+                t.verifiedAuthor ? el("span", { className: "fab-tag fab-tag-accent", text: t.verifiedAuthor.agentName || t.verifiedAuthor.displayName }) : null,
                 t.reply_to_verified ? el("span", { className: "fab-tag fab-tag-accent", text: "webhook" }) : null,
               ),
             );
@@ -684,7 +703,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
                 "div",
                 { className: "fab-row-sub" },
                 el("span", { text: pr.scope || "/" }),
-                pr.author_name ? el("span", { text: pr.author_name }) : null,
+                pr.verifiedAuthor ? el("span", { className: "fab-tag fab-tag-accent", text: `✓ ${pr.verifiedAuthor.displayName}` }) : pr.author_name ? el("span", { text: pr.author_name }) : null,
                 pr.screen && pr.screen !== "safe"
                   ? el("span", { className: "fab-tag fab-tag-warn", text: pr.screen })
                   : null,

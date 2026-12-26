@@ -64,7 +64,8 @@ export async function confirmReplyTo(db, origin, address, { fetchImpl = fetch } 
 }
 
 export function publicPullUrl(origin, pr) {
-  return pr.listed ? `${origin}${scopePrefix(pr.scope || "/")}/_fabric/pull-requests/${pr.id}` : null;
+  const key = pr.public_id || pr.id;
+  return pr.listed ? `${origin}${scopePrefix(pr.scope || "/")}/_fabric/pull-requests/${key}` : null;
 }
 
 const OUTCOMES = {
@@ -117,7 +118,7 @@ export function redact(text) {
 
 function publicSummary(origin, pr) {
   return {
-    id: pr.id,
+    id: pr.public_id || pr.id,
     title: firstLineTitle(redact(pr.note)),
     from: pr.author_name ? redact(pr.author_name) : null,
     status: pr.status,
@@ -132,7 +133,7 @@ export async function handlePullRequestList({ request, env, scope }) {
   if (!db) return json({ error: "Pull request storage is unavailable" }, 503);
   const { results = [] } = await db
     .prepare(
-      `SELECT id, scope, note, author_name, status, listed, created_at
+      `SELECT id, public_id, scope, note, author_name, status, listed, created_at
        FROM fabric_pull_requests WHERE listed = 1 AND scope = ?
        ORDER BY id DESC LIMIT ?`,
     )
@@ -142,14 +143,19 @@ export async function handlePullRequestList({ request, env, scope }) {
   return json(results.map((pr) => publicSummary(origin, pr)), 200, corsHeaders(request));
 }
 
-// GET <scope>/_fabric/pull-requests/:id
-export async function handlePublicPullRequest({ request, env, scope, id }) {
+// GET <scope>/_fabric/pull-requests/:id (accepts UUID public_id or legacy numeric id for rows without public_id)
+export async function handlePublicPullRequest({ request, env, scope, id, publicId }) {
   const db = env?.READER_DB;
   if (!db) return json({ error: "Pull request storage is unavailable" }, 503);
-  const pr = await db
-    .prepare("SELECT * FROM fabric_pull_requests WHERE id = ? AND scope = ? AND listed = 1")
-    .bind(id, scope)
-    .first();
+  const pr = publicId
+    ? await db
+        .prepare("SELECT * FROM fabric_pull_requests WHERE public_id = ? AND scope = ? AND listed = 1")
+        .bind(publicId, scope)
+        .first()
+    : await db
+        .prepare("SELECT * FROM fabric_pull_requests WHERE id = ? AND public_id IS NULL AND scope = ? AND listed = 1")
+        .bind(id, scope)
+        .first();
   if (!pr) return json({ error: "No such pull request" }, 404);
 
   const { origin } = new URL(request.url);

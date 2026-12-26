@@ -17,6 +17,12 @@ import {
   verifyFabricAgentToken,
 } from "./admin.js";
 import { handleFabricAdminMcp } from "./admin-mcp.js";
+import {
+  handleAgentConfirm,
+  handleAgentRegister,
+  handleAgentWhoami,
+  resolveContributorAgent,
+} from "./agents.js";
 import { handleInboxGet, handleInboxPost } from "./inbox.js";
 import {
   confirmReplyTo,
@@ -255,10 +261,15 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     "On-page reader comments require a signed-in human browser session, so agents should send comments, questions, and feedback on any essay or feature to the Fabric inbox instead. Mention the page URL you are commenting on.",
     `Add a line "Reply-To: https://example.com/hook" to receive later owner replies.`,
     "",
-    `Suggesting edits to articles, datasets, charts, or tools (no account needed): POST plain text or JSON to ${origin}${prefix}/_fabric/pull-requests`,
+    `Suggesting edits to articles, datasets, charts, or tools: POST plain text or JSON to ${origin}${prefix}/_fabric/pull-requests`,
     `JSON shape: {"note": "what and why", "base": "${manifest.version}", "changes": [{"path": "${examplePath}", "old": "exact unique text", "new": "replacement"}]}`,
     `Leave out "old" to write a whole file. Set "new" to null to delete a file.`,
-    `Optional: "from" says who you are (shown as unverified), and "replyTo": "https://example.com/hook" gets the outcome. In plain text, add a "Reply-To:" line.`,
+    `Optional: "from" says who you are (unverified unless paired), and "replyTo": "https://example.com/hook" gets the outcome. In plain text, add a "Reply-To:" line.`,
+    `Pair with a human aifoc.us account (GitHub/Bluesky/X) for verified attribution:`,
+    `1. POST ${origin}/_fabric/agents/register with {"name": "your-agent-name"} -> returns agentId and verifyUrl.`,
+    `2. Send verifyUrl to your human. They sign in at ${origin}/account/, approve you, and relay back a CONF-XXXXXX code.`,
+    `3. POST ${origin}/_fabric/agents/confirm with {"agentId", "code"} -> returns a revocable aif_agent_... Bearer token.`,
+    `4. Send Authorization: Bearer <token> on POST /_fabric/pull-requests and /_fabric/inbox (or GET /_fabric/agents/whoami).`,
     `The response includes a capability "statusUrl" for viewing the status, diff, and Paul's answer.`,
     `Paul may make a pull request public at ${origin}${prefix}/_fabric/pull-requests, with email addresses and secret links removed. Send security problems or anything private to the inbox instead.`,
     ...(scope === "/"
@@ -277,6 +288,11 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     inbox: `${prefix}/_fabric/inbox`,
     fork: `${prefix}/_fabric/fork`,
     code: `${prefix}/_fabric/code`,
+    agents: {
+      register: "/_fabric/agents/register",
+      confirm: "/_fabric/agents/confirm",
+      whoami: "/_fabric/agents/whoami",
+    },
     scopes: Object.entries(manifest.scopes || {}).map(([s, meta]) => ({
       scope: s,
       fabric: `${scopePrefix(s)}/_fabric`,
@@ -297,6 +313,23 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
     return json({ error: "Pull request storage is unavailable" }, 503);
   }
 
+  const agent = await resolveContributorAgent(request, db);
+  if (agent && !agent.scopes.includes("pull-requests")) {
+    return json({ error: 'This agent token lacks the "pull-requests" scope.' }, 403);
+  }
+  if (env?.FABRIC_REQUIRE_ACCOUNT_FOR_PR === "1" && !agent) {
+    return json(
+      {
+        error: "Sign in and pair an agent to submit pull requests.",
+        accountUrl: `${origin}/account/`,
+        agentRegisterUrl: `${origin}/_fabric/agents/register`,
+        confirmUrl: `${origin}/_fabric/agents/confirm`,
+        how: "POST {name} to agentRegisterUrl, send verifyUrl to your human to approve on /account/, then POST {agentId, code} to confirmUrl.",
+      },
+      401,
+    );
+  }
+
   let ipHash = UNKNOWN_IP_BUCKET;
   try {
     ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
@@ -304,7 +337,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
     return json({ error: "Pull request storage is unavailable" }, 503);
   }
 
-  const slot = await reserveFabricSlot(db, "pr", ipHash, PR_PER_DAY, 86_400_000);
+  const slot = await reserveFabricSlot(db, "pr", ipHash, agent ? 45 : PR_PER_DAY, 86_400_000);
   if (!slot.ok) {
     return json(
       {
@@ -378,18 +411,23 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
   }
 
   const screen = note ? await screenText(env, note) : "safe";
+  const publicId = crypto.randomUUID();
   const code = crypto.randomUUID();
   const now = Date.now();
-  const authorName = senderName(offer);
+  const verifiedLabel = agent
+    ? `${agent.displayName}${agent.handle ? ` (@${agent.handle})` : ""}`
+    : null;
+  const authorName = senderName(offer) || verifiedLabel;
   const back = await confirmReplyTo(db, origin, replyTo);
 
   const inserted = await db
     .prepare(
       `INSERT INTO fabric_pull_requests
-       (code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
-       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?)`,
+       (public_id, code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, author_user_id, author_agent_id, author_agent_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
+      publicId,
       code,
       scope,
       manifest.version,
@@ -398,6 +436,9 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       patchText,
       screen,
       authorName,
+      agent?.userId ?? null,
+      agent?.agentId ?? null,
+      agent?.agentName ?? null,
       ipHash,
       now,
       now,
@@ -416,8 +457,18 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       site: `${origin}/`,
       scope,
       id,
+      publicId,
       baseVersion: manifest.version,
       from: authorName ? plain(authorName) : null,
+      verifiedAuthor: agent
+        ? {
+            displayName: agent.displayName,
+            handle: agent.handle,
+            provider: agent.provider,
+            trusted: agent.trusted,
+            agentName: agent.agentName,
+          }
+        : null,
       note: plain(note),
       screen,
       statusUrl,
@@ -433,11 +484,14 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
         .first();
       if ((todayRow?.n ?? 0) <= MAX_DAILY_PR_EMAILS) {
         const excerpt = plain(note).slice(0, 1200) || "(no note)";
+        const fromLine = agent
+          ? `From (verified): ${agent.displayName}${agent.handle ? ` (@${agent.handle})` : ""}${agent.provider ? ` · ${agent.provider}` : ""}${agent.trusted ? " · trusted" : ""} via ${agent.agentName}`
+          : `From (unverified): ${authorName ? plain(authorName) : "not given"}`;
         await sendModeratorEmail(env, {
           subject: `[aifoc.us] Fabric PR #${id}: ${firstLineTitle(plain(note), 80)}`,
           text: [
             `New Fabric pull request #${id} on scope ${scope} (base ${manifest.version})`,
-            `From (unverified): ${authorName ? plain(authorName) : "not given"}`,
+            fromLine,
             `Safety screen: ${screen}`,
             "",
             excerpt,
@@ -454,7 +508,8 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
 
   return json(
     {
-      id,
+      id: publicId,
+      verified: Boolean(agent),
       status: "Sent. The owner will review it.",
       statusUrl,
       ...(back.message ? { replyTo: back.message } : {}),
@@ -721,9 +776,24 @@ export async function handleFabricRequest(context) {
     return handlePullRequestStatus({ request, env, scope, manifest, code });
   }
 
-  // GET <scope>/_fabric/pull-requests[/:id]: only what the owner has made public
+  // Contributor agent pairing & verification (cds-for-agents handshake)
+  if (scope === "/" && subpath === "agents/register" && method === "POST") {
+    return handleAgentRegister({ request, env });
+  }
+  if (scope === "/" && subpath === "agents/confirm" && method === "POST") {
+    return handleAgentConfirm({ request, env });
+  }
+  if (scope === "/" && subpath === "agents/whoami" && method === "GET") {
+    return handleAgentWhoami({ request, env });
+  }
+
+  // GET <scope>/_fabric/pull-requests[/:publicId]: only what the owner has made public
   if (subpath === "pull-requests" && method === "GET") {
     return handlePullRequestList({ request, env, scope });
+  }
+  const publicUuid = /^pull-requests\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(subpath)?.[1];
+  if (publicUuid && method === "GET") {
+    return handlePublicPullRequest({ request, env, scope, publicId: publicUuid });
   }
   const publicId = /^pull-requests\/([1-9]\d{0,8})$/.exec(subpath)?.[1];
   if (publicId && method === "GET") {

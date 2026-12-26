@@ -7,7 +7,10 @@ import { loadArticleIndex } from "./site-search.js";
 import { safeHref, safeImgSrc, safePostPath } from "./safe-href.js";
 import { signInControls, takeSignInResult } from "./signin.js";
 
-const RETURN = "/account/";
+const CLAIM_ID = new URLSearchParams(location.search).get("claim") || "";
+const CLAIM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VALID_CLAIM = CLAIM_RE.test(CLAIM_ID) ? CLAIM_ID : "";
+const RETURN = VALID_CLAIM ? `/account/?claim=${encodeURIComponent(VALID_CLAIM)}` : "/account/";
 const statusEl = document.querySelector("#account-status");
 const signedOut = document.querySelector("#account-signed-out");
 const signedIn = document.querySelector("#account-signed-in");
@@ -217,6 +220,91 @@ const signOut = async () => {
   }
 };
 
+const renderAgents = async () => {
+  const listEl = document.querySelector("#account-agents");
+  const claimCard = document.querySelector("#account-claim-card");
+  if (!listEl || !claimCard) return;
+  let agentData;
+  try {
+    const qs = VALID_CLAIM ? `?claim=${encodeURIComponent(VALID_CLAIM)}` : "";
+    agentData = await api(`/api/account-agents${qs}`);
+  } catch {
+    listEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "Could not load connected agents." })));
+    return;
+  }
+  if (agentData.claim) {
+    const approveBtn = el("button", { type: "button", text: "Approve & get confirmation code" });
+    const outBox = el("p", { class: "account-meta", role: "status" });
+    approveBtn.addEventListener("click", async () => {
+      approveBtn.disabled = true;
+      try {
+        const res = await api("/api/account-agents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "approve", claimId: agentData.claim.id }),
+        });
+        const codeEl = el("code", { text: res.code });
+        const copyBtn = el("button", { type: "button", text: "Copy code" });
+        copyBtn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(res.code).catch(() => {});
+          copyBtn.textContent = "Copied";
+        });
+        outBox.replaceChildren("Approved. Relay this code to your agent: ", codeEl, " ", copyBtn);
+      } catch (err) {
+        approveBtn.disabled = false;
+        outBox.textContent = `Could not approve: ${err.message}`;
+      }
+    });
+    claimCard.replaceChildren(
+      el("p", {}, "Agent ", el("strong", { text: agentData.claim.agentName }), ` requested access (${agentData.claim.scopes.join(", ")}).`),
+      el("div", { class: "account-confirm" }, approveBtn),
+      outBox,
+    );
+    claimCard.hidden = false;
+  } else {
+    claimCard.hidden = true;
+    claimCard.replaceChildren();
+  }
+  const rows = agentData.agents || [];
+  if (rows.length === 0) {
+    listEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "No agents paired yet." })));
+    return;
+  }
+  listEl.replaceChildren(
+    ...rows.map((agent) => {
+      const revokeBtn = el("button", { type: "button", text: "Revoke" });
+      revokeBtn.addEventListener("click", async () => {
+        revokeBtn.disabled = true;
+        try {
+          await api("/api/account-agents", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "revoke", agentId: agent.id }),
+          });
+          await renderAgents();
+          statusEl.textContent = `Revoked ${agent.name}.`;
+        } catch (err) {
+          revokeBtn.disabled = false;
+          statusEl.textContent = `Could not revoke: ${err.message}`;
+        }
+      });
+      return el(
+        "li",
+        {},
+        el(
+          "p",
+          { class: "account-meta" },
+          el("strong", { text: agent.name }),
+          el("span", { class: "account-badge", text: agent.scopes.join(", ") }),
+          when(agent.createdAt),
+          agent.lastUsedAt ? el("span", { text: `last used ${new Date(agent.lastUsedAt).toLocaleDateString()}` }) : null,
+          revokeBtn,
+        ),
+      );
+    }),
+  );
+};
+
 const showSignedOut = async () => {
   signedIn.hidden = true;
   let providers = [];
@@ -226,6 +314,7 @@ const showSignedOut = async () => {
     // Shown as "not available" below.
   }
   signedOut.replaceChildren(
+    ...(VALID_CLAIM ? [el("p", { class: "account-meta", text: "Sign in below to approve your agent pairing request and receive a confirmation code." })] : []),
     el("p", { text: providers.length
       ? "Sign in to see your comments, notes, highlights and reactions, and the accounts linked to your profile."
       : "Accounts are not available right now." }),
@@ -264,6 +353,7 @@ const load = async () => {
   renderIdentities(data.identities, data.providers);
   renderNewsletter(data.user);
   renderActivity();
+  await renderAgents();
   signedIn.hidden = false;
   if (statusEl.textContent === "Loading…") statusEl.textContent = "";
 };
@@ -323,6 +413,33 @@ for (const button of filters) {
     renderActivity();
   });
 }
+
+const agentCreateForm = document.querySelector("#account-agent-create");
+const agentCreatedBox = document.querySelector("#account-agent-created");
+agentCreateForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.querySelector("#account-agent-name");
+  const name = input?.value?.trim() || "";
+  if (name.length < 2) return;
+  try {
+    const out = await api("/api/account-agents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "create", name }),
+    });
+    const tokenEl = el("code", { text: out.token });
+    const copyBtn = el("button", { type: "button", text: "Copy token" });
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(out.token).catch(() => {});
+      copyBtn.textContent = "Copied";
+    });
+    agentCreatedBox.replaceChildren(`Token for ${out.agentName} (shown once): `, tokenEl, " ", copyBtn);
+    agentCreateForm.reset();
+    await renderAgents();
+  } catch (err) {
+    statusEl.textContent = `Could not create agent token: ${err.message}`;
+  }
+});
 
 newsletterToggle?.addEventListener("click", toggleNewsletter);
 deleteButton?.addEventListener("click", (event) => deleteAccount(event.currentTarget));

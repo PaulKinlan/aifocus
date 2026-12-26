@@ -108,6 +108,8 @@ const erasureStatements = (db, userId) => [
   db.prepare("DELETE FROM identities WHERE user_id = ?").bind(userId),
   db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId),
   db.prepare("DELETE FROM oauth_states WHERE link_user_id = ?").bind(userId),
+  db.prepare("DELETE FROM fabric_agents WHERE user_id = ?").bind(userId),
+  db.prepare("DELETE FROM fabric_agent_claims WHERE user_id = ?").bind(userId),
   db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
 ];
 

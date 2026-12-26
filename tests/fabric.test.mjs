@@ -105,9 +105,10 @@ function createFakeDb() {
       return { first: { n }, results: [{ n }], changes: 0 };
     }
     if (s.startsWith("INSERT INTO fabric_pull_requests")) {
-      const [code, scope, base_version, note, changes_json, patch_text, screen, author_name, ip_hash, created_at, updated_at] = params;
+      const [public_id, code, scope, base_version, note, changes_json, patch_text, screen, author_name, author_user_id, author_agent_id, author_agent_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret] = params;
       const row = {
         id: nextPrId++,
+        public_id,
         code,
         scope,
         base_version,
@@ -119,17 +120,32 @@ function createFakeDb() {
         github_branch: null,
         screen,
         author_name,
+        author_user_id,
+        author_agent_id,
+        author_agent_name,
         ip_hash,
         created_at,
         updated_at,
+        reply_to_webhook,
+        reply_to_secret,
         reviewed_by: null,
         reviewed_at: null,
+        listed: 0,
+        answer: null,
       };
       prs.push(row);
       return { last_row_id: row.id, changes: 1, results: [] };
     }
     if (s.startsWith("SELECT * FROM fabric_pull_requests WHERE code = ? AND scope = ?")) {
       const row = prs.find((p) => p.code === params[0] && p.scope === params[1]) || null;
+      return { first: row, results: row ? [row] : [], changes: 0 };
+    }
+    if (s.includes("fabric_pull_requests WHERE public_id = ? AND scope = ? AND listed = 1")) {
+      const row = prs.find((p) => p.public_id === params[0] && p.scope === params[1] && p.listed) || null;
+      return { first: row, results: row ? [row] : [], changes: 0 };
+    }
+    if (s.includes("fabric_pull_requests WHERE id = ? AND public_id IS NULL AND scope = ? AND listed = 1")) {
+      const row = prs.find((p) => p.id === params[0] && !p.public_id && p.scope === params[1] && p.listed) || null;
       return { first: row, results: row ? [row] : [], changes: 0 };
     }
     if (s.includes("fabric_pull_requests WHERE id = ? AND scope = ? AND listed = 1")) {
@@ -637,8 +653,9 @@ test("PR submission, capability statusUrl JSON vs hardened HTML, and bidi escapi
   });
   assert.equal(postRes.status, 201);
   const created = await postRes.json();
-  assert.equal(created.id, 1);
+  assert.match(created.id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
   assert.match(created.statusUrl, /\/_fabric\/pull-requests\/status\/[0-9a-f-]{36}$/);
+  assert.ok(!created.statusUrl.endsWith(created.id), "public_id must be distinct from capability code");
 
   // Non-UUID returns 404
   const badRes = await handleFabricRequest({

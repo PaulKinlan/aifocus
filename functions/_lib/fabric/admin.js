@@ -2,6 +2,7 @@
 // outbound forwarding to env.FABRIC_AGENT_WEBHOOK_URL.
 
 import { adminActionStmt } from "../access.js";
+import { loadVerifiedAuthorsMap } from "./agents.js";
 import { openGithubPr } from "./github.js";
 import { sendPullOutcome } from "./pulls.js";
 import { hmacSha256Hex, isPublicWebhookUrl, plain, UUID_RE } from "./security.js";
@@ -107,11 +108,12 @@ export async function fetchFabricQueue(db, env) {
   const [prCountsRes, pullsRes, threadsRes] = await db.batch([
     db.prepare("SELECT status, COUNT(*) AS n FROM fabric_pull_requests GROUP BY status"),
     db.prepare(
-      `SELECT id, code, scope, base_version, note,
+      `SELECT id, public_id, code, scope, base_version, note,
               CASE WHEN changes_json IS NOT NULL AND changes_json != '[]' THEN 1 ELSE 0 END AS has_changes,
               SUBSTR(patch_text, 1, 16000) AS patch_preview,
               LENGTH(patch_text) AS patch_length,
               status, github_pr_url, github_branch, screen, author_name,
+              author_user_id, author_agent_id, author_agent_name,
               answer, listed, reply_to_webhook IS NOT NULL AS has_reply_to,
               created_at, updated_at, reviewed_by, reviewed_at
        FROM fabric_pull_requests
@@ -119,7 +121,9 @@ export async function fetchFabricQueue(db, env) {
        LIMIT 50`,
     ),
     db.prepare(
-      `SELECT id, scope, reply_to_webhook, reply_to_verified, created_at, updated_at
+      `SELECT id, scope, reply_to_webhook, reply_to_verified,
+              author_user_id, author_agent_id, author_agent_name,
+              created_at, updated_at
        FROM fabric_inbox_threads
        ORDER BY updated_at DESC
        LIMIT 50`,
@@ -127,6 +131,15 @@ export async function fetchFabricQueue(db, env) {
   ]);
 
   const threads = threadsRes?.results ?? [];
+  const pulls = pullsRes?.results ?? [];
+  const authorsMap = await loadVerifiedAuthorsMap(db, [
+    ...pulls.map((p) => p.author_user_id),
+    ...threads.map((t) => t.author_user_id),
+  ]).catch(() => new Map());
+  const attachVerified = (row) => {
+    const base = row.author_user_id ? authorsMap.get(row.author_user_id) : null;
+    return base ? { ...base, agentName: row.author_agent_name || null } : null;
+  };
   const messagesByThread = new Map();
   if (threads.length > 0) {
     const ids = threads.map((t) => t.id);
@@ -159,16 +172,18 @@ export async function fetchFabricQueue(db, env) {
       closed: counts.closed ?? 0,
       threads: threads.length,
     },
-    pulls: (pullsRes?.results ?? []).map((r) => ({
+    pulls: pulls.map((r) => ({
       ...r,
       has_changes: Boolean(r.has_changes),
       note: plain(r.note),
       author_name: r.author_name ? plain(r.author_name) : r.author_name,
+      verifiedAuthor: attachVerified(r),
       patch_preview: plain(r.patch_preview),
       patch_truncated: Number(r.patch_length || 0) > 16000,
     })),
     threads: threads.map((t) => ({
       ...t,
+      verifiedAuthor: attachVerified(t),
       messages: (messagesByThread.get(t.id) ?? []).map((m) => ({ ...m, body: plain(m.body) })),
     })),
   };

@@ -1,0 +1,368 @@
+// Contributor agent pairing & bearer auth (cds-for-agents two-half handshake).
+// Links an external agent to a signed-in aifoc.us reader account (GitHub/Bluesky/X)
+// via revocable SHA-256-hashed `aif_agent_...` tokens. Distinct from owner admin auth.
+
+import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
+import { reserveFabricSlot, sha256Hex, UUID_RE } from "./security.js";
+
+const ALLOWED_SCOPES = new Set(["inbox", "pull-requests"]);
+const CLAIM_TTL_MS = 15 * 60_000;
+const APPROVED_TTL_MS = 10 * 60_000;
+const REGISTER_PER_DAY = 20;
+const CONFIRM_PER_DAY = 40;
+const MAX_AGENTS_PER_USER = 20;
+const TOKEN_PREFIX = "aif_agent_";
+const NO_STORE = {
+  "Cache-Control": "no-store",
+  "Referrer-Policy": "no-referrer",
+  "X-Robots-Tag": "noindex, nofollow",
+};
+
+export function normalizeAgentName(raw) {
+  if (typeof raw !== "string") return "";
+  return raw.replace(/[\p{C}]/gu, "").trim().slice(0, 48);
+}
+
+export function normalizeScopes(raw) {
+  if (!Array.isArray(raw)) return ["inbox", "pull-requests"];
+  const valid = [...new Set(raw.map((s) => String(s)).filter((s) => ALLOWED_SCOPES.has(s)))];
+  return valid.length ? valid : ["inbox", "pull-requests"];
+}
+
+export function generateConfirmCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(3));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `CONF-${hex}`;
+}
+
+export function generateAgentToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${TOKEN_PREFIX}${hex}`;
+}
+
+async function readJsonBody(request, maxBytes = 4096) {
+  const cl = Number(request.headers.get("Content-Length"));
+  if (Number.isFinite(cl) && cl > maxBytes) return null;
+  const text = await request.text();
+  if (new TextEncoder().encode(text).byteLength > maxBytes) return null;
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function primaryIdentityForUser(db, userId) {
+  return db
+    .prepare(
+      `SELECT provider, handle, profile_url
+       FROM identities
+       WHERE user_id = ?
+       ORDER BY created_at ASC
+       LIMIT 1`,
+    )
+    .bind(userId)
+    .first();
+}
+
+export async function loadVerifiedAuthorsMap(db, userIds) {
+  const unique = [...new Set(userIds.filter((id) => id !== null && id !== undefined))];
+  const map = new Map();
+  if (!db || unique.length === 0) return map;
+  const placeholders = unique.map(() => "?").join(",");
+  const [usersRes, idsRes] = await db.batch([
+    db
+      .prepare(`SELECT id, display_name, trusted FROM users WHERE id IN (${placeholders})`)
+      .bind(...unique),
+    db
+      .prepare(
+        `SELECT user_id, provider, handle, profile_url
+         FROM identities
+         WHERE user_id IN (${placeholders})
+         ORDER BY created_at ASC`,
+      )
+      .bind(...unique),
+  ]);
+  const firstId = new Map();
+  for (const row of idsRes?.results ?? []) {
+    if (!firstId.has(row.user_id)) firstId.set(row.user_id, row);
+  }
+  for (const u of usersRes?.results ?? []) {
+    const ident = firstId.get(u.id);
+    map.set(u.id, {
+      userId: u.id,
+      displayName: u.display_name || ident?.handle || "Reader",
+      trusted: Boolean(u.trusted),
+      provider: ident?.provider || null,
+      handle: ident?.handle || null,
+      profileUrl: ident?.profile_url || null,
+    });
+  }
+  return map;
+}
+
+export async function resolveContributorAgent(request, db) {
+  if (!db) return null;
+  const auth = request?.headers?.get("Authorization") || "";
+  const match = /^Bearer\s+(aif_agent_[0-9a-f]{64})$/.exec(auth.trim());
+  if (!match) return null;
+  const tokenHash = await sha256Hex(match[1]);
+  const row = await db
+    .prepare(
+      `SELECT fa.id AS agent_id, fa.name AS agent_name, fa.scopes, fa.user_id,
+              u.display_name, u.trusted
+       FROM fabric_agents fa
+       JOIN users u ON u.id = fa.user_id
+       WHERE fa.token_hash = ? AND fa.revoked_at IS NULL`,
+    )
+    .bind(tokenHash)
+    .first();
+  if (!row) return null;
+  let scopes = ["inbox", "pull-requests"];
+  try {
+    const parsed = JSON.parse(row.scopes);
+    if (Array.isArray(parsed)) scopes = parsed;
+  } catch {}
+  const ident = await primaryIdentityForUser(db, row.user_id).catch(() => null);
+  await db
+    .prepare("UPDATE fabric_agents SET last_used_at = ? WHERE id = ?")
+    .bind(Date.now(), row.agent_id)
+    .run()
+    .catch(() => {});
+  return {
+    agentId: row.agent_id,
+    agentName: row.agent_name,
+    scopes,
+    userId: row.user_id,
+    displayName: row.display_name || ident?.handle || "Reader",
+    trusted: Boolean(row.trusted),
+    provider: ident?.provider || null,
+    handle: ident?.handle || null,
+    profileUrl: ident?.profile_url || null,
+  };
+}
+
+// POST /_fabric/agents/register
+export async function handleAgentRegister({ request, env }) {
+  const db = env?.READER_DB;
+  if (!db) return json({ error: "Agent pairing is unavailable" }, 503, NO_STORE);
+  let ipHash = UNKNOWN_IP_BUCKET;
+  try {
+    ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
+  } catch {
+    return json({ error: "Agent pairing is unavailable" }, 503, NO_STORE);
+  }
+  const slot = await reserveFabricSlot(db, "agent_reg", ipHash, REGISTER_PER_DAY, 86_400_000);
+  if (!slot.ok) {
+    return json(
+      { error: "Daily agent pairing limit reached. Try again tomorrow." },
+      slot.reason === "limited" ? 429 : 503,
+      NO_STORE,
+    );
+  }
+  const body = await readJsonBody(request);
+  const name = normalizeAgentName(body?.name);
+  if (name.length < 2) {
+    return json({ error: "Provide an agent `name` between 2 and 48 characters." }, 400, NO_STORE);
+  }
+  const scopes = normalizeScopes(body?.scopes);
+  const now = Date.now();
+  const expiresAt = now + CLAIM_TTL_MS;
+  const agentId = crypto.randomUUID();
+  await db
+    .prepare("DELETE FROM fabric_agent_claims WHERE expires_at < ?")
+    .bind(now)
+    .run()
+    .catch(() => {});
+  await db
+    .prepare(
+      `INSERT INTO fabric_agent_claims (id, agent_name, scopes, user_id, confirm_code_hash, status, created_at, expires_at)
+       VALUES (?, ?, ?, NULL, NULL, 'pending', ?, ?)`,
+    )
+    .bind(agentId, name, JSON.stringify(scopes), now, expiresAt)
+    .run();
+
+  const { origin } = new URL(request.url);
+  return json(
+    {
+      agentId,
+      agentName: name,
+      scopes,
+      status: "pending",
+      verifyUrl: `${origin}/account/?claim=${agentId}`,
+      confirmUrl: `${origin}/_fabric/agents/confirm`,
+      expiresAt,
+      how: "Send verifyUrl to your human. Once they sign in and approve it, they receive a CONF-XXXXXX code to relay back. POST {agentId, code} to confirmUrl.",
+    },
+    201,
+    NO_STORE,
+  );
+}
+
+// POST /_fabric/agents/confirm
+export async function handleAgentConfirm({ request, env }) {
+  const db = env?.READER_DB;
+  if (!db) return json({ error: "Agent pairing is unavailable" }, 503, NO_STORE);
+  let ipHash = UNKNOWN_IP_BUCKET;
+  try {
+    ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
+  } catch {
+    return json({ error: "Agent pairing is unavailable" }, 503, NO_STORE);
+  }
+  const slot = await reserveFabricSlot(db, "agent_confirm", ipHash, CONFIRM_PER_DAY, 86_400_000);
+  if (!slot.ok) {
+    return json(
+      { error: "Daily agent confirmation limit reached." },
+      slot.reason === "limited" ? 429 : 503,
+      NO_STORE,
+    );
+  }
+  const body = await readJsonBody(request);
+  const claimId = typeof body?.agentId === "string" ? body.agentId.trim() : "";
+  const code = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
+  if (!UUID_RE.test(claimId) || !/^CONF-[0-9A-F]{6}$/.test(code)) {
+    return json({ error: "Provide a valid `agentId` and `CONF-XXXXXX` code." }, 400, NO_STORE);
+  }
+  const now = Date.now();
+  const claim = await db
+    .prepare("SELECT * FROM fabric_agent_claims WHERE id = ?")
+    .bind(claimId)
+    .first();
+  if (!claim || claim.expires_at < now) {
+    return json({ error: "Pairing request expired or not found." }, 404, NO_STORE);
+  }
+  if (claim.status !== "approved" || !claim.user_id || !claim.confirm_code_hash) {
+    return json({ error: "Ask your human to approve the pairing link first." }, 403, NO_STORE);
+  }
+  const codeHash = await sha256Hex(code);
+  if (codeHash !== claim.confirm_code_hash) {
+    return json({ error: "Confirmation code does not match." }, 403, NO_STORE);
+  }
+  const user = await db
+    .prepare("SELECT id, display_name, trusted FROM users WHERE id = ?")
+    .bind(claim.user_id)
+    .first();
+  if (!user) {
+    return json({ error: "Linked account no longer exists." }, 404, NO_STORE);
+  }
+  const ident = await primaryIdentityForUser(db, user.id).catch(() => null);
+  const agentId = crypto.randomUUID();
+  const token = generateAgentToken();
+  const tokenHash = await sha256Hex(token);
+  await db.batch([
+    db
+      .prepare("UPDATE fabric_agent_claims SET status = 'claimed', confirm_code_hash = NULL WHERE id = ?")
+      .bind(claimId),
+    db
+      .prepare(
+        `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
+         VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)`,
+      )
+      .bind(agentId, user.id, claim.agent_name, tokenHash, claim.scopes, now),
+  ]);
+  let scopes = ["inbox", "pull-requests"];
+  try {
+    scopes = JSON.parse(claim.scopes);
+  } catch {}
+  return json(
+    {
+      agentId,
+      agentName: claim.agent_name,
+      scopes,
+      token,
+      account: {
+        displayName: user.display_name || ident?.handle || "Reader",
+        handle: ident?.handle || null,
+        provider: ident?.provider || null,
+        trusted: Boolean(user.trusted),
+      },
+    },
+    200,
+    NO_STORE,
+  );
+}
+
+// GET /_fabric/agents/whoami
+export async function handleAgentWhoami({ request, env }) {
+  const db = env?.READER_DB;
+  const agent = await resolveContributorAgent(request, db);
+  if (!agent) {
+    return json({ error: "Unauthorized" }, 401, NO_STORE);
+  }
+  return json(
+    {
+      agentId: agent.agentId,
+      agentName: agent.agentName,
+      scopes: agent.scopes,
+      account: {
+        displayName: agent.displayName,
+        handle: agent.handle,
+        provider: agent.provider,
+        trusted: agent.trusted,
+      },
+    },
+    200,
+    NO_STORE,
+  );
+}
+
+export async function approveAgentClaimForUser(db, claimId, userId) {
+  if (!UUID_RE.test(claimId || "")) {
+    return { ok: false, status: 404, error: "Pairing request not found." };
+  }
+  const now = Date.now();
+  const claim = await db
+    .prepare("SELECT * FROM fabric_agent_claims WHERE id = ?")
+    .bind(claimId)
+    .first();
+  if (!claim || claim.expires_at < now) {
+    return { ok: false, status: 404, error: "Pairing request expired or not found." };
+  }
+  if (claim.status !== "pending") {
+    return { ok: false, status: 409, error: "Pairing request was already used." };
+  }
+  const code = generateConfirmCode();
+  const codeHash = await sha256Hex(code);
+  const expiresAt = now + APPROVED_TTL_MS;
+  await db
+    .prepare(
+      `UPDATE fabric_agent_claims
+       SET user_id = ?, confirm_code_hash = ?, status = 'approved', expires_at = ?
+       WHERE id = ?`,
+    )
+    .bind(userId, codeHash, expiresAt, claimId)
+    .run();
+  let scopes = ["inbox", "pull-requests"];
+  try {
+    scopes = JSON.parse(claim.scopes);
+  } catch {}
+  return { ok: true, code, agentName: claim.agent_name, scopes, expiresAt };
+}
+
+export async function createAgentTokenForUser(db, userId, rawName, rawScopes) {
+  const name = normalizeAgentName(rawName);
+  if (name.length < 2) {
+    return { ok: false, status: 400, error: "Give the agent a name between 2 and 48 characters." };
+  }
+  const countRow = await db
+    .prepare("SELECT COUNT(*) AS n FROM fabric_agents WHERE user_id = ? AND revoked_at IS NULL")
+    .bind(userId)
+    .first();
+  if ((countRow?.n ?? 0) >= MAX_AGENTS_PER_USER) {
+    return { ok: false, status: 400, error: `Maximum of ${MAX_AGENTS_PER_USER} active agent tokens.` };
+  }
+  const scopes = normalizeScopes(rawScopes);
+  const agentId = crypto.randomUUID();
+  const token = generateAgentToken();
+  const tokenHash = await sha256Hex(token);
+  await db
+    .prepare(
+      `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)`,
+    )
+    .bind(agentId, userId, name, tokenHash, JSON.stringify(scopes), Date.now())
+    .run();
+  return { ok: true, agentId, agentName: name, scopes, token };
+}

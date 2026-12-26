@@ -45,6 +45,18 @@
       <ul class="account-list" id="account-identities"></ul>
       <div class="account-signin" id="account-link"></div>
     </section>
+    <section aria-labelledby="account-agents-heading" id="account-agents-section">
+      <h2 id="account-agents-heading">Connected agents</h2>
+      <p class="account-meta">Agents paired to your account can send Fabric inbox messages and pull requests verified as you. They cannot act as the site owner.</p>
+      <div id="account-claim-card" hidden></div>
+      <ul class="account-list" id="account-agents"></ul>
+      <form id="account-agent-create" class="account-confirm">
+        <label for="account-agent-name">New agent</label>
+        <input id="account-agent-name" name="name" type="text" required minlength="2" maxlength="48" autocomplete="off" placeholder="e.g. claude-code">
+        <button type="submit">Create token</button>
+      </form>
+      <p id="account-agent-created" class="account-meta" role="status"></p>
+    </section>
     <section aria-labelledby="account-newsletter-heading">
       <h2 id="account-newsletter-heading">Newsletter</h2>
       <p class="account-meta" id="account-newsletter-note"></p>
