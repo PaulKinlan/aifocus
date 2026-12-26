@@ -28,7 +28,7 @@ async function getKeys(domain, fetchImpl) {
   if (certCache.domain === domain && certCache.keys && now - certCache.fetchedAt < CERT_TTL_MS) {
     return certCache.keys;
   }
-  const res = await fetchImpl(`https://${domain}/cdn-cgi/access/certs`);
+  const res = await fetchImpl(`https://${domain}/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(`Access certs: HTTP ${res.status}`);
   const { keys = [] } = await res.json();
   certCache = { domain, keys, fetchedAt: now };
