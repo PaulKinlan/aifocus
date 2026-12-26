@@ -232,14 +232,16 @@ export function computeEdits(a, b) {
   return found;
 }
 
+// Each line keeps its newline, so a last line without one differs from the same text with one.
+// Carriage returns are kept too: a patch must match the file's bytes to apply.
 function splitLinesForDiff(text) {
-  if (text === null || text === undefined || text === "") {
-    return { lines: [], hasTrailingNewline: true };
-  }
-  const normalized = text.replace(/\r\n/g, "\n");
-  const hasTrailingNewline = normalized.endsWith("\n");
-  const raw = hasTrailingNewline ? normalized.slice(0, -1) : normalized;
-  return { lines: raw.split("\n"), hasTrailingNewline };
+  return String(text ?? "").match(/[^\n]*\n|[^\n]+$/g) ?? [];
+}
+
+function diffLine(sign, line) {
+  return line.endsWith("\n")
+    ? `${sign}${line.slice(0, -1)}`
+    : `${sign}${line}\n\\ No newline at end of file`;
 }
 
 // Generate a standard unified diff compatible with `git apply`.
@@ -247,31 +249,19 @@ export function unifiedDiff(filePath, before, after, context = 3) {
   if (before === after) return "";
   const isNew = before === null || before === undefined;
   const isDeleted = after === null || after === undefined;
-  const oldInfo = splitLinesForDiff(before);
-  const newInfo = splitLinesForDiff(after);
-  const oldLines = oldInfo.lines;
-  const newLines = newInfo.lines;
+  const oldLines = splitLinesForDiff(before);
+  const newLines = splitLinesForDiff(after);
 
   const edits = computeEdits(oldLines, newLines);
-  if (edits.length === 0 && oldInfo.hasTrailingNewline === newInfo.hasTrailingNewline) {
-    return "";
+  if (edits.length === 0) {
+    // Creating or deleting an empty file has no lines to show, so git needs the mode header.
+    if (isNew === isDeleted) return "";
+    return `diff --git a/${filePath} b/${filePath}\n${isNew ? "new" : "deleted"} file mode 100644\n`;
   }
 
   const headerOld = isNew ? "/dev/null" : `a/${filePath}`;
   const headerNew = isDeleted ? "/dev/null" : `b/${filePath}`;
   const out = [`--- ${headerOld}`, `+++ ${headerNew}`];
-
-  if (edits.length === 0) {
-    // Only trailing newline changed on the last line.
-    const idx = Math.max(0, oldLines.length - 1);
-    if (oldLines.length === 0) return "";
-    out.push(`@@ -${idx + 1},1 +${idx + 1},1 @@`);
-    out.push(`-${oldLines[idx]}`);
-    if (!oldInfo.hasTrailingNewline) out.push("\\ No newline at end of file");
-    out.push(`+${newLines[idx]}`);
-    if (!newInfo.hasTrailingNewline) out.push("\\ No newline at end of file");
-    return `${out.join("\n")}\n`;
-  }
 
   // Group edits whose context windows overlap.
   const groups = [];
@@ -301,35 +291,23 @@ export function unifiedDiff(filePath, before, after, context = 3) {
 
     for (const edit of group) {
       for (; cursor < edit.from; cursor++) {
-        body.push(` ${oldLines[cursor]}`);
+        body.push(diffLine(" ", oldLines[cursor]));
         oldCount++;
         newCount++;
       }
       for (let i = edit.from; i < edit.to; i++) {
-        body.push(`-${oldLines[i]}`);
+        body.push(diffLine("-", oldLines[i]));
         oldCount++;
-        if (i === oldLines.length - 1 && !oldInfo.hasTrailingNewline) {
-          body.push("\\ No newline at end of file");
-        }
       }
-      for (let j = 0; j < edit.lines.length; j++) {
-        body.push(`+${edit.lines[j]}`);
+      for (const line of edit.lines) {
+        body.push(diffLine("+", line));
         newCount++;
-        if (
-          edit === edits.at(-1) &&
-          j === edit.lines.length - 1 &&
-          oldEndIdx === oldLines.length &&
-          edit.to === oldLines.length &&
-          !newInfo.hasTrailingNewline
-        ) {
-          body.push("\\ No newline at end of file");
-        }
       }
       cursor = edit.to;
     }
 
     for (; cursor < oldEndIdx; cursor++) {
-      body.push(` ${oldLines[cursor]}`);
+      body.push(diffLine(" ", oldLines[cursor]));
       oldCount++;
       newCount++;
     }
