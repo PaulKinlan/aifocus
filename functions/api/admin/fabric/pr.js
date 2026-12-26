@@ -1,4 +1,5 @@
-// POST /api/admin/fabric/pr  { id, action: "merged" | "closed" | "open" | "github_pr" }
+// POST /api/admin/fabric/pr
+//   { id, action: "merged" | "accepted" | "closed" | "open" | "list" | "unlist" | "github_pr", answer? }
 // Updates status or optionally opens a real GitHub PR when GITHUB_PR_TOKEN is set.
 
 import { verifyAccess } from "../../../_lib/access.js";
@@ -26,6 +27,7 @@ export async function onRequestPost({ request, env }) {
     actor: who.email,
     id: Number.parseInt(body?.id, 10),
     action: String(body?.action || ""),
+    answer: body?.answer,
   });
   if (!result.ok) {
     return json({ error: result.error }, result.status || 400);

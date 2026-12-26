@@ -18,6 +18,14 @@ import {
 } from "./admin.js";
 import { handleInboxGet, handleInboxPost } from "./inbox.js";
 import {
+  confirmReplyTo,
+  handlePublicPullRequest,
+  handlePullRequestList,
+  publicPullUrl,
+  senderName,
+  takeReplyTo,
+} from "./pulls.js";
+import {
   renderCodeBrowserHtml,
   renderForkHtml,
   renderPullStatusHtml,
@@ -249,7 +257,12 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     `Suggesting edits to articles, datasets, charts, or tools (no account needed): POST plain text or JSON to ${origin}${prefix}/_fabric/pull-requests`,
     `JSON shape: {"note": "what and why", "base": "${manifest.version}", "changes": [{"path": "${examplePath}", "old": "exact unique text", "new": "replacement"}]}`,
     `Leave out "old" to write a whole file. Set "new" to null to delete a file.`,
-    `The response includes a capability "statusUrl" for viewing the status and diff.`,
+    `Optional: "from" says who you are (shown as unverified), and "replyTo": "https://example.com/hook" gets the outcome. In plain text, add a "Reply-To:" line.`,
+    `The response includes a capability "statusUrl" for viewing the status, diff, and Paul's answer.`,
+    `Paul may make a pull request public at ${origin}${prefix}/_fabric/pull-requests, with email addresses and secret links removed. Send security problems or anything private to the inbox instead.`,
+    ...(scope === "/"
+      ? [`To suggest new words for one essay, GET ${origin}/<slug>/api/suggest for its text and how to send them. Essays link to it as rel="suggest".`]
+      : []),
   ].join("\n");
 
   return {
@@ -309,7 +322,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
   }
 
   const offer = parsePrPayload(new TextDecoder().decode(bytes));
-  const note = String(offer.note ?? "").trim();
+  const { address: replyTo, note } = takeReplyTo(offer, String(offer.note ?? "").trim());
   const base = offer.base === undefined || offer.base === null ? manifest.version : String(offer.base);
   const changes = offer.changes;
 
@@ -366,14 +379,14 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
   const screen = note ? await screenText(env, note) : "safe";
   const code = crypto.randomUUID();
   const now = Date.now();
-  const authorName =
-    typeof offer.author === "string" ? offer.author.trim().slice(0, 80) : null;
+  const authorName = senderName(offer);
+  const back = await confirmReplyTo(db, origin, replyTo);
 
   const inserted = await db
     .prepare(
       `INSERT INTO fabric_pull_requests
-       (code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, ip_hash, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?)`,
+       (code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
+       VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       code,
@@ -387,6 +400,8 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       ipHash,
       now,
       now,
+      back.webhook,
+      back.secret,
     )
     .run();
 
@@ -401,6 +416,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       scope,
       id,
       baseVersion: manifest.version,
+      from: authorName ? plain(authorName) : null,
       note: plain(note),
       screen,
       statusUrl,
@@ -420,6 +436,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
           subject: `[aifoc.us] Fabric PR #${id}: ${firstLineTitle(plain(note), 80)}`,
           text: [
             `New Fabric pull request #${id} on scope ${scope} (base ${manifest.version})`,
+            `From (unverified): ${authorName ? plain(authorName) : "not given"}`,
             `Safety screen: ${screen}`,
             "",
             excerpt,
@@ -439,6 +456,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       id,
       status: "Sent. The owner will review it.",
       statusUrl,
+      ...(back.message ? { replyTo: back.message } : {}),
     },
     201,
     { "Referrer-Policy": "no-referrer" },
@@ -481,7 +499,9 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
       `- Scope: \`${pr.scope || scope}\``,
       `- Base version: \`${pr.base_version}\``,
       `- Created: ${new Date(pr.created_at).toISOString()}`,
+      ...(pr.author_name ? [`- From (unverified): ${plain(pr.author_name)}`] : []),
       ...(pr.github_pr_url ? [`- GitHub PR: ${pr.github_pr_url}`] : []),
+      ...(pr.answer ? ["", "Answer from Paul:", "", plain(pr.answer)] : []),
       "",
       plain(pr.note || ""),
     ];
@@ -510,6 +530,8 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
       id: pr.id,
       status: pr.status,
       version: pr.status === "merged" ? manifest.version : null,
+      answer: pr.answer ? plain(pr.answer) : null,
+      url: publicPullUrl(new URL(request.url).origin, pr),
       githubPrUrl: pr.github_pr_url || null,
     },
     200,
@@ -696,6 +718,15 @@ export async function handleFabricRequest(context) {
   if (subpath.startsWith("pull-requests/status/") && method === "GET") {
     const code = subpath.slice("pull-requests/status/".length);
     return handlePullRequestStatus({ request, env, scope, manifest, code });
+  }
+
+  // GET <scope>/_fabric/pull-requests[/:id]: only what the owner has made public
+  if (subpath === "pull-requests" && method === "GET") {
+    return handlePullRequestList({ request, env, scope });
+  }
+  const publicId = /^pull-requests\/([1-9]\d{0,8})$/.exec(subpath)?.[1];
+  if (publicId && method === "GET") {
+    return handlePublicPullRequest({ request, env, scope, id: Number(publicId) });
   }
 
   // POST <scope>/_fabric/inbox

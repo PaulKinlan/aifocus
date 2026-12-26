@@ -179,10 +179,12 @@ export function renderPullStatusHtml({ origin, scope, pr, isOwner = false }) {
     <span>base ${escapeHtml(pr.base_version)}</span>
     <span>scope ${escapeHtml(pr.scope || scope)}</span>
     <span>${escapeHtml(when)}</span>
+    ${pr.author_name ? `<span>from ${escapeHtml(plain(pr.author_name))} (unverified)</span>` : ""}
     ${githubLink}
     ${ownerLink}
   </div>
   ${rest ? `<p class="note">${escapeHtml(rest)}</p>` : ""}
+  ${pr.answer ? `<h2>Answer from Paul</h2><p class="note">${escapeHtml(plain(pr.answer))}</p>` : ""}
   ${diffHtml}
 </main>
 </body>

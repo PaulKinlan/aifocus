@@ -329,12 +329,21 @@ This list is a pointer, not the ledger: `bd list` is authoritative.
   are returned with every answer, and the prompt forbids unsupported claims;
   that is the mitigation, not a guarantee.
 - **Fabric protocol surface (`/_fabric*`, `/stats/_fabric*`, `/browser-changes/_fabric*`):**
-  Dispatched in `functions/_middleware.js` through `functions/_lib/fabric/router.js`.
+  Dispatched by the `fabric()` plugin (`functions/_lib/fabric/plugin.js`) in `functions/_middleware.js`, through `functions/_lib/fabric/router.js`.
   - **Source & data exposure:** Only allowlisted public text files emitted at build time by `tools/fabric-build.mjs` into `public/_fabric-manifest.json` and `public/_fabric-src/<sha256>.txt` (zero `.html` files in `_fabric-src/`, zero `.env`/`.dev.vars`/binary files) are served as `text/plain; charset=utf-8` with `X-Content-Type-Options: nosniff`. `Access-Control-Allow-Origin: *` is emitted only on unauthenticated `GET` non-HTML responses.
   - **Pull request capability URLs:** `GET <scope>/_fabric/pull-requests/status/:code` validates UUID format before querying D1, returns JSON for programmatic callers, and serves a scriptless HTML view (`default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`) with `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, no CORS header, and bidi/control character escaping via `plain()`. Owner review link appears only when `verifyAccess()` succeeds.
   - **Inbox & webhook SSRF defense:** `POST <scope>/_fabric/inbox` is rate-limited atomically in D1 (`fabric_rate_events`, fail-closed). `Reply-To` webhooks are restricted by `isPublicWebhookUrl()` to `https://` on port 443 with no credentials, loopback, private IP literals, or internal hostnames, and must echo a random challenge with `redirect: "error"` and a 5s timeout before replies are sent.
   - **Standalone HTML tool previews:** `/_fabric/code` runs external `/js/fabric-code.js` (no inline scripts) and renders editable tool previews inside `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">` backed by opaque-origin `blob:` URLs.
   - **Admin endpoints (`/api/admin/fabric/*` and `/_fabric/admin/*`):** Browser routes under `/api/admin/fabric/*` require `verifyAccess()` (plus `isSameOrigin()` on `POST`). Agent routes under `/_fabric/admin/*` require constant-time `Authorization: Bearer <FABRIC_AGENT_TOKEN>`, fail closed when unset (`503`) or invalid (`401`), emit no CORS header, and set `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex, nofollow`. All mutations log to `admin_actions`. Optional outbound event forwarding uses `FABRIC_AGENT_WEBHOOK_URL` (validated by `isPublicWebhookUrl()` with `redirect: "error"` and a 5s timeout). Optional GitHub PR creation requires `GITHUB_PR_TOKEN`.
+- **In-page essay editor (`/api/editor`):** The author's site session cookie, not
+  Cloudflare Access, is what authorizes it. `isSiteAuthor()` checks the linked
+  identities in `SITE_AUTHOR_IDENTITIES`, and `POST` also requires
+  `isSameOrigin()`. Someone holding that cookie, or script running on the origin
+  while the author is signed in, can open a GitHub pull request that changes the
+  body of one published essay. The server picks the file from the build
+  manifest, front matter is refused, and nothing here can merge or publish.
+  Every save is stored in `fabric_pull_requests` and logged to `admin_actions`
+  as `author:<id>`. There is no rate limit on it.
 
 ## 8. Review triggers
 
