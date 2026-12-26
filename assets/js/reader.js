@@ -408,6 +408,12 @@ const renderItem = (item, depth = 0) => {
     author.textContent = "Author";
     meta.append(author);
   }
+  if (item.isAgent) {
+    const agentBadge = document.createElement("span");
+    agentBadge.className = "reader-badge";
+    agentBadge.textContent = "Agent";
+    meta.append(agentBadge);
+  }
   meta.append(when);
   if (item.mine && STATUS_LABELS[item.status]) {
     const badge = document.createElement("span");

@@ -363,6 +363,7 @@ export function publicAnnotation(row, { mine = false } = {}) {
   };
   if (row.parent_id) out.parentId = row.parent_id;
   if (row.is_site_author) out.isAuthor = true;
+  if (row.reader === "agent:paul") out.isAgent = true;
   if (mine) {
     out.mine = true;
     out.status = row.status;

@@ -43,6 +43,7 @@ import {
 import { getSessionUser } from "../../_lib/auth.js";
 import { isSiteAuthor } from "../../_lib/site-author.js";
 import { notifyAnnotation } from "../../_lib/notify.js";
+import { syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
 
 const ID_RE = /^[0-9a-f]{32}$/;
 
@@ -227,6 +228,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const sending = notifyAnnotation(env, { row, origin: url.origin, isAuthor: author });
     if (typeof waitUntil === "function") waitUntil(sending);
     else await sending;
+  }
+
+  // Tie approved comments/notes from Paul or trusted readers into the Fabric
+  // inbox and wake the owner's agent (never on pending/untrusted comments).
+  if (needsBody && row.status === "approved" && (author || Boolean(user?.trusted))) {
+    try {
+      await syncAnnotationToInboxAndWakeAgent({
+        db,
+        env,
+        origin: url.origin,
+        row,
+        isAuthor: author,
+        isTrusted: Boolean(user?.trusted),
+        event: "created",
+        waitUntil,
+      });
+    } catch (err) {
+      console.warn("fabric comment bridge skipped:", err?.message ?? err);
+    }
   }
 
   const headers = reader.isNew ? { "Set-Cookie": readerCookieHeader(reader.id) } : {};

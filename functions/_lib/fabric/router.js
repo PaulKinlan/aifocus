@@ -23,6 +23,7 @@ import {
   handleAgentWhoami,
   resolveContributorAgent,
 } from "./agents.js";
+import { readCommentThread, replyToCommentThread } from "./comments.js";
 import { handleInboxGet, handleInboxPost } from "./inbox.js";
 import {
   confirmReplyTo,
@@ -923,6 +924,43 @@ export async function handleFabricRequest(context) {
         threadId: body?.threadId,
         body: body?.body,
         // The bearer token identifies the agent, never Paul, whatever role the body asks for.
+        role: "agent",
+      });
+      if (!result.ok) {
+        return json({ error: result.error }, result.status || 400, adminHeaders);
+      }
+      return json(result, 200, adminHeaders);
+    }
+
+    if (subpath === "admin/comment-thread" && method === "GET") {
+      const result = await readCommentThread(db, {
+        threadId: url.searchParams.get("threadId") || undefined,
+        commentId: url.searchParams.get("commentId") || undefined,
+      });
+      if (!result.ok) {
+        return json({ error: result.error }, result.status || 400, adminHeaders);
+      }
+      return json(result, 200, adminHeaders);
+    }
+
+    if (subpath === "admin/comment-reply" && method === "POST") {
+      const bytes = await readBoundedBytes(request, MAX_ADMIN_BODY_BYTES);
+      if (!bytes) {
+        return json({ error: "Payload exceeds the 32 KB limit" }, 413, adminHeaders);
+      }
+      let body;
+      try {
+        body = JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return json({ error: "Invalid JSON" }, 400, adminHeaders);
+      }
+      const result = await replyToCommentThread({
+        db,
+        actor: auth.actor,
+        threadId: String(body?.threadId || ""),
+        parentCommentId: body?.parentCommentId ? String(body.parentCommentId) : null,
+        body: body?.body,
+        visibility: body?.visibility === "public" ? "public" : "inbox_only",
         role: "agent",
       });
       if (!result.ok) {

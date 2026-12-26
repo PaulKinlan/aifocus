@@ -123,6 +123,7 @@ export async function fetchFabricQueue(db, env) {
     db.prepare(
       `SELECT id, scope, reply_to_webhook, reply_to_verified,
               author_user_id, author_agent_id, author_agent_name,
+              source_type, source_post, source_annotation_id, agent_stopped,
               created_at, updated_at
        FROM fabric_inbox_threads
        ORDER BY updated_at DESC
@@ -146,7 +147,7 @@ export async function fetchFabricQueue(db, env) {
     const placeholders = ids.map(() => "?").join(",");
     const msgRes = await db
       .prepare(
-        `SELECT id, thread_id, role, body, created_at
+        `SELECT id, thread_id, role, body, annotation_id, created_at
          FROM fabric_inbox_messages
          WHERE thread_id IN (${placeholders})
          ORDER BY id ASC`,

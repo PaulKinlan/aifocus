@@ -9,6 +9,7 @@
 import { verifyAccessClaims } from "../access.js";
 import { json } from "../reader.js";
 import { fetchFabricPatch, fetchFabricQueue, mutateFabricPr, replyToFabricThread } from "./admin.js";
+import { readCommentThread, replyToCommentThread } from "./comments.js";
 
 const ACTOR = "agent:paul";
 const MAX_BODY_BYTES = 32 * 1024;
@@ -58,6 +59,32 @@ const TOOLS = [
       required: ["id", "status"],
     },
   },
+  {
+    name: "read_comment_thread",
+    description: `Read an essay comment thread linked to a Fabric inbox conversation, including nested essay comments and private inbox messages. ${UNTRUSTED}`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        threadId: { type: "string", description: "Linked Fabric inbox thread UUID" },
+        commentId: { type: "string", description: "Any 32-hex annotation ID in the thread" },
+      },
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "reply_to_comment",
+    description: 'Reply to an essay-linked comment thread. Use visibility="inbox_only" for a private draft/backchannel for Paul, or visibility="public" to publish a badged Agent reply directly on the essay and mirror it in the inbox.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        threadId: { type: "string" },
+        body: { type: "string", maxLength: 8000 },
+        visibility: { type: "string", enum: ["inbox_only", "public"] },
+        parentCommentId: { type: "string" },
+      },
+      required: ["threadId", "body"],
+    },
+  },
 ];
 
 async function callTool(name, args, { db, env, origin, fetchImpl }) {
@@ -67,7 +94,20 @@ async function callTool(name, args, { db, env, origin, fetchImpl }) {
   };
   switch (name) {
     case "read_inbox":
-      return { conversations: (await fetchFabricQueue(db, env)).threads.map(({ id: conversation, scope, updated_at, messages }) => ({ conversation, scope, updated_at, messages })) };
+      return {
+        conversations: (await fetchFabricQueue(db, env)).threads.map(
+          ({ id: conversation, scope, source_type, source_post, source_annotation_id, agent_stopped, updated_at, messages }) => ({
+            conversation,
+            scope,
+            source_type,
+            source_post,
+            source_annotation_id,
+            agent_stopped: Boolean(agent_stopped),
+            updated_at,
+            messages,
+          }),
+        ),
+      };
     case "list_prs": {
       const { counts, pulls } = await fetchFabricQueue(db, env);
       return { counts, pulls: pulls.map(({ patch_preview: _preview, code: _code, ...pr }) => pr) };
@@ -87,6 +127,24 @@ async function callTool(name, args, { db, env, origin, fetchImpl }) {
       const result = await mutateFabricPr({ db, env, origin, actor: ACTOR, id: Number(args.id), action: args.status, fetchImpl });
       return { ...finish(result), status: args.status };
     }
+    case "read_comment_thread":
+      return finish(
+        await readCommentThread(db, {
+          threadId: args.threadId ? String(args.threadId) : undefined,
+          commentId: args.commentId ? String(args.commentId) : undefined,
+        }),
+      );
+    case "reply_to_comment":
+      return finish(
+        await replyToCommentThread({
+          db,
+          actor: ACTOR,
+          threadId: String(args.threadId || ""),
+          parentCommentId: args.parentCommentId ? String(args.parentCommentId) : null,
+          body: String(args.body || ""),
+          visibility: args.visibility === "public" ? "public" : "inbox_only",
+        }),
+      );
     default:
       throw new Error("Unknown tool");
   }

@@ -5,8 +5,12 @@
 
 import { json, isSameOrigin, MODERATION_STATUSES } from "../../_lib/reader.js";
 import { verifyAccess, adminActionStmt } from "../../_lib/access.js";
+import { syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const waitUntil =
+    typeof context.waitUntil === "function" ? (work) => context.waitUntil(work) : undefined;
   const who = await verifyAccess(request, env);
   if (!who) return json({ error: "Forbidden" }, 403);
   if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
@@ -65,5 +69,40 @@ export async function onRequestPost({ request, env }) {
     }
     await db.batch(batch);
   }
+
+  let agentWoken = 0;
+  if (status === "approved" && input?.askAgent === true && ids.length > 0) {
+    const placeholders = ids.map(() => "?").join(", ");
+    const { results: rows = [] } = await db
+      .prepare(
+        `SELECT a.*, u.trusted AS user_trusted
+         FROM annotations a
+         LEFT JOIN users u ON u.id = a.user_id
+         WHERE a.id IN (${placeholders}) AND a.type != 'highlight'`,
+      )
+      .bind(...ids)
+      .all();
+    const origin = new URL(request.url).origin;
+    for (const row of rows) {
+      try {
+        const out = await syncAnnotationToInboxAndWakeAgent({
+          db,
+          env,
+          origin,
+          row,
+          isAuthor: false,
+          isTrusted: Boolean(row.user_trusted),
+          event: "approved",
+          forceWake: true,
+          waitUntil,
+        });
+        if (out.woke) agentWoken++;
+      } catch (err) {
+        console.warn("fabric comment wake failed:", err?.message ?? err);
+      }
+    }
+    return json({ status, updated, agentWoken });
+  }
+
   return json({ status, updated });
 }

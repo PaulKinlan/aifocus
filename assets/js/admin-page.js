@@ -17,9 +17,18 @@ if (location.hash === "#fabric") {
   for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.status === current));
 
   const ACTIONS = {
-    pending: [["approved", "Approve"], ["rejected", "Reject"], ["spam", "Spam"]],
+    pending: [
+      ["approved", "Approve"],
+      ["approved", "Approve & ask agent", { askAgent: true }],
+      ["rejected", "Reject"],
+      ["spam", "Spam"],
+    ],
     approved: [["rejected", "Unpublish"]],
-    rejected: [["approved", "Approve"], ["spam", "Spam"]],
+    rejected: [
+      ["approved", "Approve"],
+      ["approved", "Approve & ask agent", { askAgent: true }],
+      ["spam", "Spam"],
+    ],
     spam: [["approved", "Approve"], ["rejected", "Not spam, reject"]],
   };
 
@@ -97,11 +106,11 @@ if (location.hash === "#fabric") {
 
     const actions = document.createElement("div");
     actions.className = "mod-actions";
-    for (const [status, label] of ACTIONS[current] ?? []) {
+    for (const [status, label, extra] of ACTIONS[current] ?? []) {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
-      button.addEventListener("click", () => moderate([item.id], status));
+      button.addEventListener("click", () => moderate([item.id], status, extra));
       actions.append(button);
     }
     if (item.author_id) {
@@ -135,9 +144,9 @@ if (location.hash === "#fabric") {
     }
   };
 
-  const moderate = async (ids, status) => {
+  const moderate = async (ids, status, extra = {}) => {
     try {
-      await api("/api/admin/moderate", { method: "POST", body: JSON.stringify({ ids, status }) });
+      await api("/api/admin/moderate", { method: "POST", body: JSON.stringify({ ids, status, ...extra }) });
       await load();
     } catch (err) {
       statusEl.textContent = `Could not update: ${err.message}`;

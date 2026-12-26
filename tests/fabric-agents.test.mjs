@@ -18,6 +18,7 @@ const MIGRATIONS = [
   "0019_fabric_webhook_secret.sql",
   "0020_fabric_pr_followup.sql",
   "0021_fabric_agents_and_guids.sql",
+  "0022_fabric_comment_bridge.sql",
 ].map((f) => fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)));
 
 const ORIGIN = "https://aifoc.us";

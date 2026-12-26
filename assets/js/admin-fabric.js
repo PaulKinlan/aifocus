@@ -127,9 +127,10 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     return (data.threads || []).filter((t) => {
       if (scopeFilter !== "all" && (t.scope || "/") !== scopeFilter) return false;
       if (inboxFilter === "needs" && !threadNeedsReply(t)) return false;
+      if (inboxFilter === "comments" && t.source_type !== "comment") return false;
       if (inboxFilter === "webhook" && !t.reply_to_verified) return false;
       if (q) {
-        const hay = [t.id, t.scope, ...(t.messages || []).map((m) => m.body)].join(" ").toLowerCase();
+        const hay = [t.id, t.scope, t.source_post || "", ...(t.messages || []).map((m) => m.body)].join(" ").toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -190,7 +191,9 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     }
 
     const scopePrefix = active.scope && active.scope !== "/" ? active.scope : "";
-    const rawPath = safePostPath(`${scopePrefix}/_fabric/inbox/${active.id}`);
+    const isCommentThread = active.source_type === "comment" && Boolean(active.source_post);
+    const essayPath = isCommentThread ? safePostPath(active.source_post) : null;
+    const rawPath = !isCommentThread ? safePostPath(`${scopePrefix}/_fabric/inbox/${active.id}`) : null;
 
     const headMeta = el(
       "div",
@@ -204,20 +207,49 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
           render();
         },
       }),
-      el("strong", { text: `Thread ${active.id.slice(0, 8)}` }),
+      el("strong", { text: isCommentThread ? `Comment on ${active.source_post}` : `Thread ${active.id.slice(0, 8)}` }),
       verifiedAuthorBadge(active.verifiedAuthor),
       active.verifiedAuthor?.trusted ? el("span", { className: "fab-tag fab-tag-accent", text: "trusted" }) : null,
-      el("span", { className: "fab-tag", text: active.scope || "/" }),
-      active.reply_to_webhook
-        ? el("span", {
-            className: active.reply_to_verified ? "fab-tag fab-tag-accent" : "fab-tag fab-tag-warn",
-            text: active.reply_to_verified ? "Signed webhook" : "Unverified webhook",
-          })
-        : el("span", { className: "fab-tag", text: "Poll only" }),
+      active.agent_stopped ? el("span", { className: "fab-tag fab-tag-warn", text: "Muted" }) : null,
+      !isCommentThread ? el("span", { className: "fab-tag", text: active.scope || "/" }) : null,
+      isCommentThread
+        ? el("span", { className: "fab-tag fab-tag-accent", text: "Essay comment" })
+        : active.reply_to_webhook
+          ? el("span", {
+              className: active.reply_to_verified ? "fab-tag fab-tag-accent" : "fab-tag fab-tag-warn",
+              text: active.reply_to_verified ? "Signed webhook" : "Unverified webhook",
+            })
+          : el("span", { className: "fab-tag", text: "Poll only" }),
       el("span", { text: `${(active.messages || []).length} messages` }),
     );
 
     const headActions = el("div", { className: "mod-actions" });
+    if (essayPath) {
+      const a = el("a", { text: "Open essay", rel: "noreferrer" });
+      a.href = safePostPath(essayPath);
+      headActions.append(a);
+    }
+    if (isCommentThread) {
+      const stopped = Boolean(active.agent_stopped);
+      headActions.append(
+        el("button", {
+          type: "button",
+          text: stopped ? "Resume agent" : "Stop agent",
+          onClick: async () => {
+            try {
+              await api("/api/admin/fabric/comment", {
+                method: "POST",
+                body: JSON.stringify({ action: stopped ? "resume" : "stop", threadId: active.id }),
+              });
+              feedbackEl.textContent = stopped ? "Agent resumed on this thread." : "Agent muted on this thread.";
+              await load({ preserveSelection: true });
+            } catch (err) {
+              feedbackEl.textContent = `Could not update agent state: ${err.message}`;
+            }
+          },
+        }),
+      );
+    }
     if (rawPath) {
       const a = el("a", { text: "Raw thread", rel: "noreferrer" });
       a.href = safePostPath(rawPath);
@@ -233,16 +265,39 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
           : m.role === "agent"
             ? "fab-msg fab-msg-agent"
             : "fab-msg";
+      const headRight = el("div", { className: "fab-row-sub" });
+      if (isCommentThread && m.annotation_id) {
+        headRight.append(el("span", { className: "fab-tag", text: "Published" }));
+      } else if (isCommentThread && m.role === "agent" && !m.annotation_id) {
+        headRight.append(el("span", { className: "fab-tag fab-tag-accent", text: "Inbox draft" }));
+        headRight.append(
+          el("button", {
+            type: "button",
+            text: "Publish to essay",
+            onClick: async (ev) => {
+              const btn = ev.currentTarget;
+              btn.disabled = true;
+              try {
+                await api("/api/admin/fabric/comment", {
+                  method: "POST",
+                  body: JSON.stringify({ action: "publish", threadId: active.id, messageId: m.id }),
+                });
+                feedbackEl.textContent = "Published agent reply to the essay.";
+                await load({ preserveSelection: true });
+              } catch (err) {
+                btn.disabled = false;
+                feedbackEl.textContent = `Publish failed: ${err.message}`;
+              }
+            },
+          }),
+        );
+      }
+      headRight.append(el("time", { text: new Date(m.created_at).toLocaleString() }));
       body.append(
         el(
           "article",
           { className: cls },
-          el(
-            "div",
-            { className: "fab-msg-head" },
-            el("strong", { text: roleLabel }),
-            el("time", { text: new Date(m.created_at).toLocaleString() }),
-          ),
+          el("div", { className: "fab-msg-head" }, el("strong", { text: roleLabel }), headRight),
           el("p", { className: "fab-msg-body", text: m.body }),
         ),
       );
@@ -250,13 +305,15 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
 
     const replyBox = el("textarea", {
       rows: 3,
-      placeholder: "Write a reply as Paul… (Ctrl/Cmd+Enter to send)",
+      placeholder: isCommentThread
+        ? "Write a private note to your agent or reply publicly on the essay… (Ctrl/Cmd+Enter sends to inbox)"
+        : "Write a reply as Paul… (Ctrl/Cmd+Enter to send)",
       ariaLabel: `Reply to thread ${active.id}`,
     });
     const sendBtn = el("button", {
       type: "button",
-      className: "fab-primary",
-      text: "Send reply",
+      className: isCommentThread ? undefined : "fab-primary",
+      text: isCommentThread ? "Send to inbox" : "Send reply",
     });
 
     const sendReply = async () => {
@@ -281,6 +338,35 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       }
     };
     sendBtn.addEventListener("click", sendReply);
+
+    let publicBtn = null;
+    if (isCommentThread) {
+      publicBtn = el("button", {
+        type: "button",
+        className: "fab-primary",
+        text: "Reply on essay",
+      });
+      publicBtn.addEventListener("click", async () => {
+        const text = replyBox.value.trim();
+        if (!text) return;
+        publicBtn.disabled = true;
+        feedbackEl.textContent = "Publishing reply to essay…";
+        try {
+          await api("/api/admin/fabric/comment", {
+            method: "POST",
+            body: JSON.stringify({ action: "reply_public", threadId: active.id, body: text }),
+          });
+          feedbackEl.textContent = "Reply published on the essay and mirrored in the inbox.";
+          replyBox.value = "";
+          await load({ preserveSelection: true });
+        } catch (err) {
+          feedbackEl.textContent = `Public reply failed: ${err.message}`;
+        } finally {
+          publicBtn.disabled = false;
+        }
+      });
+    }
+
     replyBox.addEventListener("keydown", (ev) => {
       if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
         ev.preventDefault();
@@ -288,6 +374,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       }
     });
 
+    const composerActions = el("div", { className: "mod-actions" }, sendBtn, publicBtn);
     const composer = el(
       "div",
       { className: "fab-composer" },
@@ -297,11 +384,13 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
         { className: "fab-composer-foot" },
         el("span", {
           className: "fab-composer-hint",
-          text: active.reply_to_verified
-            ? "Delivers a signed fabric-signature webhook to the sender."
-            : "Saved to the thread for the sender to poll via ETag.",
+          text: isCommentThread
+            ? "Send to inbox stays private; Reply on essay posts publicly."
+            : active.reply_to_verified
+              ? "Delivers a signed fabric-signature webhook to the sender."
+              : "Saved to the thread for the sender to poll via ETag.",
         }),
-        sendBtn,
+        composerActions,
       ),
     );
 
@@ -547,7 +636,8 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     const filterItems =
       view === "inbox"
         ? [
-            ["needs", "Needs reply"],
+            ["needs", "Needs"],
+            ["comments", "Comments"],
             ["all", "All"],
             ["webhook", "Webhook"],
           ]
@@ -653,7 +743,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
                 "div",
                 { className: "fab-row-top" },
                 needs ? el("span", { className: "fab-dot", ariaLabel: "Needs reply" }) : null,
-                el("span", { text: t.scope || "/" }),
+                el("span", { text: t.source_type === "comment" && t.source_post ? t.source_post : t.scope || "/" }),
                 el("span", { className: "fab-row-time", text: relativeTime(t.updated_at) }),
               ),
               el("div", { className: "fab-row-title", text: latestVisitorSnippet(t) }),
@@ -661,6 +751,8 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
                 "div",
                 { className: "fab-row-sub" },
                 el("span", { text: `${(t.messages || []).length} msg` }),
+                t.source_type === "comment" ? el("span", { className: "fab-tag fab-tag-accent", text: "comment" }) : null,
+                t.agent_stopped ? el("span", { className: "fab-tag fab-tag-warn", text: "muted" }) : null,
                 t.verifiedAuthor ? el("span", { className: "fab-tag fab-tag-accent", text: t.verifiedAuthor.agentName || t.verifiedAuthor.displayName }) : null,
                 t.reply_to_verified ? el("span", { className: "fab-tag fab-tag-accent", text: "webhook" }) : null,
               ),
