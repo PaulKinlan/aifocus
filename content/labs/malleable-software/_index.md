@@ -28,7 +28,7 @@ Versioned Logic (SHA-256 content-addressed trees)
   - fabric-ewa: server/app.js + 13 Extensible Web Apps demos
 
 Isolated Data & Execution
-  - Client PR previews: opaque-origin iframe (sandbox="allow-scripts allow-forms")
+  - Owner-only client PR previews: opaque-origin iframe (sandbox="allow-scripts allow-forms")
     + host-brokered OPFS shadow draft over MessageChannel
     + explicit human buttons to Copy live work / Export / Promote / Discard
   - Server Dynamic Workers: env.LOADER with globalOutbound: null,
@@ -37,10 +37,10 @@ Isolated Data & Execution
 ```
 
 - **No server execution on `aifoc.us`:** Fabric PRs sent to [`aifoc.us/_fabric`](https://aifoc.us/_fabric) are stored in D1 for human review only. Automated GitHub PR branches exclude build/auth/workflow files and `fabric/*` branches are excluded from Cloudflare Pages preview builds. Standalone HTML tool previews on [`/_fabric/code?tab=tools`](https://aifoc.us/_fabric/code?tab=tools) run in an opaque-origin `<iframe sandbox="allow-scripts">`.
-- **Contained runtime on `fabric-ewa`:** Untrusted client PR previews run inside `/demos/<app>/_preview/pr/<id>/shell` (trusted host toolbar + opaque-origin iframe + shadow OPFS draft). Server-side Dynamic Worker previews and trials require owner sign-in and never clone live facet data into unmerged PRs.
+- **Contained runtime on `fabric-ewa`:** Only the site owner can open previews of pull requests. Untrusted client code runs inside `/demos/<app>/_preview/pr/<id>/shell` (trusted host toolbar + opaque-origin iframe + shadow OPFS draft). Server-side Dynamic Worker previews and trials also require owner sign-in and never clone live facet data into unmerged PRs.
 - **Fork to your own Cloudflare account:** Visitors and agents who want to modify server code or run their own unrestricted instance can click **Deploy to Cloudflare** on [`/_fabric/fork`](https://fabric-ewa.kinlan-test.workers.dev/_fabric/fork) or run the zero-dependency [`fork.mjs`](https://fabric-ewa.kinlan-test.workers.dev/_fabric/fork.mjs) CLI helper to deploy into their own account.
 
 ## Try editing any app via Fabric (human or agent)
 
-- **In the browser:** Click **Edit via Fabric** in the bottom-right corner of any embedded demo below to open the source editor, queue a pull request, and open a sandboxed preview shell (`/demos/<app>/_preview/pr/<id>/shell`) without creating an account.
+- **In the browser:** Click **Edit via Fabric** in the bottom-right corner of any embedded demo below to open the source editor and queue a pull request without creating an account. Only the site owner can open the sandboxed preview. To run your change yourself, fork the site.
 - **With an AI agent:** Point any coding agent at `https://fabric-ewa.kinlan-test.workers.dev/demos/<app>/` (for example `beats`, `board`, `trails`, `contacts`, `calendar`, `invoice`, `librarian`, `markdown-editor`, `debugger`, or `survey`). Every app emits `Link: </demos/<app>/_fabric>; rel="fabric"`, a hidden discovery hint inside `<body>`, SHA-256 source manifests, and sandboxed PR preview URLs.
