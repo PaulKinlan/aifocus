@@ -28,7 +28,7 @@ async function getKeys(domain, fetchImpl) {
   if (certCache.domain === domain && certCache.keys && now - certCache.fetchedAt < CERT_TTL_MS) {
     return certCache.keys;
   }
-  const res = await fetchImpl(`https://${domain}/cdn-cgi/access/certs`);
+  const res = await fetchImpl(`https://${domain}/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(`Access certs: HTTP ${res.status}`);
   const { keys = [] } = await res.json();
   certCache = { domain, keys, fetchedAt: now };
@@ -40,9 +40,13 @@ export function resetAccessCache() {
 }
 
 // Returns the verified identity ({ email }) or null.
-export async function verifyAccess(request, env, { fetchImpl = fetch, now = Date.now() } = {}) {
-  const domain = env?.ACCESS_TEAM_DOMAIN;
-  const aud = env?.ACCESS_AUD;
+export async function verifyAccess(request, env, options) {
+  const claims = await verifyAccessClaims(request, env?.ACCESS_TEAM_DOMAIN, env?.ACCESS_AUD, options);
+  return claims && { email: claims.email || claims.sub || "unknown" };
+}
+
+// Returns the claims of a valid token for the Access application with this audience, or null.
+export async function verifyAccessClaims(request, domain, aud, { fetchImpl = fetch, now = Date.now() } = {}) {
   if (!domain || !aud) return null;
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!token) return null;
@@ -100,7 +104,7 @@ export async function verifyAccess(request, env, { fetchImpl = fetch, now = Date
   if (typeof payload.exp !== "number" || payload.exp < seconds) return null;
   if (typeof payload.nbf === "number" && payload.nbf > seconds + 60) return null;
 
-  return { email: payload.email || payload.sub || "unknown" };
+  return payload;
 }
 
 export function randomId() {
