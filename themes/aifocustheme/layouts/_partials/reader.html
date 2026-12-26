@@ -11,7 +11,12 @@ Signed-in readers can reply to comments; replies nest without a depth limit
 and follow the same moderation rules. The writer always sees their
 own; other readers see them once approved.
 */}}
-<section class="reader" id="reader" data-post="{{ .RelPermalink }}" aria-labelledby="reader-heading" hidden>
+{{- $editor := "" }}
+{{- with resources.Get "js/essay-editor.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "format" "esm" "targetPath" "js/essay-editor.js" }}
+  {{- $editor = (. | js.Build $opts | fingerprint).RelPermalink }}
+{{- end }}
+<section class="reader" id="reader" data-post="{{ .RelPermalink }}" data-editor="{{ $editor }}" aria-labelledby="reader-heading" hidden>
   <h2 id="reader-heading">Reader responses</h2>
   <div class="reader-reactions" role="group" aria-label="Reactions to this essay">
     <button type="button" class="reader-reaction" data-kind="useful" aria-pressed="false">👍 Useful <span class="reader-count">0</span></button>
@@ -157,6 +162,33 @@ own; other readers see them once approved.
 .e-content.reader-has-margin-notes { position: relative; }
 .reader-has-margin-notes .reader-margin-notes { position: absolute; left: calc(100% + 2rem); width: 15rem; margin: 0; }
 .reader-has-margin-notes .reader-margin-notes summary { display: none; }
+/* In-page editor (essay-editor.js), for the site's author only. */
+.essay-editable { cursor: text; outline: 1px dashed transparent; outline-offset: .35rem; }
+.essay-editable:hover, .essay-editable:focus-within { outline-color: var(--control-line); }
+.essay-editable a { cursor: text; }
+.essay-editor-changed { outline: 1px dashed var(--link); }
+.essay-editor-removed { color: var(--muted); }
+/* Pressing the text opens it; this is the same for keyboards and screen readers. */
+.essay-editor-key:not(:focus-visible) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.essay-editor-box { display: block; box-sizing: border-box; width: 100%; height: auto; min-block-size: 3lh; font: inherit; line-height: inherit; padding: .5rem; field-sizing: content; }
+@supports not (field-sizing: content) { .essay-editor-box { min-block-size: 10lh; } }
+.essay-editor-whole { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; min-block-size: 60vh; }
+.essay-editor-block, .essay-editor-lost { margin-block: 1rem; }
+.essay-editor-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem; }
+.essay-editor-actions button, .essay-editor-bar button { min-height: 2.75rem; }
+.essay-editor-primary { font-weight: 600; background: var(--link); color: var(--background); border-color: var(--link); }
+.essay-editor-start { margin-block: 1rem; }
+.essay-editor-bar { position: fixed; inset: auto 0 0; z-index: 45; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem max(1rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: var(--background); border-top: 1px solid var(--control-line); }
+.essay-editor-bar[hidden] { display: none; }
+body:has(.essay-editor-bar:not([hidden])) { padding-bottom: 8rem; }
+body:has(.essay-editor-bar:not([hidden])) .fabric-dock { display: none; }
+.essay-editor-status { flex: 1 1 14rem; }
+.essay-editor-dialog { width: min(44rem, calc(100vw - 2rem)); max-height: 85dvh; margin: auto; padding: 1.25rem; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--background); color: var(--color); overflow: auto; box-sizing: border-box; }
+.essay-editor-dialog :is(h2, h3) { margin-top: 0; }
+.essay-editor-dialog input { width: 100%; box-sizing: border-box; }
+.essay-editor-change { margin-block: .75rem; }
+.essay-editor-change del, .essay-editor-change ins { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+.essay-editor-change ins { margin-top: .35rem; }
 </style>
 {{- with resources.Get "js/reader.js" }}
   {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/reader.js" }}

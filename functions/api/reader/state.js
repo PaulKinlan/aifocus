@@ -160,6 +160,7 @@ export async function onRequestGet({ request, env }) {
     notes,
     comments,
     viewer: publicUser(user),
+    ...(user && authorIds.has(user.id) ? { canEdit: true } : {}),
     providers: configuredProviders(env),
   }, 200, cacheHeaders);
 }

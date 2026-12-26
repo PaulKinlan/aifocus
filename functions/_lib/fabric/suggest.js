@@ -32,30 +32,19 @@ function countOf(text, needle) {
   return text.split(needle).length - 1;
 }
 
-// Build the `changes` entry for one suggestion. `old` has to be unique in the
-// essay's words, but a pull request needs it unique in the whole file, and the
-// front matter often repeats a sentence. In that case whole lines around the
-// match are added until the text is unique in the file.
-export function buildSuggestionChange(path, source, oldText, newText) {
-  const start = bodyOffset(source);
-  const body = source.slice(start);
-  const found = countOf(body, oldText);
-  if (found !== 1) {
-    throw Object.assign(
-      new Error(`\`old\` occurs ${found} times in the essay's text. It has to occur exactly once.`),
-      { status: 422 },
-    );
-  }
-  const at = start + body.indexOf(oldText);
-  let from = at;
-  let to = at + oldText.length;
-  while (countOf(source, source.slice(from, to)) > 1) {
-    const previousLine = from > start ? source.lastIndexOf("\n", from - 2) + 1 : start;
+// Build a `changes` entry that replaces source[start, end). A pull request needs
+// `old` to be unique in the whole file, and the front matter often repeats a
+// sentence, so whole lines around the text are added until it is. Lines before
+// `floor` (the end of the front matter) are never included.
+export function uniqueChange(path, source, start, end, newText, floor) {
+  let from = start;
+  let to = end;
+  while (from === to || countOf(source, source.slice(from, to)) > 1) {
+    const nextFrom = from > floor ? Math.max(floor, source.lastIndexOf("\n", Math.max(0, from - 2)) + 1) : floor;
     const nextBreak = source.indexOf("\n", to + 1);
     const nextTo = nextBreak === -1 ? source.length : nextBreak;
-    const nextFrom = Math.max(start, previousLine);
     if (nextFrom === from && nextTo === to) {
-      throw Object.assign(new Error("`old` can't be told apart from the page's metadata"), {
+      throw Object.assign(new Error("This text can't be told apart from the page's metadata"), {
         status: 422,
       });
     }
@@ -65,13 +54,27 @@ export function buildSuggestionChange(path, source, oldText, newText) {
   return {
     path,
     old: source.slice(from, to),
-    new: source.slice(from, at) + newText + source.slice(at + oldText.length, to),
+    new: source.slice(from, start) + newText + source.slice(end, to),
   };
+}
+
+export function buildSuggestionChange(path, source, oldText, newText) {
+  const floor = bodyOffset(source);
+  const body = source.slice(floor);
+  const found = countOf(body, oldText);
+  if (found !== 1) {
+    throw Object.assign(
+      new Error(`\`old\` occurs ${found} times in the essay's text. It has to occur exactly once.`),
+      { status: 422 },
+    );
+  }
+  const at = floor + body.indexOf(oldText);
+  return uniqueChange(path, source, at, at + oldText.length, newText, floor);
 }
 
 // The Markdown build of a page exists only when the essay is published, and
 // names its source file, so drafts and other pages have no suggestions.
-async function essaySource(env, origin, page) {
+export async function essaySource(env, origin, page) {
   if (!env?.ASSETS?.fetch) return null;
   let markdown;
   try {

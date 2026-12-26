@@ -335,6 +335,15 @@ This list is a pointer, not the ledger: `bd list` is authoritative.
   - **Inbox & webhook SSRF defense:** `POST <scope>/_fabric/inbox` is rate-limited atomically in D1 (`fabric_rate_events`, fail-closed). `Reply-To` webhooks are restricted by `isPublicWebhookUrl()` to `https://` on port 443 with no credentials, loopback, private IP literals, or internal hostnames, and must echo a random challenge with `redirect: "error"` and a 5s timeout before replies are sent.
   - **Standalone HTML tool previews:** `/_fabric/code` runs external `/js/fabric-code.js` (no inline scripts) and renders editable tool previews inside `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">` backed by opaque-origin `blob:` URLs.
   - **Admin endpoints (`/api/admin/fabric/*` and `/_fabric/admin/*`):** Browser routes under `/api/admin/fabric/*` require `verifyAccess()` (plus `isSameOrigin()` on `POST`). Agent routes under `/_fabric/admin/*` require constant-time `Authorization: Bearer <FABRIC_AGENT_TOKEN>`, fail closed when unset (`503`) or invalid (`401`), emit no CORS header, and set `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, and `X-Robots-Tag: noindex, nofollow`. All mutations log to `admin_actions`. Optional outbound event forwarding uses `FABRIC_AGENT_WEBHOOK_URL` (validated by `isPublicWebhookUrl()` with `redirect: "error"` and a 5s timeout). Optional GitHub PR creation requires `GITHUB_PR_TOKEN`.
+- **In-page essay editor (`/api/editor`):** The author's site session cookie, not
+  Cloudflare Access, is what authorizes it. `isSiteAuthor()` checks the linked
+  identities in `SITE_AUTHOR_IDENTITIES`, and `POST` also requires
+  `isSameOrigin()`. Someone holding that cookie, or script running on the origin
+  while the author is signed in, can open a GitHub pull request that changes the
+  body of one published essay. The server picks the file from the build
+  manifest, front matter is refused, and nothing here can merge or publish.
+  Every save is stored in `fabric_pull_requests` and logged to `admin_actions`
+  as `author:<id>`. There is no rate limit on it.
 
 ## 8. Review triggers
 

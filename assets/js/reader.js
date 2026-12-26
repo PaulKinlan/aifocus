@@ -586,9 +586,23 @@ const loadBluesky = async () => {
   await loadBlueskyDiscussion(box, post, { shareUrl: blueskyShareIntentUrl({}) });
 };
 
+// The editor is a separate script, so only the site's author downloads it.
+let editorAsked = false;
+const loadEditor = async () => {
+  if (!state.canEdit || editorAsked || !section.dataset.editor) return;
+  editorAsked = true;
+  try {
+    const { mountEssayEditor } = await import(section.dataset.editor);
+    mountEssayEditor({ content, post, api });
+  } catch (err) {
+    console.error("essay editor failed to load", err);
+  }
+};
+
 const refresh = async () => {
   state = await api(`/api/reader/state?post=${encodeURIComponent(post)}`);
   render();
+  loadEditor();
 };
 
 // --- Actions ----------------------------------------------------------------
