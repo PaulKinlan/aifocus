@@ -150,7 +150,7 @@ export function renderPullStatusHtml({ origin, scope, pr, isOwner = false }) {
     ? `<a href="${escapeHtml(pr.github_pr_url)}" rel="noreferrer noopener">GitHub PR</a>`
     : "";
   const ownerLink = isOwner
-    ? `<a href="/admin/#fabric" rel="noreferrer">Review in /admin/</a>`
+    ? `<a href="/admin/fabric/?view=prs&amp;pr=${escapeHtml(pr.id)}" rel="noreferrer">Review in /admin/</a>`
     : "";
   const hasChanges = pr.changes_json && pr.changes_json !== "[]";
   const diffHtml = hasChanges

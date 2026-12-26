@@ -687,10 +687,6 @@ const HREF_PINS = {
     'el("li", {}, el("a", { href: source.url, text: source.title }), " ",', // answer source
     "location.href = run.href;", // selected palette action (includes static commands)
   ],
-  "assets/js/admin-page.js": [
-    "link.href = item.path;", // /api/admin/og/items path
-    "preview.href = `${cardUrl(item.path)}?t=${item.updated_at || Date.now()}`;", // local /og/ builder
-  ],
   "assets/js/reader.js": ["link.href = fragmentLink(item.quote);"], // text fragment builder
   "assets/js/signin.js": ["link.href = startUrl(provider.id, returnTo);"], // local /auth/ builder
   "assets/js/palette-commands.js": [

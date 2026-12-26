@@ -368,7 +368,7 @@ export async function handleInboxPost({
         message: plain(message),
         agentReply: plain(reply),
         replyToVerified: Boolean(replyToVerified),
-        adminUrl: `${origin}/admin/#fabric`,
+        adminUrl: `${origin}/admin/fabric/?view=inbox&thread=${id}`,
       },
       { fetchImpl },
     );
@@ -389,7 +389,7 @@ export async function handleInboxPost({
               "",
               excerpt,
               "",
-              `Review and reply: ${origin}/admin/#fabric`,
+              `Review and reply: ${origin}/admin/fabric/?view=inbox&thread=${id}`,
               `Thread: ${origin}${location}`,
             ].join("\n"),
           });

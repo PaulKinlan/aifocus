@@ -423,7 +423,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       statusUrl,
       hasPatch: Boolean(patchText),
       patchPreview: plain(patchText.slice(0, 4000)),
-      adminUrl: `${origin}/admin/#fabric`,
+      adminUrl: `${origin}/admin/fabric/?view=prs&pr=${id}`,
     });
 
     try {
@@ -442,7 +442,7 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
             "",
             excerpt,
             "",
-            `Review in /admin/: ${origin}/admin/#fabric`,
+            `Review in /admin/: ${origin}/admin/fabric/?view=prs&pr=${id}`,
             `Status page: ${statusUrl}`,
           ].join("\n"),
         });

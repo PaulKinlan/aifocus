@@ -1,5 +1,5 @@
-// /admin/#fabric panel: review Fabric pull requests, download .patch files,
-// optionally open GitHub PRs, and reply to Fabric inbox threads.
+// /admin/fabric/: 2-pane master-detail workspace for managing Fabric inbox
+// threads and reviewing pull requests.
 
 import { safeHref, safePostPath } from "./safe-href.js";
 
@@ -14,8 +14,12 @@ const el = (tag, props = {}, ...children) => {
     } else if (k === "rel") node.setAttribute("rel", String(v));
     else if (k === "target") node.setAttribute("target", String(v));
     else if (k === "download") node.setAttribute("download", String(v));
+    else if (k === "ariaCurrent") node.setAttribute("aria-current", String(v));
+    else if (k === "ariaPressed") node.setAttribute("aria-pressed", String(v));
+    else if (k === "ariaLabel") node.setAttribute("aria-label", String(v));
     else if (k === "disabled") node.disabled = Boolean(v);
     else if (k === "rows") node.rows = Number(v);
+    else if (k === "value") node.value = String(v);
     else node.setAttribute(k, String(v));
   }
   for (const child of children) {
@@ -25,7 +29,59 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+function relativeTime(ts) {
+  const diff = Math.max(0, Date.now() - Number(ts || 0));
+  const mins = Math.floor(diff / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d`;
+  return new Date(ts).toLocaleDateString();
+}
+
+function threadNeedsReply(thread) {
+  const msgs = thread.messages || [];
+  if (msgs.length === 0) return false;
+  return msgs.at(-1).role !== "owner";
+}
+
+function latestVisitorSnippet(thread) {
+  const msgs = thread.messages || [];
+  const lastVisitor = [...msgs].reverse().find((m) => m.role === "visitor") || msgs.at(-1);
+  return String(lastVisitor?.body || "(empty message)").trim().replace(/\s+/g, " ");
+}
+
+function renderDiffView(diffText) {
+  const box = el("div", { className: "fab-diff" });
+  const lines = String(diffText || "").replace(/\r\n/g, "\n").split("\n");
+  for (const line of lines) {
+    const cls = line.startsWith("@@")
+      ? "fab-diff-hunk"
+      : line.startsWith("+") && !line.startsWith("+++")
+        ? "fab-diff-add"
+        : line.startsWith("-") && !line.startsWith("---")
+          ? "fab-diff-del"
+          : "";
+    box.append(el("div", { className: cls || undefined, text: line }));
+  }
+  return box;
+}
+
 export function mountFabricAdmin({ container, statusEl, countEl }) {
+  const params = new URLSearchParams(location.search);
+  let view = params.get("view") === "prs" || params.has("pr") ? "prs" : "inbox";
+  let inboxFilter = "all";
+  let prFilter = "open";
+  let scopeFilter = "all";
+  let searchQuery = "";
+  let selectedThreadId = params.get("thread") || null;
+  let selectedPrId = params.get("pr") ? Number(params.get("pr")) : null;
+  let mobilePane = selectedThreadId || selectedPrId ? "detail" : "list";
+  let data = { pulls: [], threads: [], counts: {}, githubConfigured: false, moderator: "" };
+  let keyHandlerBound = false;
+
   const api = async (path, options = {}) => {
     const res = await fetch(path, {
       ...options,
@@ -44,53 +100,267 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     return body;
   };
 
-  const renderPull = (pr, githubConfigured) => {
-    const scopePrefix = pr.scope && pr.scope !== "/" ? pr.scope : "";
-    const statusPath = safePostPath(`${scopePrefix}/_fabric/pull-requests/status/${pr.code}`);
-    const patchPath = safePostPath(`/api/admin/fabric/patch?id=${encodeURIComponent(String(pr.id))}`);
-    const ghUrl = safeHref(pr.github_pr_url);
+  const syncUrl = () => {
+    const p = new URLSearchParams();
+    p.set("view", view);
+    if (view === "inbox" && selectedThreadId) p.set("thread", selectedThreadId);
+    if (view === "prs" && selectedPrId) p.set("pr", String(selectedPrId));
+    history.replaceState(null, "", `${location.pathname}?${p.toString()}`);
+  };
 
-    const meta = el(
-      "p",
-      { className: "mod-meta" },
-      el("span", { text: `#${pr.id}` }),
-      el("span", { className: "bsky-badge", text: pr.status }),
-      el("span", { text: `scope ${pr.scope || "/"}` }),
-      el("span", { text: `base ${pr.base_version}` }),
-      el("time", { text: new Date(pr.created_at).toLocaleString() }),
-    );
-    if (pr.author_name) meta.append(el("span", { text: `From (unverified): ${pr.author_name}` }));
-    if (pr.has_reply_to) meta.append(el("span", { className: "bsky-badge", text: "Webhook verified" }));
-    if (pr.listed) meta.append(el("span", { className: "bsky-badge", text: "public" }));
-    if (pr.screen && pr.screen !== "safe") {
-      meta.append(el("span", { className: "mod-flag", text: `Screen: ${pr.screen}` }));
+  const filteredThreads = () => {
+    const q = searchQuery.trim().toLowerCase();
+    return (data.threads || []).filter((t) => {
+      if (scopeFilter !== "all" && (t.scope || "/") !== scopeFilter) return false;
+      if (inboxFilter === "needs" && !threadNeedsReply(t)) return false;
+      if (inboxFilter === "webhook" && !t.reply_to_verified) return false;
+      if (q) {
+        const hay = [t.id, t.scope, ...(t.messages || []).map((m) => m.body)].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  };
+
+  const filteredPulls = () => {
+    const q = searchQuery.trim().toLowerCase();
+    return (data.pulls || []).filter((pr) => {
+      if (scopeFilter !== "all" && (pr.scope || "/") !== scopeFilter) return false;
+      if (prFilter !== "all" && pr.status !== prFilter) return false;
+      if (q) {
+        const hay = [String(pr.id), pr.note, pr.author_name, pr.scope].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  };
+
+  const updateHeaderCounts = () => {
+    const openPrs = data.counts?.open ?? 0;
+    const needsReply = (data.threads || []).filter(threadNeedsReply).length;
+    if (countEl) {
+      const total = openPrs + needsReply;
+      countEl.textContent = total ? `(${total})` : "";
+    }
+    if (statusEl && data.moderator) {
+      statusEl.textContent = `Signed in as ${data.moderator} · ${needsReply} awaiting reply · ${openPrs} open PR(s)`;
+    }
+  };
+
+  const renderInboxDetail = (threads, feedbackEl) => {
+    const active =
+      threads.find((t) => t.id === selectedThreadId) ||
+      (threads.length > 0 ? threads[0] : null);
+    if (!active) {
+      return el(
+        "section",
+        { className: "fab-detail-pane" },
+        el("div", { className: "fab-empty", text: "No inbox threads match the current filter." }),
+      );
+    }
+    if (active.id !== selectedThreadId) {
+      selectedThreadId = active.id;
+      syncUrl();
     }
 
-    const patchPreview = pr.patch_preview ?? pr.patch_text ?? "";
-    const hasChanges = Boolean(
-      pr.has_changes || (pr.changes_json && pr.changes_json !== "[]"),
+    const scopePrefix = active.scope && active.scope !== "/" ? active.scope : "";
+    const rawPath = safePostPath(`${scopePrefix}/_fabric/inbox/${active.id}`);
+
+    const headMeta = el(
+      "div",
+      { className: "fab-detail-head-meta" },
+      el("button", {
+        type: "button",
+        className: "fab-back",
+        text: "Back",
+        onClick: () => {
+          mobilePane = "list";
+          render();
+        },
+      }),
+      el("strong", { text: `Thread ${active.id.slice(0, 8)}` }),
+      el("span", { className: "fab-tag", text: active.scope || "/" }),
+      active.reply_to_webhook
+        ? el("span", {
+            className: active.reply_to_verified ? "fab-tag fab-tag-accent" : "fab-tag fab-tag-warn",
+            text: active.reply_to_verified ? "Signed webhook" : "Unverified webhook",
+          })
+        : el("span", { className: "fab-tag", text: "Poll only" }),
+      el("span", { text: `${(active.messages || []).length} messages` }),
     );
 
-    const actions = el("div", { className: "mod-actions" });
+    const headActions = el("div", { className: "mod-actions", style: "margin-top:0" });
+    if (rawPath) {
+      const a = el("a", { text: "Raw thread", rel: "noreferrer" });
+      a.href = safePostPath(rawPath);
+      headActions.append(a);
+    }
+
+    const body = el("div", { className: "fab-detail-body" });
+    for (const m of active.messages || []) {
+      const roleLabel = m.role === "owner" ? "Paul" : m.role === "agent" ? "Agent" : "Visitor";
+      const cls =
+        m.role === "owner"
+          ? "fab-msg fab-msg-owner"
+          : m.role === "agent"
+            ? "fab-msg fab-msg-agent"
+            : "fab-msg";
+      body.append(
+        el(
+          "article",
+          { className: cls },
+          el(
+            "div",
+            { className: "fab-msg-head" },
+            el("strong", { text: roleLabel }),
+            el("time", { text: new Date(m.created_at).toLocaleString() }),
+          ),
+          el("p", { className: "fab-msg-body", text: m.body }),
+        ),
+      );
+    }
+
+    const replyBox = el("textarea", {
+      rows: 3,
+      placeholder: "Write a reply as Paul… (Ctrl/Cmd+Enter to send)",
+      ariaLabel: `Reply to thread ${active.id}`,
+    });
+    const sendBtn = el("button", {
+      type: "button",
+      className: "fab-primary",
+      text: "Send reply",
+    });
+
+    const sendReply = async () => {
+      const text = replyBox.value.trim();
+      if (!text) return;
+      sendBtn.disabled = true;
+      feedbackEl.textContent = "Sending reply…";
+      try {
+        const out = await api("/api/admin/fabric/reply", {
+          method: "POST",
+          body: JSON.stringify({ threadId: active.id, body: text }),
+        });
+        feedbackEl.textContent = out.webhookDelivered
+          ? "Reply saved and delivered to verified webhook."
+          : "Reply saved.";
+        replyBox.value = "";
+        await load({ preserveSelection: true });
+      } catch (err) {
+        feedbackEl.textContent = `Reply failed: ${err.message}`;
+      } finally {
+        sendBtn.disabled = false;
+      }
+    };
+    sendBtn.addEventListener("click", sendReply);
+    replyBox.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter") {
+        ev.preventDefault();
+        sendReply();
+      }
+    });
+
+    const composer = el(
+      "div",
+      { className: "fab-composer" },
+      replyBox,
+      el(
+        "div",
+        { className: "fab-composer-foot" },
+        el("span", {
+          className: "fab-composer-hint",
+          text: active.reply_to_verified
+            ? "Delivers a signed fabric-signature webhook to the sender."
+            : "Saved to the thread for the sender to poll via ETag.",
+        }),
+        sendBtn,
+      ),
+    );
+
+    const pane = el(
+      "section",
+      { className: "fab-detail-pane" },
+      el("div", { className: "fab-detail-head" }, headMeta, headActions),
+      body,
+      composer,
+    );
+    queueMicrotask(() => {
+      body.scrollTop = body.scrollHeight;
+    });
+    return pane;
+  };
+
+  const renderPullDetail = (pulls, feedbackEl) => {
+    const active =
+      pulls.find((p) => p.id === selectedPrId) ||
+      (pulls.length > 0 ? pulls[0] : null);
+    if (!active) {
+      return el(
+        "section",
+        { className: "fab-detail-pane" },
+        el("div", { className: "fab-empty", text: "No pull requests match the current filter." }),
+      );
+    }
+    if (active.id !== selectedPrId) {
+      selectedPrId = active.id;
+      syncUrl();
+    }
+
+    const scopePrefix = active.scope && active.scope !== "/" ? active.scope : "";
+    const statusPath = safePostPath(`${scopePrefix}/_fabric/pull-requests/status/${active.code}`);
+    const patchPath = safePostPath(`/api/admin/fabric/patch?id=${encodeURIComponent(String(active.id))}`);
+    const ghUrl = safeHref(active.github_pr_url);
+    const patchPreview = active.patch_preview ?? active.patch_text ?? "";
+    const hasChanges = Boolean(
+      active.has_changes || (active.changes_json && active.changes_json !== "[]"),
+    );
+
+    const headMeta = el(
+      "div",
+      { className: "fab-detail-head-meta" },
+      el("button", {
+        type: "button",
+        className: "fab-back",
+        text: "Back",
+        onClick: () => {
+          mobilePane = "list";
+          render();
+        },
+      }),
+      el("strong", { text: `PR #${active.id}` }),
+      el("span", { className: "fab-tag fab-tag-accent", text: active.status }),
+      el("span", { className: "fab-tag", text: active.scope || "/" }),
+      el("span", { text: `base ${active.base_version}` }),
+      active.author_name ? el("span", { text: `From (unverified): ${active.author_name}` }) : null,
+      active.listed ? el("span", { className: "fab-tag", text: "public" }) : null,
+      active.screen && active.screen !== "safe"
+        ? el("span", { className: "fab-tag fab-tag-warn", text: `Screen: ${active.screen}` })
+        : null,
+    );
+
+    const headActions = el("div", { className: "mod-actions", style: "margin-top:0" });
     if (statusPath) {
-      const statusLink = el("a", { text: "Status page", rel: "noreferrer" });
-      statusLink.href = safePostPath(statusPath);
-      actions.append(statusLink);
+      const a = el("a", { text: "Status page", rel: "noreferrer" });
+      a.href = safePostPath(statusPath);
+      headActions.append(a);
     }
     if (patchPath && (patchPreview || hasChanges)) {
-      const patchLink = el("a", { text: "Download .patch", download: `fabric-pr-${pr.id}.patch` });
+      const patchLink = el("a", { text: "Download .patch", download: `fabric-pr-${active.id}.patch` });
       patchLink.href = safePostPath(patchPath);
-      actions.append(patchLink);
-      actions.append(
+      headActions.append(patchLink);
+      headActions.append(
         el("button", {
           type: "button",
           text: "Copy git apply",
           onClick: async (ev) => {
             const btn = ev.currentTarget;
             await navigator.clipboard
-              .writeText(`git apply ~/Downloads/fabric-pr-${pr.id}.patch`)
+              .writeText(`git apply ~/Downloads/fabric-pr-${active.id}.patch`)
               .catch(() => {});
             btn.textContent = "Copied";
+            setTimeout(() => {
+              btn.textContent = "Copy git apply";
+            }, 1500);
           },
         }),
       );
@@ -98,193 +368,353 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     if (ghUrl) {
       const ghLink = el("a", { text: "GitHub PR", rel: "noopener noreferrer", target: "_blank" });
       ghLink.href = safeHref(ghUrl);
-      actions.append(ghLink);
+      headActions.append(ghLink);
     } else if (hasChanges) {
-      const ghBtn = el("button", {
-        type: "button",
-        text: githubConfigured ? "Open GitHub PR" : "Open GitHub PR (set GITHUB_PR_TOKEN)",
-        disabled: !githubConfigured,
-        onClick: async () => {
-          statusEl.textContent = `Opening GitHub PR for Fabric #${pr.id}...`;
-          try {
-            const out = await api("/api/admin/fabric/pr", {
-              method: "POST",
-              body: JSON.stringify({ id: pr.id, action: "github_pr" }),
-            });
-            statusEl.textContent = `Opened GitHub PR: ${out.githubPrUrl}`;
-            await load();
-          } catch (err) {
-            statusEl.textContent = `Could not open GitHub PR: ${err.message}`;
-          }
-        },
-      });
-      actions.append(ghBtn);
+      headActions.append(
+        el("button", {
+          type: "button",
+          text: data.githubConfigured ? "Open GitHub PR" : "Open GitHub PR (no token)",
+          disabled: !data.githubConfigured,
+          onClick: async () => {
+            feedbackEl.textContent = `Opening GitHub PR for Fabric #${active.id}…`;
+            try {
+              const out = await api("/api/admin/fabric/pr", {
+                method: "POST",
+                body: JSON.stringify({ id: active.id, action: "github_pr" }),
+              });
+              feedbackEl.textContent = `Opened GitHub PR: ${out.githubPrUrl}`;
+              await load({ preserveSelection: true });
+            } catch (err) {
+              feedbackEl.textContent = `Could not open GitHub PR: ${err.message}`;
+            }
+          },
+        }),
+      );
     }
 
+    const body = el(
+      "div",
+      { className: "fab-detail-body" },
+      el("p", { className: "fab-note", text: active.note || "(no note)" }),
+      active.answer
+        ? el("p", { className: "fab-msg fab-msg-owner", text: `Your answer: ${active.answer}` })
+        : null,
+      patchPreview
+        ? renderDiffView(
+            active.patch_truncated
+              ? `${patchPreview}\n... (preview truncated; download .patch for full diff)`
+              : patchPreview,
+          )
+        : el("p", { className: "fab-composer-hint", text: "Note-only pull request (no file changes)." }),
+    );
+
     const answerBox = el("textarea", {
-      className: "bsky-textarea",
       rows: 2,
-      placeholder: "Answer to the sender (optional). Shown on the status page.",
-      "aria-label": `Answer to the sender of pull request #${pr.id}`,
+      placeholder: "Optional answer to the sender (shown on the PR status page)…",
+      ariaLabel: `Answer to the sender of pull request #${active.id}`,
     });
+
     const transition = async (action) => {
       try {
         const out = await api("/api/admin/fabric/pr", {
           method: "POST",
-          body: JSON.stringify({ id: pr.id, action, answer: answerBox.value }),
+          body: JSON.stringify({ id: active.id, action, answer: answerBox.value }),
         });
-        await load();
-        if (out.webhookDelivered) {
-          statusEl.textContent = `Pull request #${pr.id} updated, and the sender's webhook was told.`;
-        } else if (pr.has_reply_to && out.status && out.status !== "open") {
-          statusEl.textContent = `Pull request #${pr.id} updated, but the sender's webhook could not be reached.`;
-        }
+        feedbackEl.textContent = out.webhookDelivered
+          ? `PR #${active.id} updated and sender webhook notified.`
+          : `PR #${active.id} updated.`;
+        await load({ preserveSelection: true });
       } catch (err) {
-        statusEl.textContent = `Could not update PR #${pr.id}: ${err.message}`;
+        feedbackEl.textContent = `Could not update PR #${active.id}: ${err.message}`;
       }
     };
 
-    if (pr.status === "open") {
-      actions.append(
-        el("button", { type: "button", text: "Mark merged", onClick: () => transition("merged") }),
-        el("button", {
-          type: "button",
-          text: "Accepted another way",
-          onClick: () => transition("accepted"),
-        }),
+    const actionButtons = el("div", { className: "mod-actions", style: "margin-top:0" });
+    if (active.status === "open") {
+      actionButtons.append(
+        el("button", { type: "button", className: "fab-primary", text: "Mark merged", onClick: () => transition("merged") }),
+        el("button", { type: "button", text: "Accepted another way", onClick: () => transition("accepted") }),
         el("button", { type: "button", text: "Close", onClick: () => transition("closed") }),
       );
     } else {
-      actions.append(
+      actionButtons.append(
         el("button", { type: "button", text: "Reopen", onClick: () => transition("open") }),
       );
     }
-    actions.append(
+    actionButtons.append(
       el("button", {
         type: "button",
-        text: pr.listed ? "Make private" : "Make public",
-        onClick: () => transition(pr.listed ? "unlist" : "list"),
+        text: active.listed ? "Make private" : "Make public",
+        onClick: () => transition(active.listed ? "unlist" : "list"),
       }),
     );
 
-    const item = el(
-      "li",
-      { className: "mod-item" },
-      meta,
-      el("p", { text: pr.note || "(no note)" }),
-      patchPreview
-        ? el(
-            "details",
-            { className: "bsky-details" },
-            el("summary", { text: "Diff" }),
-            el("pre", {
-              className: "bsky-pre",
-              text: pr.patch_truncated
-                ? `${patchPreview}\n... (preview truncated; download .patch for full diff)`
-                : patchPreview,
-            }),
-          )
-        : null,
-      pr.answer ? el("p", { text: `Your answer: ${pr.answer}` }) : null,
-      pr.status === "open" ? el("div", { className: "bsky-col" }, answerBox) : null,
-      actions,
+    const composer = el(
+      "div",
+      { className: "fab-composer" },
+      active.status === "open" ? answerBox : null,
+      el("div", { className: "fab-composer-foot" }, actionButtons),
     );
-    return item;
+
+    return el(
+      "section",
+      { className: "fab-detail-pane" },
+      el("div", { className: "fab-detail-head" }, headMeta, headActions),
+      body,
+      composer,
+    );
   };
 
-  const renderThread = (thread) => {
-    const scopePrefix = thread.scope && thread.scope !== "/" ? thread.scope : "";
-    const meta = el(
-      "p",
-      { className: "mod-meta" },
-      el("span", { text: `scope ${thread.scope || "/"}` }),
-      el("time", { text: new Date(thread.updated_at).toLocaleString() }),
-      thread.reply_to_webhook
-        ? el("span", {
-            className: "bsky-badge",
-            text: thread.reply_to_verified ? "Webhook verified" : "Webhook unverified",
-          })
-        : null,
-    );
-    const threadLink = safePostPath(`${scopePrefix}/_fabric/inbox/${thread.id}`);
-    if (threadLink) {
-      const a = el("a", { text: "Thread JSON/text", rel: "noreferrer" });
-      a.href = safePostPath(threadLink);
-      meta.append(a);
-    }
+  const render = () => {
+    updateHeaderCounts();
+    const threads = filteredThreads();
+    const pulls = filteredPulls();
+    const needsReplyCount = (data.threads || []).filter(threadNeedsReply).length;
+    const openPrCount = data.counts?.open ?? 0;
 
-    const msgsEl = el("div");
-    for (const m of thread.messages || []) {
-      const role = m.role === "owner" ? "Paul" : m.role === "agent" ? "Agent" : "Visitor";
-      msgsEl.append(
-        el(
-          "div",
-          { className: "bsky-thread-item" },
-          el("strong", { text: `${role} · ${new Date(m.created_at).toLocaleString()}` }),
-          el("p", { text: m.body }),
-        ),
+    const feedbackEl = el("p", { className: "fab-feedback", role: "status" });
+
+    const seg = el(
+      "div",
+      { className: "fab-seg", role: "group", ariaLabel: "Fabric view" },
+      el("button", {
+        type: "button",
+        ariaPressed: view === "inbox" ? "true" : "false",
+        text: `Inbox (${needsReplyCount})`,
+        onClick: () => {
+          view = "inbox";
+          mobilePane = "list";
+          syncUrl();
+          render();
+        },
+      }),
+      el("button", {
+        type: "button",
+        ariaPressed: view === "prs" ? "true" : "false",
+        text: `Pull Requests (${openPrCount})`,
+        onClick: () => {
+          view = "prs";
+          mobilePane = "list";
+          syncUrl();
+          render();
+        },
+      }),
+    );
+
+    const filterGroup = el("div", { className: "fab-filters", role: "group", ariaLabel: "Filter items" });
+    const filterItems =
+      view === "inbox"
+        ? [
+            ["needs", "Needs reply"],
+            ["all", "All"],
+            ["webhook", "Webhook"],
+          ]
+        : [
+            ["open", "Open"],
+            ["merged", "Merged"],
+            ["closed", "Closed"],
+            ["all", "All"],
+          ];
+    for (const [id, label] of filterItems) {
+      filterGroup.append(
+        el("button", {
+          type: "button",
+          className: "fab-pill-btn",
+          ariaPressed: (view === "inbox" ? inboxFilter : prFilter) === id ? "true" : "false",
+          text: label,
+          onClick: () => {
+            if (view === "inbox") inboxFilter = id;
+            else prFilter = id;
+            render();
+          },
+        }),
       );
     }
 
-    const replyBox = el("textarea", {
-      className: "bsky-textarea",
-      rows: 3,
-      placeholder: "Write a reply...",
-    });
-    const sendBtn = el("button", { type: "button", text: "Send reply" });
-    sendBtn.addEventListener("click", async () => {
-      const body = replyBox.value.trim();
-      if (!body) return;
-      sendBtn.disabled = true;
-      try {
-        const out = await api("/api/admin/fabric/reply", {
-          method: "POST",
-          body: JSON.stringify({ threadId: thread.id, body }),
-        });
-        statusEl.textContent = out.webhookDelivered
-          ? "Reply saved and delivered to verified webhook."
-          : "Reply saved.";
-        await load();
-      } catch (err) {
-        statusEl.textContent = `Reply failed: ${err.message}`;
-      } finally {
-        sendBtn.disabled = false;
-      }
+    const scopeSelect = el(
+      "select",
+      { className: "fab-select", ariaLabel: "Filter by scope" },
+      el("option", { value: "all", text: "All scopes" }),
+      el("option", { value: "/", text: "/" }),
+      el("option", { value: "/stats", text: "/stats" }),
+      el("option", { value: "/browser-changes", text: "/browser-changes" }),
+    );
+    scopeSelect.value = scopeFilter;
+    scopeSelect.addEventListener("change", () => {
+      scopeFilter = scopeSelect.value;
+      render();
     });
 
-    return el(
-      "li",
-      { className: "mod-item" },
-      meta,
-      msgsEl,
-      el("div", { className: "bsky-col" }, replyBox, el("div", { className: "mod-actions" }, sendBtn)),
+    const searchInput = el("input", {
+      type: "search",
+      className: "fab-search",
+      placeholder: view === "inbox" ? "Search threads…" : "Search PRs…",
+      ariaLabel: view === "inbox" ? "Search inbox threads" : "Search pull requests",
+      value: searchQuery,
+    });
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      renderListOnly();
+    });
+
+    const refreshBtn = el("button", {
+      type: "button",
+      className: "fab-refresh",
+      text: "Refresh",
+      onClick: () => load({ preserveSelection: true }),
+    });
+
+    const toolbar = el(
+      "div",
+      { className: "fab-toolbar" },
+      seg,
+      filterGroup,
+      el("span", { className: "fab-spacer" }),
+      scopeSelect,
+      searchInput,
+      refreshBtn,
     );
+
+    const listPane = el("aside", { className: "fab-list-pane", ariaLabel: view === "inbox" ? "Inbox threads" : "Pull requests" });
+    const populateList = () => {
+      const currentThreads = filteredThreads();
+      const currentPulls = filteredPulls();
+      if (view === "inbox") {
+        if (currentThreads.length === 0) {
+          listPane.replaceChildren(el("p", { className: "fab-empty", text: "No threads yet." }));
+          return;
+        }
+        listPane.replaceChildren(
+          ...currentThreads.map((t) => {
+            const needs = threadNeedsReply(t);
+            const active = t.id === selectedThreadId;
+            return el(
+              "button",
+              {
+                type: "button",
+                className: "fab-row",
+                ariaCurrent: active ? "true" : false,
+                onClick: () => {
+                  selectedThreadId = t.id;
+                  mobilePane = "detail";
+                  syncUrl();
+                  render();
+                },
+              },
+              el(
+                "div",
+                { className: "fab-row-top" },
+                needs ? el("span", { className: "fab-dot", ariaLabel: "Needs reply" }) : null,
+                el("span", { text: t.scope || "/" }),
+                el("span", { className: "fab-row-time", text: relativeTime(t.updated_at) }),
+              ),
+              el("div", { className: "fab-row-title", text: latestVisitorSnippet(t) }),
+              el(
+                "div",
+                { className: "fab-row-sub" },
+                el("span", { text: `${(t.messages || []).length} msg` }),
+                t.reply_to_verified ? el("span", { className: "fab-tag fab-tag-accent", text: "webhook" }) : null,
+              ),
+            );
+          }),
+        );
+      } else {
+        if (currentPulls.length === 0) {
+          listPane.replaceChildren(el("p", { className: "fab-empty", text: "No pull requests match." }));
+          return;
+        }
+        listPane.replaceChildren(
+          ...currentPulls.map((pr) => {
+            const active = pr.id === selectedPrId;
+            return el(
+              "button",
+              {
+                type: "button",
+                className: "fab-row",
+                ariaCurrent: active ? "true" : false,
+                onClick: () => {
+                  selectedPrId = pr.id;
+                  mobilePane = "detail";
+                  syncUrl();
+                  render();
+                },
+              },
+              el(
+                "div",
+                { className: "fab-row-top" },
+                el("span", { text: `#${pr.id}` }),
+                el("span", { className: "fab-tag", text: pr.status }),
+                el("span", { className: "fab-row-time", text: relativeTime(pr.created_at) }),
+              ),
+              el("div", { className: "fab-row-title", text: (pr.note || "(no note)").split(/\r?\n/)[0] }),
+              el(
+                "div",
+                { className: "fab-row-sub" },
+                el("span", { text: pr.scope || "/" }),
+                pr.author_name ? el("span", { text: pr.author_name }) : null,
+                pr.screen && pr.screen !== "safe"
+                  ? el("span", { className: "fab-tag fab-tag-warn", text: pr.screen })
+                  : null,
+              ),
+            );
+          }),
+        );
+      }
+    };
+    const renderListOnly = () => populateList();
+    populateList();
+
+    const detailPane = view === "inbox" ? renderInboxDetail(threads, feedbackEl) : renderPullDetail(pulls, feedbackEl);
+    const split = el("div", { className: "fab-split", "data-mobile-pane": mobilePane }, listPane, detailPane);
+    container.replaceChildren(toolbar, feedbackEl, split);
+
+    if (!keyHandlerBound) {
+      keyHandlerBound = true;
+      document.addEventListener("keydown", (ev) => {
+        const tag = ev.target?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (ev.key !== "j" && ev.key !== "k") return;
+        const delta = ev.key === "j" ? 1 : -1;
+        if (view === "inbox") {
+          const items = filteredThreads();
+          if (items.length === 0) return;
+          const idx = Math.max(0, items.findIndex((t) => t.id === selectedThreadId));
+          const next = items[Math.max(0, Math.min(items.length - 1, idx + delta))];
+          if (next && next.id !== selectedThreadId) {
+            selectedThreadId = next.id;
+            syncUrl();
+            render();
+          }
+        } else {
+          const items = filteredPulls();
+          if (items.length === 0) return;
+          const idx = Math.max(0, items.findIndex((p) => p.id === selectedPrId));
+          const next = items[Math.max(0, Math.min(items.length - 1, idx + delta))];
+          if (next && next.id !== selectedPrId) {
+            selectedPrId = next.id;
+            syncUrl();
+            render();
+          }
+        }
+      });
+    }
   };
 
-  const load = async () => {
-    const data = await api("/api/admin/fabric/queue");
-    if (countEl) {
-      const openCount = data.counts?.open ?? 0;
-      countEl.textContent = openCount ? `(${openCount})` : "";
+  const load = async ({ preserveSelection = false } = {}) => {
+    const prevThread = selectedThreadId;
+    const prevPr = selectedPrId;
+    data = await api("/api/admin/fabric/queue");
+    if (preserveSelection) {
+      selectedThreadId = prevThread;
+      selectedPrId = prevPr;
     }
-    const prSection = el(
-      "section",
-      { className: "bsky-section" },
-      el("h2", { text: `Fabric pull requests (${data.pulls.length})` }),
-      data.pulls.length
-        ? el("ol", { className: "mod-list" }, ...data.pulls.map((pr) => renderPull(pr, data.githubConfigured)))
-        : el("p", { className: "bsky-note", text: "No Fabric pull requests yet." }),
-    );
-    const inboxSection = el(
-      "section",
-      { className: "bsky-section" },
-      el("h2", { text: `Fabric inbox threads (${data.threads.length})` }),
-      data.threads.length
-        ? el("ol", { className: "mod-list" }, ...data.threads.map(renderThread))
-        : el("p", { className: "bsky-note", text: "No Fabric inbox messages yet." }),
-    );
-    container.replaceChildren(prSection, inboxSection);
-    statusEl.textContent = `Signed in as ${data.moderator}. ${data.counts?.open ?? 0} open Fabric PR(s).`;
+    if (view === "inbox" && !selectedThreadId && data.threads?.[0]) {
+      selectedThreadId = data.threads[0].id;
+    }
+    if (view === "prs" && !selectedPrId && data.pulls?.[0]) {
+      selectedPrId = data.pulls[0].id;
+    }
+    render();
   };
 
   return { load };

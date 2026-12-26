@@ -1,8 +1,8 @@
 ---
-title: "Moderation"
+title: "Comments"
 description: "Moderation queue for reader notes and comments."
 type: admin
-layout: admin
+admin_app: comments
 outputs:
   - html
 sitemap:

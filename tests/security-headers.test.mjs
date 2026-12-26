@@ -226,22 +226,32 @@ test("permission-replay-debugger route scopes Permissions-Policy to its embedded
   );
 });
 
-test("built /admin/ page satisfies its own script-src 'self': no inline script, no on* handler, no third-party script", (t) => {
+test("built /admin/ pages satisfy their own script-src 'self': no inline script, no on* handler, no third-party script", (t) => {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const file = path.resolve(here, "../public/admin/index.html");
-  if (!fs.existsSync(file)) {
+  const pages = [
+    "../public/admin/index.html",
+    "../public/admin/accounts/index.html",
+    "../public/admin/og/index.html",
+    "../public/admin/bluesky/index.html",
+    "../public/admin/fabric/index.html",
+  ];
+  const existing = pages.map((rel) => path.resolve(here, rel)).filter((f) => fs.existsSync(f));
+  if (existing.length === 0) {
     t.skip("public/admin/index.html does not exist (run npm run build first)");
     return;
   }
-  const html = fs.readFileSync(file, "utf8");
-  const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
-  assert.ok(scripts.length > 0, "the admin page still loads its own bundled script");
-  for (const attrs of scripts) {
-    const violation = adminScriptViolation(attrs);
-    assert.ok(!violation, violation);
+  assert.equal(existing.length, pages.length, "all 5 multi-page /admin/* tabs must be built");
+  for (const file of existing) {
+    const html = fs.readFileSync(file, "utf8");
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
+    assert.ok(scripts.length > 0, `${file}: admin page must load its own bundled script`);
+    for (const attrs of scripts) {
+      const violation = adminScriptViolation(attrs);
+      assert.ok(!violation, `${file}: ${violation}`);
+    }
+    assert.doesNotMatch(html, /\son[a-z]+=/i, `${file}: an on* handler is blocked by the /admin/* policy`);
+    assert.doesNotMatch(html, /googletagmanager|speculationrules/i, `${file}: no analytics or speculation rules`);
   }
-  assert.doesNotMatch(html, /\son[a-z]+=/i, "an on* handler (gtag bootstrap, font onload) is blocked by the /admin/* policy");
-  assert.doesNotMatch(html, /googletagmanager|speculationrules/i, "the admin page loads no analytics and no inline speculation rules");
 });
 
 // The guard's own matching rules, unit-tested directly (aifocus-sy1d): the
