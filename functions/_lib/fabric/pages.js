@@ -232,7 +232,7 @@ export function renderCodeBrowserHtml({ origin, scope, manifest }) {
 </header>
 <main id="fabric-app" data-scope="${escapeHtml(scope)}" data-version="${escapeHtml(manifest?.version || "")}" data-origin="${escapeHtml(origin)}">
   <h1>${escapeHtml(scopeInfo.label)}</h1>
-  <p class="fabric-banner"><strong>Human view of an agent interface.</strong> Fabric is built for coding agents and scripts to inspect this site and propose changes over HTTP; this page is a browser-friendly viewer over the same endpoints (<a href="${escapeHtml(prefix)}/_fabric"><code>${escapeHtml(prefix)}/_fabric</code></a>, <a href="${escapeHtml(prefix)}/_fabric/source/live"><code>source/live</code></a>, <a href="${escapeHtml(prefix)}/_fabric/data/live"><code>data/live</code></a>, <a href="https://stevekrouse.com/_fabric/source/live/PROTOCOL.md" rel="noopener noreferrer"><code>PROTOCOL.md</code></a>).</p>
+  <p class="fabric-banner"><strong>Human view of an agent interface.</strong> Fabric is built for coding agents and scripts to inspect this site and propose changes over HTTP; this page is a browser-friendly viewer over the same endpoints (<a href="${escapeHtml(prefix)}/_fabric"><code>${escapeHtml(prefix)}/_fabric</code></a>, <a href="${escapeHtml(prefix)}/_fabric/source/live"><code>source/live</code></a>, <a href="${escapeHtml(prefix)}/_fabric/data/live"><code>data/live</code></a>, <a href="https://fabric.stevekrouse.com/protocol" rel="noopener noreferrer">the Fabric protocol</a>).</p>
   <p class="fabric-status" id="fabric-status" role="status" aria-live="polite">Loading Fabric manifest...</p>
 </main>
 <script type="module" src="/js/fabric-code.js${escapeHtml(scriptVersion)}"></script>
