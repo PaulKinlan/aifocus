@@ -83,15 +83,24 @@ export async function openGithubPr(
     return { ok: false, status: 400, error: "Changes produce no diff against the base version" };
   }
 
+  // `applied` holds whole files built from the deployed source. Commit them on top of the
+  // deployed commit, not the tip of main: otherwise, when main is ahead of the deployment,
+  // the new tree would silently revert newer edits to the same files. GitHub then merges
+  // against main and reports any conflict.
+  const baseSha = typeof manifest?.commit === "string" ? manifest.commit : "";
+  if (!/^[0-9a-f]{40}$/.test(baseSha)) {
+    return {
+      ok: false,
+      status: 503,
+      error: "The deployed manifest does not record its commit. Download the .patch file instead.",
+    };
+  }
+
   const shortRand = crypto.randomUUID().slice(0, 8);
   const branch = `fabric/pr-${pr.id}-${shortRand}`;
   const title = `fabric: ${firstLineTitle(pr.note, 72)} (#${pr.id})`;
 
   try {
-    const refData = await ghFetch(repo, token, "/git/ref/heads/main", { fetchImpl });
-    const baseSha = refData?.object?.sha;
-    if (!baseSha) throw new Error("Could not resolve heads/main SHA");
-
     const commitData = await ghFetch(repo, token, `/git/commits/${baseSha}`, { fetchImpl });
     const baseTreeSha = commitData?.tree?.sha;
     if (!baseTreeSha) throw new Error("Could not resolve base tree SHA");

@@ -930,6 +930,20 @@ test("bearer-token /_fabric/admin/* enforces auth, no CORS, audits actions, and 
   assert.equal(replyData.ok, true);
   assert.equal(replyData.role, "agent");
   assert.equal(db._data.adminActions.length, 2);
+
+  // The agent token can never post as the owner, by default or on request.
+  for (const extra of [{}, { role: "owner" }]) {
+    const res = await handleFabricRequest({
+      request: new Request("https://aifoc.us/_fabric/admin/reply", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ threadId, body: "Another reply.", ...extra }),
+      }),
+      env,
+    });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).role, "agent");
+  }
 });
 
 test("code browser HTML emits #fabric-status and versioned script, and fabric-code.js reuses #fabric-status", async () => {
@@ -1023,6 +1037,38 @@ test("security: blocks sensitive write paths and restricts automated GitHub PR p
   );
   assert.equal(ghRes.ok, false);
   assert.equal(ghRes.status, 403);
+});
+
+test("openGithubPr branches from the deployed commit, so newer commits on main are not reverted", async () => {
+  const commit = "a".repeat(40);
+  const pr = {
+    id: 7,
+    note: "fix typo",
+    scope: "/",
+    base_version: "abc",
+    changes_json: JSON.stringify([{ path: "content/posts/a.md", old: "typo", new: "fixed" }]),
+  };
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    const path = new URL(url).pathname.replace("/repos/PaulKinlan/aifocus", "");
+    calls.push({ path, body: opts.body ? JSON.parse(opts.body) : null });
+    const data = path.startsWith("/git/commits/") ? { tree: { sha: "deployed-tree" } } : { sha: "new", html_url: "https://github.com/x" };
+    return new Response(JSON.stringify(data), { status: 200 });
+  };
+  const files = { "content/posts/a.md": "hash" };
+  const res = await openGithubPr({ GITHUB_PR_TOKEN: "tok" }, pr, { version: "abc", commit, files }, async () => "a typo\n", { fetchImpl });
+  assert.equal(res.ok, true);
+  assert.equal(calls[0].path, `/git/commits/${commit}`);
+  assert.equal(calls.some((c) => c.path.includes("heads/main")), false);
+  assert.equal(calls.find((c) => c.path === "/git/trees").body.base_tree, "deployed-tree");
+  assert.deepEqual(calls.find((c) => c.path === "/git/commits").body.parents, [commit]);
+  assert.equal(calls.find((c) => c.path === "/pulls").body.base, "main");
+
+  // Without a recorded commit there is no safe base, so nothing is sent to GitHub.
+  const noCommit = await openGithubPr({ GITHUB_PR_TOKEN: "tok" }, pr, { version: "abc", files }, async () => "a typo\n", {
+    fetchImpl: () => { throw new Error("must not call GitHub"); },
+  });
+  assert.equal(noCommit.status, 503);
 });
 
 test("security: agent bearer token cannot invoke github_pr or merged", async () => {
