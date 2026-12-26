@@ -16,6 +16,7 @@ import {
   replyToFabricThread,
   verifyFabricAgentToken,
 } from "./admin.js";
+import { handleFabricAdminMcp } from "./admin-mcp.js";
 import { handleInboxGet, handleInboxPost } from "./inbox.js";
 import {
   confirmReplyTo,
@@ -743,6 +744,11 @@ export async function handleFabricRequest(context) {
     if (method === "POST") {
       return handleInboxPost({ request, env, scope, manifest, threadId, waitUntil });
     }
+  }
+
+  // Tools for Paul's agents, signed in by Cloudflare Access.
+  if (scope === "/" && subpath === "admin/mcp") {
+    return handleFabricAdminMcp({ request, env });
   }
 
   // Least-privilege bearer-token agent management API under /_fabric/admin/*.

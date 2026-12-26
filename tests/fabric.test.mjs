@@ -42,6 +42,9 @@ import {
   forwardToAgentWebhook,
   replyToFabricThread,
 } from "../functions/_lib/fabric/admin.js";
+import { handleFabricAdminMcp } from "../functions/_lib/fabric/admin-mcp.js";
+import { resetAccessCache, verifyAccess } from "../functions/_lib/access.js";
+import { AUD, makeSigner, TEAM } from "./helpers/reader-fixtures.mjs";
 import { renderCodeBrowserHtml } from "../functions/_lib/fabric/pages.js";
 
 function createFakeDb() {
@@ -1121,6 +1124,79 @@ test("security: agent bearer token cannot invoke github_pr or merged", async () 
     });
     assert.equal(res.status, 403, `expected 403 for ${forbiddenAction}`);
   }
+});
+
+test("agent MCP tools accept only an Access service token and keep the agent's limits", async () => {
+  resetAccessCache();
+  const { sign, fetchImpl } = await makeSigner();
+  const db = createFakeDb();
+  const env = {
+    READER_DB: db,
+    ASSETS: createFakeAssets(SAMPLE_MANIFEST, SAMPLE_FILES),
+    ACCESS_TEAM_DOMAIN: TEAM,
+    ACCESS_AUD: AUD,
+    FABRIC_ACCESS_AUD: "agent-aud",
+    GITHUB_PR_TOKEN: "ghp_test",
+  };
+  const claims = { aud: ["agent-aud"], iss: `https://${TEAM}`, exp: Math.floor(Date.now() / 1000) + 600, common_name: "abc.access", sub: "" };
+  const agent = await sign(claims);
+  const post = async (token, body, { headers = {}, e = env } = {}) => {
+    const request = new Request("https://aifoc.us/_fabric/admin/mcp", {
+      method: "POST",
+      headers: { ...(token ? { "Cf-Access-Jwt-Assertion": token } : {}), ...headers },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, ...body }),
+    });
+    return handleFabricAdminMcp({ request, env: e, fetchImpl });
+  };
+  const ping = { method: "ping" };
+
+  assert.equal((await post(agent, ping)).status, 200);
+  assert.equal((await post(null, ping)).status, 403);
+  assert.equal((await post(null, ping, { headers: { Authorization: "Bearer x" } })).status, 403);
+  assert.equal((await post(await sign({ ...claims, aud: [AUD] }), ping)).status, 403, "a token for /admin/");
+  assert.equal((await post(await sign({ ...claims, common_name: undefined, email: "p@example.com" }), ping)).status, 403);
+  assert.equal((await post(await sign({ ...claims, exp: 1 }), ping)).status, 403);
+  assert.equal((await post(agent, ping, { headers: { Origin: "https://aifoc.us" } })).status, 403);
+  assert.equal((await post(agent, ping, { e: { ...env, FABRIC_ACCESS_AUD: undefined } })).status, 404);
+  // The agent's token does not sign it in to /admin/.
+  const adminRequest = new Request("https://aifoc.us/api/admin/queue", { headers: { "Cf-Access-Jwt-Assertion": agent } });
+  assert.equal(await verifyAccess(adminRequest, env, { fetchImpl }), null);
+  // The router sends the path here, not to the bearer-token API.
+  const routed = await handleFabricRequest({ request: new Request("https://aifoc.us/_fabric/admin/mcp", { method: "POST" }), env });
+  assert.equal(routed.status, 403);
+
+  await handleFabricRequest({
+    request: new Request("https://aifoc.us/_fabric/pull-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "9.9.9.9" },
+      body: JSON.stringify({ note: "Fix typo", base: "abc1234", changes: [{ path: "README.md", old: "Line two", new: "Line 2" }] }),
+    }),
+    env,
+  });
+  const inbox = await handleInboxPost({
+    request: new Request("https://aifoc.us/_fabric/inbox", { method: "POST", headers: { "CF-Connecting-IP": "9.9.9.9" }, body: "Hello" }),
+    env,
+    scope: "/",
+    manifest: SAMPLE_MANIFEST,
+  });
+  const conversation = inbox.headers.get("Location").split("/").at(-1);
+
+  const call = async (name, args = {}) => {
+    const { result } = await (await post(agent, { method: "tools/call", params: { name, arguments: args } })).json();
+    return { error: Boolean(result.isError), data: result.isError ? result.content[0].text : JSON.parse(result.content[0].text) };
+  };
+  assert.equal((await call("read_inbox")).data.conversations[0].messages[0].body, "Hello");
+  const listed = (await call("list_prs")).data.pulls;
+  assert.equal(listed.length, 1);
+  assert.equal("code" in listed[0], false, "the sender's private status code stays private");
+  assert.match((await call("read_pr", { id: 1 })).data.patch, /\+Line 2/);
+  assert.equal((await call("read_pr", { id: 9 })).error, true);
+  assert.equal((await call("reply", { conversation, body: "Thanks", role: "owner" })).data.role, "agent");
+  for (const status of ["merged", "accepted", "github_pr", "list"]) {
+    assert.equal((await call("set_pr_status", { id: 1, status })).error, true, status);
+  }
+  assert.equal((await call("set_pr_status", { id: 1, status: "closed" })).data.status, "closed");
+  assert.equal(db._data.adminActions.length, 2);
 });
 
 test("security: outbound webhook self-origin block, response cap, failed host cap, and HMAC signing", async () => {
