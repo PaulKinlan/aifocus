@@ -35,5 +35,6 @@ export async function onRequestGet({ request, env }) {
     user: publicUser(user),
     identities: user ? await listIdentities(db, user.id) : [],
     providers: configuredProviders(env),
+    passkeyAvailable: Boolean(db),
   });
 }

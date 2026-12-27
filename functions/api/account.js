@@ -17,6 +17,7 @@ import {
   clearSubscribedCookie,
 } from "../_lib/auth.js";
 import { configuredProviders } from "../_lib/providers/index.js";
+import { listPasskeys, resolveRp } from "../_lib/passkeys.js";
 import { json, isSameOrigin, hashIp, reserveReadEvent } from "../_lib/reader.js";
 
 // The most recent items of each kind are returned (notes, comments,
@@ -67,9 +68,19 @@ export async function onRequestGet({ request, env }) {
   const counts = Object.fromEntries((annotationCounts.results ?? []).map((r) => [r.type, r.n]));
   counts.reaction = reactionCount.results?.[0]?.n ?? 0;
 
+  let passkeys = [];
+  try {
+    passkeys = await listPasskeys(db, user.id);
+  } catch (err) {
+    if (!/no such table:\s*passkeys/i.test(String(err?.message || err))) throw err;
+  }
+  const { rpID } = resolveRp(request, env);
+
   return json({
     user: publicUser(user),
     identities: await listIdentities(db, user.id),
+    passkeys,
+    rpId: rpID,
     providers: configuredProviders(env),
     annotations: (annotations.results ?? []).map((row) => ({
       id: row.id,
@@ -110,6 +121,8 @@ const erasureStatements = (db, userId) => [
   db.prepare("DELETE FROM oauth_states WHERE link_user_id = ?").bind(userId),
   db.prepare("DELETE FROM fabric_agents WHERE user_id = ?").bind(userId),
   db.prepare("DELETE FROM fabric_agent_claims WHERE user_id = ?").bind(userId),
+  db.prepare("DELETE FROM passkeys WHERE user_id = ?").bind(userId),
+  db.prepare("DELETE FROM passkey_challenges WHERE user_id = ?").bind(userId),
   db.prepare("DELETE FROM users WHERE id = ?").bind(userId),
 ];
 
@@ -146,6 +159,7 @@ export async function onRequestDelete({ request, env }) {
     reactions: results[1]?.meta?.changes ?? results[1]?.changes ?? 0,
     identities: results[2]?.meta?.changes ?? results[2]?.changes ?? 0,
     sessions: results[3]?.meta?.changes ?? results[3]?.changes ?? 0,
+    passkeys: results[7]?.meta?.changes ?? results[7]?.changes ?? 0,
   };
   return json({ deleted }, 200, { "Set-Cookie": clearSessionCookie() });
 }

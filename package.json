@@ -20,5 +20,9 @@
   "hugo-bin": {
     "buildTags": "extended",
     "version": "0.147.2"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.2.1",
+    "webauthn-polyfills": "^0.1.7"
   }
 }

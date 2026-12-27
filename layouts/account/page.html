@@ -46,6 +46,15 @@
       <ul class="account-list" id="account-identities"></ul>
       <div class="account-signin" id="account-link"></div>
     </section>
+    <section aria-labelledby="account-passkeys-heading" id="account-passkeys-section">
+      <h2 id="account-passkeys-heading">Passkeys</h2>
+      <p class="account-meta">Sign in faster without an external provider, or keep a backup passkey on another device or security key.</p>
+      <ul class="account-list" id="account-passkeys"></ul>
+      <div class="account-confirm">
+        <button type="button" id="account-passkey-add">Add a passkey</button>
+        <span id="account-passkey-status" class="account-meta" role="status" aria-live="polite"></span>
+      </div>
+    </section>
     <section aria-labelledby="account-agents-heading" id="account-agents-section">
       <h2 id="account-agents-heading">Connected agents</h2>
       <p class="account-meta">Agents paired to your account can send Fabric inbox messages, comments, and pull requests verified as you. They cannot act as the site owner.</p>
@@ -95,8 +104,8 @@
     </section>
     <section aria-labelledby="account-delete-heading">
       <h2 id="account-delete-heading">Delete this account</h2>
-      <p class="account-meta" id="account-delete-note">Deleting removes your profile, the sign-in methods linked to it,
-        and every note, comment, highlight and reaction written under it. Nothing is kept: there is no
+      <p class="account-meta" id="account-delete-note">Deleting removes your profile, the sign-in methods and passkeys
+        linked to it, and every note, comment, highlight and reaction written under it. Nothing is kept: there is no
         archive or soft-delete window. Written before you signed in, reactions and highlights belong to
         this browser rather than the account, and they are not touched.</p>
       <div class="account-confirm">

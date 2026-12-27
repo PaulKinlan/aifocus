@@ -12,9 +12,15 @@ import { onRequestPost as postReaction } from "../functions/api/reader/reactions
 import { READER_COOKIE } from "../functions/_lib/reader.js";
 import { SESSION_COOKIE, createSession, upsertIdentity } from "../functions/_lib/auth.js";
 
-const MIGRATIONS = ["0001_reader.sql", "0003_auth.sql", "0005_reaction_ip.sql", "0006_write_events.sql"].map((f) =>
-  fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)),
-);
+const MIGRATIONS = [
+  "0001_reader.sql",
+  "0003_auth.sql",
+  "0005_reaction_ip.sql",
+  "0006_write_events.sql",
+  "0018_fabric.sql",
+  "0021_fabric_agents_and_guids.sql",
+  "0023_passkeys.sql",
+].map((f) => fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)));
 
 const ORIGIN = "https://aifoc.us";
 const POST = "/setting-goals/";
@@ -106,6 +112,17 @@ async function seed(env) {
     });
     assert.equal(res.status, 200);
   }
+  const now = Date.now();
+  env.READER_DB.raw
+    .prepare(
+      "INSERT INTO passkeys (id, user_id, public_key, counter, device_type, backed_up, transports, aaguid, name, created_at) VALUES (?, ?, ?, 0, 'multiDevice', 1, '[]', '', 'Test key', ?)",
+    )
+    .run("ana-passkey-id", ana.user.id, "pk-ana", now);
+  env.READER_DB.raw
+    .prepare(
+      "INSERT INTO passkeys (id, user_id, public_key, counter, device_type, backed_up, transports, aaguid, name, created_at) VALUES (?, ?, ?, 0, 'multiDevice', 1, '[]', '', 'Ben key', ?)",
+    )
+    .run("ben-passkey-id", ben.user.id, "pk-ben", now);
   return { ana, ben, anonReader };
 }
 
@@ -130,6 +147,7 @@ test("it deletes the account's own rows and nothing else", async () => {
   assert.equal(deleted.reactions, 2);
   assert.equal(deleted.identities, 1);
   assert.equal(deleted.sessions, 1);
+  assert.equal(deleted.passkeys, 1);
 
   // The session cookie is cleared, and the token no longer works.
   assert.match(res.headers.get("Set-Cookie") || "", /aifocus_session=;.*Max-Age=0/i);
@@ -142,11 +160,13 @@ test("it deletes the account's own rows and nothing else", async () => {
   assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM reactions WHERE user_id = ?", ana.user.id), 0);
   assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM identities WHERE user_id = ?", ana.user.id), 0);
   assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?", ana.user.id), 0);
+  assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?", ana.user.id), 0);
 
   // Ben's account and the anonymous highlight survive untouched.
   assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM users WHERE id = ?", ben.user.id), 1);
   assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM annotations WHERE user_id = ?", ben.user.id), 1);
   assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM reactions WHERE user_id = ?", ben.user.id), 1);
+  assert.equal(rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?", ben.user.id), 1);
   assert.equal(
     rowCount(env.READER_DB, "SELECT COUNT(*) AS n FROM annotations WHERE reader = ? AND user_id IS NULL", anonReader),
     1,

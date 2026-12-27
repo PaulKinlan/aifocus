@@ -7,6 +7,13 @@ import { buildAgentLaunchers, buildAgentPrompt, launchWithFallback } from "./fab
 import { loadArticleIndex } from "./site-search.js";
 import { safeHref, safeImgSrc, safePostPath } from "./safe-href.js";
 import { signInControls, takeSignInResult } from "./signin.js";
+import {
+  abortConditionalSignIn,
+  getPasskeyCapabilities,
+  registerPasskey,
+  startConditionalSignIn,
+  syncAcceptedCredentials,
+} from "./passkey-client.js";
 
 const CLAIM_ID = new URLSearchParams(location.search).get("claim") || "";
 const CLAIM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -153,15 +160,20 @@ const renderProfile = (user) => {
 
 const renderIdentities = (identities, providers) => {
   const labels = new Map(providers.map((p) => [p.id, p.label]));
-  document.querySelector("#account-identities").replaceChildren(
-    ...identities.map((identity) => {
-      const href = safeHref(identity.profileUrl);
-      const name = href
-        ? el("a", { href, rel: "noopener noreferrer", text: identity.handle })
-        : el("span", { text: identity.handle });
-      return el("li", {}, el("p", {}, `${labels.get(identity.provider) || identity.provider}: `, name));
-    }),
-  );
+  const listEl = document.querySelector("#account-identities");
+  if (identities.length === 0) {
+    listEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "No external accounts linked yet." })));
+  } else {
+    listEl.replaceChildren(
+      ...identities.map((identity) => {
+        const href = safeHref(identity.profileUrl);
+        const name = href
+          ? el("a", { href, rel: "noopener noreferrer", text: identity.handle })
+          : el("span", { text: identity.handle });
+        return el("li", {}, el("p", {}, `${labels.get(identity.provider) || identity.provider}: `, name));
+      }),
+    );
+  }
   const linked = new Set(identities.map((i) => i.provider));
   const remaining = providers.filter((p) => !linked.has(p.id));
   const box = document.querySelector("#account-link");
@@ -172,6 +184,122 @@ const renderIdentities = (identities, providers) => {
       : []),
   );
 };
+
+let currentPasskeys = [];
+let currentRpId = "";
+let currentUserId = "";
+const passkeyListEl = document.querySelector("#account-passkeys");
+const passkeyAddBtn = document.querySelector("#account-passkey-add");
+const passkeyStatusEl = document.querySelector("#account-passkey-status");
+
+const renderPasskeys = (passkeys = currentPasskeys) => {
+  currentPasskeys = passkeys;
+  if (!passkeyListEl) return;
+  if (!passkeys.length) {
+    passkeyListEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "No passkeys registered yet." })));
+    return;
+  }
+  passkeyListEl.replaceChildren(
+    ...passkeys.map((pk) => {
+      const meta = el(
+        "p",
+        { class: "account-meta" },
+        el("strong", { text: pk.name || "Passkey" }),
+        pk.backedUp ? el("span", { class: "account-badge", text: "Synced" }) : el("span", { class: "account-badge", text: "Device-bound" }),
+        el("span", {}, "Added ", when(pk.createdAt)),
+        pk.lastUsedAt ? el("span", {}, "Last used ", when(pk.lastUsedAt)) : el("span", { text: "Never used" }),
+      );
+      const renameBtn = el("button", { type: "button", text: "Rename" });
+      const removeBtn = el("button", { type: "button", text: "Remove" });
+      const li = el("li", {}, meta);
+
+      renameBtn.addEventListener("click", () => {
+        const existingForm = li.querySelector(".account-passkey-rename-form");
+        if (existingForm) {
+          existingForm.remove();
+          return;
+        }
+        const form = el("form", { class: "account-confirm account-passkey-rename-form" });
+        const inputId = `pk-rename-${pk.id.slice(0, 8)}`;
+        const label = el("label", { for: inputId, text: "Name" });
+        const input = el("input", { id: inputId, type: "text", maxlength: "60", required: "true", value: pk.name || "" });
+        const save = el("button", { type: "submit", text: "Save" });
+        const cancel = el("button", { type: "button", text: "Cancel" });
+        cancel.addEventListener("click", () => form.remove());
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const nextName = input.value.trim();
+          if (!nextName) return;
+          save.disabled = true;
+          try {
+            const res = await api("/api/auth/passkey/rename", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: pk.id, name: nextName }),
+            });
+            currentPasskeys = currentPasskeys.map((item) => (item.id === pk.id ? { ...item, name: res.name } : item));
+            renderPasskeys(currentPasskeys);
+            if (passkeyStatusEl) passkeyStatusEl.textContent = `Renamed passkey to ${res.name}.`;
+          } catch (err) {
+            save.disabled = false;
+            if (passkeyStatusEl) passkeyStatusEl.textContent = `Could not rename: ${err.message}`;
+          }
+        });
+        form.append(label, input, save, cancel);
+        li.append(form);
+        input.focus();
+      });
+
+      removeBtn.addEventListener("click", async () => {
+        if (!confirm(`Remove passkey "${pk.name || "Passkey"}"?`)) return;
+        removeBtn.disabled = true;
+        try {
+          const res = await api("/api/auth/passkey/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: pk.id }),
+          });
+          currentPasskeys = currentPasskeys.filter((item) => item.id !== pk.id);
+          renderPasskeys(currentPasskeys);
+          await syncAcceptedCredentials({
+            rpId: res.rpId || currentRpId,
+            userId: res.userId || currentUserId,
+            allAcceptedCredentialIds: res.remainingIds || currentPasskeys.map((p) => p.id),
+          });
+          if (passkeyStatusEl) passkeyStatusEl.textContent = "Passkey removed.";
+        } catch (err) {
+          removeBtn.disabled = false;
+          if (passkeyStatusEl) passkeyStatusEl.textContent = `Could not remove: ${err.message}`;
+        }
+      });
+
+      meta.append(renameBtn, removeBtn);
+      return li;
+    }),
+  );
+};
+
+passkeyAddBtn?.addEventListener("click", async () => {
+  passkeyAddBtn.disabled = true;
+  if (passkeyStatusEl) passkeyStatusEl.textContent = "Follow your browser prompt to save a passkey…";
+  try {
+    const res = await registerPasskey();
+    if (res?.passkey) {
+      currentPasskeys = [...currentPasskeys, res.passkey];
+      renderPasskeys(currentPasskeys);
+    } else {
+      const list = await api("/api/auth/passkey/list");
+      renderPasskeys(list.passkeys || []);
+    }
+    if (passkeyStatusEl) passkeyStatusEl.textContent = `Added passkey "${res?.passkey?.name || "Passkey"}".`;
+  } catch (err) {
+    if (err?.name !== "AbortError" && passkeyStatusEl) {
+      passkeyStatusEl.textContent = err?.message || "Could not add passkey.";
+    }
+  } finally {
+    passkeyAddBtn.disabled = false;
+  }
+});
 
 const statusBadge = (status) =>
   el("span", { class: "account-badge", "data-status": status, text: STATUS_LABELS[status] || status });
@@ -321,22 +449,91 @@ const renderAgents = async () => {
 const showSignedOut = async () => {
   signedIn.hidden = true;
   let providers = [];
+  let passkeyAvailable = false;
   try {
-    providers = (await api("/api/auth/me")).providers || [];
+    const me = await api("/api/auth/me");
+    providers = me.providers || [];
+    passkeyAvailable = Boolean(me.passkeyAvailable);
   } catch {
     // Shown as "not available" below.
   }
-  signedOut.replaceChildren(
+  const caps = await getPasskeyCapabilities();
+  const nodes = [
     ...(VALID_CLAIM ? [el("p", { class: "account-meta", text: "Sign in below to approve your agent pairing request and receive a confirmation code." })] : []),
-    el("p", { text: providers.length
+    el("p", { text: providers.length || passkeyAvailable
       ? "Sign in to see your comments, notes, highlights and reactions, and the accounts linked to your profile."
       : "Accounts are not available right now." }),
-    ...signInControls(providers, RETURN),
-  );
+    ...signInControls(providers, RETURN, {
+      includePasskey: passkeyAvailable && caps.supported,
+      onPasskeySignIn: async () => {
+        abortConditionalSignIn();
+        await load();
+        statusEl.textContent = "Signed in with passkey.";
+      },
+      onPasskeyError: (msg) => { statusEl.textContent = msg; },
+    }),
+  ];
+  if (passkeyAvailable && caps.supported) {
+    const regSection = el("section", { "aria-labelledby": "account-passkey-create-heading" });
+    regSection.append(
+      el("h2", { id: "account-passkey-create-heading", text: "Create an account with a passkey" }),
+      el("p", { class: "account-meta", text: "No external account needed. Your passkey stays in your device or password manager." }),
+    );
+    const form = el("form", { class: "account-confirm" });
+    const label = el("label", { for: "account-passkey-name", text: "Display name" });
+    const input = el("input", {
+      id: "account-passkey-name",
+      type: "text",
+      required: "true",
+      minlength: "1",
+      maxlength: "40",
+      autocomplete: "username webauthn",
+      placeholder: "Your name",
+    });
+    const submit = el("button", { type: "submit", text: "Create account with a passkey" });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const name = input.value.trim();
+      if (!name) return;
+      submit.disabled = true;
+      statusEl.textContent = "Follow your browser prompt to create a passkey…";
+      try {
+        await registerPasskey({ displayName: name });
+        await load();
+        statusEl.textContent = `Account created and signed in as ${name}.`;
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          statusEl.textContent = err?.message || "Could not create account with a passkey.";
+        }
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    form.append(label, input, submit);
+    regSection.append(form);
+    if (!caps.canCreate) {
+      regSection.append(el("p", {
+        class: "account-meta",
+        text: "Your browser may require a phone or hardware security key to create a passkey here.",
+      }));
+    }
+    nodes.push(regSection);
+  }
+  signedOut.replaceChildren(...nodes);
   signedOut.hidden = false;
+  if (passkeyAvailable && caps.canConditionalGet) {
+    startConditionalSignIn(
+      async () => {
+        await load();
+        statusEl.textContent = "Signed in with passkey.";
+      },
+      (err) => { statusEl.textContent = err?.message || "Could not sign in with a passkey."; },
+    );
+  }
 };
 
 const load = async () => {
+  abortConditionalSignIn();
   let data;
   try {
     data = await api("/api/account");
@@ -361,9 +558,26 @@ const load = async () => {
   ].sort((a, b) => b.createdAt - a.createdAt);
   counts = data.counts || {};
   limitPerKind = data.limitPerKind || Infinity;
+  currentRpId = data.rpId || "";
+  currentUserId = data.user?.id || "";
   signedOut.hidden = true;
   renderProfile(data.user);
   renderIdentities(data.identities, data.providers);
+  renderPasskeys(data.passkeys || []);
+  const caps = await getPasskeyCapabilities();
+  if (passkeyAddBtn) {
+    passkeyAddBtn.hidden = !caps.supported;
+    if (!caps.supported && passkeyStatusEl) {
+      passkeyStatusEl.textContent = "This browser does not support passkeys.";
+    }
+  }
+  if (currentRpId && currentUserId) {
+    syncAcceptedCredentials({
+      rpId: currentRpId,
+      userId: currentUserId,
+      allAcceptedCredentialIds: (data.passkeys || []).map((p) => p.id),
+    });
+  }
   renderNewsletter(data.user);
   renderActivity();
   await renderAgents();
@@ -389,13 +603,14 @@ const deleteAccount = async (button) => {
   if (deleteConfirmInput) deleteConfirmInput.disabled = true;
   try {
     const result = await api("/api/account", { method: "DELETE" });
-    const { annotations = 0, reactions = 0, identities = 0 } = result.deleted || {};
+    const { annotations = 0, reactions = 0, identities = 0, passkeys = 0 } = result.deleted || {};
     items = [];
     counts = {};
     signedIn.hidden = true;
     await showSignedOut();
     statusEl.textContent = `Account deleted: ${annotations} item${annotations === 1 ? "" : "s"}, `
-      + `${reactions} reaction${reactions === 1 ? "" : "s"} and ${identities} sign-in method${identities === 1 ? "" : "s"} removed.`;
+      + `${reactions} reaction${reactions === 1 ? "" : "s"}, ${identities} sign-in method${identities === 1 ? "" : "s"} `
+      + `and ${passkeys} passkey${passkeys === 1 ? "" : "s"} removed.`;
   } catch (err) {
     // Keep the account usable after a failure: re-enable only after the reader
     // retypes the word, so a retry is still deliberate.
@@ -442,13 +657,14 @@ const renderPromptLaunchers = (promptValue) => {
   const anchors = buildAgentLaunchers(promptValue)
     .filter((item) => shownIds.has(item.id))
     .map((item) => {
+      const valid = safeHref(item.url);
       const a = el("a", {
         class: "reader-signin-link",
-        href: safeHref(item.url) || "#",
         target: "_blank",
         rel: "noopener noreferrer",
         text: item.label,
       });
+      if (valid) a.href = safeHref(valid);
       a.addEventListener("click", (event) => {
         let copied = false;
         if (promptTextEl?.value) {

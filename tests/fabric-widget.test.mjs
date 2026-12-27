@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildAgentLaunchers, buildAgentPrompt } from "../assets/js/fabric-widget.js";
 
 test("buildAgentPrompt builds discuss prompt with Markdown negotiation and inbox URL", () => {
@@ -78,4 +79,10 @@ test("buildAgentPrompt includes account ID and one-time claim code when signed i
   assert.match(prompt, /AIF-0123456789ABCDEF/);
   assert.match(prompt, /\/_fabric\/agents\/claim/);
   assert.match(prompt, /Authorization: Bearer/);
+});
+
+test("fabric-widget links to the canonical Fabric protocol", () => {
+  const src = readFileSync(new URL("../assets/js/fabric-widget.js", import.meta.url), "utf8");
+  assert.match(src, /https:\/\/fabric\.stevekrouse\.com\/protocol/);
+  assert.match(src, /Fabric protocol/);
 });

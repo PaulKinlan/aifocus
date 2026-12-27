@@ -162,5 +162,6 @@ export async function onRequestGet({ request, env }) {
     viewer: publicUser(user),
     ...(user && authorIds.has(user.id) ? { canEdit: true } : {}),
     providers: configuredProviders(env),
+    passkeyAvailable: Boolean(db),
   }, 200, cacheHeaders);
 }

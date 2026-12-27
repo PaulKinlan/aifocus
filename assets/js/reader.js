@@ -294,7 +294,12 @@ const blueskyShareIntentUrl = ({ body, quote } = {}) => {
 };
 
 // Sign-in options link back to this essay.
-const signInOptions = (providers) => signInControls(providers, post);
+const signInOptions = (providers) =>
+  signInControls(providers, post, {
+    includePasskey: state.passkeyAvailable !== false,
+    onPasskeySignIn: () => location.reload(),
+    onPasskeyError: (msg) => setStatus(msg),
+  });
 
 
 const renderAccount = () => {
@@ -320,7 +325,7 @@ const renderAccount = () => {
     form.hidden = false;
   } else {
     const intro = document.createElement("p");
-    intro.textContent = state.providers.length
+    intro.textContent = state.providers.length || state.passkeyAvailable
       ? "Sign in to comment or add notes. Your name and avatar from that account are shown with what you write."
       : "Comments are not available right now.";
     box.replaceChildren(intro, ...signInOptions(state.providers));

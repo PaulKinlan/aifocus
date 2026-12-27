@@ -131,11 +131,17 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-const safeLink = (label, rawPath, className = "") => {
-  const valid = safePostPath(rawPath);
+const safeLink = (label, rawHref, className = "", { external = false } = {}) => {
+  const valid = external ? safeHref(rawHref) : safePostPath(rawHref);
   if (!valid) return null;
-  const anchor = el("a", { className, text: label });
-  anchor.href = safePostPath(valid);
+  const props = { className, text: label };
+  if (external) {
+    props.target = "_blank";
+    props.rel = "noopener noreferrer";
+  }
+  const anchor = el("a", props);
+  if (external) anchor.href = safeHref(valid);
+  else anchor.href = safePostPath(valid);
   return anchor;
 };
 
@@ -429,6 +435,7 @@ export function mountFabricWidget() {
     safeLink("Standalone tools (live sandbox)", "/_fabric/code?tab=tools", "fabric-dialog-link"),
     safeLink("Fork & datasets", `${fabricHref}/fork`, "fabric-dialog-link"),
     safeLink(`Inspect ${fabricHref}`, fabricHref, "fabric-dialog-link"),
+    safeLink("Fabric protocol ↗", "https://fabric.stevekrouse.com/protocol", "fabric-dialog-link", { external: true }),
   );
 
   const dialog = el(
@@ -448,10 +455,13 @@ export function mountFabricWidget() {
       }),
       closeBtn,
     ),
-    el("p", {
-      className: "fabric-dialog-lede",
-      text: "No account needed. Your agent can read this page as Markdown, send comments or questions to Paul's Fabric inbox (with a grounded reply and queue for review), or submit a pull request with a capability status URL and diff.",
-    }),
+    el(
+      "p",
+      { className: "fabric-dialog-lede" },
+      "No account needed. Using the ",
+      safeLink("Fabric protocol", "https://fabric.stevekrouse.com/protocol", "fabric-dialog-link", { external: true }),
+      ", your agent can read this page as Markdown, send comments or questions to Paul's Fabric inbox (with a grounded reply and queue for review), or submit a pull request with a capability status URL and diff.",
+    ),
     accountStrip,
     el(
       "div",
