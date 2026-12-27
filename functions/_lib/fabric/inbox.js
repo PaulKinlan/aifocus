@@ -132,7 +132,19 @@ export async function verifyWebhookChallenge(
       return { verified: true, reason: "ok", secret: challenge };
     }
     return { verified: false, reason: "challenge_mismatch" };
-  } catch {
+  } catch (err) {
+    const host = (() => {
+      try {
+        return new URL(webhookUrl).hostname;
+      } catch {
+        return "unknown";
+      }
+    })();
+    const detail = `${err?.name || "Error"}: ${String(err?.message || "")
+      .replace(/[\r\n]+/g, " ")
+      .replace(/\?[^\s]*/g, "?[redacted]")
+      .slice(0, 120)}`;
+    console.warn("fabric webhook challenge failed:", host, detail);
     return { verified: false, reason: "request_failed" };
   } finally {
     clearTimeout(timer);

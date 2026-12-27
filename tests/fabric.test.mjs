@@ -1552,3 +1552,33 @@ test("the admin queue shows invisible characters, and the .patch download stays 
   assert.equal(queue.threads[0].messages[0].body, shown);
   assert.ok((await fetchFabricPatch(db, 1)).patch_text.includes(hidden));
 });
+
+test("wrangler enables global_fetch_strictly_public and webhook challenge errors redact query tokens", async () => {
+  const wranglerToml = fs.readFileSync(path.join(process.cwd(), "wrangler.toml"), "utf8");
+  assert.match(
+    wranglerToml,
+    /^\s*compatibility_flags\s*=\s*\[[^\]]*"global_fetch_strictly_public"[^\]]*\]/m,
+  );
+
+  const warnings = [];
+  const origWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(" "));
+  try {
+    const res = await verifyWebhookChallenge(
+      "https://chaos-relay.com/webhook/chan-1?token=secret-tok-123",
+      "https://aifoc.us",
+      {
+        fetchImpl: async () => {
+          throw new TypeError("fetch failed for https://chaos-relay.com/webhook/chan-1?token=secret-tok-123");
+        },
+      },
+    );
+    assert.deepEqual(res, { verified: false, reason: "request_failed" });
+  } finally {
+    console.warn = origWarn;
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /chaos-relay\.com/);
+  assert.doesNotMatch(warnings[0], /secret-tok-123/);
+  assert.match(warnings[0], /\?\[redacted\]/);
+});

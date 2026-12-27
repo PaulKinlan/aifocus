@@ -4,6 +4,10 @@ pages_build_output_dir = "public"
 # here for the first time on 2026-10-31; before this the project used the
 # date chosen in the Pages dashboard.
 compatibility_date = "2026-10-01"
+# Allow global fetch() from Pages Functions to reach Fabric Reply-To webhooks
+# hosted on other Workers/Custom Domains in the same Cloudflare account
+# (e.g. chaos-relay.com) via public routing instead of failing with Error 1042.
+compatibility_flags = ["global_fetch_strictly_public"]
 
 # Workers AI binding. Used by functions/api/search.js to query the
 # `aifocus-search` AI Search instance through env.AI.autorag().
