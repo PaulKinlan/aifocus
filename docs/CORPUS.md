@@ -1,0 +1,50 @@
+# External Corpus Setup (`aifocus-corpus`)
+
+`aifoc.us` uses a two-tier grounding system for the Fabric inbox Worker (`@cf/deepseek-ai/deepseek-v4.1-flash-1214`):
+
+1. **Tier 1 — Always-on, KV-cache-friendly static prefix (`docs/fabric-grounding/` → `public/_fabric-grounding.json`):**
+   Compiled into a deterministic, byte-stable `system` prompt prefix alongside the compact catalog of all `aifoc.us` essays, labs, datasets, and standalone tools. Best for high-signal core facts (site overview, Fabric protocol, public infra, current focus areas).
+2. **Tier 2 — Large external corpus (`aifocus-corpus` R2 bucket + AI Search):**
+   Kept separate from `aifocus-search` so `/search/` and `/ask/` stay scoped to `aifoc.us`, while the Fabric inbox Worker can call its read-only `search_corpus` tool on demand across `paul.kinlan.me`, Bluesky, X, and arbitrary general docs.
+
+Only deliberately published, strictly public files belong in `aifocus-corpus` — never D1 chats, private comments, DMs, or credentials.
+
+## 3-Step Cloudflare Setup
+
+1. **Create the R2 bucket:**
+   ```bash
+   npx wrangler r2 bucket create aifocus-corpus
+   ```
+2. **Create the AI Search instance in Cloudflare Dashboard:**
+   - Go to **AI → AI Search → Create instance**.
+   - Name it `aifocus-corpus`.
+   - Select the `aifocus-corpus` R2 bucket as the data source.
+3. **Wire it into `wrangler.toml` (`[vars]`):**
+   ```toml
+   CORPUS_AI_SEARCH_INSTANCE = "aifocus-corpus"
+   ```
+   *(If you use a separate public endpoint instead of an `ai_search_namespaces` binding or `env.AI.autorag()`, set `CORPUS_AI_SEARCH_PUBLIC_URL = "https://<id>.search.ai.cloudflare.com"`.)*
+
+## Syncing Sources into R2
+
+`tools/corpus-sync.mjs` stages files locally under `.corpus-stage/` (gitignored) and tracks SHA-256 hashes in `.corpus-stage/.corpus-manifest.json` so `--upload` only pushes new or changed files.
+
+```bash
+# paul.kinlan.me posts (fetches index.json, falls back to index.xml)
+node tools/corpus-sync.mjs --source paul-kinlan-me --upload --bucket aifocus-corpus
+
+# Public Bluesky posts & self-threads (no auth needed)
+node tools/corpus-sync.mjs --source bluesky --handle paul.kinlan.me --max-pages 10 --upload --bucket aifocus-corpus
+
+# X archive export (tweets.js)
+node tools/corpus-sync.mjs --source x --archive ./tweets.js --handle PaulKinlan --upload --bucket aifocus-corpus
+
+# General reference docs (.md, .txt, .pdf — dotfiles and secret-like names are skipped)
+node tools/corpus-sync.mjs --source docs --dir ./my-reference-docs --upload --bucket aifocus-corpus
+```
+
+Bucket prefixes map directly to the `search_corpus` tool's optional `source` filter:
+- `paul-kinlan-me/` → `source: "paul-kinlan-me"`
+- `bluesky/` → `source: "bluesky"`
+- `x/` → `source: "x"`
+- `docs/` → `source: "docs"`

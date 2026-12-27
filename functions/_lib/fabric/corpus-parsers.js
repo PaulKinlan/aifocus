@@ -1,0 +1,246 @@
+// Pure, runtime-neutral (Workers + Node) parsers and key sanitizers for the
+// external Fabric grounding corpus (aifocus-corpus R2 bucket).
+
+export const ALLOWED_CORPUS_SOURCES = ["docs", "paul-kinlan-me", "bluesky", "x"];
+
+export const ALLOWED_UPLOAD_EXTS = new Set([
+  ".md",
+  ".txt",
+  ".pdf",
+  ".json",
+  ".csv",
+]);
+
+const SECRET_NAME_RE = /(?:\.env|\.(?:pem|key|p12|pfx)|\.secret|credentials|token)/i;
+const VALID_SOURCE_SET = new Set(ALLOWED_CORPUS_SOURCES);
+
+function decodeEntities(text) {
+  return String(text ?? "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/gi, "'")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&nbsp;/gi, " ");
+}
+
+export function stripHtmlToText(html) {
+  return decodeEntities(html)
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<\/(?:p|div|li|h[1-6]|blockquote|tr)>/gi, "\n\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/[ \t]{2,}/g, " ")
+    .trim();
+}
+
+export function toSlug(text, fallback = "item") {
+  const slug = String(text ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return slug || fallback;
+}
+
+export function sanitizeCorpusKey(source, rawFilename) {
+  const cleanSource = String(source ?? "docs").trim().toLowerCase();
+  if (!VALID_SOURCE_SET.has(cleanSource)) return null;
+
+  let name = String(rawFilename ?? "").trim().replace(/\\/g, "/");
+  name = name.replace(/^\/+/, "");
+  if (!name || name.includes("..")) return null;
+
+  // Strip leading source prefix if caller passed it redundantly.
+  if (name.startsWith(`${cleanSource}/`)) {
+    name = name.slice(cleanSource.length + 1);
+  }
+  const segments = name.split("/").filter(Boolean);
+  if (segments.length === 0) return null;
+
+  const cleanSegs = [];
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i].trim();
+    if (!seg || seg.startsWith(".") || SECRET_NAME_RE.test(seg)) return null;
+    if (i === segments.length - 1) {
+      const dotIdx = seg.lastIndexOf(".");
+      let stem = dotIdx > 0 ? seg.slice(0, dotIdx) : seg;
+      let ext = dotIdx > 0 ? seg.slice(dotIdx).toLowerCase() : ".md";
+      if (!ALLOWED_UPLOAD_EXTS.has(ext)) return null;
+      stem = stem.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
+      if (!stem || stem.startsWith(".") || SECRET_NAME_RE.test(stem)) return null;
+      cleanSegs.push(`${stem}${ext}`);
+    } else {
+      const dir = seg.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+      if (!dir || dir.startsWith(".") || SECRET_NAME_RE.test(dir)) return null;
+      cleanSegs.push(dir);
+    }
+  }
+  return `${cleanSource}/${cleanSegs.join("/")}`;
+}
+
+export function isValidCorpusKey(key) {
+  const s = String(key ?? "").trim();
+  if (!s || s.startsWith("/") || s.includes("..") || s.includes("\\")) return false;
+  const slash = s.indexOf("/");
+  if (slash <= 0) return false;
+  const source = s.slice(0, slash);
+  if (!VALID_SOURCE_SET.has(source)) return false;
+  const rest = s.slice(slash + 1);
+  if (!rest) return false;
+  const segments = rest.split("/");
+  for (const seg of segments) {
+    if (!seg || seg.startsWith(".") || !/^[a-zA-Z0-9._-]+$/.test(seg)) return false;
+  }
+  return true;
+}
+
+function extractXmlTag(block, tag) {
+  const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const m = re.exec(block);
+  return m ? decodeEntities(m[1]).trim() : "";
+}
+
+function extractAtomLink(block) {
+  const m = /<link[^>]*href=["']([^"']+)["'][^>]*>/i.exec(block);
+  return m ? decodeEntities(m[1]).trim() : "";
+}
+
+function toIsoMonth(dateStr) {
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return "unknown";
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function formatArticleMarkdown({ title, url, date, body }) {
+  const cleanTitle = String(title ?? "").trim();
+  const cleanUrl = String(url ?? "").trim();
+  const cleanDate = String(date ?? "").trim();
+  const cleanBody = String(body ?? "").trim();
+  const parts = [`# ${cleanTitle || "Untitled"}`];
+  const meta = [];
+  if (cleanUrl) meta.push(`Source: ${cleanUrl}`);
+  if (cleanDate) meta.push(`Date: ${cleanDate}`);
+  if (meta.length > 0) parts.push(meta.join("\n"));
+  if (cleanBody) parts.push(cleanBody);
+  return `${parts.join("\n\n")}\n`;
+}
+
+export function parseRssFeed(xml) {
+  const raw = String(xml ?? "");
+  const items = [];
+
+  const rssBlocks = [...raw.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)];
+  for (const m of rssBlocks) {
+    const block = m[1];
+    const title = stripHtmlToText(extractXmlTag(block, "title"));
+    const url = extractXmlTag(block, "link") || extractXmlTag(block, "guid");
+    const date = extractXmlTag(block, "pubDate") || extractXmlTag(block, "dc:date");
+    const bodyRaw =
+      extractXmlTag(block, "content:encoded") || extractXmlTag(block, "description");
+    const body = stripHtmlToText(bodyRaw);
+    if (title || url) items.push({ title, url, date, body });
+  }
+
+  if (items.length === 0) {
+    const atomBlocks = [...raw.matchAll(/<entry(?:\s[^>]*)?>([\s\S]*?)<\/entry>/gi)];
+    for (const m of atomBlocks) {
+      const block = m[1];
+      const title = stripHtmlToText(extractXmlTag(block, "title"));
+      const url = extractAtomLink(block) || extractXmlTag(block, "id");
+      const date = extractXmlTag(block, "published") || extractXmlTag(block, "updated");
+      const bodyRaw = extractXmlTag(block, "content") || extractXmlTag(block, "summary");
+      const body = stripHtmlToText(bodyRaw);
+      if (title || url) items.push({ title, url, date, body });
+    }
+  }
+
+  return items;
+}
+
+export function formatBlueskyPosts(feedItems, handle) {
+  const cleanHandle = String(handle ?? "").trim().replace(/^@/, "");
+  const groups = new Map();
+
+  for (const entry of Array.isArray(feedItems) ? feedItems : []) {
+    if (entry?.reason?.$type === "app.bsky.feed.defs#reasonRepost") continue;
+    const post = entry?.post;
+    if (!post?.record) continue;
+    const authorHandle = String(post?.author?.handle ?? "").toLowerCase();
+    if (cleanHandle && authorHandle && authorHandle !== cleanHandle.toLowerCase()) {
+      continue;
+    }
+
+    const replyParentUri = post?.record?.reply?.parent?.uri || "";
+    const postDid = String(post?.uri || "").split("/")[2] || "";
+    if (replyParentUri && postDid && !replyParentUri.includes(`at://${postDid}/`)) {
+      continue;
+    }
+
+    const text = String(post?.record?.text ?? "").trim();
+    if (!text) continue;
+    const createdAt = post?.record?.createdAt || post?.indexedAt || "";
+    const rkey = String(post?.uri || "").split("/").pop() || "";
+    const url = cleanHandle && rkey
+      ? `https://bsky.app/profile/${cleanHandle}/post/${rkey}`
+      : "";
+    const month = toIsoMonth(createdAt);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push({ createdAt, url, text });
+  }
+
+  const out = new Map();
+  for (const [month, posts] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    posts.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    const lines = [`# Bluesky posts — @${cleanHandle} (${month})`, ""];
+    for (const p of posts) {
+      lines.push(`## ${p.createdAt}${p.url ? ` — ${p.url}` : ""}`);
+      lines.push("", p.text, "");
+    }
+    out.set(`bluesky/${month}.md`, lines.join("\n"));
+  }
+  return out;
+}
+
+export function parseXArchiveJs(rawJs, handle = "") {
+  const cleanHandle = String(handle ?? "").trim().replace(/^@/, "");
+  const raw = String(rawJs ?? "").trim();
+  const jsonText = raw.replace(/^\s*window\.YTD\.tweets\.part\d+\s*=\s*/i, "");
+  const entries = JSON.parse(jsonText);
+  if (!Array.isArray(entries)) {
+    throw new Error("Expected an array of tweet objects in tweets.js");
+  }
+
+  const groups = new Map();
+  for (const entry of entries) {
+    const tweet = entry?.tweet || entry;
+    const text = String(tweet?.full_text ?? tweet?.text ?? "").trim();
+    if (!text || /^RT\s+@/i.test(text)) continue;
+    const id = String(tweet?.id_str ?? tweet?.id ?? "").trim();
+    const createdAt = String(tweet?.created_at ?? "").trim();
+    const url = cleanHandle && id
+      ? `https://x.com/${cleanHandle}/status/${id}`
+      : "";
+    const month = toIsoMonth(createdAt);
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push({ createdAt, url, text });
+  }
+
+  const out = new Map();
+  for (const [month, tweets] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    tweets.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    const lines = [`# X posts — @${cleanHandle || "archive"} (${month})`, ""];
+    for (const t of tweets) {
+      lines.push(`## ${t.createdAt}${t.url ? ` — ${t.url}` : ""}`);
+      lines.push("", t.text, "");
+    }
+    out.set(`x/${month}.md`, lines.join("\n"));
+  }
+  return out;
+}

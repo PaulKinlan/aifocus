@@ -10,3 +10,6 @@ __pycache__/
 
 # Runtime capability synthesis local artifacts & compiled Swift helpers
 experiments/spec-runtime/.cache/
+
+# Staged external corpus files synced to R2
+.corpus-stage/

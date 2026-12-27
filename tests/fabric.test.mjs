@@ -26,7 +26,9 @@ import {
   parseFabricRoute,
 } from "../functions/_lib/fabric/router.js";
 import {
+  DEFAULT_INBOX_MAX_TOKENS,
   DEFAULT_INBOX_MODEL,
+  DEFAULT_INBOX_REASONING_EFFORT,
   FALLBACK_INBOX_MODEL,
   generateGroundedReply,
   handleInboxGet,
@@ -35,10 +37,18 @@ import {
   verifyWebhookChallenge,
 } from "../functions/_lib/fabric/inbox.js";
 import {
+  executeInboxTool,
   extractAiText,
+  INBOX_TOOLS,
   sanitizeSearchQuery,
   stripReplyToLines,
 } from "../functions/_lib/fabric/grounding.js";
+import {
+  formatBlueskyPosts,
+  parseRssFeed,
+  parseXArchiveJs,
+  stageLocalDocs,
+} from "../tools/corpus-sync.mjs";
 import { onRequest } from "../functions/_middleware.js";
 import { onRequestGet as adminQueueGet } from "../functions/api/admin/fabric/queue.js";
 import { onRequestGet as adminPatchGet } from "../functions/api/admin/fabric/patch.js";
@@ -1706,9 +1716,10 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
     "Final grounded answer.",
   );
 
-  // Verify DeepSeek primary call, split retrieval context, and Llama fallback
+  // Verify DeepSeek primary call uses static KV-cache prefix, bumped max_tokens,
+  // reasoning_effort, and executes parallel read-only tool calls across rounds.
   const aiCalls = [];
-  const searchQueries = [];
+  const corpusQueries = [];
   const assets = {
     async fetch(req) {
       const p = new URL(req.url).pathname;
@@ -1745,6 +1756,9 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
       if (p === "/_fabric-src/hash-inbox.txt") {
         return new Response("SOURCE_FILE_SENTINEL", { status: 200 });
       }
+      if (p === "/_fabric-src/hash-stats.txt") {
+        return new Response('{"visits":42}', { status: 200 });
+      }
       return new Response("Not found", { status: 404 });
     },
   };
@@ -1752,13 +1766,71 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
   const manifestWithSrc = {
     ...SAMPLE_MANIFEST,
     files: { "functions/_lib/fabric/inbox.js": "hash-inbox" },
+    datasets: {
+      stats: {
+        path: "data/stats.json",
+        hash: "hash-stats",
+        contentType: "application/json",
+        description: "Web stats",
+      },
+    },
   };
   const envDeepSeek = {
     ASSETS: assets,
     AI_SEARCH_PUBLIC_URL: "https://search.example.test",
+    CORPUS_AI_SEARCH_PUBLIC_URL: "https://corpus.example.test",
     AI: {
       async run(model, input) {
-        aiCalls.push({ model, input });
+        aiCalls.push({ model, input: structuredClone(input) });
+        if (aiCalls.length === 1) {
+          return {
+            choices: [
+              {
+                message: {
+                  content: "",
+                  reasoning_content: "need to read sources",
+                  tool_calls: [
+                    {
+                      id: "call_1",
+                      type: "function",
+                      function: {
+                        name: "read_page",
+                        arguments: JSON.stringify({ path: "https://aifoc.us/in-browser-ai-router/" }),
+                      },
+                    },
+                    {
+                      id: "call_2",
+                      type: "function",
+                      function: {
+                        name: "search_corpus",
+                        arguments: JSON.stringify({
+                          query: "agent brokers ?token=secret-777",
+                          source: "bluesky",
+                        }),
+                      },
+                    },
+                    {
+                      id: "call_3",
+                      type: "function",
+                      function: {
+                        name: "read_source_file",
+                        arguments: JSON.stringify({ path: "functions/_lib/fabric/inbox.js" }),
+                      },
+                    },
+                    {
+                      id: "call_4",
+                      type: "function",
+                      function: {
+                        name: "read_dataset",
+                        arguments: JSON.stringify({ name: "stats" }),
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          };
+        }
         return {
           choices: [
             {
@@ -1782,18 +1854,17 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
       { role: "visitor", body: "Earlier question in this thread" },
       { role: "agent", body: "Earlier agent reply" },
     ],
-    message:
-      "How does https://aifoc.us/in-browser-ai-router/ work with functions/_lib/fabric/inbox.js?",
+    message: "Compare the router and recent bluesky posts.",
     fetchImpl: async (url, opts) => {
       const body = JSON.parse(opts.body);
-      searchQueries.push(body.messages[0].content);
+      corpusQueries.push({ url: String(url), body });
       return new Response(
         JSON.stringify({
           chunks: [
             {
-              item: { key: "https://aifoc.us/building-a-browser-at-runtime/" },
-              score: 0.9,
-              text: "ARCHIVE_CHUNK_SENTINEL navigator.environments broker",
+              item: { key: "bluesky/2026-12.md" },
+              score: 0.91,
+              text: "BLUESKY_CORPUS_SENTINEL",
             },
           ],
         }),
@@ -1803,24 +1874,61 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
   });
 
   assert.equal(reply, "Grounded DeepSeek reply.");
-  assert.equal(aiCalls.length, 1);
+  assert.equal(aiCalls.length, 2);
   assert.equal(aiCalls[0].model, DEFAULT_INBOX_MODEL);
-  const sysPrompt = aiCalls[0].input.messages[0].content;
-  assert.match(sysPrompt, /GROUNDING_DOC_SENTINEL/);
-  assert.match(sysPrompt, /MARKDOWN_PAGE_SENTINEL/);
-  assert.match(sysPrompt, /SOURCE_FILE_SENTINEL/);
-  assert.match(sysPrompt, /ARCHIVE_CHUNK_SENTINEL/);
-  assert.equal(searchQueries.length, 1);
-  assert.doesNotMatch(searchQueries[0], /Earlier agent reply/);
+  assert.equal(aiCalls[0].input.max_tokens, DEFAULT_INBOX_MAX_TOKENS);
+  assert.equal(aiCalls[0].input.reasoning_effort, DEFAULT_INBOX_REASONING_EFFORT);
+  assert.deepEqual(aiCalls[0].input.tools, INBOX_TOOLS);
+  assert.equal(aiCalls[0].input.tool_choice, "auto");
 
-  // Verify fallback to Llama 3.3 when DeepSeek fails
+  // System prompt & tools must remain byte-identical across tool rounds
+  assert.equal(aiCalls[0].input.messages[0].content, aiCalls[1].input.messages[0].content);
+  assert.match(aiCalls[0].input.messages[0].content, /GROUNDING_DOC_SENTINEL/);
+  assert.doesNotMatch(aiCalls[0].input.messages[0].content, /Earlier question in this thread/);
+
+  // Tool results appended cleanly as role: "tool"
+  const round2ToolMsgs = aiCalls[1].input.messages.filter((m) => m.role === "tool");
+  assert.equal(round2ToolMsgs.length, 4);
+  const combinedToolOutput = round2ToolMsgs.map((m) => m.content).join("\n");
+  assert.match(combinedToolOutput, /MARKDOWN_PAGE_SENTINEL/);
+  assert.match(combinedToolOutput, /BLUESKY_CORPUS_SENTINEL/);
+  assert.match(combinedToolOutput, /SOURCE_FILE_SENTINEL/);
+  assert.equal(JSON.parse(round2ToolMsgs[3].content).preview, '{"visits":42}');
+  assert.equal(corpusQueries.length, 1);
+  assert.match(corpusQueries[0].url, /^https:\/\/corpus\.example\.test\/search$/);
+  assert.doesNotMatch(corpusQueries[0].body.messages[0].content, /secret-777/);
+  assert.deepEqual(corpusQueries[0].body.ai_search_options.retrieval.filters, { folder: "bluesky/" });
+
+  // Tool security guards
+  const badPage = await executeInboxTool(
+    "read_page",
+    { path: "/admin/fabric/" },
+    { env: envDeepSeek, origin: "https://aifoc.us", manifest: manifestWithSrc },
+  );
+  assert.match(badPage.error, /disallowed/i);
+  const badSrc = await executeInboxTool(
+    "read_source_file",
+    { path: ".env" },
+    { env: envDeepSeek, origin: "https://aifoc.us", manifest: manifestWithSrc },
+  );
+  assert.match(badSrc.error, /allowlist/i);
+  const unconfiguredCorpus = await executeInboxTool(
+    "search_corpus",
+    { query: "agents" },
+    { env: { ASSETS: assets }, origin: "https://aifoc.us", manifest: manifestWithSrc },
+  );
+  assert.equal(unconfiguredCorpus.configured, false);
+
+  // Verify fallback to Llama 3.3 when DeepSeek fails (dynamic context on user msg, static system prefix)
   const fallbackModels = [];
+  const fallbackInputs = [];
   const fallbackReply = await generateGroundedReply({
     env: {
       ASSETS: assets,
       AI: {
-        async run(model) {
+        async run(model, input) {
           fallbackModels.push(model);
+          fallbackInputs.push(input);
           if (model === DEFAULT_INBOX_MODEL) throw new Error("model unavailable");
           return { response: "Llama fallback reply." };
         },
@@ -1830,22 +1938,24 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
     scope: "/",
     manifest: SAMPLE_MANIFEST,
     history: [],
-    message: "Hello",
+    message: "Tell me about https://aifoc.us/in-browser-ai-router/",
   });
   assert.deepEqual(fallbackModels, [DEFAULT_INBOX_MODEL, FALLBACK_INBOX_MODEL]);
   assert.equal(fallbackReply, "Llama fallback reply.");
+  assert.match(fallbackInputs[1].messages.at(-1).content, /MARKDOWN_PAGE_SENTINEL/);
+  assert.equal(fallbackInputs[0].messages[0].content, fallbackInputs[1].messages[0].content);
 
-  // Verify handleInboxPost strips Reply-To secret from stored body & forwarded webhook, and isolates threads
+  // Verify handleInboxPost strips Reply-To secret, keeps byte-identical static system prefix across threads, and isolates threads
   const db = createFakeDb();
   const forwarded = [];
-  const threadPrompts = [];
+  const threadMessages = [];
   const envPost = {
     READER_DB: db,
     ASSETS: assets,
     FABRIC_AGENT_WEBHOOK_URL: "https://owner-relay.example/hook",
     AI: {
       async run(model, input) {
-        threadPrompts.push(JSON.stringify(input.messages));
+        threadMessages.push(structuredClone(input.messages));
         return { choices: [{ message: { content: "ok" } }] };
       },
     },
@@ -1898,5 +2008,76 @@ test("inbox strips Reply-To secrets, isolates threads, grounds via split retriev
     fetchImpl: async () => new Response("ok", { status: 200 }),
   });
   assert.equal(postB.status, 200);
-  assert.doesNotMatch(threadPrompts[1], /THREAD_A_PRIVATE_SENTINEL/);
+  assert.doesNotMatch(JSON.stringify(threadMessages[1]), /THREAD_A_PRIVATE_SENTINEL/);
+  // Prefix cache invariant: identical system prompt across two totally different threads
+  assert.equal(threadMessages[0][0].content, threadMessages[1][0].content);
+});
+
+test("corpus-sync parsers handle RSS, Bluesky, X archive, and skip secret/dot files", () => {
+  const rss = parseRssFeed(
+    `<rss><channel><item><title>Hello &amp; Web</title><link>https://paul.kinlan.me/hello/</link><pubDate>Mon, 01 Dec 2026 00:00:00 GMT</pubDate><description><![CDATA[<p>Body <b>text</b>.</p>]]></description></item></channel></rss>`,
+  );
+  assert.equal(rss.length, 1);
+  assert.equal(rss[0].title, "Hello & Web");
+  assert.equal(rss[0].body, "Body text .");
+
+  const bsky = formatBlueskyPosts(
+    [
+      {
+        post: {
+          uri: "at://did:plc:me/app.bsky.feed.post/abc123",
+          author: { handle: "paul.kinlan.me" },
+          record: { text: "Original post", createdAt: "2026-12-05T10:00:00Z" },
+        },
+      },
+      {
+        reason: { $type: "app.bsky.feed.defs#reasonRepost" },
+        post: {
+          uri: "at://did:plc:other/app.bsky.feed.post/repost1",
+          author: { handle: "other.example" },
+          record: { text: "Reposted", createdAt: "2026-12-06T10:00:00Z" },
+        },
+      },
+      {
+        post: {
+          uri: "at://did:plc:me/app.bsky.feed.post/reply1",
+          author: { handle: "paul.kinlan.me" },
+          record: {
+            text: "Reply to someone else",
+            createdAt: "2026-12-07T10:00:00Z",
+            reply: { parent: { uri: "at://did:plc:other/app.bsky.feed.post/p1" } },
+          },
+        },
+      },
+    ],
+    "paul.kinlan.me",
+  );
+  assert.equal(bsky.size, 1);
+  const bskyMd = bsky.get("bluesky/2026-12.md");
+  assert.match(bskyMd, /Original post/);
+  assert.match(bskyMd, /https:\/\/bsky\.app\/profile\/paul\.kinlan\.me\/post\/abc123/);
+  assert.doesNotMatch(bskyMd, /Reposted|Reply to someone else/);
+
+  const xMap = parseXArchiveJs(
+    `window.YTD.tweets.part0 = [{"tweet":{"id_str":"999","created_at":"Tue Dec 08 12:00:00 +0000 2026","full_text":"Shipping web stuff"}},{"tweet":{"id_str":"1000","created_at":"Tue Dec 08 13:00:00 +0000 2026","full_text":"RT @someone: noise"}}]`,
+    "PaulKinlan",
+  );
+  const xMd = xMap.get("x/2026-12.md");
+  assert.match(xMd, /Shipping web stuff/);
+  assert.match(xMd, /https:\/\/x\.com\/PaulKinlan\/status\/999/);
+  assert.doesNotMatch(xMd, /noise/);
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-docs-"));
+  const src = path.join(tmp, "src");
+  const out = path.join(tmp, "out");
+  try {
+    fs.mkdirSync(src, { recursive: true });
+    fs.writeFileSync(path.join(src, "notes.md"), "public doc");
+    fs.writeFileSync(path.join(src, ".hidden.md"), "skip");
+    fs.writeFileSync(path.join(src, "my.secret.txt"), "skip");
+    const staged = stageLocalDocs(src, out);
+    assert.deepEqual(staged, ["docs/notes.md"]);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

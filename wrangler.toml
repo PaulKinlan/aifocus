@@ -24,6 +24,12 @@ binding = "BROWSER"
 binding = "OG_CARDS"
 bucket_name = "aifocus-og"
 
+# External grounding corpus (paul.kinlan.me, Bluesky, X, uploaded reference docs).
+# Indexed by the `aifocus-corpus` Cloudflare AI Search instance.
+[[r2_buckets]]
+binding = "CORPUS_BUCKET"
+bucket_name = "aifocus-corpus"
+
 # Reader responses (reactions, highlights, notes, comments).
 # Schema: migrations/. Apply with:
 #   npx wrangler d1 migrations apply aifocus-reader --remote
@@ -40,6 +46,9 @@ SITE_ORIGIN = "https://aifoc.us"
 # Public endpoint of the aifocus-search instance. Used server-side only, as a
 # fallback when neither AI Search binding answers (functions/_lib/ai-search.js).
 AI_SEARCH_PUBLIC_URL = "https://df045af1-424e-4281-ab4d-e516437dc465.search.ai.cloudflare.com"
+
+# External corpus AI Search instance queried by Fabric inbox search_corpus tool.
+CORPUS_AI_SEARCH_INSTANCE = "aifocus-corpus"
 
 # Cloudflare Access for /admin/* and /api/admin/* (functions/_lib/access.js
 # verifies the Cf-Access-Jwt-Assertion JWT against these). Neither is secret.

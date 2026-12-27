@@ -1,23 +1,36 @@
-// Split-retrieval grounding loader for the Fabric inbox Worker.
-// Loads ONLY strictly public site artifacts:
-//   - public/_fabric-grounding.json (docs/fabric-grounding/*, essays/labs/tools/datasets)
-//   - Directly referenced <slug>/index.md pages from env.ASSETS
-//   - Directly referenced allowlisted source blobs from public/_fabric-src/<sha256>.txt
-//   - Semantic passages from Cloudflare AI Search (sanitized current-turn query only)
-// Never reads other threads, private D1 tables, or external URLs.
+// Cache-friendly static grounding + read-only Worker tools for Fabric inbox.
+//
+// Design:
+//   - buildStaticSystemPrompt() produces a 100% deterministic, byte-identical
+//     system prefix for a given build so DeepSeek KV prefix caching hits across
+//     every turn, thread, and visitor.
+//   - INBOX_TOOLS defines fixed read-only tools over strictly public artifacts
+//     (env.ASSETS, aifocus-search, and optional external corpus AI Search).
+//   - buildGroundingContext() remains available as a dynamic fallback context
+//     builder for non-tool-calling fallback models (attached to the final user
+//     message rather than mutating the static system prefix).
+// Never reads other threads, private D1 tables, or arbitrary external URLs.
 
 import { searchChunks } from "../ai-search.js";
 
 const MAX_CONTEXT_CHARS = 24_000;
+const MAX_STATIC_DOCS_CHARS = 16_000;
 const MAX_DOCS_CHARS = 10_000;
 const MAX_CATALOG_ITEMS = 15;
 const MAX_PAGES = 2;
 const MAX_CHARS_PER_PAGE = 6_000;
+const MAX_TOOL_PAGE_CHARS = 12_000;
 const MAX_SOURCE_FILES = 2;
 const MAX_CHARS_PER_SOURCE_FILE = 4_000;
+const MAX_TOOL_SOURCE_CHARS = 8_000;
+const MAX_TOOL_DATASET_CHARS = 6_000;
 const MAX_CHUNK_CHARS = 1_000;
 const MAX_CHUNKS = 6;
 const MAX_SEARCH_QUERY_CHARS = 400;
+
+export const DEFAULT_CORPUS_INSTANCE = "aifocus-corpus";
+
+const CORPUS_SOURCES = ["paul-kinlan-me", "bluesky", "x", "docs"];
 
 const REPLY_TO_LINE_RE = /^[ \t]*Reply-To:[ \t]*\S+[ \t]*(?:\r?\n|$)/gim;
 
@@ -43,6 +56,110 @@ const DISALLOWED_SITE_PREFIXES = [
 ];
 
 const STATIC_EXT_RE = /\.(?:png|jpe?g|gif|webp|avif|svg|css|m?js|json|xml|txt|ico|pdf|zip|woff2?|ttf)$/i;
+
+// Fixed tool schemas (always passed in the exact same order for KV prefix caching).
+export const INBOX_TOOLS = [
+  {
+    type: "function",
+    function: {
+      name: "search_site",
+      description:
+        "Semantic search over published aifoc.us essays and labs (aifocus-search). Use this to find relevant passages across the site.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Focused search query." },
+          limit: {
+            type: "integer",
+            description: "Maximum passages to return (1-8, default 5).",
+          },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_corpus",
+      description:
+        "Semantic search over Paul Kinlan's broader external public corpus (paul.kinlan.me, Bluesky posts, X archive, and general reference docs) when configured.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Focused search query." },
+          source: {
+            type: "string",
+            enum: CORPUS_SOURCES,
+            description: "Optional filter to one corpus source folder.",
+          },
+          limit: {
+            type: "integer",
+            description: "Maximum passages to return (1-8, default 5).",
+          },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_page",
+      description:
+        "Read the Markdown content (<path>index.md) of a public aifoc.us essay or lab from static assets. Use paths from the static catalog or search_site results.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: {
+            type: "string",
+            description:
+              "Root-relative path or aifoc.us URL (for example '/in-browser-ai-router/' or '/labs/delegated-authority/browser-environment-broker/').",
+          },
+        },
+        required: ["path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_source_file",
+      description:
+        "Read an allowlisted public repository file from the Fabric content-addressed source snapshot.",
+      parameters: {
+        type: "object",
+        properties: {
+          path: {
+            type: "string",
+            description:
+              "Exact repository-relative path (for example 'functions/_lib/fabric/inbox.js' or 'tools/fabric-build.mjs').",
+          },
+        },
+        required: ["path"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_dataset",
+      description:
+        "Read a bounded preview of a public dataset listed in /_fabric/data/live.",
+      parameters: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description:
+              "Dataset key from the static snapshot (for example 'stats', 'model_gap', 'model_drops', 'articles').",
+          },
+        },
+        required: ["name"],
+      },
+    },
+  },
+];
 
 export function stripReplyToLines(text) {
   return String(text ?? "")
@@ -98,8 +215,18 @@ function extractKeywords(text) {
   return [...out];
 }
 
-function normalizeCandidateSitePath(rawPath) {
+export function normalizeCandidateSitePath(rawPath) {
   let p = String(rawPath ?? "").trim();
+  if (/^https?:\/\//i.test(p)) {
+    try {
+      const u = new URL(p);
+      const host = u.hostname.toLowerCase();
+      if (host !== "aifoc.us" && host !== "www.aifoc.us") return null;
+      p = u.pathname;
+    } catch {
+      return null;
+    }
+  }
   if (!p.startsWith("/")) return null;
   p = p.split(/[?#]/)[0];
   if (p.includes("..") || p.includes("//")) return null;
@@ -134,7 +261,6 @@ export function extractSitePaths(text, origin = "https://aifoc.us") {
     out.push(norm);
   };
 
-  // Absolute URLs pointing to aifoc.us or current origin
   const urlRe = /https?:\/\/[^\s)>"'`\],;]+/gi;
   for (const match of raw.matchAll(urlRe)) {
     try {
@@ -147,7 +273,6 @@ export function extractSitePaths(text, origin = "https://aifoc.us") {
     if (out.length >= MAX_PAGES) return out;
   }
 
-  // Root-relative paths mentioned in prose (e.g. /building-a-browser-at-runtime/)
   const relRe = /(?:^|[\s(`"'[])(\/[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9._-]+)*\/?)/gi;
   for (const match of raw.matchAll(relRe)) {
     add(match[1]);
@@ -323,6 +448,336 @@ export async function loadReferencedSourceFiles(
     }),
   );
   return results.filter(Boolean);
+}
+
+// Deterministic, byte-identical static system prefix for DeepSeek KV prefix caching.
+// NEVER include per-request, per-thread, or per-query content here.
+export function buildStaticSystemPrompt({
+  systemPrompt,
+  pack,
+  scope = "/",
+  manifest,
+  corpusConfigured = false,
+}) {
+  const safePack = pack || {};
+  const datasetsObj = safePack.datasets || manifest?.datasets || {};
+  const datasetNames = Object.keys(datasetsObj).sort((a, b) => a.localeCompare(b));
+  const datasetLines = datasetNames.map((name) => {
+    const desc = datasetsObj[name]?.description;
+    return desc ? `- ${name}: ${desc}` : `- ${name}`;
+  });
+
+  const toolsSorted = [...(Array.isArray(safePack.tools) ? safePack.tools : manifest?.tools || [])]
+    .filter((t) => t?.url)
+    .sort((a, b) => String(a.url).localeCompare(String(b.url)));
+  const toolLines = toolsSorted.map((t) => `- ${t.name || t.url}: ${t.url}`);
+
+  const docsSorted = [...(Array.isArray(safePack.docs) ? safePack.docs : [])]
+    .filter((d) => d?.content)
+    .sort((a, b) => String(a.path || a.name).localeCompare(String(b.path || b.name)));
+  const docBlocks = [];
+  let usedDocs = 0;
+  for (const d of docsSorted) {
+    let content = String(d.content).trim();
+    if (!content) continue;
+    if (usedDocs >= MAX_STATIC_DOCS_CHARS) break;
+    if (usedDocs + content.length > MAX_STATIC_DOCS_CHARS) {
+      content = `${content.slice(0, MAX_STATIC_DOCS_CHARS - usedDocs)}\n...(truncated)`;
+    }
+    docBlocks.push(`### ${d.path || d.name}\n${content}`);
+    usedDocs += content.length;
+  }
+
+  const essayLines = (Array.isArray(safePack.essays) ? safePack.essays : [])
+    .filter((e) => e?.title && e?.url)
+    .map((e) => `- ${e.date || "undated"} | ${e.title} | ${e.url}`);
+
+  const labLines = (Array.isArray(safePack.labs) ? safePack.labs : [])
+    .filter((l) => l?.title && l?.url)
+    .map((l) => `- [${l.track || "lab"}] ${l.title} | ${l.url}`);
+
+  const sections = [
+    "## Site Snapshot",
+    `Site: aifoc.us (scope: ${scope})`,
+    `Version: ${safePack.version || manifest?.version || "unknown"}`,
+    `External corpus search (search_corpus): ${corpusConfigured ? "enabled (paul-kinlan-me, bluesky, x, docs)" : "not configured yet"}`,
+  ];
+
+  if (datasetLines.length > 0) {
+    sections.push(["## Public Datasets (/_fabric/data/live)", ...datasetLines].join("\n"));
+  }
+  if (toolLines.length > 0) {
+    sections.push(["## Standalone Tools", ...toolLines].join("\n"));
+  }
+  if (docBlocks.length > 0) {
+    sections.push(["## Site & Infrastructure Docs", ...docBlocks].join("\n\n"));
+  }
+  if (essayLines.length > 0) {
+    sections.push(["## Essays Catalog", ...essayLines].join("\n"));
+  }
+  if (labLines.length > 0) {
+    sections.push(["## Labs Catalog", ...labLines].join("\n"));
+  }
+
+  return `${systemPrompt}\n\n<static_site_grounding>\n${sections.join("\n\n")}\n</static_site_grounding>`;
+}
+
+function inferCorpusSource(key) {
+  const s = String(key ?? "");
+  for (const prefix of CORPUS_SOURCES) {
+    if (s.startsWith(`${prefix}/`) || s.includes(`/${prefix}/`)) return prefix;
+  }
+  return "corpus";
+}
+
+function clampLimit(val, fallback = 5) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(1, Math.min(8, Math.floor(n)));
+}
+
+// Read-only tool dispatcher strictly scoped to public site/corpus artifacts.
+export async function executeInboxTool(
+  name,
+  rawArgs,
+  { env, origin = "https://aifoc.us", manifest, fetchImpl = fetch } = {},
+) {
+  let args = {};
+  if (rawArgs && typeof rawArgs === "object") {
+    args = rawArgs;
+  } else if (typeof rawArgs === "string" && rawArgs.trim()) {
+    try {
+      args = JSON.parse(rawArgs);
+    } catch {
+      return { error: "Invalid JSON arguments" };
+    }
+  }
+
+  if (name === "search_site") {
+    const query = sanitizeSearchQuery(args?.query || "");
+    if (query.length < 2) return { error: "Provide a non-empty search query." };
+    const canSearch = Boolean(
+      env?.AI_SEARCH || env?.AI?.autorag || env?.AI_SEARCH_PUBLIC_URL,
+    );
+    if (!canSearch) return { configured: false, results: [] };
+    try {
+      const limit = clampLimit(args?.limit, 5);
+      const { chunks } = await searchChunks(env, query, limit, { fetchImpl });
+      return {
+        results: (chunks || []).slice(0, limit).map((c) => ({
+          key: c.key || "",
+          score: c.score ?? 0,
+          text: String(c.text || "").replace(/\s+/g, " ").trim().slice(0, MAX_CHUNK_CHARS),
+        })),
+      };
+    } catch (err) {
+      return { error: `search_site failed: ${err?.message ?? "unavailable"}` };
+    }
+  }
+
+  if (name === "search_corpus") {
+    const instanceName = String(env?.CORPUS_AI_SEARCH_INSTANCE || "").trim();
+    const publicUrl = String(env?.CORPUS_AI_SEARCH_PUBLIC_URL || "").trim();
+    const bucket = env?.CORPUS_BUCKET;
+    if (!instanceName && !publicUrl && !bucket) {
+      return {
+        configured: false,
+        results: [],
+        note: "External corpus search is not configured yet.",
+      };
+    }
+    const query = sanitizeSearchQuery(args?.query || "");
+    if (query.length < 2) return { error: "Provide a non-empty search query." };
+    const source =
+      typeof args?.source === "string" && CORPUS_SOURCES.includes(args.source)
+        ? args.source
+        : undefined;
+    const limit = clampLimit(args?.limit, 5);
+    let results = [];
+    let aiSearchErr = null;
+    if (instanceName || publicUrl) {
+      try {
+        const { chunks } = await searchChunks(env, query, limit, {
+          fetchImpl,
+          instanceName: instanceName || DEFAULT_CORPUS_INSTANCE,
+          publicUrl: publicUrl || undefined,
+          filters: source ? { folder: `${source}/` } : undefined,
+        });
+        results = (chunks || []).slice(0, limit).map((c) => ({
+          source: source || inferCorpusSource(c.key),
+          key: c.key || "",
+          score: c.score ?? 0,
+          text: String(c.text || "").replace(/\s+/g, " ").trim().slice(0, MAX_CHUNK_CHARS),
+        }));
+      } catch (err) {
+        aiSearchErr = err;
+      }
+    }
+
+    if (results.length > 0) {
+      return {
+        configured: true,
+        source: source || "all",
+        results,
+      };
+    }
+
+    // Bounded R2 keyword fallback so newly uploaded docs are immediately
+    // searchable before AI Search finishes indexing.
+    if (bucket && typeof bucket.list === "function" && typeof bucket.get === "function") {
+      try {
+        const listed = await bucket.list({
+          prefix: source ? `${source}/` : "",
+          limit: 60,
+        });
+        const candidates = (listed?.objects || [])
+          .filter((o) => o?.key && /\.(?:md|txt|json|csv)$/i.test(o.key))
+          .sort((a, b) => new Date(b.uploaded || 0).getTime() - new Date(a.uploaded || 0).getTime())
+          .slice(0, 15);
+        const keywords = extractKeywords(query);
+        const scored = [];
+        for (const obj of candidates) {
+          const item = await bucket.get(obj.key);
+          if (!item) continue;
+          const rawText = (await item.text()).slice(0, 32_768);
+          const lower = rawText.toLowerCase();
+          let score = 0;
+          let firstHit = -1;
+          for (const kw of keywords) {
+            const idx = lower.indexOf(kw);
+            if (idx !== -1) {
+              score += 1;
+              if (firstHit === -1 || idx < firstHit) firstHit = idx;
+            }
+          }
+          if (score > 0 || keywords.length === 0) {
+            const start = Math.max(0, firstHit - 160);
+            const snippet = rawText
+              .slice(start, start + MAX_CHUNK_CHARS)
+              .replace(/\s+/g, " ")
+              .trim();
+            scored.push({
+              source: source || inferCorpusSource(obj.key),
+              key: obj.key,
+              score,
+              text: snippet,
+            });
+          }
+        }
+        scored.sort((a, b) => b.score - a.score);
+        if (scored.length > 0) {
+          return {
+            configured: true,
+            fallback: "r2_recent",
+            source: source || "all",
+            results: scored.slice(0, limit),
+          };
+        }
+      } catch (err) {
+        console.warn("fabric inbox corpus r2 fallback failed:", err?.message ?? err);
+      }
+    }
+
+    if (aiSearchErr) {
+      return { error: `search_corpus failed: ${aiSearchErr?.message ?? "unavailable"}` };
+    }
+    return {
+      configured: true,
+      source: source || "all",
+      results: [],
+    };
+  }
+
+  if (name === "read_page") {
+    const normalized = normalizeCandidateSitePath(args?.path);
+    if (!normalized) {
+      return { error: "Invalid or disallowed site path. Pass a public essay or lab path." };
+    }
+    const assets = env?.ASSETS;
+    if (!assets || typeof assets.fetch !== "function") {
+      return { error: "Site assets binding is unavailable." };
+    }
+    try {
+      const res = await assets.fetch(new Request(new URL(`${normalized}index.md`, origin)));
+      if (!res.ok) return { error: `Page not found: ${normalized}` };
+      const text = (await res.text()).trim();
+      return {
+        path: normalized,
+        url: `${origin}${normalized}`,
+        content:
+          text.length > MAX_TOOL_PAGE_CHARS
+            ? `${text.slice(0, MAX_TOOL_PAGE_CHARS)}\n...(truncated)`
+            : text,
+      };
+    } catch {
+      return { error: `Failed to read page: ${normalized}` };
+    }
+  }
+
+  if (name === "read_source_file") {
+    const repoPath = String(args?.path ?? "").trim().replace(/^\/+/, "");
+    const files = manifest?.files;
+    if (!files || typeof files !== "object" || !Object.hasOwn(files, repoPath)) {
+      return { error: "Path is not in the public Fabric source allowlist." };
+    }
+    const assets = env?.ASSETS;
+    if (!assets || typeof assets.fetch !== "function") {
+      return { error: "Site assets binding is unavailable." };
+    }
+    try {
+      const res = await assets.fetch(
+        new Request(new URL(`/_fabric-src/${files[repoPath]}.txt`, origin)),
+      );
+      if (!res.ok) return { error: `Source blob not found for ${repoPath}` };
+      const text = (await res.text()).trim();
+      return {
+        path: repoPath,
+        content:
+          text.length > MAX_TOOL_SOURCE_CHARS
+            ? `${text.slice(0, MAX_TOOL_SOURCE_CHARS)}\n...(truncated)`
+            : text,
+      };
+    } catch {
+      return { error: `Failed to read source file: ${repoPath}` };
+    }
+  }
+
+  if (name === "read_dataset") {
+    const dsName = String(args?.name ?? "").trim();
+    const datasets = manifest?.datasets;
+    if (!datasets || typeof datasets !== "object" || !Object.hasOwn(datasets, dsName)) {
+      return { error: "Dataset not found in /_fabric/data/live." };
+    }
+    const assets = env?.ASSETS;
+    if (!assets || typeof assets.fetch !== "function") {
+      return { error: "Site assets binding is unavailable." };
+    }
+    const info = datasets[dsName];
+    const assetUrl = info?.assetPath
+      ? new URL(info.assetPath, origin)
+      : info?.hash
+        ? new URL(`/_fabric-src/${info.hash}.txt`, origin)
+        : null;
+    if (!assetUrl) return { error: `Dataset ${dsName} has no readable asset.` };
+    try {
+      const res = await assets.fetch(new Request(assetUrl));
+      if (!res.ok) return { error: `Failed to load dataset ${dsName}` };
+      const text = (await res.text()).trim();
+      return {
+        name: dsName,
+        contentType: info?.contentType || "text/plain",
+        truncated: text.length > MAX_TOOL_DATASET_CHARS,
+        preview:
+          text.length > MAX_TOOL_DATASET_CHARS
+            ? `${text.slice(0, MAX_TOOL_DATASET_CHARS)}\n...(truncated)`
+            : text,
+      };
+    } catch {
+      return { error: `Failed to read dataset ${dsName}` };
+    }
+  }
+
+  return { error: `Unknown tool: ${String(name)}` };
 }
 
 function selectCatalogItems(essays, labs, query, maxItems = MAX_CATALOG_ITEMS) {

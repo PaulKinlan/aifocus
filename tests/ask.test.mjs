@@ -326,3 +326,38 @@ test("ai-search: a strategy that does not answer in time is skipped", async () =
     console.warn = warn;
   }
 });
+
+test("ai-search: supports custom instanceName, publicUrl, and filters without falling back to default public URL", async () => {
+  const seen = [];
+  const env = {
+    AI_SEARCH: {
+      get(name) {
+        return {
+          async search(body) {
+            seen.push({ via: "binding", name, body });
+            return { chunks: [{ text: "corpus hit", score: 0.88, item: { key: "bluesky/2026-12.md" } }] };
+          },
+        };
+      },
+    },
+    AI_SEARCH_PUBLIC_URL: "https://default.search.ai.cloudflare.com",
+  };
+  const res = await searchChunks(env, "web agents", 4, {
+    instanceName: "aifocus-corpus",
+    filters: { folder: "bluesky/" },
+  });
+  assert.equal(res.via, "binding");
+  assert.equal(seen[0].name, "aifocus-corpus");
+  assert.deepEqual(seen[0].body.ai_search_options.retrieval.filters, { folder: "bluesky/" });
+  assert.equal(res.chunks[0].key, "bluesky/2026-12.md");
+
+  await assert.rejects(
+    searchChunks(
+      { AI_SEARCH_PUBLIC_URL: "https://default.search.ai.cloudflare.com" },
+      "q",
+      3,
+      { instanceName: "aifocus-corpus" },
+    ),
+    /No AI Search/,
+  );
+});

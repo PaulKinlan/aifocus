@@ -59,16 +59,27 @@ async function postJson(url, body, fetchImpl) {
   return res.json();
 }
 
-function strategies(env, fetchImpl) {
+function strategies(env, fetchImpl, options = {}) {
+  const instanceName =
+    typeof options.instanceName === "string" && options.instanceName.trim()
+      ? options.instanceName.trim()
+      : INSTANCE_NAME;
+  const filters =
+    options.filters && typeof options.filters === "object" && Object.keys(options.filters).length > 0
+      ? options.filters
+      : undefined;
   const list = [];
   if (env?.AI_SEARCH && typeof env.AI_SEARCH.get === "function") {
-    const instance = () => env.AI_SEARCH.get(INSTANCE_NAME);
+    const instance = () => env.AI_SEARCH.get(instanceName);
     list.push({
       name: "binding",
       search: (query, n) =>
         instance().search({
           messages: [{ role: "user", content: query }],
-          ai_search_options: { retrieval: { max_num_results: n }, query_rewrite: { enabled: false } },
+          ai_search_options: {
+            retrieval: { max_num_results: n, ...(filters ? { filters } : {}) },
+            query_rewrite: { enabled: false },
+          },
         }),
       ask: (query, system, n) =>
         instance().chatCompletions({
@@ -76,7 +87,10 @@ function strategies(env, fetchImpl) {
             { role: "system", content: system },
             { role: "user", content: query },
           ],
-          ai_search_options: { retrieval: { max_num_results: n }, query_rewrite: { enabled: true } },
+          ai_search_options: {
+            retrieval: { max_num_results: n, ...(filters ? { filters } : {}) },
+            query_rewrite: { enabled: true },
+          },
         }),
     });
   }
@@ -84,17 +98,29 @@ function strategies(env, fetchImpl) {
     list.push({
       name: "autorag",
       search: (query, n) =>
-        env.AI.autorag(INSTANCE_NAME).search({ query, max_num_results: n, rewrite_query: false }),
+        env.AI.autorag(instanceName).search({
+          query,
+          max_num_results: n,
+          rewrite_query: false,
+          ...(filters ? { filters } : {}),
+        }),
       ask: (query, system, n) =>
-        env.AI.autorag(INSTANCE_NAME).aiSearch({
+        env.AI.autorag(instanceName).aiSearch({
           query,
           system_prompt: system,
           max_num_results: n,
           rewrite_query: true,
+          ...(filters ? { filters } : {}),
         }),
     });
   }
-  const base = typeof env?.AI_SEARCH_PUBLIC_URL === "string" ? env.AI_SEARCH_PUBLIC_URL.replace(/\/+$/, "") : "";
+  const rawBase =
+    options.publicUrl !== undefined
+      ? options.publicUrl
+      : instanceName === INSTANCE_NAME
+        ? env?.AI_SEARCH_PUBLIC_URL
+        : "";
+  const base = typeof rawBase === "string" ? rawBase.replace(/\/+$/, "") : "";
   if (/^https:\/\//.test(base)) {
     list.push({
       name: "public-endpoint",
@@ -103,7 +129,10 @@ function strategies(env, fetchImpl) {
           `${base}/search`,
           {
             messages: [{ role: "user", content: query }],
-            ai_search_options: { retrieval: { max_num_results: n }, query_rewrite: { enabled: false } },
+            ai_search_options: {
+              retrieval: { max_num_results: n, ...(filters ? { filters } : {}) },
+              query_rewrite: { enabled: false },
+            },
           },
           fetchImpl,
         ),
@@ -115,7 +144,10 @@ function strategies(env, fetchImpl) {
               { role: "system", content: system },
               { role: "user", content: query },
             ],
-            ai_search_options: { retrieval: { max_num_results: n }, query_rewrite: { enabled: true } },
+            ai_search_options: {
+              retrieval: { max_num_results: n, ...(filters ? { filters } : {}) },
+              query_rewrite: { enabled: true },
+            },
           },
           fetchImpl,
         ),
@@ -137,8 +169,8 @@ function withTimeout(promise, ms, name) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-async function firstThatAnswers(env, fetchImpl, run, timeoutMs) {
-  const list = strategies(env, fetchImpl);
+async function firstThatAnswers(env, fetchImpl, run, timeoutMs, options = {}) {
+  const list = strategies(env, fetchImpl, options);
   if (list.length === 0) throw new Error("No AI Search binding or endpoint is configured");
   let lastError;
   for (const strategy of list) {
@@ -152,12 +184,35 @@ async function firstThatAnswers(env, fetchImpl, run, timeoutMs) {
   throw lastError;
 }
 
-export async function searchChunks(env, query, n, { fetchImpl = fetch, timeoutMs = SEARCH_TIMEOUT_MS } = {}) {
-  const { via, raw } = await firstThatAnswers(env, fetchImpl, (s) => s.search(query, n), timeoutMs);
+export async function searchChunks(
+  env,
+  query,
+  n,
+  { fetchImpl = fetch, timeoutMs = SEARCH_TIMEOUT_MS, instanceName, publicUrl, filters } = {},
+) {
+  const { via, raw } = await firstThatAnswers(
+    env,
+    fetchImpl,
+    (s) => s.search(query, n),
+    timeoutMs,
+    { instanceName, publicUrl, filters },
+  );
   return { via, chunks: extractChunks(raw) };
 }
 
-export async function askArchive(env, query, system, n, { fetchImpl = fetch, timeoutMs = ASK_TIMEOUT_MS } = {}) {
-  const { via, raw } = await firstThatAnswers(env, fetchImpl, (s) => s.ask(query, system, n), timeoutMs);
+export async function askArchive(
+  env,
+  query,
+  system,
+  n,
+  { fetchImpl = fetch, timeoutMs = ASK_TIMEOUT_MS, instanceName, publicUrl, filters } = {},
+) {
+  const { via, raw } = await firstThatAnswers(
+    env,
+    fetchImpl,
+    (s) => s.ask(query, system, n),
+    timeoutMs,
+    { instanceName, publicUrl, filters },
+  );
   return { via, answer: extractAnswer(raw), chunks: extractChunks(raw) };
 }
