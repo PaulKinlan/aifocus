@@ -30,7 +30,15 @@ const MAX_SEARCH_QUERY_CHARS = 400;
 
 export const DEFAULT_CORPUS_INSTANCE = "aifocus-corpus";
 
-const CORPUS_SOURCES = ["paul-kinlan-me", "bluesky", "x", "docs"];
+const CORPUS_SOURCES = [
+  "paul-kinlan-me",
+  "bluesky",
+  "x",
+  "docs",
+  "aifocus-labs",
+  "aifocus-stats",
+  "aifocus-browser-changes",
+];
 
 const REPLY_TO_LINE_RE = /^[ \t]*Reply-To:[ \t]*\S+[ \t]*(?:\r?\n|$)/gim;
 
@@ -83,7 +91,7 @@ export const INBOX_TOOLS = [
     function: {
       name: "search_corpus",
       description:
-        "Semantic search over Paul Kinlan's broader external public corpus (paul.kinlan.me, Bluesky posts, X archive, and general reference docs) when configured.",
+        "Semantic search over Paul Kinlan's broader public corpus (paul.kinlan.me, Bluesky posts, X archive, general reference docs, and aifoc.us /labs, /stats, /browser-changes) when configured.",
       parameters: {
         type: "object",
         properties: {
@@ -107,14 +115,14 @@ export const INBOX_TOOLS = [
     function: {
       name: "read_page",
       description:
-        "Read the Markdown content (<path>index.md) of a public aifoc.us essay or lab from static assets. Use paths from the static catalog or search_site results.",
+        "Read the Markdown content (<path>index.md) of any public aifoc.us essay, lab, /stats/ report, or /browser-changes/ weekly digest from static assets. Use paths from the static catalog or search results.",
       parameters: {
         type: "object",
         properties: {
           path: {
             type: "string",
             description:
-              "Root-relative path or aifoc.us URL (for example '/in-browser-ai-router/' or '/labs/delegated-authority/browser-environment-broker/').",
+              "Root-relative path or aifoc.us URL (for example '/in-browser-ai-router/', '/stats/2026-12-23/', '/browser-changes/2026-w51/', or '/labs/agent-bridges-and-discovery/acp-context-firewall-lab/').",
           },
         },
         required: ["path"],
@@ -343,6 +351,8 @@ export async function loadGroundingPack(env, origin, manifest) {
     datasets: manifest?.datasets || {},
     essays: [],
     labs: [],
+    statsReports: [],
+    browserChanges: [],
     docs: [],
   };
 
@@ -361,6 +371,8 @@ export async function loadGroundingPack(env, origin, manifest) {
       datasets: data.datasets && typeof data.datasets === "object" ? data.datasets : fallback.datasets,
       essays: Array.isArray(data.essays) ? data.essays : [],
       labs: Array.isArray(data.labs) ? data.labs : [],
+      statsReports: Array.isArray(data.statsReports) ? data.statsReports : [],
+      browserChanges: Array.isArray(data.browserChanges) ? data.browserChanges : [],
       docs: Array.isArray(data.docs) ? data.docs : [],
     };
   } catch {
@@ -496,11 +508,19 @@ export function buildStaticSystemPrompt({
     .filter((l) => l?.title && l?.url)
     .map((l) => `- [${l.track || "lab"}] ${l.title} | ${l.url}`);
 
+  const statsLines = (Array.isArray(safePack.statsReports) ? safePack.statsReports : [])
+    .filter((s) => s?.title && s?.url)
+    .map((s) => `- ${s.date || "undated"} | ${s.title} | ${s.url}`);
+
+  const browserChangeLines = (Array.isArray(safePack.browserChanges) ? safePack.browserChanges : [])
+    .filter((b) => b?.title && b?.url)
+    .map((b) => `- ${b.week || b.date || "undated"} | ${b.title} | ${b.url}`);
+
   const sections = [
     "## Site Snapshot",
     `Site: aifoc.us (scope: ${scope})`,
     `Version: ${safePack.version || manifest?.version || "unknown"}`,
-    `External corpus search (search_corpus): ${corpusConfigured ? "enabled (paul-kinlan-me, bluesky, x, docs)" : "not configured yet"}`,
+    `External corpus search (search_corpus): ${corpusConfigured ? "enabled (paul-kinlan-me, bluesky, x, docs, aifocus-labs, aifocus-stats, aifocus-browser-changes)" : "not configured yet"}`,
   ];
 
   if (datasetLines.length > 0) {
@@ -517,6 +537,12 @@ export function buildStaticSystemPrompt({
   }
   if (labLines.length > 0) {
     sections.push(["## Labs Catalog", ...labLines].join("\n"));
+  }
+  if (statsLines.length > 0) {
+    sections.push(["## Stats Reports Catalog (/stats/)", ...statsLines].join("\n"));
+  }
+  if (browserChangeLines.length > 0) {
+    sections.push(["## Browser Changes Weekly Catalog (/browser-changes/)", ...browserChangeLines].join("\n"));
   }
 
   return `${systemPrompt}\n\n<static_site_grounding>\n${sections.join("\n\n")}\n</static_site_grounding>`;
@@ -780,7 +806,13 @@ export async function executeInboxTool(
   return { error: `Unknown tool: ${String(name)}` };
 }
 
-function selectCatalogItems(essays, labs, query, maxItems = MAX_CATALOG_ITEMS) {
+function selectCatalogItems(
+  essays,
+  labs,
+  query,
+  maxItems = MAX_CATALOG_ITEMS,
+  { statsReports = [], browserChanges = [] } = {},
+) {
   const combined = [
     ...(Array.isArray(essays) ? essays : []).map((e) => ({
       kind: "essay",
@@ -795,6 +827,20 @@ function selectCatalogItems(essays, labs, query, maxItems = MAX_CATALOG_ITEMS) {
       url: l.url || "",
       date: l.track || "",
       summary: l.summary || "",
+    })),
+    ...(Array.isArray(statsReports) ? statsReports : []).map((s) => ({
+      kind: "stats",
+      title: s.title || "",
+      url: s.url || "",
+      date: s.date || "",
+      summary: s.summary || "",
+    })),
+    ...(Array.isArray(browserChanges) ? browserChanges : []).map((b) => ({
+      kind: "browser-changes",
+      title: b.title || "",
+      url: b.url || "",
+      date: b.week || b.date || "",
+      summary: b.summary || "",
     })),
   ].filter((item) => item.title && item.url);
 
@@ -891,14 +937,17 @@ export async function buildGroundingContext({
     sections.push(`## Site & Infrastructure Notes\n${docBlocks.join("\n\n")}`);
   }
 
-  const catalog = selectCatalogItems(pack.essays, pack.labs, searchQuery, MAX_CATALOG_ITEMS);
+  const catalog = selectCatalogItems(pack.essays, pack.labs, searchQuery, MAX_CATALOG_ITEMS, {
+    statsReports: pack.statsReports,
+    browserChanges: pack.browserChanges,
+  });
   if (catalog.length > 0) {
     const lines = catalog.map((item) => {
       const meta = item.date ? ` (${item.date})` : "";
       const summary = item.summary ? ` — ${item.summary}` : "";
       return `- [${item.kind}] ${item.title}${meta}: ${item.url}${summary}`;
     });
-    sections.push(`## Matching & Recent Essays/Labs\n${lines.join("\n")}`);
+    sections.push(`## Matching & Recent Essays/Labs/Reports\n${lines.join("\n")}`);
   }
 
   const loadedPaths = new Set(pages.map((p) => p.path));

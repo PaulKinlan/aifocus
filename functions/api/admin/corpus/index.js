@@ -15,7 +15,7 @@ import { isSameOrigin, json } from "../../../_lib/reader.js";
 
 const MAX_MULTIPART_BYTES = 5 * 1024 * 1024;
 const MAX_JSON_CONTENT_BYTES = 1024 * 1024;
-const MAX_LIST_OBJECTS = 500;
+const MAX_LIST_OBJECTS = 2000;
 
 function contentTypeForKey(key) {
   const lower = String(key).toLowerCase();
@@ -73,7 +73,7 @@ export async function onRequestGet({ request, env }) {
   while (allObjects.length < MAX_LIST_OBJECTS) {
     const listed = await bucket.list({
       cursor,
-      limit: Math.min(200, MAX_LIST_OBJECTS - allObjects.length),
+      limit: Math.min(500, MAX_LIST_OBJECTS - allObjects.length),
     });
     for (const o of listed?.objects || []) {
       const key = String(o?.key || "");

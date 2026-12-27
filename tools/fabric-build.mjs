@@ -58,6 +58,8 @@ const MAX_GROUNDING_DOC_CHARS = 16_384;
 const MAX_GROUNDING_DOCS_TOTAL_CHARS = 48_000;
 const MAX_GROUNDING_ESSAYS = 100;
 const MAX_GROUNDING_LABS = 100;
+const MAX_GROUNDING_STATS = 60;
+const MAX_GROUNDING_BROWSER_CHANGES = 60;
 
 const SCOPES = {
   "/": {
@@ -269,6 +271,88 @@ function readJsonArray(filePath, key) {
   }
 }
 
+function parseSimpleFrontmatter(raw) {
+  const text = String(raw ?? "");
+  if (!text.startsWith("---")) return {};
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  if (!match) return {};
+  const allowed = new Set([
+    "title",
+    "description",
+    "date",
+    "run_date",
+    "week",
+    "window_start",
+    "window_end",
+  ]);
+  const out = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    if (!line || /^\s/.test(line) || line.trimStart().startsWith("#")) continue;
+    const colon = line.indexOf(":");
+    if (colon <= 0) continue;
+    const key = line.slice(0, colon).trim();
+    if (!allowed.has(key)) continue;
+    let val = line.slice(colon + 1).trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    out[key] = val;
+  }
+  return out;
+}
+
+function readSectionEntries(rootDir, sectionDir, basePath, { maxItems = 60, kind }) {
+  const dir = path.join(rootDir, sectionDir);
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const items = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const name = entry.name;
+    if (name.startsWith(".") || name === "_index.md" || !name.endsWith(".md")) continue;
+    const stem = name.slice(0, -3);
+    let raw;
+    try {
+      raw = fs.readFileSync(path.join(dir, name), "utf8");
+    } catch {
+      continue;
+    }
+    const fm = parseSimpleFrontmatter(raw);
+    const url = `https://aifoc.us${basePath}${stem}/`;
+    const title = cleanSummary(fm.title || stem, 160);
+    const summary = cleanSummary(fm.description, 220);
+    if (kind === "browser-changes") {
+      items.push({
+        title,
+        url,
+        week: fm.week || stem,
+        date: String(fm.date || fm.window_end || "").slice(0, 10),
+        summary,
+      });
+    } else {
+      items.push({
+        title,
+        url,
+        date: String(fm.run_date || fm.date || stem).slice(0, 10),
+        summary,
+      });
+    }
+  }
+  if (kind === "browser-changes") {
+    items.sort((a, b) => String(b.week).localeCompare(String(a.week)) || a.url.localeCompare(b.url));
+  } else {
+    items.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.url.localeCompare(b.url));
+  }
+  return items.slice(0, maxItems);
+}
+
 function readGroundingDocs(rootDir) {
   const dir = path.join(rootDir, "docs", "fabric-grounding");
   let entries;
@@ -338,6 +422,17 @@ export function buildFabricGrounding(rootDir, publicDir, manifest) {
     }))
     .filter((l) => l.title && l.url);
 
+  const statsReports = readSectionEntries(rootDir, "content/stats", "/stats/", {
+    maxItems: MAX_GROUNDING_STATS,
+    kind: "stats",
+  });
+  const browserChanges = readSectionEntries(
+    rootDir,
+    "content/browser-changes",
+    "/browser-changes/",
+    { maxItems: MAX_GROUNDING_BROWSER_CHANGES, kind: "browser-changes" },
+  );
+
   const datasets = {};
   for (const [name, info] of Object.entries(manifest?.datasets || {})) {
     datasets[name] = {
@@ -355,6 +450,8 @@ export function buildFabricGrounding(rootDir, publicDir, manifest) {
     tools: (manifest?.tools || []).map((t) => ({ name: t.name, url: t.url })),
     essays,
     labs,
+    statsReports,
+    browserChanges,
     docs,
   };
 
@@ -468,6 +565,8 @@ export function buildFabricManifest(rootDir, publicDir) {
     docs: grounding.docs.length,
     essays: grounding.essays.length,
     labs: grounding.labs.length,
+    statsReports: grounding.statsReports.length,
+    browserChanges: grounding.browserChanges.length,
   };
 
   return manifest;
@@ -483,8 +582,14 @@ if (isMain) {
     ? path.resolve(process.argv[2])
     : path.join(rootDir, "public");
   const manifest = buildFabricManifest(rootDir, publicDir);
-  const g = manifest._groundingStats || { docs: 0, essays: 0, labs: 0 };
+  const g = manifest._groundingStats || {
+    docs: 0,
+    essays: 0,
+    labs: 0,
+    statsReports: 0,
+    browserChanges: 0,
+  };
   console.log(
-    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, ${g.docs} grounding docs, ${g.essays} essays, ${g.labs} labs, version ${manifest.version})`,
+    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, ${g.docs} grounding docs, ${g.essays} essays, ${g.labs} labs, ${g.statsReports} stats reports, ${g.browserChanges} browser-changes, version ${manifest.version})`,
   );
 }

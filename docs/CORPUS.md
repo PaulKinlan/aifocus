@@ -30,7 +30,10 @@ Only deliberately published, strictly public files belong in `aifocus-corpus` �
 `tools/corpus-sync.mjs` stages files locally under `.corpus-stage/` (gitignored) and tracks SHA-256 hashes in `.corpus-stage/.corpus-manifest.json` so `--upload` only pushes new or changed files.
 
 ```bash
-# paul.kinlan.me posts (fetches index.json, falls back to index.xml)
+# aifoc.us /labs, /stats, and /browser-changes (built index.md + live JSON summaries)
+node tools/corpus-sync.mjs --source aifocus-sections --upload --bucket aifocus-corpus
+
+# paul.kinlan.me posts (fetches sitemap.xml since 2009-01-01, falls back to index.xml)
 node tools/corpus-sync.mjs --source paul-kinlan-me --upload --bucket aifocus-corpus
 
 # Public Bluesky posts & self-threads (no auth needed)
@@ -44,6 +47,9 @@ node tools/corpus-sync.mjs --source docs --dir ./my-reference-docs --upload --bu
 ```
 
 Bucket prefixes map directly to the `search_corpus` tool's optional `source` filter:
+- `aifocus-labs/` → `source: "aifocus-labs"`
+- `aifocus-stats/` → `source: "aifocus-stats"`
+- `aifocus-browser-changes/` → `source: "aifocus-browser-changes"`
 - `paul-kinlan-me/` → `source: "paul-kinlan-me"`
 - `bluesky/` → `source: "bluesky"`
 - `x/` → `source: "x"`

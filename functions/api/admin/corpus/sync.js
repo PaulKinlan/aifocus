@@ -8,6 +8,8 @@ import {
   extractArticleFromHtml,
   formatArticleMarkdown,
   formatBlueskyPosts,
+  formatBrowserChangesTopics,
+  formatStatsSeriesSummary,
   isHighValueArticle,
   parseRssFeed,
   parseSitemapXml,
@@ -66,6 +68,177 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
 
   const source = String(input?.source || "").trim().toLowerCase();
   const nowIso = new Date().toISOString();
+
+  if (source === "aifocus-sections") {
+    const assets = env?.ASSETS;
+    if (!assets || typeof assets.fetch !== "function") {
+      return json({ error: "ASSETS binding is not configured" }, 503);
+    }
+
+    const offset = Math.max(0, Math.floor(Number(input?.offset) || 0));
+    const batchSize = Math.min(Math.max(1, Math.floor(Number(input?.batchSize) || 20)), 30);
+    const origin = new URL(request.url).origin;
+
+    const groundingRes = await assets.fetch(new Request(new URL("/_fabric-grounding.json", origin)));
+    if (!groundingRes.ok) {
+      return json({ error: "Could not load /_fabric-grounding.json from ASSETS" }, 502);
+    }
+    const grounding = await groundingRes.json();
+
+    let manifest = null;
+    try {
+      const manifestRes = await assets.fetch(new Request(new URL("/_fabric-manifest.json", origin)));
+      if (manifestRes.ok) manifest = await manifestRes.json();
+    } catch {
+      manifest = null;
+    }
+
+    const targets = [];
+    const seenKeys = new Set();
+    const addTarget = (targetSource, filename, assetPath, canonicalUrl, kind = "md") => {
+      const key = sanitizeCorpusKey(targetSource, filename);
+      if (!key || seenKeys.has(key)) return;
+      seenKeys.add(key);
+      targets.push({ source: targetSource, key, assetPath, canonicalUrl, kind });
+    };
+
+    const extractPathname = (rawUrl) => {
+      try {
+        return new URL(rawUrl, origin).pathname;
+      } catch {
+        return "";
+      }
+    };
+
+    // Labs overview, track indexes, and individual lab pages.
+    addTarget("aifocus-labs", "overview.md", "/labs/index.md", "https://aifoc.us/labs/");
+    const labTracks = new Set();
+    const labItems = [];
+    for (const lab of Array.isArray(grounding?.labs) ? grounding.labs : []) {
+      const p = extractPathname(lab?.url);
+      if (!p.startsWith("/labs/")) continue;
+      const segs = p.slice("/labs/".length).split("/").filter(Boolean);
+      if (segs.length >= 2) {
+        labTracks.add(segs[0]);
+        labItems.push({ segs, url: `https://aifoc.us/labs/${segs.join("/")}/` });
+      }
+    }
+    for (const track of [...labTracks].sort((a, b) => a.localeCompare(b))) {
+      addTarget(
+        "aifocus-labs",
+        `${track}--index.md`,
+        `/labs/${track}/index.md`,
+        `https://aifoc.us/labs/${track}/`,
+      );
+    }
+    labItems.sort((a, b) => a.segs.join("/").localeCompare(b.segs.join("/")));
+    for (const item of labItems) {
+      addTarget(
+        "aifocus-labs",
+        `${item.segs.join("--")}.md`,
+        `/labs/${item.segs.join("/")}/index.md`,
+        item.url,
+      );
+    }
+
+    // Stats overview, dated reports, and live series JSON summary.
+    addTarget("aifocus-stats", "overview.md", "/stats/index.md", "https://aifoc.us/stats/");
+    const statsItems = (Array.isArray(grounding?.statsReports) ? grounding.statsReports : [])
+      .map((s) => extractPathname(s?.url))
+      .filter((p) => p.startsWith("/stats/"))
+      .map((p) => p.slice("/stats/".length).split("/").filter(Boolean))
+      .filter((segs) => segs.length > 0)
+      .sort((a, b) => a.join("/").localeCompare(b.join("/")));
+    for (const segs of statsItems) {
+      addTarget(
+        "aifocus-stats",
+        `${segs.join("--")}.md`,
+        `/stats/${segs.join("/")}/index.md`,
+        `https://aifoc.us/stats/${segs.join("/")}/`,
+      );
+    }
+    if (manifest?.datasets?.stats?.hash) {
+      addTarget(
+        "aifocus-stats",
+        "live-series-summary.md",
+        `/_fabric-src/${manifest.datasets.stats.hash}.txt`,
+        "https://aifoc.us/stats/",
+        "stats-json",
+      );
+    }
+
+    // Browser-changes overview, weekly digests, and tracked topics JSON summary.
+    addTarget(
+      "aifocus-browser-changes",
+      "overview.md",
+      "/browser-changes/index.md",
+      "https://aifoc.us/browser-changes/",
+    );
+    const bcItems = (Array.isArray(grounding?.browserChanges) ? grounding.browserChanges : [])
+      .map((b) => extractPathname(b?.url))
+      .filter((p) => p.startsWith("/browser-changes/"))
+      .map((p) => p.slice("/browser-changes/".length).split("/").filter(Boolean))
+      .filter((segs) => segs.length > 0)
+      .sort((a, b) => a.join("/").localeCompare(b.join("/")));
+    for (const segs of bcItems) {
+      addTarget(
+        "aifocus-browser-changes",
+        `${segs.join("--")}.md`,
+        `/browser-changes/${segs.join("/")}/index.md`,
+        `https://aifoc.us/browser-changes/${segs.join("/")}/`,
+      );
+    }
+    if (manifest?.datasets?.browser_changes_topics?.hash) {
+      addTarget(
+        "aifocus-browser-changes",
+        "topics.md",
+        `/_fabric-src/${manifest.datasets.browser_changes_topics.hash}.txt`,
+        "https://aifoc.us/browser-changes/",
+        "topics-json",
+      );
+    }
+
+    const total = targets.length;
+    const slice = targets.slice(offset, offset + batchSize);
+    const keys = [];
+
+    for (const target of slice) {
+      try {
+        const res = await assets.fetch(new Request(new URL(target.assetPath, origin)));
+        if (!res.ok) continue;
+        let markdown = "";
+        if (target.kind === "stats-json") {
+          markdown = formatStatsSeriesSummary(await res.json());
+        } else if (target.kind === "topics-json") {
+          markdown = formatBrowserChangesTopics(await res.json());
+        } else {
+          const raw = (await res.text()).trim();
+          if (!raw) continue;
+          const hasSource = /^(?:Canonical|Source):\s*https?:\/\//im.test(raw);
+          markdown = hasSource ? `${raw}\n` : `Source: ${target.canonicalUrl}\n\n${raw}\n`;
+        }
+        await bucket.put(target.key, markdown, {
+          httpMetadata: { contentType: "text/markdown; charset=utf-8" },
+          customMetadata: {
+            source: target.source,
+            uploadedBy: who.email,
+            uploadedAt: nowIso,
+          },
+        });
+        keys.push(target.key);
+      } catch {
+        // skip individual asset read failure
+      }
+    }
+
+    const nextOffset = offset + slice.length < total ? offset + slice.length : null;
+    await auditSync(env?.READER_DB, who.email, "aifocus-sections", {
+      offset,
+      synced: keys.length,
+      total,
+    });
+    return json({ ok: true, source: "aifocus-sections", synced: keys.length, total, nextOffset, keys });
+  }
 
   if (source === "paul-kinlan-me") {
     const mode = String(input?.mode || (input?.since !== undefined || input?.offset !== undefined ? "sitemap" : "rss")).toLowerCase();
@@ -313,7 +486,10 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
     return json({ ok: true, source: "x", key, size: bytes.byteLength }, 201);
   }
 
-  return json({ error: "Unsupported sync source (paul-kinlan-me, bluesky, url, x-digest)" }, 400);
+  return json(
+    { error: "Unsupported sync source (aifocus-sections, paul-kinlan-me, bluesky, url, x-digest)" },
+    400,
+  );
 }
 
 export async function onRequestPost({ request, env }) {

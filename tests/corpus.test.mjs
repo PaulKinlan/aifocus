@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { resetAccessCache } from "../functions/_lib/access.js";
 import {
   extractArticleFromHtml,
+  formatBrowserChangesTopics,
+  formatStatsSeriesSummary,
   isHighValueArticle,
   isValidCorpusKey,
   parseSitemapXml,
@@ -394,4 +396,171 @@ test("isHighValueArticle filters test stubs, short captions, thin links, and TOD
     isHighValueArticle({ slug: "2025-06-06-ai-focus", body: `Link: AI Focus ${words(270)}` }).keep,
     true,
   );
+});
+
+test("corpus accepts aifocus-labs, aifocus-stats, aifocus-browser-changes and formats JSON summaries", () => {
+  assert.equal(
+    sanitizeCorpusKey("aifocus-labs", "agent-bridges--acp-context-firewall-lab.md"),
+    "aifocus-labs/agent-bridges--acp-context-firewall-lab.md",
+  );
+  assert.equal(sanitizeCorpusKey("aifocus-stats", "2026-12-23.md"), "aifocus-stats/2026-12-23.md");
+  assert.equal(
+    sanitizeCorpusKey("aifocus-browser-changes", "2026-w51.md"),
+    "aifocus-browser-changes/2026-w51.md",
+  );
+  assert.equal(isValidCorpusKey("aifocus-labs/overview.md"), true);
+  assert.equal(isValidCorpusKey("aifocus-stats/live-series-summary.md"), true);
+  assert.equal(isValidCorpusKey("aifocus-browser-changes/topics.md"), true);
+
+  const statsMd = formatStatsSeriesSummary({
+    generated: "2026-12-24",
+    series: [
+      {
+        id: "ai-commits",
+        title: "AI coding tool commits",
+        unit: "commits per week",
+        granularity: "weekly",
+        updated: "2026-12-23",
+        last_period_label: "w/c 14 Dec 2026",
+        how: "GitHub commit search.",
+        risk: "See <a href=\"https://example.com\">caveats</a>.",
+        tools: [
+          {
+            label: "Claude Code",
+            latest: { s: "2026-12-14", fmt: "10M" },
+            change_ago: { fmt: "+344K (+3%)" },
+          },
+        ],
+      },
+    ],
+  });
+  assert.match(statsMd, /Source: https:\/\/aifoc\.us\/stats\//);
+  assert.match(statsMd, /\*\*Claude Code\*\*: 10M \(2026-12-14\) — change vs prior period: \+344K \(\+3%\)/);
+  assert.doesNotMatch(statsMd, /<a href=/);
+
+  const topicsMd = formatBrowserChangesTopics({
+    topics: [
+      {
+        id: "agents",
+        label: "agents & WebMCP",
+        weight: 3,
+        related: [{ title: "labs", href: "/labs/" }],
+        keywords: ["webmcp", "modelcontext"],
+      },
+    ],
+  });
+  assert.match(topicsMd, /Source: https:\/\/aifoc\.us\/browser-changes\//);
+  assert.match(topicsMd, /agents & WebMCP \(`agents`, weight 3\)/);
+  assert.match(topicsMd, /https:\/\/aifoc\.us\/labs\//);
+});
+
+test("/api/admin/corpus/sync aifocus-sections syncs built assets and paginates nextOffset", async () => {
+  resetAccessCache();
+  const { sign, fetchImpl: jwksFetch } = await makeSigner();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = jwksFetch;
+  try {
+    const bucket = createFakeR2();
+    const assetMap = {
+      "/_fabric-grounding.json": JSON.stringify({
+        labs: [
+          {
+            title: "ACP Firewall",
+            url: "https://aifoc.us/labs/agent-bridges/acp-context-firewall-lab/",
+            track: "agent-bridges",
+          },
+        ],
+        statsReports: [
+          { title: "Dec stats", url: "https://aifoc.us/stats/2026-12-23/", date: "2026-12-23" },
+        ],
+        browserChanges: [
+          { title: "W51", url: "https://aifoc.us/browser-changes/2026-w51/", week: "2026-w51" },
+        ],
+      }),
+      "/_fabric-manifest.json": JSON.stringify({
+        datasets: {
+          stats: { hash: "h-stats" },
+          browser_changes_topics: { hash: "h-topics" },
+        },
+      }),
+      "/labs/index.md": "# Labs Overview",
+      "/labs/agent-bridges/index.md": "# Agent Bridges",
+      "/labs/agent-bridges/acp-context-firewall-lab/index.md": "# ACP Firewall Lab\nCanonical: https://aifoc.us/labs/agent-bridges/acp-context-firewall-lab/",
+      "/stats/index.md": "# Stats Overview",
+      "/stats/2026-12-23/index.md": "# Dec 2026 Stats",
+      "/_fabric-src/h-stats.txt": JSON.stringify({
+        generated: "2026-12-24",
+        series: [{ id: "ai-commits", title: "AI commits", tools: [{ label: "Claude Code", latest: { fmt: "10M" } }] }],
+      }),
+      "/browser-changes/index.md": "# Browser Changes Overview",
+      "/browser-changes/2026-w51/index.md": "# Week 51 Changes",
+      "/_fabric-src/h-topics.txt": JSON.stringify({
+        topics: [{ id: "agents", label: "agents", weight: 3, keywords: ["webmcp"] }],
+      }),
+    };
+    const env = {
+      ACCESS_TEAM_DOMAIN: TEAM,
+      ACCESS_AUD: AUD,
+      CORPUS_BUCKET: bucket,
+      ASSETS: {
+        async fetch(req) {
+          const p = new URL(req.url).pathname;
+          if (Object.hasOwn(assetMap, p)) {
+            return new Response(assetMap[p], { status: 200 });
+          }
+          return new Response("Not found", { status: 404 });
+        },
+      },
+    };
+    const token = await sign({
+      aud: AUD,
+      iss: `https://${TEAM}`,
+      exp: Math.floor(Date.now() / 1000) + 600,
+      email: "paul@aifoc.us",
+    });
+    const headers = {
+      "Cf-Access-Jwt-Assertion": token,
+      Origin: "https://aifoc.us",
+      "Content-Type": "application/json",
+    };
+
+    const page1 = await handleCorpusSync({
+      request: new Request("https://aifoc.us/api/admin/corpus/sync", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ source: "aifocus-sections", offset: 0, batchSize: 5 }),
+      }),
+      env,
+    });
+    assert.equal(page1.status, 200);
+    const d1 = await page1.json();
+    assert.equal(d1.total, 9);
+    assert.equal(d1.synced, 5);
+    assert.equal(d1.nextOffset, 5);
+
+    const page2 = await handleCorpusSync({
+      request: new Request("https://aifoc.us/api/admin/corpus/sync", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ source: "aifocus-sections", offset: d1.nextOffset, batchSize: 5 }),
+      }),
+      env,
+    });
+    assert.equal(page2.status, 200);
+    const d2 = await page2.json();
+    assert.equal(d2.synced, 4);
+    assert.equal(d2.nextOffset, null);
+
+    assert.equal(bucket.store.has("aifocus-labs/overview.md"), true);
+    assert.equal(bucket.store.has("aifocus-labs/agent-bridges--index.md"), true);
+    assert.equal(bucket.store.has("aifocus-labs/agent-bridges--acp-context-firewall-lab.md"), true);
+    assert.equal(bucket.store.has("aifocus-stats/2026-12-23.md"), true);
+    assert.equal(bucket.store.has("aifocus-stats/live-series-summary.md"), true);
+    assert.equal(bucket.store.has("aifocus-browser-changes/2026-w51.md"), true);
+    assert.equal(bucket.store.has("aifocus-browser-changes/topics.md"), true);
+    const statsSummaryText = await (await bucket.get("aifocus-stats/live-series-summary.md")).text();
+    assert.match(statsSummaryText, /Claude Code\*\*: 10M/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

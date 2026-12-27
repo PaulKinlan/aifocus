@@ -1,7 +1,15 @@
 // Pure, runtime-neutral (Workers + Node) parsers and key sanitizers for the
 // external Fabric grounding corpus (aifocus-corpus R2 bucket).
 
-export const ALLOWED_CORPUS_SOURCES = ["docs", "paul-kinlan-me", "bluesky", "x"];
+export const ALLOWED_CORPUS_SOURCES = [
+  "docs",
+  "paul-kinlan-me",
+  "bluesky",
+  "x",
+  "aifocus-labs",
+  "aifocus-stats",
+  "aifocus-browser-changes",
+];
 
 export const ALLOWED_UPLOAD_EXTS = new Set([
   ".md",
@@ -320,4 +328,97 @@ export function isHighValueArticle(
     return { keep: false, reason: "too_short", words };
   }
   return { keep: true, words, title: String(title ?? "").trim() };
+}
+
+export function formatStatsSeriesSummary(statsData) {
+  const data = statsData && typeof statsData === "object" ? statsData : {};
+  const lines = [
+    "# aifoc.us /stats/ — Live Series Summary",
+    "",
+    "Source: https://aifoc.us/stats/",
+  ];
+  if (data.generated) lines.push(`Generated: ${String(data.generated).trim()}`);
+  lines.push("");
+
+  const seriesList = Array.isArray(data.series) ? data.series : [];
+  for (const s of seriesList) {
+    if (!s || typeof s !== "object") continue;
+    const title = String(s.title || s.id || "Series").trim();
+    lines.push(`## ${title}`);
+    const meta = [];
+    if (s.id) meta.push(`ID: \`${s.id}\``);
+    if (s.unit) meta.push(`Unit: ${stripHtmlToText(s.unit)}`);
+    if (s.granularity) meta.push(`Granularity: ${s.granularity}`);
+    if (s.updated) meta.push(`Updated: ${s.updated}`);
+    if (s.last_period_label) meta.push(`Latest period: ${s.last_period_label}`);
+    if (meta.length > 0) lines.push(meta.join(" | "));
+    if (s.how) lines.push("", `Method: ${stripHtmlToText(s.how)}`);
+    if (s.risk) lines.push("", `Caveat: ${stripHtmlToText(s.risk)}`);
+
+    const tools = Array.isArray(s.tools) ? s.tools : [];
+    if (tools.length > 0) {
+      lines.push("");
+      for (const t of tools) {
+        if (!t || typeof t !== "object") continue;
+        const label = String(t.label || t.name || "Unknown").trim();
+        const latest = t.latest?.fmt || (t.latest?.v !== undefined ? String(t.latest.v) : "");
+        const period = t.latest?.s ? ` (${t.latest.s})` : "";
+        const change = t.change_ago?.fmt ? ` — change vs prior period: ${t.change_ago.fmt}` : "";
+        if (latest) lines.push(`- **${label}**: ${latest}${period}${change}`);
+        else lines.push(`- **${label}**`);
+      }
+    }
+
+    const derivedList = Array.isArray(s.derived) ? s.derived : [];
+    for (const d of derivedList) {
+      if (!d || typeof d !== "object") continue;
+      lines.push("", `### Derived: ${String(d.title || d.id || "Metric").trim()}`);
+      if (d.how) lines.push(stripHtmlToText(d.how));
+      const dTools = Array.isArray(d.tools) ? d.tools : [];
+      for (const t of dTools) {
+        const label = String(t?.label || t?.name || "Unknown").trim();
+        const latest = t?.latest?.fmt || (t?.latest?.v !== undefined ? String(t.latest.v) : "");
+        const change = t?.change_ago?.fmt ? ` — change: ${t.change_ago.fmt}` : "";
+        if (latest) lines.push(`- **${label}**: ${latest}${change}`);
+      }
+    }
+    lines.push("");
+  }
+
+  return `${lines.join("\n").trim()}\n`;
+}
+
+export function formatBrowserChangesTopics(topicsData) {
+  const data = topicsData && typeof topicsData === "object" ? topicsData : {};
+  const lines = [
+    "# aifoc.us /browser-changes/ — Tracked Topics",
+    "",
+    "Source: https://aifoc.us/browser-changes/",
+    "",
+  ];
+  const topics = Array.isArray(data.topics) ? data.topics : [];
+  for (const topic of topics) {
+    if (!topic || typeof topic !== "object") continue;
+    const label = String(topic.label || topic.id || "Topic").trim();
+    const id = topic.id ? `\`${topic.id}\`` : "";
+    const weight = topic.weight !== undefined ? `weight ${topic.weight}` : "";
+    const suffix = [id, weight].filter(Boolean).join(", ");
+    lines.push(`## ${label}${suffix ? ` (${suffix})` : ""}`);
+    const related = Array.isArray(topic.related) ? topic.related : [];
+    if (related.length > 0) {
+      lines.push(
+        "",
+        `Related: ${related
+          .filter((r) => r?.title && r?.href)
+          .map((r) => `[${r.title}](https://aifoc.us${r.href})`)
+          .join(", ")}`,
+      );
+    }
+    const keywords = Array.isArray(topic.keywords) ? topic.keywords : [];
+    if (keywords.length > 0) {
+      lines.push("", `Keywords: ${keywords.slice(0, 60).join(", ")}`);
+    }
+    lines.push("");
+  }
+  return `${lines.join("\n").trim()}\n`;
 }

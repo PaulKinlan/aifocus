@@ -23,10 +23,13 @@ import {
   extractArticleFromHtml,
   formatArticleMarkdown,
   formatBlueskyPosts,
+  formatBrowserChangesTopics,
+  formatStatsSeriesSummary,
   isHighValueArticle,
   parseRssFeed,
   parseSitemapXml,
   parseXArchiveJs,
+  sanitizeCorpusKey,
   stripHtmlToText,
   toSlug,
 } from "../functions/_lib/fabric/corpus-parsers.js";
@@ -71,6 +74,93 @@ export function stageLocalDocs(srcDir, outDir) {
   };
   walk(srcDir);
   return staged;
+}
+
+export function syncAifocusSections(outDir, { rootDir, publicDir }) {
+  const keys = [];
+  const sectionSpecs = [
+    { dir: "labs", source: "aifocus-labs", urlBase: "https://aifoc.us/labs/" },
+    { dir: "stats", source: "aifocus-stats", urlBase: "https://aifoc.us/stats/" },
+    {
+      dir: "browser-changes",
+      source: "aifocus-browser-changes",
+      urlBase: "https://aifoc.us/browser-changes/",
+    },
+  ];
+
+  const collectIndexMd = (baseDir, curDir = baseDir, acc = []) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(curDir, { withFileTypes: true });
+    } catch {
+      return acc;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      const full = path.join(curDir, entry.name);
+      if (entry.isDirectory()) {
+        collectIndexMd(baseDir, full, acc);
+      } else if (entry.isFile() && entry.name === "index.md") {
+        acc.push({
+          full,
+          relDir: path.relative(baseDir, path.dirname(full)).replace(/\\/g, "/"),
+        });
+      }
+    }
+    return acc;
+  };
+
+  for (const spec of sectionSpecs) {
+    const baseDir = path.join(publicDir, spec.dir);
+    const found = collectIndexMd(baseDir).sort((a, b) => a.relDir.localeCompare(b.relDir));
+    for (const item of found) {
+      const segs = item.relDir ? item.relDir.split("/").filter(Boolean) : [];
+      let filename;
+      if (segs.length === 0) {
+        filename = "overview.md";
+      } else if (spec.dir === "labs" && segs.length === 1) {
+        filename = `${segs[0]}--index.md`;
+      } else {
+        filename = `${segs.join("--")}.md`;
+      }
+      const key = sanitizeCorpusKey(spec.source, filename);
+      if (!key) continue;
+      const raw = fs.readFileSync(item.full, "utf8").trim();
+      if (!raw) continue;
+      const canonicalUrl = segs.length > 0 ? `${spec.urlBase}${segs.join("/")}/` : spec.urlBase;
+      const hasSource = /^(?:Canonical|Source):\s*https?:\/\//im.test(raw);
+      const body = hasSource ? `${raw}\n` : `Source: ${canonicalUrl}\n\n${raw}\n`;
+      keys.push(writeStagedFile(outDir, key, body));
+    }
+  }
+
+  const statsPath = path.join(rootDir, "data", "stats.json");
+  if (fs.existsSync(statsPath)) {
+    try {
+      const statsData = JSON.parse(fs.readFileSync(statsPath, "utf8"));
+      const key = sanitizeCorpusKey("aifocus-stats", "live-series-summary.md");
+      if (key) {
+        keys.push(writeStagedFile(outDir, key, formatStatsSeriesSummary(statsData)));
+      }
+    } catch (err) {
+      console.warn(`corpus-sync: skipping data/stats.json summary: ${err?.message ?? err}`);
+    }
+  }
+
+  const topicsPath = path.join(rootDir, "data", "browserchanges", "topics.json");
+  if (fs.existsSync(topicsPath)) {
+    try {
+      const topicsData = JSON.parse(fs.readFileSync(topicsPath, "utf8"));
+      const key = sanitizeCorpusKey("aifocus-browser-changes", "topics.md");
+      if (key) {
+        keys.push(writeStagedFile(outDir, key, formatBrowserChangesTopics(topicsData)));
+      }
+    } catch (err) {
+      console.warn(`corpus-sync: skipping topics.json summary: ${err?.message ?? err}`);
+    }
+  }
+
+  return keys;
 }
 
 function writeStagedFile(outDir, key, content) {
@@ -259,6 +349,7 @@ async function uploadChanged(outDir, keys, bucket, concurrency = 8) {
 function parseArgs(argv) {
   const args = {
     out: ".corpus-stage",
+    publicDir: "public",
     maxPages: 5,
     since: "2009-01-01",
     concurrency: 8,
@@ -271,6 +362,7 @@ function parseArgs(argv) {
     else if (a === "--handle") args.handle = argv[++i];
     else if (a === "--archive") args.archive = argv[++i];
     else if (a === "--dir") args.dir = argv[++i];
+    else if (a === "--public") args.publicDir = argv[++i];
     else if (a === "--out") args.out = argv[++i];
     else if (a === "--bucket") args.bucket = argv[++i];
     else if (a === "--since") args.since = argv[++i];
@@ -285,9 +377,15 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const outDir = path.resolve(args.out);
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   let keys = [];
 
-  if (args.source === "paul-kinlan-me") {
+  if (args.source === "aifocus-sections") {
+    keys = syncAifocusSections(outDir, {
+      rootDir,
+      publicDir: path.resolve(args.publicDir),
+    });
+  } else if (args.source === "paul-kinlan-me") {
     keys = await syncPaulKinlanMe(outDir, {
       since: args.since,
       concurrency: args.concurrency,
@@ -308,7 +406,7 @@ async function main() {
     keys = stageLocalDocs(path.resolve(args.dir), outDir);
   } else {
     console.error(
-      "Usage: node tools/corpus-sync.mjs --source <paul-kinlan-me|bluesky|x|docs> [--since 2009-01-01] [--concurrency 8] [--handle H] [--archive F] [--dir D] [--out .corpus-stage] [--upload --bucket aifocus-corpus]",
+      "Usage: node tools/corpus-sync.mjs --source <aifocus-sections|paul-kinlan-me|bluesky|x|docs> [--public public] [--since 2009-01-01] [--concurrency 8] [--handle H] [--archive F] [--dir D] [--out .corpus-stage] [--upload --bucket aifocus-corpus]",
     );
     process.exit(1);
   }

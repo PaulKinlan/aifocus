@@ -2,7 +2,15 @@
 // stored in the CORPUS_BUCKET R2 bucket (indexed by aifocus-corpus AI Search).
 // Pure DOM construction, zero inline handlers — strict CSP 'self' compatible.
 
-const SOURCES = ["docs", "paul-kinlan-me", "bluesky", "x"];
+const SOURCES = [
+  "docs",
+  "paul-kinlan-me",
+  "bluesky",
+  "x",
+  "aifocus-labs",
+  "aifocus-stats",
+  "aifocus-browser-changes",
+];
 
 const container = document.querySelector("#mod-corpus");
 const statusEl = document.querySelector("#mod-status");
@@ -12,7 +20,15 @@ let activeFilter = "";
 let state = {
   bucketBound: false,
   instance: null,
-  countsBySource: { docs: 0, "paul-kinlan-me": 0, bluesky: 0, x: 0 },
+  countsBySource: {
+    docs: 0,
+    "paul-kinlan-me": 0,
+    bluesky: 0,
+    x: 0,
+    "aifocus-labs": 0,
+    "aifocus-stats": 0,
+    "aifocus-browser-changes": 0,
+  },
   total: 0,
   objects: [],
 };
@@ -301,6 +317,41 @@ function mountUi() {
   });
 
   // 3. Auto-pull cards
+  const sectionsBtn = el("button", {
+    type: "button",
+    className: "bsky-primary",
+    text: "Pull /labs, /stats & /browser-changes",
+  });
+  sectionsBtn.addEventListener("click", async () => {
+    sectionsBtn.disabled = true;
+    try {
+      let offset = 0;
+      let totalSynced = 0;
+      while (true) {
+        const res = await apiJson("/api/admin/corpus/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: "aifocus-sections",
+            offset,
+            batchSize: 20,
+          }),
+        });
+        totalSynced += res.synced || 0;
+        const total = res.total ?? totalSynced;
+        setStatus(`Syncing aifoc.us sections (${Math.min(offset + 20, total)}/${total})…`);
+        if (res.nextOffset === null || res.nextOffset === undefined) break;
+        offset = res.nextOffset;
+      }
+      setStatus(`Synced ${totalSynced} aifoc.us section document(s) (/labs, /stats, /browser-changes).`);
+      await loadCorpus();
+    } catch (err) {
+      setStatus(`aifoc.us sections sync failed: ${err.message}`, true);
+    } finally {
+      sectionsBtn.disabled = false;
+    }
+  });
+
   const pkmSince = el("input", {
     id: "corpus-pkm-since",
     type: "date",
@@ -513,6 +564,14 @@ function mountUi() {
     el("div", { className: "bsky-section" }, [
       el("h2", { text: "Pull external sources" }),
       el("div", { className: "bsky-cards" }, [
+        el("div", { className: "bsky-card bsky-col" }, [
+          el("h3", { text: "aifoc.us sections" }),
+          el("p", {
+            className: "bsky-note",
+            text: "Sync built /labs/, /stats/ reports + live series summary, and /browser-changes/ weekly digests + topics from site assets.",
+          }),
+          sectionsBtn,
+        ]),
         el("div", { className: "bsky-card bsky-col" }, [
           el("h3", { text: "paul.kinlan.me" }),
           el("label", { for: "corpus-pkm-since", text: "Since date (sitemap)" }),

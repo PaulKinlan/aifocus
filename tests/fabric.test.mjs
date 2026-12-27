@@ -37,6 +37,7 @@ import {
   verifyWebhookChallenge,
 } from "../functions/_lib/fabric/inbox.js";
 import {
+  buildStaticSystemPrompt,
   executeInboxTool,
   extractAiText,
   INBOX_TOOLS,
@@ -1661,6 +1662,24 @@ test("buildFabricManifest emits _fabric-grounding.json with docs, essays, labs, 
         ],
       }),
     );
+    fs.mkdirSync(path.join(root, "content", "stats"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "content", "stats", "_index.md"),
+      "---\ntitle: \"stats\"\n---\n",
+    );
+    fs.writeFileSync(
+      path.join(root, "content", "stats", "2026-12-23.md"),
+      "---\ntitle: \"claude code commit surge\"\ndescription: \"Commits up 13%, tokens up 73%.\"\nrun_date: \"2026-12-23\"\n---\nBody.",
+    );
+    fs.mkdirSync(path.join(root, "content", "browser-changes"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "content", "browser-changes", "_index.md"),
+      "---\ntitle: \"browser changes\"\n---\n",
+    );
+    fs.writeFileSync(
+      path.join(root, "content", "browser-changes", "2026-w51.md"),
+      "---\ntitle: \"mozilla backs webmcp\"\ndescription: \"WebMCP moves to window.toolManager.\"\nweek: \"2026-w51\"\ndate: 2026-12-21T07:00:00Z\n---\nBody.",
+    );
     fs.mkdirSync(path.join(root, "static"), { recursive: true });
     fs.writeFileSync(
       path.join(root, "static", "tool.html"),
@@ -1679,7 +1698,31 @@ test("buildFabricManifest emits _fabric-grounding.json with docs, essays, labs, 
     assert.equal(grounding.essays[0].summary, "Runtime synthesis & environments.");
     assert.equal(grounding.labs.length, 1);
     assert.equal(grounding.labs[0].track, "delegated-authority");
+    assert.equal(grounding.statsReports.length, 1);
+    assert.equal(grounding.statsReports[0].date, "2026-12-23");
+    assert.equal(grounding.statsReports[0].url, "https://aifoc.us/stats/2026-12-23/");
+    assert.equal(grounding.browserChanges.length, 1);
+    assert.equal(grounding.browserChanges[0].week, "2026-w51");
+    assert.equal(grounding.browserChanges[0].url, "https://aifoc.us/browser-changes/2026-w51/");
     assert.equal(grounding.tools.length, 1);
+
+    const staticPromptA = buildStaticSystemPrompt({
+      systemPrompt: "BASE",
+      pack: grounding,
+      manifest: { version: grounding.version },
+      corpusConfigured: true,
+    });
+    const staticPromptB = buildStaticSystemPrompt({
+      systemPrompt: "BASE",
+      pack: grounding,
+      manifest: { version: grounding.version },
+      corpusConfigured: true,
+    });
+    assert.equal(staticPromptA, staticPromptB);
+    assert.match(staticPromptA, /## Stats Reports Catalog \(\/stats\/\)/);
+    assert.match(staticPromptA, /2026-12-23 \| claude code commit surge \| https:\/\/aifoc\.us\/stats\/2026-12-23\//);
+    assert.match(staticPromptA, /## Browser Changes Weekly Catalog \(\/browser-changes\/\)/);
+    assert.match(staticPromptA, /2026-w51 \| mozilla backs webmcp \| https:\/\/aifoc\.us\/browser-changes\/2026-w51\//);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

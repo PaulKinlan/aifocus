@@ -19,6 +19,7 @@
 
 - **Cloudflare D1 (`READER_DB`)**: Stores reader accounts, reactions, highlights, comments, contributor agent pairings, Fabric pull requests, and Fabric inbox threads/messages.
 - **Cloudflare R2 (`OG_CARDS`)**: Caches rendered Open Graph share cards produced with Cloudflare Browser Rendering (`BROWSER`).
+- **Cloudflare R2 (`CORPUS_BUCKET` / `aifocus-corpus`) & AI Search (`aifocus-corpus`)**: Separate public semantic corpus indexed for the Fabric inbox `search_corpus` tool (covering `paul.kinlan.me`, Bluesky, X, reference docs, and `aifoc.us` `/labs`, `/stats`, and `/browser-changes`), managed via `/admin/corpus/` and `tools/corpus-sync.mjs`.
 - **Cloudflare AI Search (`aifocus-search`)**: Semantic vector search over published `aifoc.us` pages, powering `/search/`, `/ask/`, and Fabric inbox retrieval.
 - **Cloudflare Workers AI**: Powers automated Fabric inbox replies using `@cf/deepseek-ai/deepseek-v4.1-flash-1214` (falling back to `@cf/meta/llama-3.3-70b-instruct-fp8-fast` if unavailable).
 - **`aifocus-mailer` (Companion Worker)**: Holds the Cloudflare Email Service `send_email` binding (reached via service binding) to deliver moderator notifications; recipients are never caller-controlled.
