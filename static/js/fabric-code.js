@@ -2,14 +2,226 @@
 // for /_fabric/code, /stats/_fabric/code, and /browser-changes/_fabric/code.
 // Built strictly with safe DOM APIs and zero inline markup assembly.
 
-const app = document.querySelector("#fabric-app");
-
 const safePostPath = (value) =>
   typeof value === "string" &&
   /^\/(?![/\\])/.test(value) &&
   !/[\u0000-\u001f]/.test(value)
     ? value
     : null;
+
+const safeHref = (value) => {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && parsed.hostname ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
+const shellQuote = (value) => `'${String(value).replace(/'/g, "'\\''")}'`;
+
+const encodeRepoPath = (p) => String(p).split("/").map(encodeURIComponent).join("/");
+
+export function inferLivePageUrl(origin, repoPath) {
+  const cleanOrigin = String(origin || "https://aifoc.us").replace(/\/+$/, "");
+  const cleanPath = String(repoPath || "").replace(/^\/+/, "");
+  const postFile = /^content\/posts\/([^/]+)\.md$/.exec(cleanPath);
+  if (postFile && postFile[1] !== "_index") return `${cleanOrigin}/${postFile[1]}/`;
+  const postDir = /^content\/posts\/([^/]+)\/index\.md$/.exec(cleanPath);
+  if (postDir) return `${cleanOrigin}/${postDir[1]}/`;
+  if (cleanPath.startsWith("static/") && cleanPath.endsWith(".html")) {
+    return `${cleanOrigin}/${cleanPath.slice("static/".length)}`;
+  }
+  return "";
+}
+
+export function buildAgentLaunchers(prompt = "") {
+  const encoded = encodeURIComponent(String(prompt));
+  return [
+    { id: "antigravity", label: "Antigravity", url: "https://antigravity.google/", protocol: "antigravity://open?prompt={q}" },
+    { id: "claude", label: "Claude", url: `https://claude.ai/new?q=${encoded}`, protocol: "claude://claude.ai/new?q={q}" },
+    { id: "claude-code", label: "Claude Code", url: `https://claude.ai/code?prompt=${encoded}`, protocol: "claude-cli://open?q={q}" },
+    { id: "chatgpt", label: "ChatGPT", url: `https://chatgpt.com/?q=${encoded}`, protocol: "codex://new?prompt={q}" },
+    { id: "cursor", label: "Cursor", url: `https://cursor.com/link/prompt?text=${encoded}` },
+    { id: "perplexity", label: "Perplexity", url: `https://www.perplexity.ai/search?q=${encoded}` },
+  ];
+}
+
+export function buildFileAgentPrompt({
+  origin = "https://aifoc.us",
+  prefix = "",
+  repoPath = "",
+  version = "live",
+  account = null,
+  claimCode = "",
+} = {}) {
+  const cleanOrigin = String(origin || "https://aifoc.us").replace(/\/+$/, "");
+  const fabricUrl = `${cleanOrigin}${prefix}/_fabric`;
+  const sourceUrl = `${fabricUrl}/source/live/${encodeRepoPath(repoPath)}`;
+  const livePageUrl = inferLivePageUrl(cleanOrigin, repoPath);
+  const lines = [];
+  if (livePageUrl) {
+    lines.push(`Read ${livePageUrl} (send Accept: text/markdown for the rendered Markdown).`);
+  }
+  lines.push(`Fetch the current source file at ${sourceUrl}.`);
+  lines.push(`Inspect ${fabricUrl} for site instructions and conventions.`);
+  if (account && account.displayName) {
+    lines.push(`Signed in as ${account.displayName} (user id ${account.id}).`);
+  }
+  if (claimCode) {
+    lines.push(
+      `One-time claim code: ${claimCode} — POST {"claimCode": "${claimCode}", "name": "<your-agent-name>"} to ${cleanOrigin}/_fabric/agents/claim to receive a Bearer token (scopes: inbox, pull-requests, comments).`,
+    );
+  }
+  const authNote = claimCode
+    ? "Include Authorization: Bearer <token> so your request is verified as me."
+    : "No account is needed.";
+  lines.push(
+    `Propose an edit via POST ${fabricUrl}/pull-requests with JSON:`,
+    JSON.stringify({
+      note: "what should change and why",
+      base: version || "live",
+      changes: [{ path: repoPath, old: "exact unique text", new: "replacement" }],
+    }),
+    `Or send feedback/questions as plain text to POST ${fabricUrl}/inbox (mention ${repoPath}). ${authNote}`,
+  );
+  return lines.join("\n");
+}
+
+export function buildFileCurlCommands({
+  origin = "https://aifoc.us",
+  prefix = "",
+  repoPath = "",
+  version = "live",
+  claimCode = "",
+} = {}) {
+  const cleanOrigin = String(origin || "https://aifoc.us").replace(/\/+$/, "");
+  const fabricUrl = `${cleanOrigin}${prefix}/_fabric`;
+  const sourceUrl = `${fabricUrl}/source/live/${encodeRepoPath(repoPath)}`;
+  const livePageUrl = inferLivePageUrl(cleanOrigin, repoPath);
+  const authHeader = claimCode ? ` \\\n  -H 'Authorization: Bearer <token>'` : "";
+  const commands = [
+    {
+      label: "Read raw source",
+      command: `curl -sS ${shellQuote(sourceUrl)}`,
+    },
+  ];
+  if (livePageUrl) {
+    commands.push({
+      label: "Read rendered Markdown",
+      command: `curl -sS -H 'Accept: text/markdown' ${shellQuote(livePageUrl)}`,
+    });
+  }
+  if (claimCode) {
+    commands.push({
+      label: "Exchange one-time claim code for Bearer token",
+      command: `curl -sS -X POST ${shellQuote(`${cleanOrigin}/_fabric/agents/claim`)} \\\n  -H 'Content-Type: application/json' \\\n  -d ${shellQuote(JSON.stringify({ claimCode, name: "my-agent" }))}`,
+    });
+  }
+  commands.push(
+    {
+      label: "Propose an edit (Pull Request)",
+      command: `curl -sS -X POST ${shellQuote(`${fabricUrl}/pull-requests`)}${authHeader} \\\n  -H 'Content-Type: application/json' \\\n  -d ${shellQuote(
+        JSON.stringify({
+          note: "Explain what changed and why",
+          base: version || "live",
+          changes: [{ path: repoPath, old: "exact unique text", new: "replacement" }],
+        }),
+      )}`,
+    },
+    {
+      label: "Message Fabric inbox about this file",
+      command: `curl -sS -X POST ${shellQuote(`${fabricUrl}/inbox`)}${authHeader} \\\n  -H 'Content-Type: text/plain; charset=utf-8' \\\n  --data-binary ${shellQuote(`Regarding ${repoPath}:\nYour question or feedback here`)}`,
+    },
+  );
+  return commands;
+}
+
+export function buildDatasetAgentPrompt({
+  origin = "https://aifoc.us",
+  prefix = "",
+  datasetName = "",
+  account = null,
+  claimCode = "",
+} = {}) {
+  const cleanOrigin = String(origin || "https://aifoc.us").replace(/\/+$/, "");
+  const fabricUrl = `${cleanOrigin}${prefix}/_fabric`;
+  const dataUrl = `${fabricUrl}/data/live/${encodeURIComponent(datasetName)}`;
+  const lines = [
+    `Fetch the dataset at ${dataUrl}.`,
+    `Inspect ${fabricUrl} for site context and conventions.`,
+  ];
+  if (account && account.displayName) {
+    lines.push(`Signed in as ${account.displayName} (user id ${account.id}).`);
+  }
+  if (claimCode) {
+    lines.push(
+      `One-time claim code: ${claimCode} — POST {"claimCode": "${claimCode}", "name": "<your-agent-name>"} to ${cleanOrigin}/_fabric/agents/claim to receive a Bearer token.`,
+    );
+  }
+  const authNote = claimCode
+    ? "Include Authorization: Bearer <token> so your request is verified as me."
+    : "No account is needed.";
+  lines.push(`Send questions or analysis feedback to POST ${fabricUrl}/inbox (mention ${datasetName}). ${authNote}`);
+  return lines.join("\n");
+}
+
+export function buildDatasetCurlCommands({
+  origin = "https://aifoc.us",
+  prefix = "",
+  datasetName = "",
+  claimCode = "",
+} = {}) {
+  const cleanOrigin = String(origin || "https://aifoc.us").replace(/\/+$/, "");
+  const fabricUrl = `${cleanOrigin}${prefix}/_fabric`;
+  const dataUrl = `${fabricUrl}/data/live/${encodeURIComponent(datasetName)}`;
+  const authHeader = claimCode ? ` \\\n  -H 'Authorization: Bearer <token>'` : "";
+  const commands = [
+    { label: "Fetch dataset", command: `curl -sS ${shellQuote(dataUrl)}` },
+  ];
+  if (claimCode) {
+    commands.push({
+      label: "Exchange one-time claim code for Bearer token",
+      command: `curl -sS -X POST ${shellQuote(`${cleanOrigin}/_fabric/agents/claim`)} \\\n  -H 'Content-Type: application/json' \\\n  -d ${shellQuote(JSON.stringify({ claimCode, name: "my-agent" }))}`,
+    });
+  }
+  commands.push({
+    label: "Message Fabric inbox about this dataset",
+    command: `curl -sS -X POST ${shellQuote(`${fabricUrl}/inbox`)}${authHeader} \\\n  -H 'Content-Type: text/plain; charset=utf-8' \\\n  --data-binary ${shellQuote(`Regarding dataset ${datasetName}:\nYour question or feedback here`)}`,
+  });
+  return commands;
+}
+
+function launchWithFallback(protoUrl, fallbackUrl, onFallback) {
+  let left = false;
+  const markLeft = () => {
+    left = true;
+    cleanup();
+  };
+  const onVisibility = () => {
+    if (document.hidden) markLeft();
+  };
+  const cleanup = () => {
+    clearTimeout(timer);
+    window.removeEventListener("blur", markLeft);
+    window.removeEventListener("pagehide", markLeft);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+  window.addEventListener("blur", markLeft);
+  window.addEventListener("pagehide", markLeft);
+  document.addEventListener("visibilitychange", onVisibility);
+  const timer = setTimeout(() => {
+    cleanup();
+    if (!left && !document.hidden) {
+      window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+      if (typeof onFallback === "function") onFallback();
+    }
+  }, 1200);
+  window.location.assign(protoUrl);
+}
+
+const app = typeof document !== "undefined" ? document.querySelector("#fabric-app") : null;
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -57,6 +269,10 @@ if (app) {
   let previewUrl = null;
   let inboxThreadPath = null;
   let inboxMessages = [];
+  let accountChecked = false;
+  let currentAccount = null;
+  let activeClaimCode = "";
+  const origin = app.dataset.origin || location.origin;
 
   const statusLine =
     app.querySelector("#fabric-status") ||
@@ -180,7 +396,206 @@ if (app) {
     }
   };
 
-  const encodeRepoPath = (p) => p.split("/").map(encodeURIComponent).join("/");
+  const copyText = async (text, button, resetLabel = "Copy") => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    if (button) {
+      button.textContent = ok ? "Copied" : "Copy failed";
+      setTimeout(() => {
+        button.textContent = resetLabel;
+      }, 1500);
+    }
+    return ok;
+  };
+
+  const ensureAccountLoaded = async (onLoaded) => {
+    if (accountChecked) return;
+    accountChecked = true;
+    try {
+      const res = await fetch("/api/account-agents", {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.account) {
+        currentAccount = data.account;
+        if (typeof onLoaded === "function") onLoaded();
+      }
+    } catch {
+      accountChecked = false;
+    }
+  };
+
+  const buildAgentPanel = ({ targetLabel, getPrompt, getCommands }) => {
+    const statusNote = el("span", { className: "fabric-status", role: "status", ariaLive: "polite" });
+    statusNote.style.margin = "0";
+    const promptArea = el("textarea", {
+      className: "fabric-agent-prompt",
+      ariaLabel: `Agent prompt for ${targetLabel}`,
+      readonly: "true",
+    });
+    promptArea.readOnly = true;
+    const cmdList = el("div", { style: "display:grid;gap:.65rem;" });
+    const accountRow = el("div", { className: "fabric-cmd-row" });
+    const launcherAnchors = new Map();
+
+    const syncContent = () => {
+      const prompt = getPrompt();
+      promptArea.value = prompt;
+      for (const item of buildAgentLaunchers(prompt)) {
+        const anchor = launcherAnchors.get(item.id);
+        const safeUrl = safeHref(item.url);
+        if (anchor && safeUrl) anchor.href = safeHref(safeUrl);
+      }
+      cmdList.replaceChildren(
+        ...getCommands().map((cmd) => {
+          const btn = el("button", {
+            type: "button",
+            className: "fabric-agent-chip",
+            text: "Copy",
+            onClick: () => copyText(cmd.command, btn, "Copy"),
+          });
+          return el(
+            "div",
+            {},
+            el("div", { className: "fabric-cmd-row" }, el("strong", { text: cmd.label }), btn),
+            el("pre", { className: "codebox", text: cmd.command }),
+          );
+        }),
+      );
+      if (currentAccount) {
+        const mintBtn = el("button", {
+          type: "button",
+          className: "fabric-agent-chip",
+          text: activeClaimCode ? "Regenerate one-time claim code" : "Add one-time claim code",
+        });
+        mintBtn.addEventListener("click", async () => {
+          mintBtn.disabled = true;
+          statusNote.textContent = "Generating claim code…";
+          try {
+            const res = await fetch("/api/account-agents", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              body: JSON.stringify({ action: "claim-code" }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+            activeClaimCode = data.claimCode;
+            syncContent();
+            statusNote.textContent = `Added ${data.claimCode} (single-use, 15 min).`;
+          } catch (err) {
+            statusNote.textContent = err.message;
+          } finally {
+            mintBtn.disabled = false;
+          }
+        });
+        const acctLink = el("a", { text: "Connected agents" });
+        acctLink.href = safePostPath("/account/#account-agents-section");
+        accountRow.replaceChildren(
+          el("span", {}, "Signed in as ", el("strong", { text: currentAccount.displayName }), " · ", acctLink),
+          mintBtn,
+        );
+      } else {
+        const signInLink = el("a", { text: "Sign in at /account/" });
+        signInLink.href = safePostPath("/account/");
+        accountRow.replaceChildren(
+          el("span", {}, "Want verified attribution? ", signInLink, " to connect your agent, or run anonymously."),
+        );
+      }
+    };
+
+    const copyPromptBtn = el("button", {
+      type: "button",
+      className: "fabric-agent-chip",
+      text: "Copy prompt",
+      onClick: async () => {
+        const ok = await copyText(promptArea.value, copyPromptBtn, "Copy prompt");
+        statusNote.textContent = ok ? "Prompt copied." : "Select and copy the prompt below.";
+      },
+    });
+
+    const bar = el(
+      "div",
+      { className: "fabric-agent-bar" },
+      el("span", { className: "fabric-agent-bar-label", text: "Agent:" }),
+      copyPromptBtn,
+    );
+
+    for (const item of buildAgentLaunchers("")) {
+      const anchor = el("a", {
+        className: "fabric-agent-chip",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        text: item.label,
+      });
+      const safeUrl = safeHref(item.url);
+      if (safeUrl) anchor.href = safeHref(safeUrl);
+      if (item.protocol) {
+        anchor.addEventListener("click", (event) => {
+          navigator.clipboard?.writeText(promptArea.value).catch(() => {});
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            statusNote.textContent = "Prompt copied.";
+            return;
+          }
+          event.preventDefault();
+          const protoUrl = item.protocol.replace("{q}", encodeURIComponent(promptArea.value));
+          statusNote.textContent = "Opening desktop app…";
+          launchWithFallback(protoUrl, anchor.href, () => {
+            statusNote.textContent = "Opened web app (prompt copied).";
+          });
+        });
+      }
+      launcherAnchors.set(item.id, anchor);
+      bar.append(anchor);
+    }
+
+    bar.append(
+      el("button", {
+        type: "button",
+        className: "fabric-agent-chip",
+        text: "Gemini",
+        onClick: async () => {
+          await navigator.clipboard?.writeText(promptArea.value).catch(() => {});
+          statusNote.textContent = "Prompt copied. Paste in Gemini.";
+          window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+        },
+      }),
+      statusNote,
+    );
+
+    const copyPromptDetailsBtn = el("button", {
+      type: "button",
+      className: "fabric-agent-chip",
+      text: "Copy prompt",
+      onClick: () => copyText(promptArea.value, copyPromptDetailsBtn, "Copy prompt"),
+    });
+
+    const details = el(
+      "details",
+      { className: "fabric-agent-details" },
+      el("summary", { text: `Agent prompt & curl commands for ${targetLabel}` }),
+      el(
+        "div",
+        { className: "fabric-agent-body" },
+        accountRow,
+        el("div", { className: "fabric-cmd-row" }, el("strong", { text: "Prompt for your agent" }), copyPromptDetailsBtn),
+        promptArea,
+        cmdList,
+      ),
+    );
+
+    syncContent();
+    ensureAccountLoaded(syncContent);
+
+    return { bar, details };
+  };
 
   const renderNumberedCode = (text) => {
     const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -295,6 +710,28 @@ if (app) {
     }
 
     pane.append(toolbar);
+
+    const agentPanel = buildAgentPanel({
+      targetLabel: currentPath,
+      getPrompt: () =>
+        buildFileAgentPrompt({
+          origin,
+          prefix,
+          repoPath: currentPath,
+          version: manifest?.version || baseVersion,
+          account: currentAccount,
+          claimCode: activeClaimCode,
+        }),
+      getCommands: () =>
+        buildFileCurlCommands({
+          origin,
+          prefix,
+          repoPath: currentPath,
+          version: manifest?.version || baseVersion,
+          claimCode: activeClaimCode,
+        }),
+    });
+    pane.append(agentPanel.bar, agentPanel.details);
 
     if (!editing && !isToolMode) {
       pane.append(renderNumberedCode(currentText));
@@ -474,8 +911,28 @@ if (app) {
         const dlLink = el("a", { className: "fabric-btn", text: "Open raw dataset" });
         const safeUrl = safePostPath(info.url);
         if (safeUrl) dlLink.href = safePostPath(safeUrl);
+        const datasetAgent = buildAgentPanel({
+          targetLabel: name,
+          getPrompt: () =>
+            buildDatasetAgentPrompt({
+              origin,
+              prefix,
+              datasetName: name,
+              account: currentAccount,
+              claimCode: activeClaimCode,
+            }),
+          getCommands: () =>
+            buildDatasetCurlCommands({
+              origin,
+              prefix,
+              datasetName: name,
+              claimCode: activeClaimCode,
+            }),
+        });
         pane.replaceChildren(
           el("div", { className: "fabric-toolbar" }, el("strong", { text: name }), dlLink),
+          datasetAgent.bar,
+          datasetAgent.details,
           el("p", { className: "fabric-status", text: info.description || "" }),
           info.hash
             ? el("p", { className: "fabric-status", text: `SHA-256: ${info.hash}` })
