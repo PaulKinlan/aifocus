@@ -689,7 +689,7 @@ export async function executeInboxTool(
   }
 
   if (name === "read_page") {
-    const normalized = normalizeCandidateSitePath(args?.path);
+    const normalized = normalizeCandidateSitePath(args?.path || args?.url);
     if (!normalized) {
       return { error: "Invalid or disallowed site path. Pass a public essay or lab path." };
     }
@@ -941,11 +941,62 @@ export async function buildGroundingContext({
   };
 }
 
+export function stripDsmlMarkup(text) {
+  return String(text ?? "")
+    .replace(/<[｜|]\s*DSML\s*[｜|]\s*(?:function_)?calls>[\s\S]*?<\/[｜|]\s*DSML\s*[｜|]\s*(?:function_)?calls>/gi, "")
+    .replace(/<[｜|]\s*DSML\s*[｜|]\s*invoke[\s\S]*?<\/[｜|]\s*DSML\s*[｜|]\s*invoke\s*>/gi, "")
+    .replace(/<\/?[｜|]\s*DSML\s*[｜|][^>]*>/gi, "")
+    .trim();
+}
+
+export function parseToolCallsFromMessage(assistantMsg, round = 0) {
+  if (Array.isArray(assistantMsg?.tool_calls) && assistantMsg.tool_calls.length > 0) {
+    return assistantMsg.tool_calls;
+  }
+  const content = typeof assistantMsg?.content === "string" ? assistantMsg.content : "";
+  if (!content || !/[｜|]\s*DSML\s*[｜|]/i.test(content)) return [];
+
+  const calls = [];
+  const invokeRe =
+    /<[｜|]\s*DSML\s*[｜|]\s*invoke\s+name="([^"]+)"\s*>([\s\S]*?)<\/[｜|]\s*DSML\s*[｜|]\s*invoke\s*>/gi;
+  const paramRe =
+    /<[｜|]\s*DSML\s*[｜|]\s*parameter\s+name="([^"]+)"(?:\s+string="(true|false)")?\s*>([\s\S]*?)<\/[｜|]\s*DSML\s*[｜|]\s*parameter\s*>/gi;
+
+  let idx = 0;
+  for (const m of content.matchAll(invokeRe)) {
+    const name = m[1].trim();
+    const inner = m[2];
+    const params = {};
+    for (const pm of inner.matchAll(paramRe)) {
+      const key = pm[1].trim();
+      const isStringFlag = pm[2];
+      const rawVal = pm[3].trim();
+      if (isStringFlag === "false") {
+        try {
+          params[key] = JSON.parse(rawVal);
+        } catch {
+          params[key] = rawVal;
+        }
+      } else {
+        params[key] = rawVal;
+      }
+    }
+    if (name) {
+      calls.push({
+        id: `dsml_${round}_${idx++}`,
+        type: "function",
+        function: { name, arguments: JSON.stringify(params) },
+      });
+    }
+  }
+  return calls;
+}
+
 export function extractAiText(out) {
   if (!out || typeof out !== "object") return "";
   let text = "";
   const chatContent = out?.choices?.[0]?.message?.content;
   if (typeof chatContent === "string") text = chatContent;
   else if (typeof out?.response === "string") text = out.response;
-  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  return stripDsmlMarkup(text.replace(/<think>[\s\S]*?<\/think>/gi, ""));
 }

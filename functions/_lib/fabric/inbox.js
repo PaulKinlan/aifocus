@@ -15,7 +15,9 @@ import {
   extractAiText,
   INBOX_TOOLS,
   loadGroundingPack,
+  parseToolCallsFromMessage,
   sanitizeSearchQuery,
+  stripDsmlMarkup,
   stripReplyToLines,
 } from "./grounding.js";
 import {
@@ -208,7 +210,7 @@ export async function generateGroundedReply({
 
   const baseMessages = [{ role: "system", content: staticSystem }];
   for (const m of history.slice(-MAX_AI_HISTORY_TURNS)) {
-    const body = stripReplyToLines(m?.body || "").slice(0, MAX_AI_HISTORY_ENTRY_CHARS);
+    const body = stripDsmlMarkup(stripReplyToLines(m?.body || "")).slice(0, MAX_AI_HISTORY_ENTRY_CHARS);
     if (!body) continue;
     if (m?.role === "visitor") {
       baseMessages.push({ role: "user", content: body });
@@ -242,9 +244,7 @@ export async function generateGroundedReply({
             reasoning_effort: reasoningEffort,
           });
           const assistantMsg = out?.choices?.[0]?.message;
-          const rawCalls = Array.isArray(assistantMsg?.tool_calls)
-            ? assistantMsg.tool_calls
-            : [];
+          const rawCalls = parseToolCallsFromMessage(assistantMsg, round);
 
           if (rawCalls.length > 0 && toolCallsUsed < MAX_TOOL_CALLS_PER_TURN) {
             const remaining = MAX_TOOL_CALLS_PER_TURN - toolCallsUsed;
@@ -252,7 +252,7 @@ export async function generateGroundedReply({
             toolCallsUsed += calls.length;
             messages.push({
               role: "assistant",
-              content: typeof assistantMsg?.content === "string" ? assistantMsg.content : "",
+              content: stripDsmlMarkup(typeof assistantMsg?.content === "string" ? assistantMsg.content : ""),
               tool_calls: calls,
             });
             const results = await Promise.all(

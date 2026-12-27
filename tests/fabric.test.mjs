@@ -40,7 +40,9 @@ import {
   executeInboxTool,
   extractAiText,
   INBOX_TOOLS,
+  parseToolCallsFromMessage,
   sanitizeSearchQuery,
+  stripDsmlMarkup,
   stripReplyToLines,
 } from "../functions/_lib/fabric/grounding.js";
 import {
@@ -2080,4 +2082,74 @@ test("corpus-sync parsers handle RSS, Bluesky, X archive, and skip secret/dot fi
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("parseToolCallsFromMessage executes DeepSeek DSML tool markup and strips it from visitor text", async () => {
+  const dsml = `<｜DSML｜ calls>
+<｜DSML｜ invoke name="search_corpus">
+<｜DSML｜ parameter name="query" string="true">describe what you want</｜DSML｜ parameter>
+<｜DSML｜ parameter name="limit" string="false">5</｜DSML｜ parameter>
+</｜DSML｜ invoke>
+<｜DSML｜ invoke name="read_page">
+<｜DSML｜ parameter name="url" string="true">https://aifoc.us/wat-the-heck/</｜DSML｜ parameter>
+</｜DSML｜ invoke>
+</｜DSML｜ calls>`;
+
+  const calls = parseToolCallsFromMessage({ content: dsml }, 0);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].function.name, "search_corpus");
+  assert.deepEqual(JSON.parse(calls[0].function.arguments), {
+    query: "describe what you want",
+    limit: 5,
+  });
+  assert.equal(calls[1].function.name, "read_page");
+  assert.deepEqual(JSON.parse(calls[1].function.arguments), {
+    url: "https://aifoc.us/wat-the-heck/",
+  });
+  assert.equal(stripDsmlMarkup(dsml), "");
+  assert.equal(extractAiText({ choices: [{ message: { content: dsml } }] }), "");
+
+  let round = 0;
+  const reply = await generateGroundedReply({
+    env: {
+      ASSETS: {
+        async fetch(req) {
+          const p = new URL(req.url).pathname;
+          if (p === "/wat-the-heck/index.md") {
+            return new Response("# wat the heck\nWAT_SENTINEL", { status: 200 });
+          }
+          return new Response("not found", { status: 404 });
+        },
+      },
+      CORPUS_BUCKET: {
+        async list() {
+          return { objects: [{ key: "paul-kinlan-me/describing-sites.md", uploaded: new Date().toISOString() }] };
+        },
+        async get() {
+          return {
+            async text() {
+              return "DESCRIBING_SITES_SENTINEL describe what you want and generate the site";
+            },
+          };
+        },
+      },
+      AI: {
+        async run(model, input) {
+          round += 1;
+          if (round === 1) return { choices: [{ message: { content: dsml } }] };
+          const toolOut = input.messages.filter((m) => m.role === "tool").map((m) => m.content).join("\n");
+          assert.match(toolOut, /WAT_SENTINEL/);
+          assert.match(toolOut, /DESCRIBING_SITES_SENTINEL/);
+          return { choices: [{ message: { content: "Clean grounded DSML-recovered reply." } }] };
+        },
+      },
+    },
+    origin: "https://aifoc.us",
+    scope: "/",
+    manifest: SAMPLE_MANIFEST,
+    history: [{ role: "agent", body: dsml }],
+    message: "Connect describing sites and wat the heck.",
+  });
+
+  assert.equal(reply, "Clean grounded DSML-recovered reply.");
 });
