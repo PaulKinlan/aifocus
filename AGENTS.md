@@ -40,3 +40,11 @@
 - The `hugo-bin` bump does not change the Hugo binary the site builds with: `hugo-bin.version` in `package.json` (0.147.2, extended) outranks the version the package would default to (0.167.0 in 0.165.0). Builds stay on 0.147.2 and the output is byte-identical across the bump; moving Hugo itself is a separate change that needs its own visual check.
 - `hugo-bin` 0.165.0 requires Node >= 22.12.0, so `.nvmrc` pins the Cloudflare Pages build to 22.12 (Pages reads `.nvmrc`/`.node-version`; its current default is 22.16.0).
 - Do not add `npm audit` to the gate: it needs the npm registry over the network and the gate is budgeted at ~1.4 s (tools/check.conf).
+
+## UI & Layout
+
+- Read `DESIGN.md` before building or modifying any page layout, form, or interactive component.
+- Reuse the shared `.ui-*` primitives from `themes/aifocustheme/assets/css/ui.css` (`.ui-page`, `.ui-section`, `.ui-stack`, `.ui-cluster`, `.ui-form-row`, `.ui-card`, `.ui-note`, `.ui-status`, `.ui-meta`, `.ui-label`, `.ui-textarea-mono`, `.ui-list`, `.ui-badge`, `.ui-chip`) and the `--space-*` tokens from `design-tokens.css` before writing page-local `<style>`.
+- Never put flex classes (`.ui-meta`, `.ui-cluster`, `.ui-form-row`) on prose `<p>` elements containing inline `<code>`, `<a>`, or `<strong>` — use block-flow `.ui-note`.
+- Every `<textarea>` must have a programmatic label (`for=`, wrapping `<label>`, `aria-label`, or `aria-labelledby`).
+- `tests/ui-layout-guard.test.mjs`, `tests/control-contrast.test.mjs`, and `tests/theme-token-drift.test.mjs` run as part of `tests/*.test.mjs` and must stay green.

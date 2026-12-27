@@ -55,7 +55,7 @@ export const signInControls = (
         } else {
           if (!statusNote) {
             statusNote = document.createElement("span");
-            statusNote.className = "account-meta";
+            statusNote.className = "ui-note";
             statusNote.setAttribute("role", "status");
             btn.after(statusNote);
           }
@@ -70,6 +70,7 @@ export const signInControls = (
   for (const provider of providers) {
     if (provider.id === "bluesky") {
       const form = document.createElement("form");
+      form.className = "ui-form-row";
       form.action = "/api/auth/start/bluesky";
       form.method = "get";
       const handle = document.createElement("input");

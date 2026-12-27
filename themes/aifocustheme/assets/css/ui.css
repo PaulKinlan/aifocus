@@ -1,0 +1,308 @@
+/* Shared layout and component primitives for non-article interactive and
+ * utility pages (/account/, /ask/, /search/, /follow/, reader sign-in, tools).
+ *
+ * Uses existing palette and spacing tokens from main.css and design-tokens.css.
+ * Do not add @media (prefers-color-scheme: dark) blocks here or in templates;
+ * scheme switching belongs strictly to the root tokens.
+ */
+
+.ui-page [hidden],
+.ui-stack[hidden],
+.ui-stack-sm[hidden],
+.ui-stack-lg[hidden],
+.ui-cluster[hidden],
+.ui-card[hidden],
+.ui-form-row[hidden] {
+  display: none !important;
+}
+
+.ui-page {
+  max-width: 46rem;
+  margin: 0 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ui-page > h1 {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.ui-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+}
+
+.ui-section--plain {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ui-section > h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.ui-stack,
+.ui-stack-sm,
+.ui-stack-lg {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ui-stack-sm { gap: var(--space-2); }
+.ui-stack { gap: var(--space-3); }
+.ui-stack-lg { gap: var(--space-5); }
+
+.ui-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.ui-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.ui-form-row input {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-secondary);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.ui-card h2,
+.ui-card h3 {
+  font-size: 1.1rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.ui-card input,
+.ui-card select,
+.ui-card textarea {
+  background-color: var(--background);
+}
+
+/* Prose helper: ALWAYS block flow so inline <code>, <a>, <strong> wrap naturally. */
+.ui-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.ui-status {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  min-height: 1.45em;
+  margin: 0;
+}
+
+/* Structured horizontal metadata bar for discrete chips, dates, badges, and buttons.
+ * Never use on prose paragraphs containing inline <code> or <a> text. */
+.ui-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.ui-meta button {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.ui-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color);
+  margin: 0;
+}
+
+.ui-textarea-mono {
+  display: block;
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  padding: var(--space-3);
+  min-height: 7.5rem;
+  resize: vertical;
+}
+
+.ui-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.ui-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-profile strong {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.ui-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ui-list > li {
+  padding: var(--space-3) 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-list > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.ui-list p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ui-list blockquote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--line);
+}
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--color);
+}
+
+.ui-badge[data-status="pending"] { border-color: #b8860b; }
+.ui-badge[data-status="rejected"],
+.ui-badge[data-status="spam"] { border-color: #b3261e; }
+
+.ui-chip,
+.reader-signin-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  background: var(--control-bg);
+  color: var(--color);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ui-chip:hover,
+.reader-signin-link:hover {
+  background: var(--control-bg-hover);
+  text-decoration: none;
+}
+
+.ui-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ui-filters button[aria-pressed="true"] {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+  font-weight: 600;
+}
+
+/* Shared search / ask result row styles (emitted by assets/js/search-render.js) */
+.search-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.search-result {
+  padding: var(--space-4) 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  min-width: 0;
+}
+
+.search-result h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  margin: 0 0 var(--space-1);
+}
+
+.search-result-date {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.search-result-snippet {
+  margin: var(--space-2) 0 0;
+}
+
+.follow-handle {
+  display: inline-block;
+  font-size: 1.2rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  user-select: all;
+}

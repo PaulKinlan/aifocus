@@ -1,115 +1,89 @@
 {{ define "main" }}
 {{/* Reader account page. GET /api/account returns the signed-in account,
-     its linked sign-in methods and everything written under it; see
-     functions/api/account.js. Rendered by assets/js/account-page.js. */}}
-<style>
-.account-page { max-width: 46rem; margin: 0 auto; min-width: 0; overflow-wrap: anywhere; }
-.account-page section { margin: 2rem 0; }
-.account-page h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
-.account-status { color: var(--muted); min-height: 1.5em; }
-.account-profile { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-.account-profile img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
-.account-profile strong { font-size: 1.25rem; }
-.account-list { list-style: none; padding: 0; margin: 0; }
-.account-list > li { padding: .75rem 0; border-top: 1px solid var(--line); }
-.account-list p { margin: .25rem 0; white-space: pre-wrap; }
-.account-list blockquote { margin: .25rem 0; padding-left: .75rem; border-left: 3px solid var(--line); }
-.account-meta { color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
-.account-badge { border: 1px solid var(--line); border-radius: 999px; padding: 0 .5rem; }
-.account-badge[data-status="pending"] { border-color: #b8860b; }
-.account-badge[data-status="rejected"], .account-badge[data-status="spam"] { border-color: #b3261e; }
-.account-meta button { min-height: 0; padding: .1rem .5rem; font-size: .85rem; }
-.account-signin { display: grid; gap: .5rem; }
-.account-signin form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
-.account-signin input { min-width: 0; flex: 1 1 12rem; }
-.account-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.account-confirm label { color: var(--muted); font-size: .85rem; }
-.account-confirm input { min-width: 0; flex: 1 1 10rem; max-width: 14rem; }
-.account-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
-.account-filters button[aria-pressed="true"] { outline: 2px solid var(--link); outline-offset: -2px; }
-.reader-signin-link { display: inline-flex; align-items: center; min-height: 44px; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--control-bg); color: var(--color); text-decoration: none; }
-</style>
-<section class="account-page">
+     its linked sign-in methods, passkeys and everything written under it; see
+     functions/api/account.js. Rendered by assets/js/account-page.js.
+     Styled exclusively via shared .ui-* primitives in css/ui.css (DESIGN.md). */}}
+<section class="ui-page">
   <h1>{{ .Title }}</h1>
-  <p class="account-status" id="account-status" role="status" aria-live="polite">Loading…</p>
-  <noscript><p>Your account page needs JavaScript.</p></noscript>
-  <div id="account-signed-out" class="account-signin" hidden></div>
-  <div id="account-signed-in" hidden>
-    <section aria-labelledby="account-profile-heading">
+  <p class="ui-status" id="account-status" role="status" aria-live="polite">Loading…</p>
+  <noscript><p class="ui-note">Your account page needs JavaScript.</p></noscript>
+  <div id="account-signed-out" class="ui-stack" hidden></div>
+  <div id="account-signed-in" class="ui-stack-lg" hidden>
+    <section class="ui-section ui-section--plain" aria-labelledby="account-profile-heading">
       <h2 id="account-profile-heading" class="visually-hidden">Profile</h2>
-      <div class="account-profile" id="account-profile"></div>
-      <p class="account-meta" id="account-id-row"></p>
+      <div class="ui-profile" id="account-profile"></div>
+      <p class="ui-meta" id="account-id-row"></p>
     </section>
-    <section aria-labelledby="account-methods-heading">
+    <section class="ui-section" aria-labelledby="account-methods-heading">
       <h2 id="account-methods-heading">Sign-in methods</h2>
-      <p class="account-meta">Each linked account signs you in to this same aifoc.us account.</p>
-      <ul class="account-list" id="account-identities"></ul>
-      <div class="account-signin" id="account-link"></div>
+      <p class="ui-note">Each linked account signs you in to this same aifoc.us account.</p>
+      <ul class="ui-list" id="account-identities"></ul>
+      <div class="ui-stack-sm" id="account-link"></div>
     </section>
-    <section aria-labelledby="account-passkeys-heading" id="account-passkeys-section">
+    <section class="ui-section" aria-labelledby="account-passkeys-heading" id="account-passkeys-section">
       <h2 id="account-passkeys-heading">Passkeys</h2>
-      <p class="account-meta">Sign in faster without an external provider, or keep a backup passkey on another device or security key.</p>
-      <ul class="account-list" id="account-passkeys"></ul>
-      <div class="account-confirm">
+      <p class="ui-note">Sign in faster without an external provider, or keep a backup passkey on another device or security key.</p>
+      <ul class="ui-list" id="account-passkeys"></ul>
+      <div class="ui-cluster">
         <button type="button" id="account-passkey-add">Add a passkey</button>
-        <span id="account-passkey-status" class="account-meta" role="status" aria-live="polite"></span>
+        <span id="account-passkey-status" class="ui-note" role="status" aria-live="polite"></span>
       </div>
     </section>
-    <section aria-labelledby="account-agents-heading" id="account-agents-section">
+    <section class="ui-section" aria-labelledby="account-agents-heading" id="account-agents-section">
       <h2 id="account-agents-heading">Connected agents</h2>
-      <p class="account-meta">Agents paired to your account can send Fabric inbox messages, comments, and pull requests verified as you. They cannot act as the site owner.</p>
-      <div id="account-claim-card" hidden></div>
-      <div id="account-prompt-block">
-        <div class="account-confirm">
+      <p class="ui-note">Agents paired to your account can send Fabric inbox messages, comments, and pull requests verified as you. They cannot act as the site owner.</p>
+      <div id="account-claim-card" class="ui-card" hidden></div>
+      <div id="account-prompt-block" class="ui-stack">
+        <div class="ui-cluster">
           <button type="button" id="account-claim-mint">Generate one-time claim code &amp; prompt</button>
         </div>
-        <div id="account-prompt-box" hidden>
-          <label for="account-prompt-text" class="account-meta">Paste this to your agent</label>
-          <textarea id="account-prompt-text" rows="4" readonly></textarea>
-          <div class="account-confirm">
+        <div id="account-prompt-box" class="ui-card" hidden>
+          <label for="account-prompt-text" class="ui-label">Paste this to your agent</label>
+          <textarea id="account-prompt-text" class="ui-textarea-mono" rows="5" readonly></textarea>
+          <div class="ui-cluster">
             <button type="button" id="account-prompt-copy">Copy prompt</button>
-            <span id="account-prompt-status" class="account-meta" role="status"></span>
+            <span id="account-prompt-status" class="ui-note" role="status"></span>
           </div>
-          <div class="account-confirm" id="account-prompt-launchers"></div>
-          <p class="account-meta">Single-use <code>AIF-…</code> code (expires in 15 min). Exchanges at <code>/_fabric/agents/claim</code> for a revocable Bearer token.</p>
+          <div class="ui-cluster" id="account-prompt-launchers"></div>
+          <p class="ui-note">Single-use <code>AIF-…</code> code (expires in 15 min). Exchanges at <code>/_fabric/agents/claim</code> for a revocable Bearer token.</p>
         </div>
       </div>
-      <ul class="account-list" id="account-agents"></ul>
-      <form id="account-agent-create" class="account-confirm">
-        <label for="account-agent-name">New agent</label>
+      <ul class="ui-list" id="account-agents"></ul>
+      <form id="account-agent-create" class="ui-form-row">
+        <label for="account-agent-name" class="ui-label">New agent</label>
         <input id="account-agent-name" name="name" type="text" required minlength="2" maxlength="48" autocomplete="off" placeholder="e.g. claude-code">
         <button type="submit">Create token</button>
       </form>
-      <p id="account-agent-created" class="account-meta" role="status"></p>
+      <p id="account-agent-created" class="ui-note" role="status"></p>
     </section>
-    <section aria-labelledby="account-newsletter-heading">
+    <section class="ui-section" aria-labelledby="account-newsletter-heading">
       <h2 id="account-newsletter-heading">Newsletter</h2>
-      <p class="account-meta" id="account-newsletter-note"></p>
-      <div class="account-confirm">
+      <p class="ui-note" id="account-newsletter-note"></p>
+      <div class="ui-cluster">
         <button type="button" id="account-newsletter-toggle"></button>
         <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Manage email delivery on Buttondown ↗</a>
       </div>
     </section>
-    <section aria-labelledby="account-activity-heading">
+    <section class="ui-section" aria-labelledby="account-activity-heading">
       <h2 id="account-activity-heading">Your activity</h2>
-      <p class="account-meta" id="account-summary"></p>
-      <div class="account-filters" role="group" aria-label="Show">
+      <p class="ui-note" id="account-summary"></p>
+      <div class="ui-filters" role="group" aria-label="Show">
         <button type="button" data-filter="all" aria-pressed="true">All</button>
         <button type="button" data-filter="comment" aria-pressed="false">Comments</button>
         <button type="button" data-filter="note" aria-pressed="false">Notes</button>
         <button type="button" data-filter="highlight" aria-pressed="false">Highlights</button>
         <button type="button" data-filter="reaction" aria-pressed="false">Reactions</button>
       </div>
-      <ul class="account-list" id="account-activity"></ul>
+      <ul class="ui-list" id="account-activity"></ul>
     </section>
-    <section aria-labelledby="account-delete-heading">
+    <section class="ui-section" aria-labelledby="account-delete-heading">
       <h2 id="account-delete-heading">Delete this account</h2>
-      <p class="account-meta" id="account-delete-note">Deleting removes your profile, the sign-in methods and passkeys
+      <p class="ui-note" id="account-delete-note">Deleting removes your profile, the sign-in methods and passkeys
         linked to it, and every note, comment, highlight and reaction written under it. Nothing is kept: there is no
         archive or soft-delete window. Written before you signed in, reactions and highlights belong to
         this browser rather than the account, and they are not touched.</p>
-      <div class="account-confirm">
-        <label for="account-delete-confirm">Type <strong>delete</strong> to confirm</label>
+      <div class="ui-form-row">
+        <label for="account-delete-confirm" class="ui-label">Type <strong>delete</strong> to confirm</label>
         <input id="account-delete-confirm" type="text" autocomplete="off" autocapitalize="none"
           spellcheck="false" enterkeyhint="done" aria-describedby="account-delete-note">
         <button type="button" id="account-delete" disabled>Delete my account</button>

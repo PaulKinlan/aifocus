@@ -23,7 +23,7 @@ const statusEl = document.querySelector("#account-status");
 const signedOut = document.querySelector("#account-signed-out");
 const signedIn = document.querySelector("#account-signed-in");
 const activityList = document.querySelector("#account-activity");
-const filters = [...document.querySelectorAll(".account-filters button")];
+const filters = [...document.querySelectorAll(".ui-filters button")];
 
 const TYPE_LABELS = { comment: "Comment", note: "Note", highlight: "Highlight", reaction: "Reaction" };
 const STATUS_LABELS = {
@@ -136,7 +136,7 @@ const renderProfile = (user) => {
   const nodes = [];
   const avatarSrc = safeImgSrc(user.avatarUrl);
   if (avatarSrc) {
-    const img = el("img", { src: avatarSrc, alt: "", width: "48", height: "48", referrerpolicy: "no-referrer" });
+    const img = el("img", { class: "ui-avatar", src: avatarSrc, alt: "", width: "48", height: "48", referrerpolicy: "no-referrer" });
     nodes.push(img);
   }
   nodes.push(el("strong", { text: user.displayName }));
@@ -154,7 +154,7 @@ const renderProfile = (user) => {
       copyIdBtn.textContent = "Copied";
       setTimeout(() => { copyIdBtn.textContent = "Copy ID"; }, 1500);
     });
-    idRow.replaceChildren("Account ID: ", el("code", { text: idText }), " ", copyIdBtn);
+    idRow.replaceChildren(el("span", {}, "Account ID: ", el("code", { text: idText })), copyIdBtn);
   }
 };
 
@@ -162,7 +162,7 @@ const renderIdentities = (identities, providers) => {
   const labels = new Map(providers.map((p) => [p.id, p.label]));
   const listEl = document.querySelector("#account-identities");
   if (identities.length === 0) {
-    listEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "No external accounts linked yet." })));
+    listEl.replaceChildren(el("li", {}, el("p", { class: "ui-note", text: "No external accounts linked yet." })));
   } else {
     listEl.replaceChildren(
       ...identities.map((identity) => {
@@ -179,8 +179,8 @@ const renderIdentities = (identities, providers) => {
   const box = document.querySelector("#account-link");
   box.replaceChildren(
     ...(remaining.length
-      ? [el("p", { class: "account-meta", text: "Link another account so you can sign in with either:" }),
-        ...signInControls(remaining, RETURN, { verb: "Link" })]
+      ? [el("p", { class: "ui-note", text: "Link another account so you can sign in with either:" }),
+        el("div", { class: "ui-stack-sm" }, ...signInControls(remaining, RETURN, { verb: "Link" }))]
       : []),
   );
 };
@@ -196,16 +196,16 @@ const renderPasskeys = (passkeys = currentPasskeys) => {
   currentPasskeys = passkeys;
   if (!passkeyListEl) return;
   if (!passkeys.length) {
-    passkeyListEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "No passkeys registered yet." })));
+    passkeyListEl.replaceChildren(el("li", {}, el("p", { class: "ui-note", text: "No passkeys registered yet." })));
     return;
   }
   passkeyListEl.replaceChildren(
     ...passkeys.map((pk) => {
       const meta = el(
         "p",
-        { class: "account-meta" },
+        { class: "ui-meta" },
         el("strong", { text: pk.name || "Passkey" }),
-        pk.backedUp ? el("span", { class: "account-badge", text: "Synced" }) : el("span", { class: "account-badge", text: "Device-bound" }),
+        pk.backedUp ? el("span", { class: "ui-badge", text: "Synced" }) : el("span", { class: "ui-badge", text: "Device-bound" }),
         el("span", {}, "Added ", when(pk.createdAt)),
         pk.lastUsedAt ? el("span", {}, "Last used ", when(pk.lastUsedAt)) : el("span", { text: "Never used" }),
       );
@@ -219,9 +219,9 @@ const renderPasskeys = (passkeys = currentPasskeys) => {
           existingForm.remove();
           return;
         }
-        const form = el("form", { class: "account-confirm account-passkey-rename-form" });
+        const form = el("form", { class: "ui-form-row account-passkey-rename-form" });
         const inputId = `pk-rename-${pk.id.slice(0, 8)}`;
-        const label = el("label", { for: inputId, text: "Name" });
+        const label = el("label", { for: inputId, class: "ui-label", text: "Name" });
         const input = el("input", { id: inputId, type: "text", maxlength: "60", required: "true", value: pk.name || "" });
         const save = el("button", { type: "submit", text: "Save" });
         const cancel = el("button", { type: "button", text: "Cancel" });
@@ -302,10 +302,10 @@ passkeyAddBtn?.addEventListener("click", async () => {
 });
 
 const statusBadge = (status) =>
-  el("span", { class: "account-badge", "data-status": status, text: STATUS_LABELS[status] || status });
+  el("span", { class: "ui-badge", "data-status": status, text: STATUS_LABELS[status] || status });
 
 const renderItem = (item) => {
-  const meta = el("p", { class: "account-meta" }, el("span", { class: "account-badge", text: TYPE_LABELS[item.type] }),
+  const meta = el("p", { class: "ui-meta" }, el("span", { class: "ui-badge", text: TYPE_LABELS[item.type] }),
     postLink(item.post), when(item.createdAt));
   if (item.type === "reaction") {
     meta.append(el("span", { text: REACTION_LABELS[item.kind] || item.kind }));
@@ -325,7 +325,7 @@ const renderActivity = () => {
   const shown = filter === "all" ? items : items.filter((item) => item.type === filter);
   activityList.replaceChildren(...shown.map(renderItem));
   if (shown.length === 0) {
-    activityList.append(el("li", {}, el("p", { class: "account-meta", text: "Nothing here yet." })));
+    activityList.append(el("li", {}, el("p", { class: "ui-note", text: "Nothing here yet." })));
   }
   const parts = ["comment", "note", "highlight", "reaction"]
     .filter((type) => counts[type])
@@ -370,12 +370,12 @@ const renderAgents = async () => {
     const qs = VALID_CLAIM ? `?claim=${encodeURIComponent(VALID_CLAIM)}` : "";
     agentData = await api(`/api/account-agents${qs}`);
   } catch {
-    listEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "Could not load connected agents." })));
+    listEl.replaceChildren(el("li", {}, el("p", { class: "ui-note", text: "Could not load connected agents." })));
     return;
   }
   if (agentData.claim) {
     const approveBtn = el("button", { type: "button", text: "Approve & get confirmation code" });
-    const outBox = el("p", { class: "account-meta", role: "status" });
+    const outBox = el("p", { class: "ui-note", role: "status" });
     approveBtn.addEventListener("click", async () => {
       approveBtn.disabled = true;
       try {
@@ -398,7 +398,7 @@ const renderAgents = async () => {
     });
     claimCard.replaceChildren(
       el("p", {}, "Agent ", el("strong", { text: agentData.claim.agentName }), ` requested access (${agentData.claim.scopes.join(", ")}).`),
-      el("div", { class: "account-confirm" }, approveBtn),
+      el("div", { class: "ui-cluster" }, approveBtn),
       outBox,
     );
     claimCard.hidden = false;
@@ -408,7 +408,7 @@ const renderAgents = async () => {
   }
   const rows = agentData.agents || [];
   if (rows.length === 0) {
-    listEl.replaceChildren(el("li", {}, el("p", { class: "account-meta", text: "No agents paired yet." })));
+    listEl.replaceChildren(el("li", {}, el("p", { class: "ui-note", text: "No agents paired yet." })));
     return;
   }
   listEl.replaceChildren(
@@ -434,9 +434,9 @@ const renderAgents = async () => {
         {},
         el(
           "p",
-          { class: "account-meta" },
+          { class: "ui-meta" },
           el("strong", { text: agent.name }),
-          el("span", { class: "account-badge", text: agent.scopes.join(", ") }),
+          el("span", { class: "ui-badge", text: agent.scopes.join(", ") }),
           when(agent.createdAt),
           agent.lastUsedAt ? el("span", { text: `last used ${new Date(agent.lastUsedAt).toLocaleDateString()}` }) : null,
           revokeBtn,
@@ -459,11 +459,11 @@ const showSignedOut = async () => {
   }
   const caps = await getPasskeyCapabilities();
   const nodes = [
-    ...(VALID_CLAIM ? [el("p", { class: "account-meta", text: "Sign in below to approve your agent pairing request and receive a confirmation code." })] : []),
+    ...(VALID_CLAIM ? [el("p", { class: "ui-note", text: "Sign in below to approve your agent pairing request and receive a confirmation code." })] : []),
     el("p", { text: providers.length || passkeyAvailable
       ? "Sign in to see your comments, notes, highlights and reactions, and the accounts linked to your profile."
       : "Accounts are not available right now." }),
-    ...signInControls(providers, RETURN, {
+    el("div", { class: "ui-stack-sm" }, ...signInControls(providers, RETURN, {
       includePasskey: passkeyAvailable && caps.supported,
       onPasskeySignIn: async () => {
         abortConditionalSignIn();
@@ -471,16 +471,16 @@ const showSignedOut = async () => {
         statusEl.textContent = "Signed in with passkey.";
       },
       onPasskeyError: (msg) => { statusEl.textContent = msg; },
-    }),
+    })),
   ];
   if (passkeyAvailable && caps.supported) {
-    const regSection = el("section", { "aria-labelledby": "account-passkey-create-heading" });
+    const regSection = el("section", { class: "ui-card", "aria-labelledby": "account-passkey-create-heading" });
     regSection.append(
       el("h2", { id: "account-passkey-create-heading", text: "Create an account with a passkey" }),
-      el("p", { class: "account-meta", text: "No external account needed. Your passkey stays in your device or password manager." }),
+      el("p", { class: "ui-note", text: "No external account needed. Your passkey stays in your device or password manager." }),
     );
-    const form = el("form", { class: "account-confirm" });
-    const label = el("label", { for: "account-passkey-name", text: "Display name" });
+    const form = el("form", { class: "ui-form-row" });
+    const label = el("label", { for: "account-passkey-name", class: "ui-label", text: "Display name" });
     const input = el("input", {
       id: "account-passkey-name",
       type: "text",
@@ -513,7 +513,7 @@ const showSignedOut = async () => {
     regSection.append(form);
     if (!caps.canCreate) {
       regSection.append(el("p", {
-        class: "account-meta",
+        class: "ui-note",
         text: "Your browser may require a phone or hardware security key to create a passkey here.",
       }));
     }
@@ -659,7 +659,7 @@ const renderPromptLaunchers = (promptValue) => {
     .map((item) => {
       const valid = safeHref(item.url);
       const a = el("a", {
-        class: "reader-signin-link",
+        class: "ui-chip",
         target: "_blank",
         rel: "noopener noreferrer",
         text: item.label,
@@ -684,7 +684,7 @@ const renderPromptLaunchers = (promptValue) => {
       });
       return a;
     });
-  const geminiBtn = el("button", { type: "button", text: "Gemini (copy & open)" });
+  const geminiBtn = el("button", { type: "button", class: "ui-chip", text: "Gemini (copy & open)" });
   geminiBtn.addEventListener("click", async () => {
     if (promptTextEl?.value) {
       await navigator.clipboard.writeText(promptTextEl.value).catch(() => {});
