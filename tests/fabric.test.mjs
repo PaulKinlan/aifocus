@@ -26,11 +26,19 @@ import {
   parseFabricRoute,
 } from "../functions/_lib/fabric/router.js";
 import {
+  DEFAULT_INBOX_MODEL,
+  FALLBACK_INBOX_MODEL,
+  generateGroundedReply,
   handleInboxGet,
   handleInboxPost,
   parseReplyTo,
   verifyWebhookChallenge,
 } from "../functions/_lib/fabric/inbox.js";
+import {
+  extractAiText,
+  sanitizeSearchQuery,
+  stripReplyToLines,
+} from "../functions/_lib/fabric/grounding.js";
 import { onRequest } from "../functions/_middleware.js";
 import { onRequestGet as adminQueueGet } from "../functions/api/admin/fabric/queue.js";
 import { onRequestGet as adminPatchGet } from "../functions/api/admin/fabric/patch.js";
@@ -1595,4 +1603,300 @@ test("wrangler enables global_fetch_strictly_public and webhook challenge errors
   );
   assert.equal(seenRedirect, "manual");
   assert.deepEqual(redirectRes, { verified: false, reason: "http_302" });
+});
+
+test("buildFabricManifest emits _fabric-grounding.json with docs, essays, labs, and skips secret/dot files", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "fabric-grounding-"));
+  const pub = path.join(root, "public");
+  try {
+    fs.mkdirSync(path.join(root, "docs", "fabric-grounding"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "docs", "fabric-grounding", "01-overview.md"),
+      "<!-- internal note -->\n# Overview\nPublic Fabric grounding note.",
+    );
+    fs.writeFileSync(
+      path.join(root, "docs", "fabric-grounding", ".hidden.md"),
+      "should be skipped",
+    );
+    fs.writeFileSync(
+      path.join(root, "docs", "fabric-grounding", "api.secret.md"),
+      "should be skipped",
+    );
+    fs.mkdirSync(path.join(pub, "labs"), { recursive: true });
+    fs.writeFileSync(
+      path.join(pub, "index.json"),
+      JSON.stringify({
+        articles: [
+          {
+            title: "Building a browser",
+            url: "https://aifoc.us/building-a-browser-at-runtime/",
+            date: "2026-12-11",
+            summary: "<p>Runtime synthesis &amp; environments.</p>",
+          },
+        ],
+      }),
+    );
+    fs.writeFileSync(
+      path.join(pub, "labs", "index.json"),
+      JSON.stringify({
+        labs: [
+          {
+            title: "Browser Environment Broker",
+            url: "https://aifoc.us/labs/delegated-authority/browser-environment-broker/",
+            track: "delegated-authority",
+            description: "Reference broker lab.",
+          },
+        ],
+      }),
+    );
+    fs.mkdirSync(path.join(root, "static"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "static", "tool.html"),
+      "<title>Demo Tool</title>",
+    );
+
+    buildFabricManifest(root, pub);
+    const grounding = JSON.parse(
+      fs.readFileSync(path.join(pub, "_fabric-grounding.json"), "utf8"),
+    );
+    assert.equal(grounding.docs.length, 1);
+    assert.equal(grounding.docs[0].name, "01-overview.md");
+    assert.doesNotMatch(grounding.docs[0].content, /internal note/);
+    assert.match(grounding.docs[0].content, /Public Fabric grounding note/);
+    assert.equal(grounding.essays.length, 1);
+    assert.equal(grounding.essays[0].summary, "Runtime synthesis & environments.");
+    assert.equal(grounding.labs.length, 1);
+    assert.equal(grounding.labs[0].track, "delegated-authority");
+    assert.equal(grounding.tools.length, 1);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("inbox strips Reply-To secrets, isolates threads, grounds via split retrieval, and uses DeepSeek with fallback", async () => {
+  assert.equal(
+    stripReplyToLines("Reply-To: https://chaos-relay.com/webhook/abc?token=secret-999\n\nHello Paul"),
+    "Hello Paul",
+  );
+  assert.equal(
+    sanitizeSearchQuery(
+      "Reply-To: https://chaos-relay.com/webhook/abc?token=secret-999\nEmail me at foo@bar.com with aif_agent_xyz123 about https://aifoc.us/in-browser-ai-router/?q=1",
+      [{ role: "agent", body: "POISONED_PRIOR_AGENT_REPLY" }],
+    ).includes("secret-999"),
+    false,
+  );
+  assert.equal(
+    sanitizeSearchQuery("why?", [
+      { role: "visitor", body: "Port Authority MessagePort routing" },
+      { role: "agent", body: "POISONED_PRIOR_AGENT_REPLY" },
+    ]),
+    "Port Authority MessagePort routing why?",
+  );
+  assert.equal(
+    extractAiText({
+      choices: [
+        {
+          message: {
+            content: "<think>internal thought</think>\nFinal grounded answer.",
+            reasoning_content: "should be ignored",
+          },
+        },
+      ],
+    }),
+    "Final grounded answer.",
+  );
+
+  // Verify DeepSeek primary call, split retrieval context, and Llama fallback
+  const aiCalls = [];
+  const searchQueries = [];
+  const assets = {
+    async fetch(req) {
+      const p = new URL(req.url).pathname;
+      if (p === "/_fabric-grounding.json") {
+        return new Response(
+          JSON.stringify({
+            version: "testver",
+            scopes: {},
+            datasets: { stats: { description: "Web stats" } },
+            tools: [{ name: "Port Authority Flow", url: "/port-authority-flow.html" }],
+            essays: [
+              {
+                title: "in-browser LLM router",
+                url: "https://aifoc.us/in-browser-ai-router/",
+                date: "2026-12-03",
+                summary: "Brokered MessagePort LLM router.",
+              },
+            ],
+            labs: [],
+            docs: [
+              {
+                name: "01-site.md",
+                path: "docs/fabric-grounding/01-site.md",
+                content: "GROUNDING_DOC_SENTINEL: Cloudflare Pages + D1 + R2.",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (p === "/in-browser-ai-router/index.md") {
+        return new Response("# In-browser AI Router\nMARKDOWN_PAGE_SENTINEL", { status: 200 });
+      }
+      if (p === "/_fabric-src/hash-inbox.txt") {
+        return new Response("SOURCE_FILE_SENTINEL", { status: 200 });
+      }
+      return new Response("Not found", { status: 404 });
+    },
+  };
+
+  const manifestWithSrc = {
+    ...SAMPLE_MANIFEST,
+    files: { "functions/_lib/fabric/inbox.js": "hash-inbox" },
+  };
+  const envDeepSeek = {
+    ASSETS: assets,
+    AI_SEARCH_PUBLIC_URL: "https://search.example.test",
+    AI: {
+      async run(model, input) {
+        aiCalls.push({ model, input });
+        return {
+          choices: [
+            {
+              message: {
+                content: "<think>checking</think>Grounded DeepSeek reply.",
+                reasoning_content: "hidden reasoning",
+              },
+            },
+          ],
+        };
+      },
+    },
+  };
+
+  const reply = await generateGroundedReply({
+    env: envDeepSeek,
+    origin: "https://aifoc.us",
+    scope: "/",
+    manifest: manifestWithSrc,
+    history: [
+      { role: "visitor", body: "Earlier question in this thread" },
+      { role: "agent", body: "Earlier agent reply" },
+    ],
+    message:
+      "How does https://aifoc.us/in-browser-ai-router/ work with functions/_lib/fabric/inbox.js?",
+    fetchImpl: async (url, opts) => {
+      const body = JSON.parse(opts.body);
+      searchQueries.push(body.messages[0].content);
+      return new Response(
+        JSON.stringify({
+          chunks: [
+            {
+              item: { key: "https://aifoc.us/building-a-browser-at-runtime/" },
+              score: 0.9,
+              text: "ARCHIVE_CHUNK_SENTINEL navigator.environments broker",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    },
+  });
+
+  assert.equal(reply, "Grounded DeepSeek reply.");
+  assert.equal(aiCalls.length, 1);
+  assert.equal(aiCalls[0].model, DEFAULT_INBOX_MODEL);
+  const sysPrompt = aiCalls[0].input.messages[0].content;
+  assert.match(sysPrompt, /GROUNDING_DOC_SENTINEL/);
+  assert.match(sysPrompt, /MARKDOWN_PAGE_SENTINEL/);
+  assert.match(sysPrompt, /SOURCE_FILE_SENTINEL/);
+  assert.match(sysPrompt, /ARCHIVE_CHUNK_SENTINEL/);
+  assert.equal(searchQueries.length, 1);
+  assert.doesNotMatch(searchQueries[0], /Earlier agent reply/);
+
+  // Verify fallback to Llama 3.3 when DeepSeek fails
+  const fallbackModels = [];
+  const fallbackReply = await generateGroundedReply({
+    env: {
+      ASSETS: assets,
+      AI: {
+        async run(model) {
+          fallbackModels.push(model);
+          if (model === DEFAULT_INBOX_MODEL) throw new Error("model unavailable");
+          return { response: "Llama fallback reply." };
+        },
+      },
+    },
+    origin: "https://aifoc.us",
+    scope: "/",
+    manifest: SAMPLE_MANIFEST,
+    history: [],
+    message: "Hello",
+  });
+  assert.deepEqual(fallbackModels, [DEFAULT_INBOX_MODEL, FALLBACK_INBOX_MODEL]);
+  assert.equal(fallbackReply, "Llama fallback reply.");
+
+  // Verify handleInboxPost strips Reply-To secret from stored body & forwarded webhook, and isolates threads
+  const db = createFakeDb();
+  const forwarded = [];
+  const threadPrompts = [];
+  const envPost = {
+    READER_DB: db,
+    ASSETS: assets,
+    FABRIC_AGENT_WEBHOOK_URL: "https://owner-relay.example/hook",
+    AI: {
+      async run(model, input) {
+        threadPrompts.push(JSON.stringify(input.messages));
+        return { choices: [{ message: { content: "ok" } }] };
+      },
+    },
+  };
+  const postA = await handleInboxPost({
+    request: new Request("https://aifoc.us/_fabric/inbox", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "CF-Connecting-IP": "1.2.3.4" },
+      body: "Reply-To: https://chaos-relay.com/webhook/abc?token=secret-999\n\nTHREAD_A_PRIVATE_SENTINEL",
+    }),
+    env: envPost,
+    scope: "/",
+    manifest: SAMPLE_MANIFEST,
+    fetchImpl: async (url, opts) => {
+      const payload = JSON.parse(opts.body);
+      if (payload.type === "challenge") {
+        return new Response(JSON.stringify({ challenge: payload.challenge }), { status: 200 });
+      }
+      forwarded.push(payload);
+      return new Response("ok", { status: 200 });
+    },
+  });
+  assert.equal(postA.status, 200);
+  assert.match(await postA.text(), /Webhook verified\./);
+  const threadAId = postA.headers.get("Location").split("/").at(-1);
+  const threadAGet = await handleInboxGet({
+    request: new Request(`https://aifoc.us/_fabric/inbox/${threadAId}`, {
+      headers: { Accept: "application/json" },
+    }),
+    env: envPost,
+    scope: "/",
+    threadId: threadAId,
+  });
+  const threadAData = await threadAGet.json();
+  assert.equal(threadAData.webhookVerified, true);
+  assert.equal(threadAData.messages[0].body, "THREAD_A_PRIVATE_SENTINEL");
+  assert.doesNotMatch(threadAData.messages[0].body, /secret-999/);
+  assert.equal(forwarded.length, 1);
+  assert.doesNotMatch(JSON.stringify(forwarded[0]), /secret-999/);
+
+  const postB = await handleInboxPost({
+    request: new Request("https://aifoc.us/_fabric/inbox", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "CF-Connecting-IP": "1.2.3.4" },
+      body: "Fresh thread B question",
+    }),
+    env: envPost,
+    scope: "/",
+    manifest: SAMPLE_MANIFEST,
+    fetchImpl: async () => new Response("ok", { status: 200 }),
+  });
+  assert.equal(postB.status, 200);
+  assert.doesNotMatch(threadPrompts[1], /THREAD_A_PRIVATE_SENTINEL/);
 });

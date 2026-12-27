@@ -54,6 +54,10 @@ const EXCLUDED_PREFIXES = [
 ];
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
+const MAX_GROUNDING_DOC_CHARS = 16_384;
+const MAX_GROUNDING_DOCS_TOTAL_CHARS = 48_000;
+const MAX_GROUNDING_ESSAYS = 100;
+const MAX_GROUNDING_LABS = 100;
 
 const SCOPES = {
   "/": {
@@ -239,6 +243,129 @@ function extractHtmlTitle(text, fallbackName) {
   return cleaned || fallbackName;
 }
 
+function cleanSummary(text, maxChars) {
+  return String(text ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/gi, "'")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxChars);
+}
+
+function readJsonArray(filePath, key) {
+  try {
+    const raw = fs.readFileSync(filePath, "utf8");
+    const data = JSON.parse(raw);
+    return Array.isArray(data?.[key]) ? data[key] : [];
+  } catch {
+    return [];
+  }
+}
+
+function readGroundingDocs(rootDir) {
+  const dir = path.join(rootDir, "docs", "fabric-grounding");
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const names = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .filter((name) => !name.startsWith(".") && /\.(?:md|txt)$/i.test(name))
+    .sort((a, b) => a.localeCompare(b));
+
+  const docs = [];
+  let totalChars = 0;
+  for (const name of names) {
+    const relPath = `docs/fabric-grounding/${name}`;
+    if (isExcludedPath(relPath)) continue;
+    const fullPath = path.join(dir, name);
+    let stat;
+    try {
+      stat = fs.lstatSync(fullPath);
+    } catch {
+      continue;
+    }
+    if (!stat.isFile() || stat.size > MAX_FILE_BYTES) continue;
+    const buf = fs.readFileSync(fullPath);
+    if (buf.includes(0)) continue;
+    let content = buf.toString("utf8").replace(/<!--[\s\S]*?-->/g, "").trim();
+    if (!content) continue;
+    if (content.length > MAX_GROUNDING_DOC_CHARS) {
+      content = `${content.slice(0, MAX_GROUNDING_DOC_CHARS)}\n...(truncated)`;
+    }
+    if (totalChars + content.length > MAX_GROUNDING_DOCS_TOTAL_CHARS) {
+      const remaining = MAX_GROUNDING_DOCS_TOTAL_CHARS - totalChars;
+      if (remaining <= 0) break;
+      content = `${content.slice(0, remaining)}\n...(truncated)`;
+    }
+    docs.push({ name, path: relPath, content });
+    totalChars += content.length;
+    if (totalChars >= MAX_GROUNDING_DOCS_TOTAL_CHARS) break;
+  }
+  return docs;
+}
+
+export function buildFabricGrounding(rootDir, publicDir, manifest) {
+  const articlesRaw = readJsonArray(path.join(publicDir, "index.json"), "articles");
+  const essays = articlesRaw
+    .slice(0, MAX_GROUNDING_ESSAYS)
+    .map((a) => ({
+      title: cleanSummary(a?.title, 160),
+      url: typeof a?.url === "string" ? a.url : "",
+      date: typeof a?.date === "string" ? a.date : "",
+      summary: cleanSummary(a?.summary || a?.description, 240),
+    }))
+    .filter((a) => a.title && a.url);
+
+  const labsRaw = readJsonArray(path.join(publicDir, "labs", "index.json"), "labs");
+  const labs = labsRaw
+    .slice(0, MAX_GROUNDING_LABS)
+    .map((l) => ({
+      title: cleanSummary(l?.title, 160),
+      url: typeof l?.url === "string" ? l.url : "",
+      track: typeof l?.track === "string" ? l.track : "",
+      summary: cleanSummary(l?.summary || l?.description, 200),
+    }))
+    .filter((l) => l.title && l.url);
+
+  const datasets = {};
+  for (const [name, info] of Object.entries(manifest?.datasets || {})) {
+    datasets[name] = {
+      scope: info?.scope || "/",
+      description: info?.description || "",
+    };
+  }
+
+  const docs = readGroundingDocs(rootDir);
+  const grounding = {
+    version: manifest?.version || "unknown",
+    builtAt: manifest?.builtAt || new Date().toISOString(),
+    scopes: manifest?.scopes || SCOPES,
+    datasets,
+    tools: (manifest?.tools || []).map((t) => ({ name: t.name, url: t.url })),
+    essays,
+    labs,
+    docs,
+  };
+
+  fs.mkdirSync(publicDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(publicDir, "_fabric-grounding.json"),
+    JSON.stringify(grounding),
+  );
+  return grounding;
+}
+
 export function buildFabricManifest(rootDir, publicDir) {
   const srcDir = path.join(publicDir, "_fabric-src");
   fs.rmSync(srcDir, { recursive: true, force: true });
@@ -336,6 +463,12 @@ export function buildFabricManifest(rootDir, publicDir) {
     path.join(publicDir, "_fabric-manifest.json"),
     JSON.stringify(manifest),
   );
+  const grounding = buildFabricGrounding(rootDir, publicDir, manifest);
+  manifest._groundingStats = {
+    docs: grounding.docs.length,
+    essays: grounding.essays.length,
+    labs: grounding.labs.length,
+  };
 
   return manifest;
 }
@@ -350,7 +483,8 @@ if (isMain) {
     ? path.resolve(process.argv[2])
     : path.join(rootDir, "public");
   const manifest = buildFabricManifest(rootDir, publicDir);
+  const g = manifest._groundingStats || { docs: 0, essays: 0, labs: 0 };
   console.log(
-    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, version ${manifest.version})`,
+    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, ${g.docs} grounding docs, ${g.essays} essays, ${g.labs} labs, version ${manifest.version})`,
   );
 }
