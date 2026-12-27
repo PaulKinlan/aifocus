@@ -8,6 +8,7 @@ import {
   extractArticleFromHtml,
   formatArticleMarkdown,
   formatBlueskyPosts,
+  isHighValueArticle,
   parseRssFeed,
   parseSitemapXml,
   sanitizeCorpusKey,
@@ -84,6 +85,7 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
         const total = entries.length;
         const slice = entries.slice(offset, offset + batchSize);
         const keys = [];
+        let skippedLowValue = 0;
         await Promise.all(
           slice.map(async (entry) => {
             try {
@@ -102,6 +104,10 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
                 if (seg) slug = toSlug(seg, slug);
               } catch {
                 // keep title slug
+              }
+              if (!isHighValueArticle({ slug, title, body }).keep) {
+                skippedLowValue += 1;
+                return;
               }
               const key = sanitizeCorpusKey("paul-kinlan-me", `${slug}.md`);
               if (!key) return;
@@ -125,9 +131,10 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
           since,
           offset,
           synced: keys.length,
+          skippedLowValue,
           total,
         });
-        return json({ ok: true, source: "paul-kinlan-me", synced: keys.length, total, nextOffset, keys });
+        return json({ ok: true, source: "paul-kinlan-me", synced: keys.length, skippedLowValue, total, nextOffset, keys });
       }
     }
 

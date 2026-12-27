@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { resetAccessCache } from "../functions/_lib/access.js";
 import {
   extractArticleFromHtml,
+  isHighValueArticle,
   isValidCorpusKey,
   parseSitemapXml,
   sanitizeCorpusKey,
@@ -361,4 +362,36 @@ test("parseSitemapXml filters out pre-2009 and taxonomy URLs; extractArticleFrom
   );
   assert.equal(parsed.title, "My Essay");
   assert.equal(parsed.body, "Real body text.");
+});
+
+test("isHighValueArticle filters test stubs, short captions, thin links, and TODO stubs while keeping essays", () => {
+  const words = (n) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+  assert.deepEqual(
+    isHighValueArticle({ slug: "notification-test", body: "Query String Parameters" }).keep,
+    false,
+  );
+  assert.deepEqual(
+    isHighValueArticle({ slug: "testing-file-share-target", body: words(27) }).keep,
+    false,
+  );
+  assert.deepEqual(
+    isHighValueArticle({ slug: "sunset-over-tokyo", body: words(16) }).keep,
+    false,
+  );
+  assert.deepEqual(
+    isHighValueArticle({ slug: "2025-03-21-rainbow-shadow", body: `Link: Rainbow ${words(60)}` }).keep,
+    false,
+  );
+  assert.deepEqual(
+    isHighValueArticle({ slug: "2020-web", body: `TODO: update this ${words(60)}` }).keep,
+    false,
+  );
+  assert.equal(
+    isHighValueArticle({ slug: "performance-and-resiliencestress-testing-third-parties", body: words(278) }).keep,
+    true,
+  );
+  assert.equal(
+    isHighValueArticle({ slug: "2025-06-06-ai-focus", body: `Link: AI Focus ${words(270)}` }).keep,
+    true,
+  );
 });

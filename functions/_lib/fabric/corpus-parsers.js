@@ -291,3 +291,33 @@ export function extractArticleFromHtml(html) {
   const body = stripHtmlToText(bodyHtml);
   return { title, body };
 }
+
+const TEST_STUB_SLUG_RE =
+  /(?:^|-)(?:test-post|testing-file|testingblock|notification-test|podcast-test)(?:-|$)/i;
+const TEST_STUB_BODY_RE = /^this is (?:just )?(?:a test|testing)\b/i;
+
+export function isHighValueArticle(
+  { slug = "", title = "", body = "" } = {},
+  { minWords = 100 } = {},
+) {
+  const cleanSlug = String(slug ?? "").trim().replace(/\.md$/i, "");
+  const cleanBody = String(body ?? "").trim();
+  const words = cleanBody ? cleanBody.split(/\s+/).filter(Boolean).length : 0;
+
+  if (TEST_STUB_SLUG_RE.test(cleanSlug) || TEST_STUB_BODY_RE.test(cleanBody)) {
+    return { keep: false, reason: "test_stub", words };
+  }
+  if (/^Link:\s/i.test(cleanBody) && words < 120) {
+    return { keep: false, reason: "thin_link_post", words };
+  }
+  if (/\bTODO:/.test(cleanBody) && words < 160) {
+    return { keep: false, reason: "todo_stub", words };
+  }
+  if (cleanSlug.toLowerCase() === "projects" && words < 120) {
+    return { keep: false, reason: "boilerplate_page", words };
+  }
+  if (words < minWords) {
+    return { keep: false, reason: "too_short", words };
+  }
+  return { keep: true, words, title: String(title ?? "").trim() };
+}

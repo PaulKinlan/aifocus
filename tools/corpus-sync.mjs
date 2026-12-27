@@ -23,6 +23,7 @@ import {
   extractArticleFromHtml,
   formatArticleMarkdown,
   formatBlueskyPosts,
+  isHighValueArticle,
   parseRssFeed,
   parseSitemapXml,
   parseXArchiveJs,
@@ -32,7 +33,14 @@ import {
 
 const execFileAsync = promisify(execFile);
 
-export { extractArticleFromHtml, formatBlueskyPosts, parseRssFeed, parseSitemapXml, parseXArchiveJs };
+export {
+  extractArticleFromHtml,
+  formatBlueskyPosts,
+  isHighValueArticle,
+  parseRssFeed,
+  parseSitemapXml,
+  parseXArchiveJs,
+};
 
 const ALLOWED_DOC_EXTS = new Set([".md", ".txt", ".pdf"]);
 const SECRET_NAME_RE = /(?:\.env|\.(?:pem|key|p12|pfx)|\.secret|credentials|token)/i;
@@ -105,6 +113,7 @@ async function syncPaulKinlanMe(outDir, { since = "2009-01-01", concurrency = 8,
       const entries = parseSitemapXml(await res.text(), { since, host: "paul.kinlan.me" });
       console.log(`corpus-sync: paul.kinlan.me sitemap matched ${entries.length} post(s) since ${since}`);
       let done = 0;
+      let skippedLowValue = 0;
       const keys = await runPool(entries, concurrency, async (entry) => {
         try {
           const pageRes = await fetch(entry.url, { headers: { Accept: "text/html" } });
@@ -113,20 +122,26 @@ async function syncPaulKinlanMe(outDir, { since = "2009-01-01", concurrency = 8,
           const { title, body } = extractArticleFromHtml(html);
           if (!body) return null;
           const slug = urlToSlug(entry.url, title);
+          const quality = isHighValueArticle({ slug, title, body });
+          if (!quality.keep) {
+            skippedLowValue += 1;
+            return null;
+          }
           const key = writeStagedFile(
             outDir,
             `paul-kinlan-me/${slug}.md`,
             formatArticleMarkdown({ title: title || slug, url: entry.url, date: entry.date, body }),
           );
           done += 1;
-          if (done % 50 === 0 || done === entries.length) {
-            console.log(`corpus-sync: fetched ${done}/${entries.length}`);
+          if (done % 50 === 0) {
+            console.log(`corpus-sync: kept ${done} (${skippedLowValue} low-value skipped)`);
           }
           return key;
         } catch {
           return null;
         }
       });
+      console.log(`corpus-sync: paul.kinlan.me kept ${done}, skipped ${skippedLowValue} low-value`);
       return keys.filter(Boolean);
     }
   }
@@ -135,15 +150,25 @@ async function syncPaulKinlanMe(outDir, { since = "2009-01-01", concurrency = 8,
   const res = await fetch("https://paul.kinlan.me/index.xml");
   if (!res.ok) throw new Error(`paul.kinlan.me RSS returned HTTP ${res.status}`);
   const items = parseRssFeed(await res.text());
-  return items
-    .filter((item) => item.title || item.body)
-    .map((item) =>
+  let skippedLowValue = 0;
+  const kept = [];
+  for (const item of items) {
+    if (!item.title && !item.body) continue;
+    const slug = urlToSlug(item.url, item.title);
+    if (!isHighValueArticle({ slug, title: item.title, body: item.body }).keep) {
+      skippedLowValue += 1;
+      continue;
+    }
+    kept.push(
       writeStagedFile(
         outDir,
-        `paul-kinlan-me/${urlToSlug(item.url, item.title)}.md`,
+        `paul-kinlan-me/${slug}.md`,
         formatArticleMarkdown(item),
       ),
     );
+  }
+  console.log(`corpus-sync: paul.kinlan.me RSS kept ${kept.length}, skipped ${skippedLowValue} low-value`);
+  return kept;
 }
 
 async function syncBluesky(outDir, handle, maxPages = 5) {
