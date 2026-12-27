@@ -44,7 +44,7 @@ import { getSessionUser } from "../../_lib/auth.js";
 import { isSiteAuthor } from "../../_lib/site-author.js";
 import { notifyAnnotation } from "../../_lib/notify.js";
 import { resolveContributorAgent } from "../../_lib/fabric/agents.js";
-import { syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
+import { parseAgentMentions, syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
 
 const ID_RE = /^[0-9a-f]{32}$/;
 
@@ -251,6 +251,24 @@ export async function onRequestPost({ request, env, waitUntil }) {
     else await sending;
   }
 
+  let userAgents = [];
+  if (needsBody && user) {
+    try {
+      const agentsRes = await db
+        .prepare(
+          `SELECT id, name FROM fabric_agents
+           WHERE user_id = ? AND revoked_at IS NULL
+           ORDER BY created_at DESC LIMIT 20`,
+        )
+        .bind(user.id)
+        .all();
+      userAgents = agentsRes?.results ?? [];
+    } catch (err) {
+      if (!/no such table:\s*fabric_agents/i.test(String(err?.message || err))) throw err;
+    }
+  }
+  const mentionInfo = needsBody ? parseAgentMentions(body, { userAgents }) : { mentionedSiteAgent: false, mentionedUserAgents: [], mentions: [] };
+
   // Tie approved comments/notes from Paul or trusted readers into the Fabric
   // inbox and wake the owner's agent (never on pending/untrusted comments).
   if (needsBody && row.status === "approved" && (author || Boolean(user?.trusted))) {
@@ -263,6 +281,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
         isAuthor: author,
         isTrusted: Boolean(user?.trusted),
         event: "created",
+        mentions: mentionInfo,
         waitUntil,
       });
     } catch (err) {
@@ -275,7 +294,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     { ...row, user_display_name: pairedAgent ? authorDisplayName : user?.display_name, user_avatar_url: user?.avatar_url, user_profile_url: user?.profile_url, is_site_author: author },
     { mine: true },
   );
-  return json({ annotation: shaped }, 201, headers);
+  return json({ annotation: shaped, mentions: mentionInfo.mentions }, 201, headers);
 }
 
 export async function onRequestDelete({ request, env }) {

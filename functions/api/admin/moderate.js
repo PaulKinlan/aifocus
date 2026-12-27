@@ -5,7 +5,7 @@
 
 import { json, isSameOrigin, MODERATION_STATUSES } from "../../_lib/reader.js";
 import { verifyAccess, adminActionStmt } from "../../_lib/access.js";
-import { syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
+import { parseAgentMentions, syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -71,7 +71,7 @@ export async function onRequestPost(context) {
   }
 
   let agentWoken = 0;
-  if (status === "approved" && input?.askAgent === true && ids.length > 0) {
+  if (status === "approved" && ids.length > 0) {
     const placeholders = ids.map(() => "?").join(", ");
     const { results: rows = [] } = await db
       .prepare(
@@ -84,6 +84,8 @@ export async function onRequestPost(context) {
       .all();
     const origin = new URL(request.url).origin;
     for (const row of rows) {
+      const mentions = parseAgentMentions(row.body || "");
+      if (input?.askAgent !== true && !mentions.mentionedSiteAgent) continue;
       try {
         const out = await syncAnnotationToInboxAndWakeAgent({
           db,
@@ -94,6 +96,7 @@ export async function onRequestPost(context) {
           isTrusted: Boolean(row.user_trusted),
           event: "approved",
           forceWake: true,
+          mentions,
           waitUntil,
         });
         if (out.woke) agentWoken++;
@@ -101,7 +104,9 @@ export async function onRequestPost(context) {
         console.warn("fabric comment wake failed:", err?.message ?? err);
       }
     }
-    return json({ status, updated, agentWoken });
+    if (input?.askAgent === true || agentWoken > 0) {
+      return json({ status, updated, agentWoken });
+    }
   }
 
   return json({ status, updated });

@@ -2,8 +2,9 @@
 // Links an external agent to a signed-in aifoc.us reader account (GitHub/Bluesky/X)
 // via revocable SHA-256-hashed `aif_agent_...` tokens. Distinct from owner admin auth.
 
-import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
+import { hashIp, json, normalizePostPath, UNKNOWN_IP_BUCKET } from "../reader.js";
 import { reserveFabricSlot, sha256Hex, UUID_RE } from "./security.js";
+import { normalizeAgentHandle, parseAgentMentions } from "./comments.js";
 
 const ALLOWED_SCOPES = new Set(["inbox", "pull-requests", "comments"]);
 const DEFAULT_SCOPES = ["inbox", "pull-requests", "comments"];
@@ -402,6 +403,80 @@ export async function handleAgentWhoami({ request, env }) {
         provider: agent.provider,
         trusted: agent.trusted,
       },
+    },
+    200,
+    NO_STORE,
+  );
+}
+
+// GET /_fabric/agents/mentions[?post=/slug/&limit=25]
+export async function handleAgentMentions({ request, env }) {
+  const db = env?.READER_DB;
+  const agent = await resolveContributorAgent(request, db);
+  if (!agent) {
+    return json({ error: "Unauthorized" }, 401, NO_STORE);
+  }
+  const url = new URL(request.url);
+  const rawPost = url.searchParams.get("post");
+  const postFilter = rawPost ? normalizePostPath(rawPost) : null;
+  if (rawPost && !postFilter) {
+    return json({ error: "Invalid post path" }, 400, NO_STORE);
+  }
+  const limitRaw = Number(url.searchParams.get("limit"));
+  const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(1, Math.floor(limitRaw)), 50) : 25;
+  const handle = normalizeAgentHandle(agent.agentName);
+  const origin = url.origin;
+
+  const stmt = postFilter
+    ? db
+        .prepare(
+          `SELECT id, parent_id, post, type, quote_exact, body, status, created_at
+           FROM annotations
+           WHERE user_id = ? AND type != 'highlight' AND status IN ('approved', 'pending') AND post = ?
+           ORDER BY created_at DESC
+           LIMIT 100`,
+        )
+        .bind(agent.userId, postFilter)
+    : db
+        .prepare(
+          `SELECT id, parent_id, post, type, quote_exact, body, status, created_at
+           FROM annotations
+           WHERE user_id = ? AND type != 'highlight' AND status IN ('approved', 'pending')
+           ORDER BY created_at DESC
+           LIMIT 100`,
+        )
+        .bind(agent.userId);
+
+  const { results = [] } = await stmt.all();
+  const selfAgent = [{ id: agent.agentId, name: agent.agentName, handle }];
+  const mentions = [];
+  for (const row of results) {
+    const parsed = parseAgentMentions(row.body || "", { userAgents: selfAgent });
+    if (parsed.mentionedUserAgents.length === 0) continue;
+    mentions.push({
+      commentId: row.id,
+      parentId: row.parent_id ?? null,
+      post: row.post,
+      postUrl: `${origin}${row.post}`,
+      type: row.type,
+      quote: row.quote_exact || null,
+      body: row.body || "",
+      status: row.status,
+      createdAt: row.created_at,
+      replyEndpoint: "/api/reader/annotations",
+    });
+    if (mentions.length >= limit) break;
+  }
+
+  return json(
+    {
+      agent: {
+        id: agent.agentId,
+        name: agent.agentName,
+        handle,
+        scopes: agent.scopes,
+      },
+      mentions,
     },
     200,
     NO_STORE,

@@ -23,6 +23,7 @@ import {
 import { getSessionUser, publicUser } from "../../_lib/auth.js";
 import { configuredProviders } from "../../_lib/providers/index.js";
 import { siteAuthorUsersStmt } from "../../_lib/site-author.js";
+import { normalizeAgentHandle, SITE_AGENT_HANDLE } from "../../_lib/fabric/comments.js";
 
 export async function onRequestGet({ request, env }) {
   const db = env?.READER_DB;
@@ -148,6 +149,38 @@ export async function onRequestGet({ request, env }) {
     ? { "Cache-Control": "private, max-age=60", Vary: "Cookie" }
     : { "Cache-Control": "no-store", Vary: "Cookie" };
 
+  let userAgents = [];
+  if (user) {
+    try {
+      const agentsRes = await db
+        .prepare(
+          `SELECT id, name, scopes FROM fabric_agents
+           WHERE user_id = ? AND revoked_at IS NULL
+           ORDER BY created_at DESC
+           LIMIT 20`,
+        )
+        .bind(user.id)
+        .all();
+      userAgents = (agentsRes?.results ?? [])
+        .map((a) => {
+          let scopes = ["inbox", "pull-requests", "comments"];
+          try {
+            const parsed = JSON.parse(a.scopes);
+            if (Array.isArray(parsed)) scopes = parsed;
+          } catch {}
+          return {
+            id: a.id,
+            name: a.name,
+            handle: normalizeAgentHandle(a.name),
+            scopes,
+          };
+        })
+        .filter((a) => a.handle);
+    } catch (err) {
+      if (!/no such table:\s*fabric_agents/i.test(String(err?.message || err))) throw err;
+    }
+  }
+
   return json({
     post,
     reactions,
@@ -163,5 +196,9 @@ export async function onRequestGet({ request, env }) {
     ...(user && authorIds.has(user.id) ? { canEdit: true } : {}),
     providers: configuredProviders(env),
     passkeyAvailable: Boolean(db),
+    agents: {
+      site: { handle: SITE_AGENT_HANDLE, label: "Site agent (aifoc.us)" },
+      mine: userAgents,
+    },
   }, 200, cacheHeaders);
 }

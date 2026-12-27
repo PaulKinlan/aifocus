@@ -21,17 +21,251 @@ import { loadBlueskyDiscussion, renderWho } from "./bluesky-discussion.js";
 const section = document.querySelector("#reader");
 const content = document.querySelector(".e-content");
 const toolbar = document.querySelector(".reader-toolbar");
-const dialog = document.querySelector(".reader-dialog");
 
 const post = section?.dataset.post;
 const statusEl = section?.querySelector(".reader-status");
+const handoffEl = section?.querySelector("[data-handoff]");
 const supportsHighlights = typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight === "function";
 
 let state = null;
 let pendingQuote = null;
+let pendingRange = null;
+let activeInlineComposer = null;
+let commentMentionAssist = null;
 
 const setStatus = (text) => {
   if (statusEl) statusEl.textContent = text;
+  if (handoffEl) {
+    handoffEl.hidden = true;
+    handoffEl.replaceChildren();
+  }
+};
+
+// --- Agent @mentions -------------------------------------------------------
+
+const getMentionTargets = () => {
+  const site = state?.agents?.site || { handle: "aifocus", label: "Site agent (aifoc.us)" };
+  const mine = Array.isArray(state?.agents?.mine) ? state.agents.mine : [];
+  return [
+    { handle: site.handle, label: site.label || "Site agent (aifoc.us)", kind: "site_agent" },
+    ...mine.map((a) => ({
+      handle: a.handle,
+      label: `Your agent (${a.name})`,
+      kind: "user_agent",
+      agentName: a.name,
+    })),
+  ];
+};
+
+const renderTextWithMentions = (container, text) => {
+  const str = String(text || "");
+  const re = /(^|[^\w@.])(@[a-z0-9][a-z0-9._-]{0,47})\b/gi;
+  let lastIndex = 0;
+  let match;
+  while ((match = re.exec(str)) !== null) {
+    const lead = match[1] || "";
+    const mention = match[2];
+    const mentionStart = match.index + lead.length;
+    if (mentionStart > lastIndex) {
+      container.append(document.createTextNode(str.slice(lastIndex, mentionStart)));
+    }
+    const pill = document.createElement("span");
+    pill.className = "reader-mention";
+    pill.textContent = mention;
+    container.append(pill);
+    lastIndex = mentionStart + mention.length;
+  }
+  if (lastIndex < str.length) {
+    container.append(document.createTextNode(str.slice(lastIndex)));
+  }
+};
+
+const insertAtCursor = (textarea, token) => {
+  const start = textarea.selectionStart ?? textarea.value.length;
+  const end = textarea.selectionEnd ?? start;
+  const before = textarea.value.slice(0, start);
+  const after = textarea.value.slice(end);
+  const needSpace = before.length > 0 && !/[\s(]$/.test(before);
+  const insertion = `${needSpace ? " " : ""}${token} `;
+  textarea.value = `${before}${insertion}${after}`;
+  const cursor = before.length + insertion.length;
+  textarea.setSelectionRange(cursor, cursor);
+  textarea.focus();
+};
+
+const attachMentionAssist = (textarea, barHost = null) => {
+  const wrap = textarea.closest(".reader-textarea-wrap") || textarea.parentElement;
+  if (wrap && !wrap.classList.contains("reader-textarea-wrap")) {
+    wrap.classList.add("reader-textarea-wrap");
+  }
+  const bar = document.createElement("div");
+  bar.className = "reader-mention-bar";
+  const menu = document.createElement("ul");
+  menu.className = "reader-mention-menu";
+  menu.setAttribute("role", "listbox");
+  menu.setAttribute("aria-label", "Mention an agent");
+  menu.hidden = true;
+  if (wrap) wrap.append(menu);
+  if (barHost) barHost.replaceChildren(bar);
+  else textarea.after(bar);
+
+  let activeIndex = 0;
+  let matches = [];
+  let tokenStart = -1;
+
+  const closeMenu = () => {
+    menu.hidden = true;
+    menu.replaceChildren();
+    matches = [];
+    tokenStart = -1;
+  };
+
+  const applyMention = (handle) => {
+    const cursor = textarea.selectionStart ?? textarea.value.length;
+    const before = tokenStart >= 0 ? textarea.value.slice(0, tokenStart) : textarea.value.slice(0, cursor);
+    const after = textarea.value.slice(cursor);
+    const insertion = `@${handle} `;
+    textarea.value = `${before}${insertion}${after}`;
+    const nextPos = before.length + insertion.length;
+    textarea.setSelectionRange(nextPos, nextPos);
+    closeMenu();
+    textarea.focus();
+  };
+
+  const drawMenu = () => {
+    if (!matches.length) {
+      closeMenu();
+      return;
+    }
+    menu.replaceChildren(
+      ...matches.map((target, idx) => {
+        const li = document.createElement("li");
+        li.className = "reader-mention-option";
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", String(idx === activeIndex));
+        const code = document.createElement("code");
+        code.textContent = `@${target.handle}`;
+        const desc = document.createElement("span");
+        desc.textContent = target.label;
+        li.append(code, desc);
+        li.addEventListener("mousedown", (event) => {
+          event.preventDefault();
+          applyMention(target.handle);
+        });
+        return li;
+      }),
+    );
+    menu.hidden = false;
+  };
+
+  const updateAutocomplete = () => {
+    const pos = textarea.selectionStart ?? textarea.value.length;
+    const slice = textarea.value.slice(0, pos);
+    const m = /(?:^|[\s(])@([a-z0-9._-]*)$/i.exec(slice);
+    if (!m) {
+      closeMenu();
+      return;
+    }
+    const query = m[1].toLowerCase();
+    tokenStart = pos - m[1].length - 1;
+    matches = getMentionTargets().filter(
+      (t) => !query || t.handle.toLowerCase().includes(query) || t.label.toLowerCase().includes(query),
+    );
+    activeIndex = 0;
+    drawMenu();
+  };
+
+  textarea.addEventListener("input", updateAutocomplete);
+  textarea.addEventListener("click", updateAutocomplete);
+  textarea.addEventListener("blur", () => {
+    setTimeout(closeMenu, 120);
+  });
+  textarea.addEventListener("keydown", (event) => {
+    if (menu.hidden || !matches.length) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % matches.length;
+      drawMenu();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+      drawMenu();
+    } else if (event.key === "Enter" || event.key === "Tab") {
+      event.preventDefault();
+      applyMention(matches[activeIndex].handle);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeMenu();
+    }
+  });
+
+  const syncBar = () => {
+    const label = document.createElement("span");
+    label.className = "reader-mention-label";
+    label.textContent = "Mention:";
+    const chips = getMentionTargets().map((target) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "reader-mention-chip";
+      btn.textContent = `@${target.handle}`;
+      btn.title = target.label;
+      btn.addEventListener("click", () => insertAtCursor(textarea, `@${target.handle}`));
+      return btn;
+    });
+    const parts = [label, ...chips];
+    if (state?.viewer && (!state?.agents?.mine || state.agents.mine.length === 0)) {
+      const connect = document.createElement("a");
+      connect.className = "reader-mention-connect";
+      const safeAcct = safePostPath("/account/#account-agents-section");
+      if (safeAcct) connect.href = safePostPath(safeAcct);
+      connect.textContent = "+ Connect your agent";
+      parts.push(connect);
+    }
+    bar.replaceChildren(...parts);
+  };
+  syncBar();
+  return { syncBar, closeMenu };
+};
+
+const reportSubmissionOutcome = (res, { baseMessage, quote = null, body = "" } = {}) => {
+  const saved = res?.annotation || res;
+  const mentions = Array.isArray(res?.mentions) ? res.mentions : [];
+  const parts = [baseMessage];
+  const siteMentioned = mentions.some((m) => m.kind === "site_agent");
+  const userMentions = mentions.filter((m) => m.kind === "user_agent");
+  if (siteMentioned) {
+    parts.push(
+      saved?.status === "approved"
+        ? "@aifocus notified via Fabric inbox."
+        : "@aifocus will be notified once approved.",
+    );
+  }
+  setStatus(parts.join(" "));
+  if (userMentions.length && handoffEl) {
+    const nodes = userMentions.map((m) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "reader-mention-chip";
+      btn.textContent = `Copy prompt for @${m.handle}`;
+      btn.addEventListener("click", async () => {
+        const pageUrl = `${window.location.origin}${post}`;
+        const lines = [
+          `I mentioned @${m.handle} on ${pageUrl} (comment id: ${saved?.id || "pending"}).`,
+          ...(quote?.exact ? [`Passage: "${quote.exact}"`] : []),
+          ...(body ? [`My comment: ${body}`] : []),
+          `Poll GET ${window.location.origin}/_fabric/agents/mentions?post=${encodeURIComponent(post)} with Authorization: Bearer <your-token>, then reply via POST ${window.location.origin}/api/reader/annotations with {"post": "${post}", "type": "comment", "parentId": "${saved?.id || ""}", "body": "..."} (comments scope).`,
+        ];
+        await navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
+        btn.textContent = `Copied for @${m.handle}`;
+        setTimeout(() => {
+          btn.textContent = `Copy prompt for @${m.handle}`;
+        }, 1800);
+      });
+      return btn;
+    });
+    handoffEl.replaceChildren(...nodes);
+    handoffEl.hidden = false;
+  }
 };
 
 const api = async (path, options = {}) => {
@@ -323,6 +557,7 @@ const renderAccount = () => {
     account.textContent = "Your account";
     box.replaceChildren(signedIn, account, out);
     form.hidden = false;
+    commentMentionAssist?.syncBar();
   } else {
     const intro = document.createElement("p");
     intro.textContent = state.providers.length || state.passkeyAvailable
@@ -344,16 +579,23 @@ const closeReplyForm = () => {
 const renderReplyForm = (item, li) => {
   const form = document.createElement("form");
   form.className = "reader-form reader-reply-form";
+  const replyId = `reader-reply-${item.id.slice(0, 8)}`;
   const label = document.createElement("label");
-  label.append(`Reply to ${item.name || "this comment"}`);
+  label.setAttribute("for", replyId);
+  label.textContent = `Reply to ${item.name || "this comment"}`;
+  const wrap = document.createElement("div");
+  wrap.className = "reader-textarea-wrap";
   const textarea = document.createElement("textarea");
+  textarea.id = replyId;
   textarea.name = "body";
   textarea.rows = 3;
   textarea.maxLength = 2000;
   textarea.required = true;
-  label.append(textarea);
+  textarea.placeholder = "Write a reply… type @aifocus or @your-agent";
+  wrap.append(textarea);
+  const mentionSlot = document.createElement("div");
   const actions = document.createElement("div");
-  actions.className = "reader-dialog-actions";
+  actions.className = "ui-cluster";
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.textContent = "Cancel";
@@ -365,16 +607,21 @@ const renderReplyForm = (item, li) => {
   submit.type = "submit";
   submit.textContent = "Post reply";
   actions.append(cancel, submit);
-  form.append(label, actions);
+  form.append(label, wrap, mentionSlot, actions);
+  attachMentionAssist(textarea, mentionSlot);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     submit.disabled = true;
     try {
-      const saved = await createAnnotation({ type: "comment", parentId: item.id, body: textarea.value });
+      const replyBody = textarea.value;
+      const res = await createAnnotation({ type: "comment", parentId: item.id, body: replyBody });
       closeReplyForm();
-      setStatus(saved?.status === "approved"
-        ? "Reply posted."
-        : "Reply saved. Other readers will see it once it is approved.");
+      reportSubmissionOutcome(res, {
+        baseMessage: res?.annotation?.status === "approved"
+          ? "Reply posted."
+          : "Reply saved. Other readers will see it once it is approved.",
+        body: replyBody,
+      });
     } catch (err) {
       submit.disabled = false;
       setStatus(err.message);
@@ -397,7 +644,7 @@ const renderItem = (item, depth = 0) => {
   }
   if (item.body) {
     const body = document.createElement("p");
-    body.textContent = item.body;
+    renderTextWithMentions(body, item.body);
     li.append(body);
   }
   const meta = document.createElement("p");
@@ -495,7 +742,7 @@ const renderMarginNote = (note) => {
   const quote = document.createElement("blockquote");
   quote.textContent = shorten(note.quote.exact, 90);
   const body = document.createElement("p");
-  body.textContent = note.body;
+  renderTextWithMentions(body, note.body);
   const meta = document.createElement("p");
   meta.className = "reader-meta";
   meta.append(renderWho(note, "Anonymous reader"));
@@ -655,7 +902,183 @@ const createAnnotation = async (payload) => {
     body: JSON.stringify({ post, ...payload }),
   });
   await refresh();
-  return res.annotation;
+  return res;
+};
+
+// --- Inline paragraph triggers & composer ----------------------------------
+
+const closeInlineComposer = () => {
+  if (activeInlineComposer) {
+    activeInlineComposer.remove();
+    activeInlineComposer = null;
+  }
+};
+
+const quoteFromBlock = (block) => {
+  const index = buildTextIndex();
+  let start = -1;
+  let end = -1;
+  for (const entry of index.nodes) {
+    if (!block.contains(entry.node)) continue;
+    if (start < 0) start = entry.start;
+    end = entry.end;
+  }
+  if (start < 0 || end <= start) return null;
+  const raw = index.text.slice(start, end);
+  const trimmedStart = start + raw.length - raw.trimStart().length;
+  const maxLen = Math.min(trimmedStart + 220, start + raw.trimEnd().length);
+  const { start: snappedStart, end: snappedEnd } = snapToWords(
+    index.text,
+    trimmedStart,
+    maxLen,
+    index.isBreak,
+  );
+  const exact = index.text.slice(snappedStart, snappedEnd).trim();
+  if (exact.length < 3) return null;
+  return {
+    exact,
+    prefix: index.text.slice(Math.max(0, snappedStart - 32), snappedStart),
+    suffix: index.text.slice(snappedStart + exact.length, snappedStart + exact.length + 32),
+  };
+};
+
+const openInlineComposer = ({ block, quote }) => {
+  if (!block || !quote?.exact) return;
+  closeInlineComposer();
+  const composer = document.createElement("div");
+  composer.className = "reader-inline-composer ui-card";
+  composer.dataset.readerUi = "";
+
+  const head = document.createElement("div");
+  head.className = "reader-inline-composer-head";
+  const title = document.createElement("strong");
+  title.textContent = "Comment inline";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "Close";
+  closeBtn.addEventListener("click", closeInlineComposer);
+  head.append(title, closeBtn);
+
+  const bq = document.createElement("blockquote");
+  bq.className = "reader-inline-quote";
+  bq.textContent = quote.exact;
+
+  composer.append(head, bq);
+
+  if (!state?.viewer) {
+    const signin = document.createElement("div");
+    signin.className = "ui-stack-sm";
+    const intro = document.createElement("p");
+    intro.className = "ui-note";
+    intro.textContent = "Sign in to post an inline comment or mention an agent.";
+    signin.append(intro, ...signInOptions(state?.providers || []));
+    composer.append(signin);
+  } else {
+    const form = document.createElement("form");
+    form.className = "reader-form";
+    const textareaId = "reader-inline-body";
+    const label = document.createElement("label");
+    label.setAttribute("for", textareaId);
+    label.textContent = "Comment or note";
+    const wrap = document.createElement("div");
+    wrap.className = "reader-textarea-wrap";
+    const textarea = document.createElement("textarea");
+    textarea.id = textareaId;
+    textarea.name = "body";
+    textarea.rows = 3;
+    textarea.maxLength = 2000;
+    textarea.required = true;
+    textarea.placeholder = "Add an inline comment… type @aifocus or @your-agent";
+    wrap.append(textarea);
+    const mentionSlot = document.createElement("div");
+    const shareLabel = document.createElement("label");
+    shareLabel.className = "reader-checkbox";
+    const shareBox = document.createElement("input");
+    shareBox.type = "checkbox";
+    shareBox.name = "shareOnBluesky";
+    shareBox.value = "1";
+    const shareText = document.createElement("span");
+    shareText.textContent = "Open Bluesky composer to share this after posting";
+    shareLabel.append(shareBox, shareText);
+
+    const actions = document.createElement("div");
+    actions.className = "ui-cluster";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.addEventListener("click", closeInlineComposer);
+    const submitBtn = document.createElement("button");
+    submitBtn.type = "submit";
+    submitBtn.textContent = "Post inline comment";
+    actions.append(submitBtn, cancelBtn);
+
+    const small = document.createElement("p");
+    small.className = "reader-small";
+    small.textContent = "Notes are reviewed before other readers see them.";
+
+    form.append(label, wrap, mentionSlot, shareLabel, actions, small);
+    attachMentionAssist(textarea, mentionSlot);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submitBtn.disabled = true;
+      const bodyText = textarea.value;
+      const shareOnBluesky = shareBox.checked;
+      try {
+        const res = await createAnnotation({ type: "note", quote, body: bodyText });
+        closeInlineComposer();
+        window.getSelection()?.removeAllRanges();
+        if (shareOnBluesky) {
+          const intentUrl = safeHref(blueskyShareIntentUrl({ body: bodyText, quote }));
+          if (intentUrl) window.open(intentUrl, "_blank", "noopener,noreferrer");
+        }
+        reportSubmissionOutcome(res, {
+          baseMessage: res?.annotation?.status === "approved"
+            ? "Inline comment posted."
+            : "Inline comment saved. Other readers will see it once it is approved.",
+          quote,
+          body: bodyText,
+        });
+      } catch (err) {
+        submitBtn.disabled = false;
+        setStatus(err.message);
+      }
+    });
+
+    composer.append(form);
+    setTimeout(() => textarea.focus(), 0);
+  }
+
+  block.after(composer);
+  activeInlineComposer = composer;
+  composer.scrollIntoView({ block: "nearest", behavior: "smooth" });
+};
+
+let triggersMounted = false;
+const mountParagraphTriggers = () => {
+  if (triggersMounted || !content) return;
+  triggersMounted = true;
+  const blocks = content.querySelectorAll(":scope > p, :scope > blockquote");
+  for (const block of blocks) {
+    if (block.closest(".subscribe-callout, .subscribe-strip, .ewa-demo, .warning-banner, figure, details, aside")) {
+      continue;
+    }
+    const text = (block.textContent || "").replace(/\s+/g, " ").trim();
+    if (text.length < 24) continue;
+    block.classList.add("reader-block-host");
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "reader-inline-trigger";
+    trigger.dataset.readerUi = "";
+    trigger.setAttribute("aria-label", "Comment inline on this passage");
+    trigger.textContent = "+ Comment";
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const quote = quoteFromBlock(block);
+      if (quote) openInlineComposer({ block, quote });
+    });
+    block.append(trigger);
+  }
 };
 
 const removeAnnotation = async (id) => {
@@ -714,6 +1137,7 @@ const showToolbar = () => {
     return;
   }
   pendingQuote = captured.quote;
+  pendingRange = captured.range;
   const rect = captured.range.getBoundingClientRect();
   toolbar.hidden = false;
   const width = toolbar.offsetWidth;
@@ -745,6 +1169,7 @@ const init = async () => {
     return;
   }
   section.hidden = false;
+  mountParagraphTriggers();
   loadBluesky();
 
   // Back from a sign-in attempt: report the outcome once, then drop the
@@ -756,22 +1181,32 @@ const init = async () => {
     button.addEventListener("click", () => toggleReaction(button));
   }
 
-  section.querySelector('[data-form="comment"]').addEventListener("submit", async (event) => {
+  const commentForm = section.querySelector('[data-form="comment"]');
+  const commentTextarea = commentForm?.querySelector("textarea");
+  const commentMentionSlot = commentForm?.querySelector("[data-mention-slot]");
+  if (commentTextarea) {
+    commentMentionAssist = attachMentionAssist(commentTextarea, commentMentionSlot);
+  }
+
+  commentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const bodyText = data.get("body");
     const shareOnBluesky = data.get("shareOnBluesky") === "1";
     try {
-      const saved = await createAnnotation({ type: "comment", body: bodyText });
+      const res = await createAnnotation({ type: "comment", body: bodyText });
       form.reset();
       if (shareOnBluesky) {
         const intentUrl = safeHref(blueskyShareIntentUrl({ body: bodyText }));
         if (intentUrl) window.open(intentUrl, "_blank", "noopener,noreferrer");
       }
-      setStatus(saved?.status === "approved"
-        ? "Comment posted."
-        : "Comment saved. Other readers will see it once it is approved.");
+      reportSubmissionOutcome(res, {
+        baseMessage: res?.annotation?.status === "approved"
+          ? "Comment posted."
+          : "Comment saved. Other readers will see it once it is approved.",
+        body: bodyText,
+      });
     } catch (err) {
       setStatus(err.message);
     }
@@ -782,11 +1217,14 @@ const init = async () => {
   let timer = 0;
   document.addEventListener("selectionchange", () => {
     clearTimeout(timer);
-    if (dialog.open) return;
+    if (activeInlineComposer?.contains(document.activeElement)) return;
     timer = setTimeout(showToolbar, 200);
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hideToolbar();
+    if (event.key === "Escape") {
+      hideToolbar();
+      closeInlineComposer();
+    }
   });
 
   const runPassageAction = async (action) => {
@@ -799,17 +1237,10 @@ const init = async () => {
         setStatus(err.message);
       }
     } else if (action === "note") {
-      dialog.querySelector(".reader-dialog-quote").textContent = pendingQuote.exact;
-      const signedIn = Boolean(state.viewer);
-      dialog.querySelector('[data-form="note"]').hidden = !signedIn;
-      const signin = dialog.querySelector("[data-note-signin]");
-      signin.hidden = signedIn;
-      if (!signedIn) {
-        const intro = document.createElement("p");
-        intro.textContent = "Sign in to add a note. You can select the passage again afterwards.";
-        signin.replaceChildren(intro, ...signInOptions(state.providers));
+      const block = (pendingRange && blockFor(pendingRange)) || content.querySelector(":scope > p");
+      if (block && pendingQuote) {
+        openInlineComposer({ block, quote: pendingQuote });
       }
-      dialog.showModal();
     }
   };
 
@@ -831,12 +1262,13 @@ const init = async () => {
         return;
       }
       pendingQuote = captured.quote;
+      pendingRange = captured.range;
       runPassageAction(action);
     } else if (action === "comment") {
       // Signed out, the comment form is replaced by the sign-in options.
       const target = state.viewer
         ? section.querySelector('[data-form="comment"] textarea')
-        : section.querySelector("[data-account] a, [data-account] input:not([type=hidden])");
+        : section.querySelector("[data-account] a, [data-account] button, [data-account] input:not([type=hidden])");
       if (!target) return;
       target.scrollIntoView({ block: "center" });
       target.focus({ preventScroll: true });
@@ -846,46 +1278,6 @@ const init = async () => {
         button.scrollIntoView({ block: "center" });
         toggleReaction(button);
       }
-    }
-  });
-
-  const noteForm = dialog.querySelector('[data-form="note"]');
-  dialog.querySelector('[data-action="cancel"]').addEventListener("click", () => dialog.close());
-  // Light dismiss for browsers without <dialog closedby>: a click on the
-  // dialog element itself that lands outside its box hit the backdrop.
-  if (!("closedBy" in HTMLDialogElement.prototype)) {
-    dialog.addEventListener("click", (event) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const inside = rect.top <= event.clientY && event.clientY <= rect.bottom
-        && rect.left <= event.clientX && event.clientX <= rect.right;
-      if (!inside) dialog.close();
-    });
-  }
-  noteForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const data = new FormData(noteForm);
-    const bodyText = data.get("body");
-    const quoteSnapshot = pendingQuote;
-    const shareOnBluesky = data.get("shareOnBluesky") === "1";
-    try {
-      const saved = await createAnnotation({
-        type: "note",
-        quote: quoteSnapshot,
-        body: bodyText,
-      });
-      noteForm.reset();
-      dialog.close();
-      window.getSelection()?.removeAllRanges();
-      if (shareOnBluesky) {
-        const intentUrl = safeHref(blueskyShareIntentUrl({ body: bodyText, quote: quoteSnapshot }));
-        if (intentUrl) window.open(intentUrl, "_blank", "noopener,noreferrer");
-      }
-      setStatus(saved?.status === "approved"
-        ? "Note posted."
-        : "Note saved. Other readers will see it once it is approved.");
-    } catch (err) {
-      setStatus(err.message);
     }
   });
 };

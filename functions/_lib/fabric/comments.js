@@ -18,6 +18,69 @@ const ANN_ID_RE = /^[0-9a-f]{32}$/;
 const MAX_REPLY_CHARS = 8000;
 export const AGENT_READER_ID = "agent:paul";
 export const OWNER_READER_ID = "owner:paul";
+export const SITE_AGENT_HANDLE = "aifocus";
+export const SITE_AGENT_ALIASES = new Set(["aifocus", "site-agent", "paul-agent"]);
+
+export function normalizeAgentHandle(raw) {
+  if (typeof raw !== "string") return "";
+  return raw
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9._-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^[._-]+|[._-]+$/g, "")
+    .slice(0, 48);
+}
+
+export function parseAgentMentions(body, { userAgents = [] } = {}) {
+  const text = typeof body === "string" ? body : "";
+  const agentByHandle = new Map();
+  for (const agent of userAgents) {
+    const handle = normalizeAgentHandle(agent?.handle || agent?.name || "");
+    if (handle && !SITE_AGENT_ALIASES.has(handle) && !agentByHandle.has(handle)) {
+      agentByHandle.set(handle, {
+        id: agent.id,
+        name: agent.name || handle,
+        handle,
+      });
+    }
+  }
+
+  let mentionedSiteAgent = false;
+  const mentionedUserAgents = [];
+  const seenHandles = new Set();
+  const mentions = [];
+  const re = /(?:^|[^\w@.])@([a-z0-9][a-z0-9._-]{0,47})\b/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const rawHandle = normalizeAgentHandle(m[1]);
+    if (!rawHandle) continue;
+    if (SITE_AGENT_ALIASES.has(rawHandle)) {
+      if (!seenHandles.has(SITE_AGENT_HANDLE)) {
+        seenHandles.add(SITE_AGENT_HANDLE);
+        mentionedSiteAgent = true;
+        mentions.push({
+          kind: "site_agent",
+          handle: SITE_AGENT_HANDLE,
+          label: "Site agent (aifoc.us)",
+        });
+      }
+      continue;
+    }
+    const matched = agentByHandle.get(rawHandle);
+    if (matched && !seenHandles.has(matched.handle)) {
+      seenHandles.add(matched.handle);
+      mentionedUserAgents.push(matched);
+      mentions.push({
+        kind: "user_agent",
+        handle: matched.handle,
+        agentId: matched.id,
+        agentName: matched.name,
+      });
+    }
+  }
+  return { mentionedSiteAgent, mentionedUserAgents, mentions };
+}
 
 export async function findRootAnnotation(db, annotationId) {
   if (!db || !ANN_ID_RE.test(annotationId || "")) return null;
@@ -65,6 +128,7 @@ export async function syncAnnotationToInboxAndWakeAgent({
   isTrusted = false,
   event = "created",
   forceWake = false,
+  mentions = null,
   waitUntil,
   fetchImpl = fetch,
 }) {
@@ -137,6 +201,8 @@ export async function syncAnnotationToInboxAndWakeAgent({
     return { linked: true, threadId: thread.id, woke: false, stopped: true };
   }
 
+  const mentionInfo = mentions || parseAgentMentions(row.body || "");
+
   await runAfterResponse(waitUntil, async () => {
     await deliverCommentWebhookWithRetry(
       env,
@@ -157,6 +223,9 @@ export async function syncAnnotationToInboxAndWakeAgent({
         },
         quote: row.quote_exact ? plain(row.quote_exact) : null,
         body: plain(row.body || ""),
+        mentions: mentionInfo.mentions,
+        mentionedSiteAgent: mentionInfo.mentionedSiteAgent,
+        mentionedUserAgents: mentionInfo.mentionedUserAgents,
         adminUrl: `${origin}/admin/fabric/?view=inbox&thread=${thread.id}`,
       },
       { fetchImpl },
