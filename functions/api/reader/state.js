@@ -63,7 +63,7 @@ export async function onRequestGet({ request, env }) {
     db
       .prepare(
         `SELECT annotations.*,
-                users.display_name AS user_display_name,
+                CASE WHEN annotations.reader LIKE 'agent:%' THEN annotations.author_name ELSE users.display_name END AS user_display_name,
                 users.avatar_url AS user_avatar_url,
                 users.profile_url AS user_profile_url
          FROM annotations LEFT JOIN users ON users.id = annotations.user_id

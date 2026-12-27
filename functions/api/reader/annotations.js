@@ -43,6 +43,7 @@ import {
 import { getSessionUser } from "../../_lib/auth.js";
 import { isSiteAuthor } from "../../_lib/site-author.js";
 import { notifyAnnotation } from "../../_lib/notify.js";
+import { resolveContributorAgent } from "../../_lib/fabric/agents.js";
 import { syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
 
 const ID_RE = /^[0-9a-f]{32}$/;
@@ -76,7 +77,9 @@ async function visibleParent(db, parentId, post, readerId, userId) {
 export async function onRequestPost({ request, env, waitUntil }) {
   const db = env?.READER_DB;
   if (!db) return json({ error: "Reader features are not configured" }, 503);
-  if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
+  const authHeader = request.headers.get("Authorization") || "";
+  const hasBearer = /^Bearer\s+/i.test(authHeader.trim());
+  if (!hasBearer && !isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
 
   let input;
   try {
@@ -102,7 +105,22 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const needsQuote = type === "highlight" || type === "note";
   const needsBody = type === "note" || type === "comment";
-  const user = await getSessionUser(request, db);
+  let pairedAgent = null;
+  let user = null;
+  if (hasBearer) {
+    pairedAgent = await resolveContributorAgent(request, db);
+    if (!pairedAgent) return json({ error: "Unauthorized" }, 401);
+    if (!pairedAgent.scopes.includes("comments")) {
+      return json({ error: 'This agent token lacks the "comments" scope.' }, 403);
+    }
+    user = await db
+      .prepare("SELECT * FROM users WHERE id = ? AND status = 'active'")
+      .bind(pairedAgent.userId)
+      .first();
+    if (!user) return json({ error: "Unauthorized" }, 401);
+  } else {
+    user = await getSessionUser(request, db);
+  }
   if (needsBody && !user) {
     return json({ error: "Sign in to write notes and comments" }, 401);
   }
@@ -113,7 +131,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
     return json({ error: "Write something first" }, 400);
   }
 
-  const reader = getReader(request);
+  const reader = pairedAgent ? { id: `agent:${pairedAgent.agentId}`, isNew: false } : getReader(request);
+  const authorDisplayName = pairedAgent
+    ? `${user.display_name || pairedAgent.displayName} (via ${pairedAgent.agentName})`.slice(0, 80)
+    : user?.display_name ?? null;
   const now = Date.now();
   // A missing client IP folds into the shared UNKNOWN_IP_BUCKET, so the
   // per-IP rate limit still applies.
@@ -185,7 +206,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     quote_prefix: needsQuote ? prefix : null,
     quote_suffix: needsQuote ? suffix : null,
     body: needsBody ? body : null,
-    author_name: needsBody ? user.display_name : null,
+    author_name: needsBody ? authorDisplayName : null,
     user_id: user ? user.id : null,
     parent_id: parentId,
     status: autoApprove ? "approved" : "pending",
@@ -251,7 +272,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   const headers = reader.isNew ? { "Set-Cookie": readerCookieHeader(reader.id) } : {};
   const shaped = publicAnnotation(
-    { ...row, user_display_name: user?.display_name, user_avatar_url: user?.avatar_url, user_profile_url: user?.profile_url, is_site_author: author },
+    { ...row, user_display_name: pairedAgent ? authorDisplayName : user?.display_name, user_avatar_url: user?.avatar_url, user_profile_url: user?.profile_url, is_site_author: author },
     { mine: true },
   );
   return json({ annotation: shaped }, 201, headers);

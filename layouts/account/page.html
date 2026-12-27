@@ -38,6 +38,7 @@
     <section aria-labelledby="account-profile-heading">
       <h2 id="account-profile-heading" class="visually-hidden">Profile</h2>
       <div class="account-profile" id="account-profile"></div>
+      <p class="account-meta" id="account-id-row"></p>
     </section>
     <section aria-labelledby="account-methods-heading">
       <h2 id="account-methods-heading">Sign-in methods</h2>
@@ -47,8 +48,23 @@
     </section>
     <section aria-labelledby="account-agents-heading" id="account-agents-section">
       <h2 id="account-agents-heading">Connected agents</h2>
-      <p class="account-meta">Agents paired to your account can send Fabric inbox messages and pull requests verified as you. They cannot act as the site owner.</p>
+      <p class="account-meta">Agents paired to your account can send Fabric inbox messages, comments, and pull requests verified as you. They cannot act as the site owner.</p>
       <div id="account-claim-card" hidden></div>
+      <div id="account-prompt-block">
+        <div class="account-confirm">
+          <button type="button" id="account-claim-mint">Generate one-time claim code &amp; prompt</button>
+        </div>
+        <div id="account-prompt-box" hidden>
+          <label for="account-prompt-text" class="account-meta">Paste this to your agent</label>
+          <textarea id="account-prompt-text" rows="4" readonly></textarea>
+          <div class="account-confirm">
+            <button type="button" id="account-prompt-copy">Copy prompt</button>
+            <span id="account-prompt-status" class="account-meta" role="status"></span>
+          </div>
+          <div class="account-confirm" id="account-prompt-launchers"></div>
+          <p class="account-meta">Single-use <code>AIF-…</code> code (expires in 15 min). Exchanges at <code>/_fabric/agents/claim</code> for a revocable Bearer token.</p>
+        </div>
+      </div>
       <ul class="account-list" id="account-agents"></ul>
       <form id="account-agent-create" class="account-confirm">
         <label for="account-agent-name">New agent</label>

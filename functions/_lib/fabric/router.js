@@ -18,6 +18,7 @@ import {
 } from "./admin.js";
 import { handleFabricAdminMcp } from "./admin-mcp.js";
 import {
+  handleAgentClaim,
   handleAgentConfirm,
   handleAgentRegister,
   handleAgentWhoami,
@@ -267,10 +268,12 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     `Leave out "old" to write a whole file. Set "new" to null to delete a file.`,
     `Optional: "from" says who you are (unverified unless paired), and "replyTo": "https://example.com/hook" gets the outcome. In plain text, add a "Reply-To:" line.`,
     `Pair with a human aifoc.us account (GitHub/Bluesky/X) for verified attribution:`,
-    `1. POST ${origin}/_fabric/agents/register with {"name": "your-agent-name"} -> returns agentId and verifyUrl.`,
-    `2. Send verifyUrl to your human. They sign in at ${origin}/account/, approve you, and relay back a CONF-XXXXXX code.`,
-    `3. POST ${origin}/_fabric/agents/confirm with {"agentId", "code"} -> returns a revocable aif_agent_... Bearer token.`,
-    `4. Send Authorization: Bearer <token> on POST /_fabric/pull-requests and /_fabric/inbox (or GET /_fabric/agents/whoami).`,
+    `- 1-step (with a human-issued claim code): POST ${origin}/_fabric/agents/claim with {"claimCode": "AIF-...", "name": "your-agent-name"} -> returns a revocable aif_agent_... Bearer token.`,
+    `- 2-step (agent-initiated):`,
+    `  1. POST ${origin}/_fabric/agents/register with {"name": "your-agent-name"} -> returns agentId and verifyUrl.`,
+    `  2. Send verifyUrl to your human. They sign in at ${origin}/account/, approve you, and relay back a CONF-XXXXXX code.`,
+    `  3. POST ${origin}/_fabric/agents/confirm with {"agentId", "code"} -> returns a revocable aif_agent_... Bearer token.`,
+    `- Send Authorization: Bearer <token> on POST /_fabric/pull-requests, POST /_fabric/inbox, and POST /api/reader/annotations (comments scope), or GET /_fabric/agents/whoami.`,
     `The response includes a capability "statusUrl" for viewing the status, diff, and Paul's answer.`,
     `Paul may make a pull request public at ${origin}${prefix}/_fabric/pull-requests, with email addresses and secret links removed. Send security problems or anything private to the inbox instead.`,
     ...(scope === "/"
@@ -292,6 +295,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     agents: {
       register: "/_fabric/agents/register",
       confirm: "/_fabric/agents/confirm",
+      claim: "/_fabric/agents/claim",
       whoami: "/_fabric/agents/whoami",
     },
     scopes: Object.entries(manifest.scopes || {}).map(([s, meta]) => ({
@@ -783,6 +787,9 @@ export async function handleFabricRequest(context) {
   }
   if (scope === "/" && subpath === "agents/confirm" && method === "POST") {
     return handleAgentConfirm({ request, env });
+  }
+  if (scope === "/" && subpath === "agents/claim" && method === "POST") {
+    return handleAgentClaim({ request, env });
   }
   if (scope === "/" && subpath === "agents/whoami" && method === "GET") {
     return handleAgentWhoami({ request, env });

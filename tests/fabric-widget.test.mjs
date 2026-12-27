@@ -45,17 +45,37 @@ test("buildAgentPrompt builds edit prompt using exact sourcePath when provided",
   assert.match(withoutSource, /https:\/\/aifoc\.us\/stats\/_fabric\/source\/live/);
 });
 
-test("buildAgentLaunchers returns encoded HTTPS deep links for major agents", () => {
+test("buildAgentLaunchers returns encoded HTTPS deep links and desktop protocol templates", () => {
   const prompt = "Read https://aifoc.us/ & discuss";
   const launchers = buildAgentLaunchers(prompt);
-  const byId = Object.fromEntries(launchers.map((item) => [item.id, item.url]));
+  const byId = Object.fromEntries(launchers.map((item) => [item.id, item]));
   const enc = encodeURIComponent(prompt);
-  assert.equal(byId.claude, `https://claude.ai/new?q=${enc}`);
-  assert.equal(byId.chatgpt, `https://chatgpt.com/?q=${enc}`);
-  assert.equal(byId.perplexity, `https://www.perplexity.ai/search?q=${enc}`);
-  assert.equal(byId.grok, `https://grok.com/?q=${enc}`);
-  assert.equal(byId.cursor, `https://cursor.com/link/prompt?text=${enc}`);
+  assert.equal(byId.antigravity.url, "https://antigravity.google/");
+  assert.equal(byId.antigravity.protocol, "antigravity://open?prompt={q}");
+  assert.equal(byId.claude.url, `https://claude.ai/new?q=${enc}`);
+  assert.equal(byId.claude.protocol, "claude://claude.ai/new?q={q}");
+  assert.equal(byId["claude-code"].url, `https://claude.ai/code?prompt=${enc}`);
+  assert.equal(byId["claude-code"].protocol, "claude-cli://open?q={q}");
+  assert.equal(byId.chatgpt.url, `https://chatgpt.com/?q=${enc}`);
+  assert.equal(byId.chatgpt.protocol, "codex://new?prompt={q}");
+  assert.equal(byId.perplexity.url, `https://www.perplexity.ai/search?q=${enc}`);
+  assert.equal(byId.grok.url, `https://grok.com/?q=${enc}`);
+  assert.equal(byId.cursor.url, `https://cursor.com/link/prompt?text=${enc}`);
   for (const item of launchers) {
     assert.match(item.url, /^https:\/\//);
   }
+});
+
+test("buildAgentPrompt includes account ID and one-time claim code when signed in", () => {
+  const prompt = buildAgentPrompt({
+    pageUrl: "https://aifoc.us/extensible-web-apps/",
+    fabricUrl: "https://aifoc.us/_fabric",
+    intent: "discuss",
+    account: { id: "user-123", displayName: "Paul Kinlan" },
+    claimCode: "AIF-0123456789ABCDEF",
+  });
+  assert.match(prompt, /Signed in as Paul Kinlan \(user id user-123\)\./);
+  assert.match(prompt, /AIF-0123456789ABCDEF/);
+  assert.match(prompt, /\/_fabric\/agents\/claim/);
+  assert.match(prompt, /Authorization: Bearer/);
 });

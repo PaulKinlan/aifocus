@@ -5,7 +5,8 @@
 import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
 import { reserveFabricSlot, sha256Hex, UUID_RE } from "./security.js";
 
-const ALLOWED_SCOPES = new Set(["inbox", "pull-requests"]);
+const ALLOWED_SCOPES = new Set(["inbox", "pull-requests", "comments"]);
+const DEFAULT_SCOPES = ["inbox", "pull-requests", "comments"];
 const CLAIM_TTL_MS = 15 * 60_000;
 const APPROVED_TTL_MS = 10 * 60_000;
 const REGISTER_PER_DAY = 20;
@@ -24,15 +25,21 @@ export function normalizeAgentName(raw) {
 }
 
 export function normalizeScopes(raw) {
-  if (!Array.isArray(raw)) return ["inbox", "pull-requests"];
+  if (!Array.isArray(raw)) return [...DEFAULT_SCOPES];
   const valid = [...new Set(raw.map((s) => String(s)).filter((s) => ALLOWED_SCOPES.has(s)))];
-  return valid.length ? valid : ["inbox", "pull-requests"];
+  return valid.length ? valid : [...DEFAULT_SCOPES];
 }
 
 export function generateConfirmCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(3));
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
   return `CONF-${hex}`;
+}
+
+export function generateHumanClaimCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `AIF-${hex}`;
 }
 
 export function generateAgentToken() {
@@ -273,6 +280,98 @@ export async function handleAgentConfirm({ request, env }) {
       scopes,
       token,
       account: {
+        id: user.id,
+        displayName: user.display_name || ident?.handle || "Reader",
+        handle: ident?.handle || null,
+        provider: ident?.provider || null,
+        trusted: Boolean(user.trusted),
+      },
+    },
+    200,
+    NO_STORE,
+  );
+}
+
+// POST /_fabric/agents/claim
+export async function handleAgentClaim({ request, env }) {
+  const db = env?.READER_DB;
+  if (!db) return json({ error: "Agent pairing is unavailable" }, 503, NO_STORE);
+  let ipHash = UNKNOWN_IP_BUCKET;
+  try {
+    ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
+  } catch {
+    return json({ error: "Agent pairing is unavailable" }, 503, NO_STORE);
+  }
+  const slot = await reserveFabricSlot(db, "agent_confirm", ipHash, CONFIRM_PER_DAY, 86_400_000);
+  if (!slot.ok) {
+    return json(
+      { error: "Daily agent claim limit reached." },
+      slot.reason === "limited" ? 429 : 503,
+      NO_STORE,
+    );
+  }
+  const body = await readJsonBody(request);
+  const claimCode = typeof body?.claimCode === "string" ? body.claimCode.trim().toUpperCase() : "";
+  const name = normalizeAgentName(body?.name);
+  if (!/^AIF-[0-9A-F]{16}$/.test(claimCode)) {
+    return json({ error: "Provide a valid `AIF-...` claim code." }, 400, NO_STORE);
+  }
+  if (name.length < 2) {
+    return json({ error: "Provide an agent `name` between 2 and 48 characters." }, 400, NO_STORE);
+  }
+  const now = Date.now();
+  const codeHash = await sha256Hex(claimCode);
+  const claim = await db
+    .prepare(
+      "SELECT * FROM fabric_agent_claims WHERE confirm_code_hash = ? AND status = 'human_issued'",
+    )
+    .bind(codeHash)
+    .first();
+  if (!claim || claim.expires_at < now || !claim.user_id) {
+    return json({ error: "That claim code is invalid or expired." }, 404, NO_STORE);
+  }
+  const user = await db
+    .prepare("SELECT id, display_name, trusted FROM users WHERE id = ? AND status = 'active'")
+    .bind(claim.user_id)
+    .first();
+  if (!user) {
+    return json({ error: "Linked account no longer exists." }, 404, NO_STORE);
+  }
+  const updated = await db
+    .prepare(
+      `UPDATE fabric_agent_claims
+       SET status = 'claimed', confirm_code_hash = NULL, agent_name = ?
+       WHERE id = ? AND status = 'human_issued'
+       RETURNING id`,
+    )
+    .bind(name, claim.id)
+    .first();
+  if (!updated) {
+    return json({ error: "That claim code was already used." }, 409, NO_STORE);
+  }
+  const ident = await primaryIdentityForUser(db, user.id).catch(() => null);
+  const agentId = crypto.randomUUID();
+  const token = generateAgentToken();
+  const tokenHash = await sha256Hex(token);
+  await db
+    .prepare(
+      `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
+       VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)`,
+    )
+    .bind(agentId, user.id, name, tokenHash, claim.scopes, now)
+    .run();
+  let scopes = [...DEFAULT_SCOPES];
+  try {
+    scopes = JSON.parse(claim.scopes);
+  } catch {}
+  return json(
+    {
+      agentId,
+      agentName: name,
+      scopes,
+      token,
+      account: {
+        id: user.id,
         displayName: user.display_name || ident?.handle || "Reader",
         handle: ident?.handle || null,
         provider: ident?.provider || null,
@@ -297,6 +396,7 @@ export async function handleAgentWhoami({ request, env }) {
       agentName: agent.agentName,
       scopes: agent.scopes,
       account: {
+        id: agent.userId,
         displayName: agent.displayName,
         handle: agent.handle,
         provider: agent.provider,
@@ -306,6 +406,28 @@ export async function handleAgentWhoami({ request, env }) {
     200,
     NO_STORE,
   );
+}
+
+export async function issueHumanClaimCodeForUser(db, userId, rawScopes) {
+  const scopes = normalizeScopes(rawScopes);
+  const claimCode = generateHumanClaimCode();
+  const codeHash = await sha256Hex(claimCode);
+  const now = Date.now();
+  const expiresAt = now + CLAIM_TTL_MS;
+  const id = crypto.randomUUID();
+  await db
+    .prepare("DELETE FROM fabric_agent_claims WHERE expires_at < ?")
+    .bind(now)
+    .run()
+    .catch(() => {});
+  await db
+    .prepare(
+      `INSERT INTO fabric_agent_claims (id, agent_name, scopes, user_id, confirm_code_hash, status, created_at, expires_at)
+       VALUES (?, '', ?, ?, ?, 'human_issued', ?, ?)`,
+    )
+    .bind(id, JSON.stringify(scopes), userId, codeHash, now, expiresAt)
+    .run();
+  return { ok: true, claimCode, scopes, expiresAt };
 }
 
 export async function approveAgentClaimForUser(db, claimId, userId) {

@@ -3,6 +3,7 @@
 // (functions/api/account.js). Linking uses the normal sign-in flow: starting
 // a sign-in while signed in adds that method to the current account.
 
+import { buildAgentLaunchers, buildAgentPrompt, launchWithFallback } from "./fabric-widget.js";
 import { loadArticleIndex } from "./site-search.js";
 import { safeHref, safeImgSrc, safePostPath } from "./safe-href.js";
 import { signInControls, takeSignInResult } from "./signin.js";
@@ -136,6 +137,18 @@ const renderProfile = (user) => {
   out.addEventListener("click", signOut);
   nodes.push(out);
   profile.replaceChildren(...nodes);
+
+  const idRow = document.querySelector("#account-id-row");
+  if (idRow && user?.id !== undefined && user?.id !== null) {
+    const idText = String(user.id);
+    const copyIdBtn = el("button", { type: "button", text: "Copy ID" });
+    copyIdBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(idText).catch(() => {});
+      copyIdBtn.textContent = "Copied";
+      setTimeout(() => { copyIdBtn.textContent = "Copy ID"; }, 1500);
+    });
+    idRow.replaceChildren("Account ID: ", el("code", { text: idText }), " ", copyIdBtn);
+  }
 };
 
 const renderIdentities = (identities, providers) => {
@@ -416,6 +429,90 @@ for (const button of filters) {
 
 const agentCreateForm = document.querySelector("#account-agent-create");
 const agentCreatedBox = document.querySelector("#account-agent-created");
+const claimMintBtn = document.querySelector("#account-claim-mint");
+const promptBoxEl = document.querySelector("#account-prompt-box");
+const promptTextEl = document.querySelector("#account-prompt-text");
+const promptCopyBtn = document.querySelector("#account-prompt-copy");
+const promptStatusEl = document.querySelector("#account-prompt-status");
+const promptLaunchersEl = document.querySelector("#account-prompt-launchers");
+
+const renderPromptLaunchers = (promptValue) => {
+  if (!promptLaunchersEl) return;
+  const shownIds = new Set(["antigravity", "chatgpt", "claude", "claude-code", "perplexity"]);
+  const anchors = buildAgentLaunchers(promptValue)
+    .filter((item) => shownIds.has(item.id))
+    .map((item) => {
+      const a = el("a", {
+        class: "reader-signin-link",
+        href: safeHref(item.url) || "#",
+        target: "_blank",
+        rel: "noopener noreferrer",
+        text: item.label,
+      });
+      a.addEventListener("click", (event) => {
+        let copied = false;
+        if (promptTextEl?.value) {
+          promptTextEl.select();
+          copied = document.execCommand("copy");
+        }
+        if (!item.protocol || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+          if (promptStatusEl && copied) promptStatusEl.textContent = "Prompt copied.";
+          return;
+        }
+        event.preventDefault();
+        const protoUrl = item.protocol.replace("{q}", encodeURIComponent(promptTextEl?.value || ""));
+        if (promptStatusEl) promptStatusEl.textContent = copied ? "Opening desktop app (copied too)…" : "Opening desktop app…";
+        launchWithFallback(protoUrl, a.href, () => {
+          if (promptStatusEl) promptStatusEl.textContent = copied ? "App didn't open — opened web instead (copied)." : "App didn't open — opened web instead.";
+        });
+      });
+      return a;
+    });
+  const geminiBtn = el("button", { type: "button", text: "Gemini (copy & open)" });
+  geminiBtn.addEventListener("click", async () => {
+    if (promptTextEl?.value) {
+      await navigator.clipboard.writeText(promptTextEl.value).catch(() => {});
+    }
+    if (promptStatusEl) promptStatusEl.textContent = "Prompt copied. Paste it in Gemini.";
+    window.open("https://gemini.google.com/app", "_blank", "noopener,noreferrer");
+  });
+  promptLaunchersEl.replaceChildren(...anchors, geminiBtn);
+};
+
+claimMintBtn?.addEventListener("click", async () => {
+  claimMintBtn.disabled = true;
+  if (promptStatusEl) promptStatusEl.textContent = "Generating claim code…";
+  try {
+    const out = await api("/api/account-agents", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "claim-code" }),
+    });
+    const words = buildAgentPrompt({
+      pageUrl: `${location.origin}/`,
+      fabricUrl: `${location.origin}/_fabric`,
+      intent: "discuss",
+      account: { id: out.accountId, displayName: out.accountName },
+      claimCode: out.claimCode,
+    });
+    if (promptTextEl) promptTextEl.value = words;
+    renderPromptLaunchers(words);
+    if (promptBoxEl) promptBoxEl.hidden = false;
+    if (promptStatusEl) promptStatusEl.textContent = `Code ${out.claimCode} ready (single-use, expires in 15 min).`;
+    claimMintBtn.textContent = "Regenerate claim code & prompt";
+  } catch (err) {
+    if (promptStatusEl) promptStatusEl.textContent = `Could not generate claim code: ${err.message}`;
+  } finally {
+    claimMintBtn.disabled = false;
+  }
+});
+
+promptCopyBtn?.addEventListener("click", async () => {
+  if (!promptTextEl) return;
+  promptTextEl.select();
+  const ok = await navigator.clipboard.writeText(promptTextEl.value).then(() => true, () => document.execCommand("copy")).catch(() => false);
+  if (promptStatusEl) promptStatusEl.textContent = ok ? "Copied. Paste it to your agent." : "Select and copy the prompt above.";
+});
 agentCreateForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = document.querySelector("#account-agent-name");

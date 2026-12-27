@@ -6,6 +6,7 @@ import { isSameOrigin, json } from "../_lib/reader.js";
 import {
   approveAgentClaimForUser,
   createAgentTokenForUser,
+  issueHumanClaimCodeForUser,
 } from "../_lib/fabric/agents.js";
 import { UUID_RE } from "../_lib/fabric/security.js";
 
@@ -54,8 +55,12 @@ export async function onRequestGet({ request, env }) {
 
   return json(
     {
+      account: {
+        id: user.id,
+        displayName: user.display_name || "Reader",
+      },
       agents: agentRows.map((r) => {
-        let scopes = ["inbox", "pull-requests"];
+        let scopes = ["inbox", "pull-requests", "comments"];
         try {
           scopes = JSON.parse(r.scopes);
         } catch {}
@@ -96,6 +101,22 @@ export async function onRequestPost({ request, env }) {
     if (!out.ok) return json({ error: out.error }, out.status, NO_STORE);
     return json(
       { code: out.code, agentName: out.agentName, scopes: out.scopes, expiresAt: out.expiresAt },
+      200,
+      NO_STORE,
+    );
+  }
+
+  if (action === "claim-code") {
+    const out = await issueHumanClaimCodeForUser(db, user.id, body?.scopes);
+    if (!out.ok) return json({ error: out.error }, out.status, NO_STORE);
+    return json(
+      {
+        claimCode: out.claimCode,
+        accountId: user.id,
+        accountName: user.display_name || "Reader",
+        scopes: out.scopes,
+        expiresAt: out.expiresAt,
+      },
       200,
       NO_STORE,
     );

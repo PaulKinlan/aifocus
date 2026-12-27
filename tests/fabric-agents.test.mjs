@@ -5,6 +5,7 @@ import { createD1 } from "./helpers/d1.mjs";
 import { SESSION_COOKIE, createSession, upsertIdentity } from "../functions/_lib/auth.js";
 import { fetchFabricQueue } from "../functions/_lib/fabric/admin.js";
 import { handleFabricRequest } from "../functions/_lib/fabric/router.js";
+import { onRequestPost as postAnnotation } from "../functions/api/reader/annotations.js";
 import {
   onRequestGet as getAccountAgents,
   onRequestPost as postAccountAgents,
@@ -13,7 +14,9 @@ import {
 const MIGRATIONS = [
   "0001_reader.sql",
   "0003_auth.sql",
+  "0006_write_events.sql",
   "0009_admin_actions.sql",
+  "0011_comment_replies.sql",
   "0018_fabric.sql",
   "0019_fabric_webhook_secret.sql",
   "0020_fabric_pr_followup.sql",
@@ -49,6 +52,16 @@ function makeEnv(extra = {}) {
         if (p === "/_fabric-manifest.json") {
           return new Response(JSON.stringify(makeManifest()), {
             headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (p === "/index.json") {
+          return new Response(JSON.stringify({ articles: [{ url: "/example-post/" }] }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        if (p === "/example-post/index.html" || p === "/example-post/") {
+          return new Response('<html><body><article><div class="e-content"><p>Hello world from a test essay.</p></div></article></body></html>', {
+            headers: { "Content-Type": "text/html" },
           });
         }
         return new Response("not found", { status: 404 });
@@ -225,4 +238,109 @@ test("FABRIC_REQUIRE_ACCOUNT_FOR_PR=1 rejects anonymous PRs with pairing instruc
   const body = await res.json();
   assert.equal(body.agentRegisterUrl, `${ORIGIN}/_fabric/agents/register`);
   assert.equal(body.accountUrl, `${ORIGIN}/account/`);
+});
+
+test("one-time AIF claim code pairs an agent and allows comments scope on /api/reader/annotations", async () => {
+  const env = makeEnv();
+  const db = env.READER_DB;
+
+  const user = await upsertIdentity(db, {
+    provider: "github",
+    providerId: "42424",
+    handle: "paulkinlan",
+    name: "Paul Kinlan",
+    avatarUrl: null,
+    profileUrl: "https://github.com/paulkinlan",
+  });
+  await db.prepare("UPDATE users SET trusted = 1 WHERE id = ?").bind(user.id).run();
+  const sess = await createSession(db, user.id);
+  const cookie = `${SESSION_COOKIE}=${sess}`;
+
+  // 1. Account page API returns account id and mints one-time AIF-... claim code.
+  const acctRes = await getAccountAgents({
+    request: new Request(`${ORIGIN}/api/account-agents`, { headers: { Cookie: cookie } }),
+    env,
+  });
+  const acctData = await acctRes.json();
+  assert.equal(acctData.account.id, user.id);
+
+  const mintRes = await postAccountAgents({
+    request: new Request(`${ORIGIN}/api/account-agents`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: cookie },
+      body: JSON.stringify({ action: "claim-code" }),
+    }),
+    env,
+  });
+  assert.equal(mintRes.status, 200);
+  const minted = await mintRes.json();
+  assert.match(minted.claimCode, /^AIF-[0-9A-F]{16}$/);
+  assert.ok(minted.scopes.includes("comments"));
+
+  // 2. Agent exchanges claim code once for aif_agent_... Bearer token.
+  const claimRes = await handleFabricRequest({
+    request: new Request(`${ORIGIN}/_fabric/agents/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.3" },
+      body: JSON.stringify({ claimCode: minted.claimCode, name: "antigravity" }),
+    }),
+    env,
+  });
+  assert.equal(claimRes.status, 200);
+  const claimed = await claimRes.json();
+  assert.match(claimed.token, /^aif_agent_[0-9a-f]{64}$/);
+  assert.equal(claimed.account.id, user.id);
+
+  // Single-use: second redeem fails.
+  const reuseRes = await handleFabricRequest({
+    request: new Request(`${ORIGIN}/_fabric/agents/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.3" },
+      body: JSON.stringify({ claimCode: minted.claimCode, name: "second-agent" }),
+    }),
+    env,
+  });
+  assert.equal(reuseRes.status, 404);
+
+  // 3. Paired agent with comments scope posts a comment attributed as "Paul Kinlan (via antigravity)".
+  const commentRes = await postAnnotation({
+    request: new Request(`${ORIGIN}/api/reader/annotations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${claimed.token}`,
+        "CF-Connecting-IP": "198.51.100.3",
+      },
+      body: JSON.stringify({ post: "/example-post/", type: "comment", body: "Great essay!" }),
+    }),
+    env,
+  });
+  assert.equal(commentRes.status, 201);
+  const posted = await commentRes.json();
+  assert.equal(posted.annotation.name, "Paul Kinlan (via antigravity)");
+  assert.equal(posted.annotation.isAgent, true);
+
+  // 4. Agent lacking comments scope is rejected with 403.
+  const limitedMint = await postAccountAgents({
+    request: new Request(`${ORIGIN}/api/account-agents`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: cookie },
+      body: JSON.stringify({ action: "create", name: "inbox-only", scopes: ["inbox"] }),
+    }),
+    env,
+  });
+  const limited = await limitedMint.json();
+  const deniedRes = await postAnnotation({
+    request: new Request(`${ORIGIN}/api/reader/annotations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${limited.token}`,
+        "CF-Connecting-IP": "198.51.100.3",
+      },
+      body: JSON.stringify({ post: "/example-post/", type: "comment", body: "Should be denied" }),
+    }),
+    env,
+  });
+  assert.equal(deniedRes.status, 403);
 });

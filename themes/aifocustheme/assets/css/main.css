@@ -1552,6 +1552,32 @@ dialog.fabric-dialog::backdrop {
   gap: 0.65rem;
 }
 
+.fabric-account-strip {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.fabric-account-strip[hidden] {
+  display: none;
+}
+
+.fabric-account-strip-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fabric-account-strip code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--color);
+}
+
 .fabric-launchers {
   display: flex;
   flex-wrap: wrap;

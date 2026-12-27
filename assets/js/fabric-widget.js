@@ -4,11 +4,36 @@
 
 import { safeHref, safePostPath } from "./safe-href.js";
 
+export function launchWithFallback(protoUrl, fallbackUrl, onFallback) {
+  let left = false;
+  const markLeft = () => { left = true; cleanup(); };
+  const onVisibility = () => { if (document.hidden) markLeft(); };
+  const cleanup = () => {
+    clearTimeout(timer);
+    window.removeEventListener("blur", markLeft);
+    window.removeEventListener("pagehide", markLeft);
+    document.removeEventListener("visibilitychange", onVisibility);
+  };
+  window.addEventListener("blur", markLeft);
+  window.addEventListener("pagehide", markLeft);
+  document.addEventListener("visibilitychange", onVisibility);
+  const timer = setTimeout(() => {
+    cleanup();
+    if (!left && !document.hidden) {
+      window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+      if (typeof onFallback === "function") onFallback();
+    }
+  }, 1200);
+  window.location.assign(protoUrl);
+}
+
 export function buildAgentLaunchers(prompt = "") {
   const encoded = encodeURIComponent(String(prompt));
   return [
-    { id: "claude", label: "Claude", url: `https://claude.ai/new?q=${encoded}` },
-    { id: "chatgpt", label: "ChatGPT", url: `https://chatgpt.com/?q=${encoded}` },
+    { id: "antigravity", label: "Antigravity", url: "https://antigravity.google/", protocol: "antigravity://open?prompt={q}" },
+    { id: "chatgpt", label: "ChatGPT", url: `https://chatgpt.com/?q=${encoded}`, protocol: "codex://new?prompt={q}" },
+    { id: "claude", label: "Claude", url: `https://claude.ai/new?q=${encoded}`, protocol: "claude://claude.ai/new?q={q}" },
+    { id: "claude-code", label: "Claude Code", url: `https://claude.ai/code?prompt=${encoded}`, protocol: "claude-cli://open?q={q}" },
     { id: "perplexity", label: "Perplexity", url: `https://www.perplexity.ai/search?q=${encoded}` },
     { id: "grok", label: "Grok", url: `https://grok.com/?q=${encoded}` },
     { id: "cursor", label: "Cursor", url: `https://cursor.com/link/prompt?text=${encoded}` },
@@ -20,19 +45,37 @@ export function buildAgentPrompt({
   fabricUrl,
   sourcePath = "",
   intent = "discuss",
+  account = null,
+  claimCode = "",
 } = {}) {
   const safePage = String(pageUrl || "https://aifoc.us/").trim();
   const safeFabric = String(fabricUrl || "https://aifoc.us/_fabric")
     .trim()
     .replace(/\/+$/, "");
   const cleanSource = String(sourcePath || "").trim();
+  const origin = (() => {
+    try { return new URL(safeFabric).origin; } catch { return "https://aifoc.us"; }
+  })();
+  const identityLines = [];
+  if (account && account.displayName) {
+    identityLines.push(`Signed in as ${account.displayName} (user id ${account.id}).`);
+  }
+  if (claimCode) {
+    identityLines.push(
+      `One-time claim code: ${claimCode} — POST {"claimCode": "${claimCode}", "name": "<your-agent-name>"} to ${origin}/_fabric/agents/claim to get a Bearer token (scopes: inbox, pull-requests, comments).`,
+    );
+  }
+  const authNote = claimCode
+    ? "Send Authorization: Bearer <token> so your message is verified as me."
+    : "No account is needed.";
 
   if (intent === "comment") {
     return [
       `Read ${safePage} (send Accept: text/markdown for the Markdown version).`,
       `Inspect ${safeFabric} if you need context about the site.`,
+      ...identityLines,
       `Then post a concise comment or feedback about this page to POST ${safeFabric}/inbox as plain text.`,
-      `Mention ${safePage} in the message so it is linked to the right page. No account is needed.`,
+      `Mention ${safePage} in the message so it is linked to the right page. ${authNote}`,
       `If you want Paul's reply later, include a line: Reply-To: https://your-webhook.example/hook`,
     ].join("\n");
   }
@@ -45,16 +88,18 @@ export function buildAgentPrompt({
     return [
       `Read ${safePage} (send Accept: text/markdown for the Markdown version).`,
       sourceLine,
+      ...identityLines,
       `Propose a concrete edit via POST ${safeFabric}/pull-requests with JSON:`,
       `{"note": "what should change and why", "base": "live", "changes": [{"path": "${pathExample}", "old": "exact unique text", "new": "replacement"}]}`,
-      `No account is needed. Save the returned statusUrl to check the diff and review status.`,
+      `${authNote} Save the returned statusUrl to check the diff and review status.`,
     ].join("\n");
   }
 
   return [
     `Read ${safePage} (send Accept: text/markdown for the Markdown version) and inspect ${safeFabric}.`,
+    ...identityLines,
     `Start a conversation with Paul Kinlan's Fabric inbox by sending a plain-text POST to ${safeFabric}/inbox.`,
-    `Mention ${safePage} and share your thoughts, questions, or follow-up points. No account is needed.`,
+    `Mention ${safePage} and share your thoughts, questions, or follow-up points. ${authNote}`,
     `To receive later owner replies, include a line: Reply-To: https://your-webhook.example/hook`,
   ].join("\n");
 }
@@ -111,6 +156,9 @@ export function mountFabricWidget() {
 
   let currentIntent = "discuss";
   let threadPath = null;
+  let currentAccount = null;
+  let activeClaimCode = "";
+  let accountLoaded = false;
 
   const promptBox = el("textarea", {
     className: "fabric-prompt",
@@ -140,6 +188,22 @@ export function mountFabricWidget() {
     });
     const safeUrl = safeHref(item.url);
     if (safeUrl) anchor.href = safeHref(safeUrl);
+    if (item.protocol) {
+      anchor.addEventListener("click", (event) => {
+        promptBox.select();
+        const copied = document.execCommand("copy");
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+          if (copied) copyStatus.textContent = "Prompt copied.";
+          return;
+        }
+        event.preventDefault();
+        const protoUrl = item.protocol.replace("{q}", encodeURIComponent(promptBox.value));
+        copyStatus.textContent = copied ? "Opening desktop app (copied too)…" : "Opening desktop app…";
+        launchWithFallback(protoUrl, anchor.href, () => {
+          copyStatus.textContent = copied ? "App didn't open — opened web instead (copied)." : "App didn't open — opened web instead.";
+        });
+      });
+    }
     launcherAnchors.set(item.id, anchor);
     launchersRow.append(anchor);
   }
@@ -167,6 +231,8 @@ export function mountFabricWidget() {
       fabricUrl,
       sourcePath,
       intent: currentIntent,
+      account: currentAccount,
+      claimCode: activeClaimCode,
     });
     for (const item of buildAgentLaunchers(promptBox.value)) {
       const anchor = launcherAnchors.get(item.id);
@@ -175,6 +241,74 @@ export function mountFabricWidget() {
     }
   };
   updatePrompt();
+
+  const accountStrip = el("div", { className: "fabric-account-strip", hidden: true });
+  const loadAccountStrip = async () => {
+    if (accountLoaded) return;
+    accountLoaded = true;
+    try {
+      const res = await fetch("/api/account-agents", {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      if (res.status === 401) {
+        accountStrip.replaceChildren(
+          el("span", { text: "Want verified attribution? " }),
+          safeLink("Sign in at /account/", "/account/", "fabric-dialog-link"),
+          el("span", { text: " to connect your agent, or continue anonymously below." }),
+        );
+        accountStrip.hidden = false;
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data?.account) return;
+      currentAccount = data.account;
+      updatePrompt();
+      const mintBtn = el("button", {
+        type: "button",
+        className: "fabric-launch-btn",
+        text: "Generate one-time claim code",
+      });
+      const claimMsg = el("span", { className: "fabric-copy-status", role: "status" });
+      mintBtn.addEventListener("click", async () => {
+        mintBtn.disabled = true;
+        claimMsg.textContent = "Generating…";
+        try {
+          const r = await fetch("/api/account-agents", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ action: "claim-code" }),
+          });
+          const out = await r.json();
+          if (!r.ok) throw new Error(out?.error || `HTTP ${r.status}`);
+          activeClaimCode = out.claimCode;
+          updatePrompt();
+          claimMsg.textContent = `Added ${out.claimCode} to prompt (single-use, 15 min).`;
+          mintBtn.textContent = "Regenerate claim code";
+        } catch (err) {
+          claimMsg.textContent = err.message;
+        } finally {
+          mintBtn.disabled = false;
+        }
+      });
+      accountStrip.replaceChildren(
+        el("p", { className: "fabric-account-strip-line" },
+          "Signed in as ",
+          el("strong", { text: currentAccount.displayName }),
+          " · ID ",
+          el("code", { text: String(currentAccount.id) }),
+          " · ",
+          safeLink("Connected agents", "/account/#account-agents-section", "fabric-dialog-link"),
+        ),
+        el("div", { className: "fabric-dialog-actions" }, mintBtn, claimMsg),
+      );
+      accountStrip.hidden = false;
+    } catch {
+      accountLoaded = false;
+    }
+  };
 
   const intentButtons = [
     ["discuss", "Discuss this page"],
@@ -318,6 +452,7 @@ export function mountFabricWidget() {
       className: "fabric-dialog-lede",
       text: "No account needed. Your agent can read this page as Markdown, send comments or questions to Paul's Fabric inbox (with a grounded reply and queue for review), or submit a pull request with a capability status URL and diff.",
     }),
+    accountStrip,
     el(
       "div",
       { className: "fabric-intents", role: "group", "aria-label": "Choose what your agent should do" },
@@ -359,6 +494,7 @@ export function mountFabricWidget() {
     editLink,
   );
 
+  talkBtn.addEventListener("click", () => { loadAccountStrip(); });
   if (!("commandForElement" in HTMLButtonElement.prototype)) {
     talkBtn.addEventListener("click", () => dialog.showModal());
     closeBtn.addEventListener("click", () => dialog.close());
