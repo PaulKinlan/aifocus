@@ -244,3 +244,50 @@ export function parseXArchiveJs(rawJs, handle = "") {
   }
   return out;
 }
+
+const TAXONOMY_PATH_RE = /\/(?:tags|categories|page|undefined|authors|series)\b/i;
+
+export function parseSitemapXml(xml, { since = "2009-01-01", host = "paul.kinlan.me" } = {}) {
+  const raw = String(xml ?? "");
+  const allowedHost = String(host || "").trim().toLowerCase();
+  const minDate = String(since || "").trim();
+  const seen = new Set();
+  const entries = [];
+
+  for (const m of raw.matchAll(/<url(?:\s[^>]*)?>([\s\S]*?)<\/url>/gi)) {
+    const block = m[1];
+    const loc = extractXmlTag(block, "loc");
+    if (!loc) continue;
+    let parsed;
+    try {
+      parsed = new URL(loc);
+    } catch {
+      continue;
+    }
+    if (allowedHost && parsed.hostname.toLowerCase() !== allowedHost) continue;
+    if (parsed.pathname === "/" || TAXONOMY_PATH_RE.test(parsed.pathname)) continue;
+    const lastmod = extractXmlTag(block, "lastmod");
+    if (minDate && (!lastmod || lastmod.slice(0, 10) < minDate)) continue;
+    const canonical = `${parsed.origin}${parsed.pathname}`;
+    if (seen.has(canonical)) continue;
+    seen.add(canonical);
+    entries.push({ url: canonical, date: lastmod ? lastmod.slice(0, 10) : "" });
+  }
+
+  entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.url.localeCompare(b.url));
+  return entries;
+}
+
+export function extractArticleFromHtml(html) {
+  const raw = String(html ?? "");
+  const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw);
+  let title = titleMatch ? stripHtmlToText(titleMatch[1]) : "";
+  title = title.replace(/\s*[-|–—]\s*Tales of a Developer Advocate\s*$/i, "").trim();
+
+  const articleMatch =
+    /<article(?:\s[^>]*)?>([\s\S]*?)<\/article>/i.exec(raw) ||
+    /<main(?:\s[^>]*)?>([\s\S]*?)<\/main>/i.exec(raw);
+  const bodyHtml = articleMatch ? articleMatch[1] : raw;
+  const body = stripHtmlToText(bodyHtml);
+  return { title, body };
+}

@@ -5,9 +5,11 @@
 
 import { verifyAccess, adminActionStmt } from "../../../_lib/access.js";
 import {
+  extractArticleFromHtml,
   formatArticleMarkdown,
   formatBlueskyPosts,
   parseRssFeed,
+  parseSitemapXml,
   sanitizeCorpusKey,
   stripHtmlToText,
   toSlug,
@@ -65,6 +67,70 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
   const nowIso = new Date().toISOString();
 
   if (source === "paul-kinlan-me") {
+    const mode = String(input?.mode || (input?.since !== undefined || input?.offset !== undefined ? "sitemap" : "rss")).toLowerCase();
+    if (mode === "sitemap") {
+      const since = typeof input?.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.since.trim())
+        ? input.since.trim()
+        : "2009-01-01";
+      const offset = Math.max(0, Math.floor(Number(input?.offset) || 0));
+      const batchSize = Math.min(Math.max(1, Math.floor(Number(input?.batchSize) || 20)), 25);
+
+      const smRes = await fetchImpl("https://paul.kinlan.me/sitemap.xml", {
+        headers: { Accept: "application/xml, text/xml" },
+        redirect: "manual",
+      });
+      if (smRes.ok) {
+        const entries = parseSitemapXml(await smRes.text(), { since, host: "paul.kinlan.me" });
+        const total = entries.length;
+        const slice = entries.slice(offset, offset + batchSize);
+        const keys = [];
+        await Promise.all(
+          slice.map(async (entry) => {
+            try {
+              const pageRes = await fetchImpl(entry.url, {
+                headers: { Accept: "text/html" },
+                redirect: "manual",
+              });
+              if (!pageRes.ok) return;
+              const html = await readBoundedBytes(pageRes, MAX_URL_BYTES);
+              if (!html) return;
+              const { title, body } = extractArticleFromHtml(html);
+              if (!body) return;
+              let slug = toSlug(title);
+              try {
+                const seg = new URL(entry.url).pathname.split("/").filter(Boolean).pop();
+                if (seg) slug = toSlug(seg, slug);
+              } catch {
+                // keep title slug
+              }
+              const key = sanitizeCorpusKey("paul-kinlan-me", `${slug}.md`);
+              if (!key) return;
+              await bucket.put(
+                key,
+                formatArticleMarkdown({ title: title || slug, url: entry.url, date: entry.date, body }),
+                {
+                  httpMetadata: { contentType: "text/markdown; charset=utf-8" },
+                  customMetadata: { source: "paul-kinlan-me", uploadedBy: who.email, uploadedAt: nowIso },
+                },
+              );
+              keys.push(key);
+            } catch {
+              // skip individual fetch failure
+            }
+          }),
+        );
+        const nextOffset = offset + slice.length < total ? offset + slice.length : null;
+        await auditSync(env?.READER_DB, who.email, "paul-kinlan-me", {
+          mode: "sitemap",
+          since,
+          offset,
+          synced: keys.length,
+          total,
+        });
+        return json({ ok: true, source: "paul-kinlan-me", synced: keys.length, total, nextOffset, keys });
+      }
+    }
+
     const limit = Math.min(Math.max(1, Number(input?.limit) || 50), 200);
     let items = [];
     try {
@@ -121,7 +187,7 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
     }
 
     await auditSync(env?.READER_DB, who.email, "paul-kinlan-me", { synced: keys.length });
-    return json({ ok: true, source: "paul-kinlan-me", synced: keys.length, keys });
+    return json({ ok: true, source: "paul-kinlan-me", synced: keys.length, nextOffset: null, keys });
   }
 
   if (source === "bluesky") {
@@ -130,7 +196,7 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
       return json({ error: "Invalid Bluesky handle" }, 400);
     }
     const maxPages = Math.min(Math.max(1, Number(input?.maxPages) || 3), 10);
-    let cursor = "";
+    let cursor = typeof input?.cursor === "string" ? input.cursor.trim() : "";
     const all = [];
     for (let page = 0; page < maxPages; page++) {
       const params = new URLSearchParams({ actor: handle, limit: "100" });
@@ -159,7 +225,7 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
     }
 
     await auditSync(env?.READER_DB, who.email, "bluesky", { handle, synced: keys.length });
-    return json({ ok: true, source: "bluesky", handle, synced: keys.length, keys });
+    return json({ ok: true, source: "bluesky", handle, synced: keys.length, nextCursor: cursor || null, keys });
   }
 
   if (source === "url") {

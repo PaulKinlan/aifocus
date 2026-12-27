@@ -360,4 +360,29 @@ test("ai-search: supports custom instanceName, publicUrl, and filters without fa
     ),
     /No AI Search/,
   );
+
+  // Legacy env.AI.autorag() expects { type: "eq", key, value } filter shape
+  let autoragOpts = null;
+  const autoragEnv = {
+    AI: {
+      autorag(name) {
+        return {
+          async search(opts) {
+            autoragOpts = { name, opts };
+            return { data: [{ filename: "paul-kinlan-me/test.md", score: 0.9, content: [{ text: "ok" }] }] };
+          },
+        };
+      },
+    },
+  };
+  await searchChunks(autoragEnv, "describing sites", 3, {
+    instanceName: "aifocus-corpus",
+    filters: { folder: "paul-kinlan-me/" },
+  });
+  assert.equal(autoragOpts.name, "aifocus-corpus");
+  assert.deepEqual(autoragOpts.opts.filters, {
+    type: "eq",
+    key: "folder",
+    value: "paul-kinlan-me/",
+  });
 });

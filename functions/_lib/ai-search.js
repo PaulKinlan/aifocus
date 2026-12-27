@@ -59,6 +59,21 @@ async function postJson(url, body, fetchImpl) {
   return res.json();
 }
 
+function toAutoragFilters(filters) {
+  if (!filters || typeof filters !== "object") return undefined;
+  if (typeof filters.type === "string") return filters;
+  const entries = Object.entries(filters);
+  if (entries.length === 0) return undefined;
+  if (entries.length === 1) {
+    const [key, value] = entries[0];
+    return { type: "eq", key, value };
+  }
+  return {
+    type: "and",
+    filters: entries.map(([key, value]) => ({ type: "eq", key, value })),
+  };
+}
+
 function strategies(env, fetchImpl, options = {}) {
   const instanceName =
     typeof options.instanceName === "string" && options.instanceName.trim()
@@ -95,6 +110,7 @@ function strategies(env, fetchImpl, options = {}) {
     });
   }
   if (env?.AI && typeof env.AI.autorag === "function") {
+    const autoragFilters = toAutoragFilters(filters);
     list.push({
       name: "autorag",
       search: (query, n) =>
@@ -102,7 +118,7 @@ function strategies(env, fetchImpl, options = {}) {
           query,
           max_num_results: n,
           rewrite_query: false,
-          ...(filters ? { filters } : {}),
+          ...(autoragFilters ? { filters: autoragFilters } : {}),
         }),
       ask: (query, system, n) =>
         env.AI.autorag(instanceName).aiSearch({
@@ -110,7 +126,7 @@ function strategies(env, fetchImpl, options = {}) {
           system_prompt: system,
           max_num_results: n,
           rewrite_query: true,
-          ...(filters ? { filters } : {}),
+          ...(autoragFilters ? { filters: autoragFilters } : {}),
         }),
     });
   }

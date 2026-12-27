@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resetAccessCache } from "../functions/_lib/access.js";
 import {
+  extractArticleFromHtml,
   isValidCorpusKey,
+  parseSitemapXml,
   sanitizeCorpusKey,
 } from "../functions/_lib/fabric/corpus-parsers.js";
 import { executeInboxTool } from "../functions/_lib/fabric/grounding.js";
@@ -338,4 +340,25 @@ test("/api/admin/corpus/sync pulls paul.kinlan.me, bluesky, public URLs (SSRF-gu
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("parseSitemapXml filters out pre-2009 and taxonomy URLs; extractArticleFromHtml extracts article text", () => {
+  const xml = `<urlset>
+    <url><loc>https://paul.kinlan.me/</loc><lastmod>2026-08-01T10:00:00+00:00</lastmod></url>
+    <url><loc>https://paul.kinlan.me/tags/web/</loc><lastmod>2026-08-01T10:00:00+00:00</lastmod></url>
+    <url><loc>https://paul.kinlan.me/old-2008-post/</loc><lastmod>2008-12-31T00:00:00+00:00</lastmod></url>
+    <url><loc>https://paul.kinlan.me/launching-frienddeck/</loc><lastmod>2009-01-17T00:00:00+00:00</lastmod></url>
+    <url><loc>https://paul.kinlan.me/cool-uris-dont-change-hosting-does/</loc><lastmod>2026-08-01T10:00:00+00:00</lastmod></url>
+  </urlset>`;
+  const entries = parseSitemapXml(xml, { since: "2009-01-01", host: "paul.kinlan.me" });
+  assert.deepEqual(entries, [
+    { url: "https://paul.kinlan.me/cool-uris-dont-change-hosting-does/", date: "2026-08-01" },
+    { url: "https://paul.kinlan.me/launching-frienddeck/", date: "2009-01-17" },
+  ]);
+
+  const parsed = extractArticleFromHtml(
+    "<html><head><title>My Essay - Tales of a Developer Advocate</title></head><body><nav>Menu noise</nav><article><p>Real body text.</p></article><footer>Footer noise</footer></body></html>",
+  );
+  assert.equal(parsed.title, "My Essay");
+  assert.equal(parsed.body, "Real body text.");
 });

@@ -7,27 +7,32 @@
 // functions/_lib/fabric/corpus-parsers.js for unit testing.
 //
 // Examples:
-//   node tools/corpus-sync.mjs --source paul-kinlan-me
+//   node tools/corpus-sync.mjs --source paul-kinlan-me --since 2009-01-01
 //   node tools/corpus-sync.mjs --source bluesky --handle paul.kinlan.me --max-pages 5
 //   node tools/corpus-sync.mjs --source x --archive ./tweets.js --handle PaulKinlan
 //   node tools/corpus-sync.mjs --source docs --dir ./my-reference-docs
-//   node tools/corpus-sync.mjs --source paul-kinlan-me --upload --bucket aifocus-corpus
+//   node tools/corpus-sync.mjs --source paul-kinlan-me --since 2009-01-01 --upload --bucket aifocus-corpus
 
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import {
+  extractArticleFromHtml,
   formatArticleMarkdown,
   formatBlueskyPosts,
   parseRssFeed,
+  parseSitemapXml,
   parseXArchiveJs,
   stripHtmlToText,
   toSlug,
 } from "../functions/_lib/fabric/corpus-parsers.js";
 
-export { formatBlueskyPosts, parseRssFeed, parseXArchiveJs };
+const execFileAsync = promisify(execFile);
+
+export { extractArticleFromHtml, formatBlueskyPosts, parseRssFeed, parseSitemapXml, parseXArchiveJs };
 
 const ALLOWED_DOC_EXTS = new Set([".md", ".txt", ".pdf"]);
 const SECRET_NAME_RE = /(?:\.env|\.(?:pem|key|p12|pfx)|\.secret|credentials|token)/i;
@@ -67,46 +72,78 @@ function writeStagedFile(outDir, key, content) {
   return key;
 }
 
-async function syncPaulKinlanMe(outDir) {
-  const keys = [];
-  let items = [];
+async function runPool(items, concurrency, fn) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+  const workerCount = Math.min(Math.max(1, concurrency), items.length || 1);
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= items.length) break;
+      results[idx] = await fn(items[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+function urlToSlug(url, fallback) {
   try {
-    const res = await fetch("https://paul.kinlan.me/index.json");
-    if (res.ok) {
-      const data = await res.json();
-      const arr = Array.isArray(data) ? data : data?.articles || data?.items || [];
-      items = arr.map((a) => ({
-        title: String(a?.title ?? "").trim(),
-        url: String(a?.url ?? a?.permalink ?? "").trim(),
-        date: String(a?.date ?? "").trim(),
-        body: stripHtmlToText(a?.content || a?.summary || a?.description || ""),
-      }));
-    }
+    const u = new URL(url);
+    const seg = u.pathname.split("/").filter(Boolean).pop();
+    if (seg) return toSlug(seg, fallback);
   } catch {
-    // Fall back to RSS below.
+    // use fallback
   }
+  return toSlug(fallback, "post");
+}
 
-  if (items.length === 0) {
-    const res = await fetch("https://paul.kinlan.me/index.xml");
-    if (!res.ok) throw new Error(`paul.kinlan.me RSS returned HTTP ${res.status}`);
-    items = parseRssFeed(await res.text());
-  }
-
-  for (const item of items) {
-    if (!item.title && !item.body) continue;
-    let slug = toSlug(item.title);
-    if (item.url) {
-      try {
-        const u = new URL(item.url);
-        const seg = u.pathname.split("/").filter(Boolean).pop();
-        if (seg) slug = toSlug(seg, slug);
-      } catch {
-        // use title slug
-      }
+async function syncPaulKinlanMe(outDir, { since = "2009-01-01", concurrency = 8, mode = "sitemap" } = {}) {
+  if (mode === "sitemap") {
+    const res = await fetch("https://paul.kinlan.me/sitemap.xml");
+    if (res.ok) {
+      const entries = parseSitemapXml(await res.text(), { since, host: "paul.kinlan.me" });
+      console.log(`corpus-sync: paul.kinlan.me sitemap matched ${entries.length} post(s) since ${since}`);
+      let done = 0;
+      const keys = await runPool(entries, concurrency, async (entry) => {
+        try {
+          const pageRes = await fetch(entry.url, { headers: { Accept: "text/html" } });
+          if (!pageRes.ok) return null;
+          const html = await pageRes.text();
+          const { title, body } = extractArticleFromHtml(html);
+          if (!body) return null;
+          const slug = urlToSlug(entry.url, title);
+          const key = writeStagedFile(
+            outDir,
+            `paul-kinlan-me/${slug}.md`,
+            formatArticleMarkdown({ title: title || slug, url: entry.url, date: entry.date, body }),
+          );
+          done += 1;
+          if (done % 50 === 0 || done === entries.length) {
+            console.log(`corpus-sync: fetched ${done}/${entries.length}`);
+          }
+          return key;
+        } catch {
+          return null;
+        }
+      });
+      return keys.filter(Boolean);
     }
-    keys.push(writeStagedFile(outDir, `paul-kinlan-me/${slug}.md`, formatArticleMarkdown(item)));
   }
-  return keys;
+
+  // RSS fallback
+  const res = await fetch("https://paul.kinlan.me/index.xml");
+  if (!res.ok) throw new Error(`paul.kinlan.me RSS returned HTTP ${res.status}`);
+  const items = parseRssFeed(await res.text());
+  return items
+    .filter((item) => item.title || item.body)
+    .map((item) =>
+      writeStagedFile(
+        outDir,
+        `paul-kinlan-me/${urlToSlug(item.url, item.title)}.md`,
+        formatArticleMarkdown(item),
+      ),
+    );
 }
 
 async function syncBluesky(outDir, handle, maxPages = 5) {
@@ -131,7 +168,17 @@ async function syncBluesky(outDir, handle, maxPages = 5) {
   return keys;
 }
 
-function uploadChanged(outDir, keys, bucket) {
+function contentTypeForKey(key) {
+  const lower = String(key).toLowerCase();
+  if (lower.endsWith(".md")) return "text/markdown; charset=utf-8";
+  if (lower.endsWith(".txt")) return "text/plain; charset=utf-8";
+  if (lower.endsWith(".json")) return "application/json; charset=utf-8";
+  if (lower.endsWith(".csv")) return "text/csv; charset=utf-8";
+  if (lower.endsWith(".pdf")) return "application/pdf";
+  return "application/octet-stream";
+}
+
+async function uploadChanged(outDir, keys, bucket, concurrency = 8) {
   const manifestPath = path.join(outDir, ".corpus-manifest.json");
   let manifest = {};
   try {
@@ -140,30 +187,59 @@ function uploadChanged(outDir, keys, bucket) {
     manifest = {};
   }
 
-  let uploaded = 0;
+  const toUpload = [];
   let skipped = 0;
   for (const key of keys) {
     const full = path.join(outDir, key);
     const hash = createHash("sha256").update(fs.readFileSync(full)).digest("hex");
     if (manifest[key] === hash) {
       skipped++;
-      continue;
+    } else {
+      toUpload.push({ key, full, hash });
     }
-    execFileSync(
-      "npx",
-      ["wrangler", "r2", "object", "put", `${bucket}/${key}`, "--file", full, "--remote"],
-      { stdio: "inherit" },
-    );
-    manifest[key] = hash;
-    uploaded++;
   }
+
+  let uploaded = 0;
+  let failed = 0;
+  await runPool(toUpload, concurrency, async (item) => {
+    try {
+      await execFileAsync("cf", [
+        "r2",
+        "objects",
+        "put",
+        item.key,
+        "--bucket-name",
+        bucket,
+        "--content-type",
+        contentTypeForKey(item.key),
+        "--file",
+        item.full,
+      ]);
+      manifest[item.key] = item.hash;
+      uploaded += 1;
+      if (uploaded % 25 === 0 || uploaded === toUpload.length) {
+        console.log(`corpus-sync: uploaded ${uploaded}/${toUpload.length}`);
+      }
+    } catch (err) {
+      failed += 1;
+      console.warn(`corpus-sync: upload failed for ${item.key}: ${err?.message ?? err}`);
+    }
+  });
+
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
-  return { uploaded, skipped };
+  return { uploaded, skipped, failed };
 }
 
 function parseArgs(argv) {
-  const args = { out: ".corpus-stage", maxPages: 5, upload: false };
+  const args = {
+    out: ".corpus-stage",
+    maxPages: 5,
+    since: "2009-01-01",
+    concurrency: 8,
+    mode: "sitemap",
+    upload: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--source") args.source = argv[++i];
@@ -172,6 +248,9 @@ function parseArgs(argv) {
     else if (a === "--dir") args.dir = argv[++i];
     else if (a === "--out") args.out = argv[++i];
     else if (a === "--bucket") args.bucket = argv[++i];
+    else if (a === "--since") args.since = argv[++i];
+    else if (a === "--mode") args.mode = argv[++i];
+    else if (a === "--concurrency") args.concurrency = Math.max(1, Math.min(16, Number(argv[++i]) || 8));
     else if (a === "--max-pages") args.maxPages = Math.max(1, Number(argv[++i]) || 5);
     else if (a === "--upload") args.upload = true;
   }
@@ -184,7 +263,11 @@ async function main() {
   let keys = [];
 
   if (args.source === "paul-kinlan-me") {
-    keys = await syncPaulKinlanMe(outDir);
+    keys = await syncPaulKinlanMe(outDir, {
+      since: args.since,
+      concurrency: args.concurrency,
+      mode: args.mode,
+    });
   } else if (args.source === "bluesky") {
     if (!args.handle) throw new Error("--handle is required for --source bluesky");
     keys = await syncBluesky(outDir, args.handle, args.maxPages);
@@ -200,7 +283,7 @@ async function main() {
     keys = stageLocalDocs(path.resolve(args.dir), outDir);
   } else {
     console.error(
-      "Usage: node tools/corpus-sync.mjs --source <paul-kinlan-me|bluesky|x|docs> [--handle H] [--archive F] [--dir D] [--out .corpus-stage] [--upload --bucket aifocus-corpus]",
+      "Usage: node tools/corpus-sync.mjs --source <paul-kinlan-me|bluesky|x|docs> [--since 2009-01-01] [--concurrency 8] [--handle H] [--archive F] [--dir D] [--out .corpus-stage] [--upload --bucket aifocus-corpus]",
     );
     process.exit(1);
   }
@@ -208,8 +291,16 @@ async function main() {
   console.log(`corpus-sync: staged ${keys.length} file(s) under ${outDir}`);
   if (args.upload) {
     if (!args.bucket) throw new Error("--bucket <name> is required with --upload");
-    const { uploaded, skipped } = uploadChanged(outDir, keys, args.bucket);
-    console.log(`corpus-sync: uploaded ${uploaded}, skipped ${skipped} unchanged in ${args.bucket}`);
+    const { uploaded, skipped, failed } = await uploadChanged(
+      outDir,
+      keys,
+      args.bucket,
+      args.concurrency,
+    );
+    console.log(
+      `corpus-sync: uploaded ${uploaded}, skipped ${skipped} unchanged, failed ${failed} in ${args.bucket}`,
+    );
+    if (failed > 0) process.exitCode = 1;
   }
 }
 

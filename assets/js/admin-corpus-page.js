@@ -301,25 +301,38 @@ function mountUi() {
   });
 
   // 3. Auto-pull cards
-  const pkmLimit = el("input", {
-    id: "corpus-pkm-limit",
-    type: "number",
-    min: "1",
-    max: "200",
-    value: "50",
+  const pkmSince = el("input", {
+    id: "corpus-pkm-since",
+    type: "date",
+    value: "2009-01-01",
     className: "bsky-input",
   });
   const pkmBtn = el("button", { type: "button", className: "bsky-primary", text: "Pull paul.kinlan.me" });
   pkmBtn.addEventListener("click", async () => {
     pkmBtn.disabled = true;
-    setStatus("Pulling posts from paul.kinlan.me…");
+    const since = pkmSince.value || "2009-01-01";
     try {
-      const res = await apiJson("/api/admin/corpus/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: "paul-kinlan-me", limit: Number(pkmLimit.value) || 50 }),
-      });
-      setStatus(`Synced ${res.synced} post(s) from paul.kinlan.me.`);
+      let offset = 0;
+      let totalSynced = 0;
+      while (true) {
+        const res = await apiJson("/api/admin/corpus/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: "paul-kinlan-me",
+            mode: "sitemap",
+            since,
+            offset,
+            batchSize: 20,
+          }),
+        });
+        totalSynced += res.synced || 0;
+        const total = res.total ?? totalSynced;
+        setStatus(`Pulling paul.kinlan.me (${Math.min(offset + 20, total)}/${total})…`);
+        if (res.nextOffset === null || res.nextOffset === undefined) break;
+        offset = res.nextOffset;
+      }
+      setStatus(`Synced ${totalSynced} post(s) from paul.kinlan.me since ${since}.`);
       await loadCorpus();
     } catch (err) {
       setStatus(`paul.kinlan.me sync failed: ${err.message}`, true);
@@ -339,24 +352,35 @@ function mountUi() {
     type: "number",
     min: "1",
     max: "10",
-    value: "3",
+    value: "5",
     className: "bsky-input",
   });
   const bskyBtn = el("button", { type: "button", className: "bsky-primary", text: "Pull Bluesky" });
   bskyBtn.addEventListener("click", async () => {
     bskyBtn.disabled = true;
-    setStatus(`Pulling Bluesky feed for @${bskyHandle.value}…`);
     try {
-      const res = await apiJson("/api/admin/corpus/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: "bluesky",
-          handle: bskyHandle.value,
-          maxPages: Number(bskyPages.value) || 3,
-        }),
-      });
-      setStatus(`Synced ${res.synced} monthly digest(s) from Bluesky.`);
+      let cursor = "";
+      let batch = 0;
+      let totalDigests = 0;
+      const maxBatches = 10;
+      while (batch < maxBatches) {
+        batch += 1;
+        setStatus(`Pulling Bluesky batch ${batch} for @${bskyHandle.value}…`);
+        const res = await apiJson("/api/admin/corpus/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: "bluesky",
+            handle: bskyHandle.value,
+            maxPages: Number(bskyPages.value) || 5,
+            cursor: cursor || undefined,
+          }),
+        });
+        totalDigests += res.synced || 0;
+        if (!res.nextCursor) break;
+        cursor = res.nextCursor;
+      }
+      setStatus(`Synced Bluesky across ${batch} batch(es) (${totalDigests} monthly digest update(s)).`);
       await loadCorpus();
     } catch (err) {
       setStatus(`Bluesky sync failed: ${err.message}`, true);
@@ -491,8 +515,8 @@ function mountUi() {
       el("div", { className: "bsky-cards" }, [
         el("div", { className: "bsky-card bsky-col" }, [
           el("h3", { text: "paul.kinlan.me" }),
-          el("label", { for: "corpus-pkm-limit", text: "Max posts" }),
-          pkmLimit,
+          el("label", { for: "corpus-pkm-since", text: "Since date (sitemap)" }),
+          pkmSince,
           pkmBtn,
         ]),
         el("div", { className: "bsky-card bsky-col" }, [
