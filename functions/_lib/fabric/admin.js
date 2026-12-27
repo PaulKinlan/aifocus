@@ -88,7 +88,7 @@ export async function forwardToAgentWebhook(
     }
     const res = await fetchImpl(target, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: controller.signal,
       headers,
       body,
@@ -391,7 +391,7 @@ export async function replyToFabricThread({
     try {
       const res = await fetchImpl(thread.reply_to_webhook, {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: controller.signal,
         headers,
         body: bodyStr,

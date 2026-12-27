@@ -108,7 +108,7 @@ export async function verifyWebhookChallenge(
   try {
     const res = await fetchImpl(webhookUrl, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: controller.signal,
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({

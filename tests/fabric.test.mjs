@@ -1581,4 +1581,18 @@ test("wrangler enables global_fetch_strictly_public and webhook challenge errors
   assert.match(warnings[0], /chaos-relay\.com/);
   assert.doesNotMatch(warnings[0], /secret-tok-123/);
   assert.match(warnings[0], /\?\[redacted\]/);
+
+  let seenRedirect = null;
+  const redirectRes = await verifyWebhookChallenge(
+    "https://chaos-relay.com/webhook/chan-1",
+    "https://aifoc.us",
+    {
+      fetchImpl: async (_url, opts) => {
+        seenRedirect = opts.redirect;
+        return new Response(null, { status: 302, headers: { Location: "https://evil.example/hook" } });
+      },
+    },
+  );
+  assert.equal(seenRedirect, "manual");
+  assert.deepEqual(redirectRes, { verified: false, reason: "http_302" });
 });

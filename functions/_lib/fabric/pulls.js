@@ -92,7 +92,7 @@ export async function sendPullOutcome({ origin, pr, status, answer, fetchImpl = 
   try {
     const res = await fetchImpl(target, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
