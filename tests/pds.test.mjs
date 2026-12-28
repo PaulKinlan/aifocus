@@ -432,7 +432,7 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
         ops: body.ops,
       });
       assert.equal(v.ok, true);
-      assert.equal(v.commit.prev, null);
+      assert.equal(v.commit.prev?.toString() ?? null, prevCommit?.toString() ?? null);
       prevData = v.commit.data;
       prevCommit = v.commitCid;
     }
