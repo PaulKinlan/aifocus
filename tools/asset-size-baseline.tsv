@@ -3,6 +3,8 @@
 # optimise it and re-run --update to tighten the ratchet, and delete a line once the file is gone.
 # Do not hand-edit: a hand-edit and a stale generation are indistinguishable from the file.
 static/images/ai-image-upload.mp4	1269527
+static/images/building-a-browser-at-runtime/hf-model-studio-demo.png	599990
+static/images/building-a-browser-at-runtime/omarchy-llm-providers-demo.png	659473
 static/images/card.png	1639607
 static/images/chatgpt-scan-1.png	859271
 static/images/chatgpt-scan-2.png	794812
@@ -31,3 +33,6 @@ static/images/foliolm-slide-deck.png	1161640
 static/images/foliolm-study-guide.png	1147340
 static/images/foliolm-timeline.png	1151094
 static/images/hyper-content-test.webm	1484963
+static/images/my-chrome-extensions-are-just-prompts/screenshot-2026-11-18-at-20.19.59.png	1426981
+static/images/my-chrome-extensions-are-just-prompts/screenshot-2026-11-18-at-20.26.45.png	1718419
+static/images/voice-harness/screenshot-2026-11-15-at-19.01.07.png	527813
