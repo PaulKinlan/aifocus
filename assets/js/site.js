@@ -12,6 +12,9 @@
 // target="_blank" rel="noopener noreferrer" and requires no JS.
 
 import { mountFabricWidget } from "./fabric-widget.js";
+import { watchErrors } from "./page-reports.js";
+
+watchErrors();
 
 // Promote the preloaded font stylesheet. The preload starts the fetch without
 // blocking first paint; this swaps it to a real stylesheet as soon as the module

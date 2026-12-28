@@ -9,6 +9,7 @@
 import { verifyAccessClaims } from "../access.js";
 import { applySecurityHeaders } from "../headers.js";
 import { json } from "../reader.js";
+import { recordAgent } from "../telemetry.js";
 import { fetchFabricPatch, fetchFabricQueue, mutateFabricPr, replyToFabricThread } from "./admin.js";
 import { readCommentThread, replyToCommentThread } from "./comments.js";
 
@@ -190,10 +191,15 @@ export async function handleFabricAdminMcp({ request, env, fetchImpl = fetch }) 
       return reply({ tools: TOOLS });
     case "tools/call": {
       const origin = new URL(request.url).origin;
+      const name = TOOLS.some((tool) => tool.name === message.params?.name) ? message.params.name : "unknown tool";
+      const started = Date.now();
+      const done = (outcome) => recordAgent(env, request, { name: `mcp ${name}`, outcome, ms: Date.now() - started });
       try {
         const result = await callTool(message.params?.name, message.params?.arguments ?? {}, { db, env, origin, fetchImpl });
+        done("ok");
         return reply({ content: [{ type: "text", text: JSON.stringify(result, null, 2) }] });
       } catch (err) {
+        done("error");
         return reply({ isError: true, content: [{ type: "text", text: err?.message ?? "Failed" }] });
       }
     }
