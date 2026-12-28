@@ -62,7 +62,7 @@ npm run dev
 ### Scripts
 
 - `npm run dev` — Start Hugo dev server with drafts enabled (`hugo server --disableFastRender -D --bind 0.0.0.0 --port 1313`)
-- `npm run build` — Build minified static output into `public/` (`hugo --minify`)
+- `npm run build` — Build minified static output into `public/` and generate the Fabric source manifest (`hugo --minify && node tools/fabric-build.mjs`)
 - `npm test` — Run the full verification gate (`bash tools/gate.sh`): Hugo build, `tools/asset-size-check.sh`, `node --test` over `tests/*.test.mjs`, `node tools/link-check.mjs`, `python3 tools/stats/build.py --check`, and `node tools/csp-hashes.mjs --check`
 - `npm run check` — Print or install the gate configuration (`bash tools/check-cmd.sh`)
 - `npm run hugo` — Run `hugo` directly
