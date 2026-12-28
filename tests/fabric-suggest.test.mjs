@@ -43,6 +43,8 @@ function setup() {
       "migrations/0018_fabric.sql",
       "migrations/0019_fabric_webhook_secret.sql",
       "migrations/0020_fabric_pr_followup.sql",
+      "migrations/0021_fabric_agents_and_guids.sql",
+      "migrations/0022_fabric_comment_bridge.sql",
     ]),
     ASSETS: {
       fetch: async (req) => {
@@ -174,28 +176,34 @@ test("a pull request webhook is challenged, told the outcome, and kept out of th
 test("pull requests are public only after the owner shows them, with addresses removed", async () => {
   const { env, call } = setup();
   const code = "0b8e7c1a-1111-4222-8333-123456789abc";
-  await call("/_fabric/pull-requests", {
+  const response = await call("/_fabric/pull-requests", {
     body: { note: `Write to me@example.com or ${code}`, from: "Ann" },
   });
+  const { id } = await response.json();
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+  const publicPath = `/_fabric/pull-requests/${id}`;
   const json = { headers: { Accept: "application/json" } };
   assert.deepEqual(await (await call("/_fabric/pull-requests", json)).json(), []);
-  assert.equal((await call("/_fabric/pull-requests/1", json)).status, 404);
+  assert.equal((await call(publicPath, json)).status, 404);
 
   const act = (action) =>
     mutateFabricPr({ db: env.READER_DB, env, origin: "https://aifoc.us", actor: "paul", id: 1, action });
   await act("list");
   const [item] = await (await call("/_fabric/pull-requests", json)).json();
-  assert.deepEqual([item.id, item.from, item.url], [1, "Ann", "https://aifoc.us/_fabric/pull-requests/1"]);
-  const one = await call("/_fabric/pull-requests/1", json);
+  assert.deepEqual([item.id, item.from, item.url], [id, "Ann", `https://aifoc.us${publicPath}`]);
+  assert.equal((await call("/_fabric/pull-requests/1", json)).status, 404);
+  const one = await call(publicPath, json);
+  assert.equal(one.status, 200);
   const row = await env.READER_DB.prepare("SELECT code FROM fabric_pull_requests").bind().first();
   const text = await one.text();
   assert.match(text, /\[email address\] or \[secret address\]/);
   assert.ok(!text.includes(row.code), "the status code stays secret");
-  const html = await call("/_fabric/pull-requests/1", { headers: { Accept: "text/html" } });
+  const html = await call(publicPath, { headers: { Accept: "text/html" } });
+  assert.equal(html.status, 200);
   assert.doesNotMatch(await html.text(), /me@example\.com/);
 
   await act("unlist");
-  assert.equal((await call("/_fabric/pull-requests/1", json)).status, 404);
+  assert.equal((await call(publicPath, json)).status, 404);
 });
 
 test("reply address parsing and redaction", () => {
