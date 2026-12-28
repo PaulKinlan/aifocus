@@ -219,12 +219,21 @@ test("CBOR, CAR, and MST inductive commit diff verification", async () => {
   const nextTree = await buildMst(nextEntries);
   const keys = await generateP256SigningKey();
 
+  const previousUnsignedCommit = {
+    did: "did:web:aifoc.us",
+    version: 3,
+    data: prevTree.rootCid,
+    rev: "3k2a000000000",
+    prev: null,
+  };
+  const previousSig = await signLowSP256(keys.privateJwk, encodeDagCbor(previousUnsignedCommit));
+  const previousCommitCid = await Cid.fromDagCbor(encodeDagCbor({ ...previousUnsignedCommit, sig: previousSig }));
   const unsignedCommit = {
     did: "did:web:aifoc.us",
     version: 3,
     data: nextTree.rootCid,
     rev: "3k2b000000000",
-    prev: null,
+    prev: previousCommitCid,
   };
   const sig = await signLowSP256(keys.privateJwk, encodeDagCbor(unsignedCommit));
   const commitBytes = encodeDagCbor({ ...unsignedCommit, sig });
@@ -255,9 +264,23 @@ test("CBOR, CAR, and MST inductive commit diff verification", async () => {
     expectedDid: "did:web:aifoc.us",
     publicKeyMultibase: keys.publicKeyMultibase,
     prevDataCid: prevTree.rootCid,
+    prevCommitCid: previousCommitCid,
     ops,
   });
   assert.equal(verified.ok, true);
+  assert.equal(verified.commit.prev?.toString(), previousCommitCid.toString());
+  await assert.rejects(
+    verifyCommitInductive({
+      commitBytes,
+      blocks: slice,
+      expectedDid: "did:web:aifoc.us",
+      publicKeyMultibase: keys.publicKeyMultibase,
+      prevDataCid: prevTree.rootCid,
+      prevCommitCid: null,
+      ops,
+    }),
+    /commit\.prev does not match the expected previous commit/,
+  );
 
   const car = encodeCar([commitCid], slice);
   const decoded = decodeCar(car);
@@ -392,6 +415,7 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
 
   // Decode commit frames and verify inductively across commits.
   let prevData = null;
+  let prevCommit = null;
   for (const frameBytes of replay) {
     const [hdr, body] = decodeTwoCborItems(frameBytes);
     assert.equal(hdr.op, 1);
@@ -404,10 +428,13 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
         expectedDid: ident.did,
         publicKeyMultibase: ident.publicKeyMultibase,
         prevDataCid: prevData,
+        prevCommitCid: prevCommit,
         ops: body.ops,
       });
       assert.equal(v.ok, true);
+      assert.equal(v.commit.prev, null);
       prevData = v.commit.data;
+      prevCommit = v.commitCid;
     }
   }
 
@@ -431,9 +458,11 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
     expectedDid: ident.did,
     publicKeyMultibase: ident.publicKeyMultibase,
     prevDataCid: prevData,
+    prevCommitCid: prevCommit,
     ops: liveBody.ops,
   });
   assert.equal(liveVerify.ok, true);
+  assert.equal(liveVerify.commit.prev?.toString(), prevCommit.toString());
   client.close();
 
   // Future cursor receives #info/error frame and closes cleanly.
@@ -456,6 +485,21 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
     await restarted.fetch(new Request(`${ORIGIN}/xrpc/com.atproto.repo.getRecord?repo=did:web:aifoc.us&collection=app.bsky.feed.post&rkey=3k7bb00000002`))
   ).json();
   assert.equal(postRec.value.text, "Live firehose post");
+
+  // A cold-started DO still links its next signed commit to the persisted head.
+  const afterRestart = await restarted.commitOps(ORIGIN, [
+    {
+      action: "update",
+      collection: "app.bsky.feed.post",
+      rkey: "3k7bb00000002",
+      record: { $type: "app.bsky.feed.post", text: "Updated after restart", createdAt: "2026-12-05T10:05:00.000Z" },
+    },
+  ]);
+  const checkoutRes = await restarted.fetch(new Request(`${ORIGIN}/xrpc/com.atproto.sync.getCheckout?did=did:web:aifoc.us`));
+  const checkout = decodeCar(new Uint8Array(await checkoutRes.arrayBuffer()));
+  assert.equal(checkout.roots[0].toString(), afterRestart.commitCid);
+  const restartedCommit = decodeDagCborExact(checkout.blocks.get(afterRestart.commitCid));
+  assert.equal(restartedCommit.prev?.toString(), commit.commitCid);
 
   // requestCrawl live HTTP error telemetry without SKIP_RELAY_CRAWL.
   const crawlErr = await restarted.requestCrawl(ORIGIN, "https://relay.example.test", async () =>
