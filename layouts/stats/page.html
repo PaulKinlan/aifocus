@@ -80,7 +80,7 @@
   <p class="subscribe-callout-meta">No spam. Unsubscribe or change topics anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
 {{- with resources.Get "js/stats-report.js" }}
-  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/stats-report.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "assets/js/stats-report.js" }}
   {{- with . | js.Build $opts | fingerprint }}
 <script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
   {{- end }}

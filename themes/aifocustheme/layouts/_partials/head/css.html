@@ -1,35 +1,47 @@
+{{/* Stylesheets publish under assets/css/ (resources.Copy before the
+     fingerprint in production) so static/_headers can cache the whole
+     /assets/* tree immutably - every file there is content-hashed, which
+     /js/* cannot promise (static/js/ ships unhashed files). gh#86. */}}
 {{- with resources.Get "css/main.css" }}
 {{- if hugo.IsDevelopment }}
+{{- with resources.Copy "assets/css/main.css" . }}
 <link rel="stylesheet" href="{{ .RelPermalink }}">
+{{- end }}
 {{- else }}
-{{- with . | minify | fingerprint }}
+{{- with . | resources.Copy "assets/css/main.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
 {{- end }}
 {{- end }}
 {{- end }}
 {{- with resources.Get "css/design-tokens.css" }}
 {{- if hugo.IsDevelopment }}
+{{- with resources.Copy "assets/css/design-tokens.css" . }}
 <link rel="stylesheet" href="{{ .RelPermalink }}">
+{{- end }}
 {{- else }}
-{{- with . | minify | fingerprint }}
+{{- with . | resources.Copy "assets/css/design-tokens.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
 {{- end }}
 {{- end }}
 {{- end }}
 {{- with resources.Get "css/ui.css" }}
 {{- if hugo.IsDevelopment }}
+{{- with resources.Copy "assets/css/ui.css" . }}
 <link rel="stylesheet" href="{{ .RelPermalink }}">
+{{- end }}
 {{- else }}
-{{- with . | minify | fingerprint }}
+{{- with . | resources.Copy "assets/css/ui.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
 {{- end }}
 {{- end }}
 {{- end }}
 {{- with resources.Get "css/palette.css" }}
 {{- if hugo.IsDevelopment }}
+{{- with resources.Copy "assets/css/palette.css" . }}
 <link rel="stylesheet" href="{{ .RelPermalink }}">
+{{- end }}
 {{- else }}
-{{- with . | minify | fingerprint }}
+{{- with . | resources.Copy "assets/css/palette.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous">
 {{- end }}
 {{- end }}
