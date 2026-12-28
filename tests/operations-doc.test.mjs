@@ -62,3 +62,31 @@ test("runbook names the telemetry endpoint and the token it needs", () => {
   assert.ok(runbook.includes("api.cloudflare.com/client/v4/graphql"),
     "docs/operations.md must carry the GraphQL analytics endpoint");
 });
+
+// rev-158: the first runbook draft invented schema paths (pagesProjects wrapper,
+// rumAdaptiveGroups) that do not exist in Cloudflare's published dataset
+// documentation. Pin the documented names and refuse the invented ones.
+test("runbook uses the documented account-level analytics datasets", () => {
+  const runbook = read(runbookPath);
+  assert.ok(runbook.includes("pagesFunctionsInvocationsAdaptiveGroups"),
+    "docs/operations.md must query pagesFunctionsInvocationsAdaptiveGroups");
+  assert.ok(!runbook.includes("pagesProjects"),
+    "docs/operations.md must not nest Pages analytics under pagesProjects (not a documented node)");
+  assert.ok(runbook.includes("rumPageloadEventsAdaptiveGroups"),
+    "docs/operations.md must query rumPageloadEventsAdaptiveGroups for page loads");
+  assert.ok(runbook.includes("rumWebVitalsEventsAdaptiveGroups"),
+    "docs/operations.md must point at rumWebVitalsEventsAdaptiveGroups for Core Web Vitals");
+  assert.ok(!runbook.includes("rumAdaptiveGroups"),
+    "docs/operations.md must not use rumAdaptiveGroups (not a documented dataset)");
+});
+
+test("runbook smoke checks expect the live redirect behaviour", () => {
+  const runbook = read(runbookPath);
+  // The homepage intentionally 302s to the newest essay, and /api/admin/* 302s
+  // to the Cloudflare Access login; neither answers 200 or 403 unauthenticated.
+  const smoke = runbook.split("## Post-deploy smoke checks")[1] ?? "";
+  assert.ok(/`302` with a Location on this host/.test(smoke),
+    "docs/operations.md must expect the homepage 302 to the newest essay");
+  assert.ok(/`302` to `aifocus-team\.cloudflareaccess\.com/.test(smoke),
+    "docs/operations.md must expect the Access login 302 on /api/admin/*");
+});

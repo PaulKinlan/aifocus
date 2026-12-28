@@ -3,10 +3,11 @@
 How to operate the production deployment of aifoc.us: the telemetry commands that
 answer "what is the live site doing", the deploy and smoke-check commands, and the
 performance budgets this repo enforces. Documented 2026-12-28 against the
-Cloudflare APIs and the tools in this repository. The REST commands are the
-documented API surface; the GraphQL queries are written against the documented
-schema and could not be executed against the live account while the telemetry
-token was expired — verify them on first use.
+Cloudflare APIs and the tools in this repository; dataset names are taken from
+Cloudflare's published schema documentation and the smoke-check statuses were
+verified against the live site. The GraphQL queries have not been executed
+against the live account while the telemetry token was expired — verify them
+on first use.
 
 Primary sources: the [Cloudflare GraphQL Analytics API](https://developers.cloudflare.com/api/resources/graphql/),
 [Web Analytics](https://developers.cloudflare.com/web-analytics/), and
@@ -50,12 +51,24 @@ separate credentials matter and must not be conflated:
 - **Deploy credentials** (write access) are whatever the deployer uses for
   `wrangler deploy` / the Pages git integration. Out of scope here.
 - **Telemetry credentials** are read-only. Create a custom API token
-  (dashboard: My Profile → API Tokens → Create Token) scoped to the account, with
-  read access for: **Account Analytics**, **Web Analytics** (RUM), and **Cloudflare
-  Pages** (project and deployment listing). No write scopes: the token answers
-  "what is happening", never changes anything. This is the token whose expiry
-  blocked production telemetry queries in daily ops — when it is replaced, give
-  it exactly these scopes and nothing more.
+  (dashboard: My Profile → API Tokens → Create Token) scoped to the account,
+  with exactly these permission groups (names as the token UI and the API
+  permissions reference use them):
+  - **Account Analytics → Read** — the permission the [GraphQL Analytics API
+    token instructions](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
+    name for every query in the next section, RUM datasets included. There is
+    no separate "Web Analytics" token permission.
+  - **Cloudflare Pages → Read** — view Pages projects and deployments.
+  - **Account Settings → Read** — the Web Analytics REST site list
+    (`/accounts/{id}/rum/site_info/list`) requires it; only needed for the
+    siteTag lookup below.
+  - **D1 → Read** — the reader-data sanity query.
+
+  No write scopes: the token answers "what is happening", never changes
+  anything. This is the token whose expiry blocked production telemetry
+  queries in daily ops — when it is replaced, give it exactly these scopes
+  and nothing more. (The D1 query can also be run with separate deploy
+  credentials if D1 access must stay off the shared telemetry token.)
 
 Verify a token before blaming the queries:
 
@@ -90,6 +103,12 @@ the budget evaluation below checks out.
 
 **Pages Functions invocations and errors, last 24 hours (GraphQL):**
 
+The dataset is account-level: `pagesFunctionsInvocationsAdaptiveGroups` sits
+under `viewer.accounts` and aggregates every Pages project in the account, so
+scope it with the `scriptName` dimension. Run it once without the `scriptName_eq`
+filter, read the value that corresponds to the `aifocus` project from the
+output, then pin it:
+
 ```sh
 curl -s https://api.cloudflare.com/client/v4/graphql \
   -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
@@ -98,17 +117,33 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
     --arg accountTag "$CF_ACCOUNT_ID" \
     --arg since "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
     --arg until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{query: "query($accountTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { pagesProjects(filter: {projectSlug: \"aifocus\"}) { pagesFunctionsInvocationsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until}) { sum { requests errors } } } } } }", variables: {accountTag: $accountTag, since: $since, until: $until}}')" \
-  | jq '.data.viewer.accounts[0].pagesProjects[0].pagesFunctionsInvocationsAdaptiveGroups[0].sum'
+    '{query: "query($accountTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { pagesFunctionsInvocationsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until}) { dimensions { scriptName } sum { requests errors } } } } }", variables: {accountTag: $accountTag, since: $since, until: $until}}')" \
+  | jq '.data.viewer.accounts[0].pagesFunctionsInvocationsAdaptiveGroups'
 ```
 
+Then re-run with `filter: {datetime_geq: $since, datetime_lt: $until, scriptName_eq: "<value for aifocus>"}`
+and `| jq '.data.viewer.accounts[0].pagesFunctionsInvocationsAdaptiveGroups[0].sum'`.
 A nonzero `errors` sum after a deploy points at a Pages Function; tail it live:
 
 ```sh
 npx wrangler pages deployment tail --project-name aifocus
 ```
 
-**Web Analytics (RUM) — page views and visits, last 24 hours (GraphQL):**
+**Web Analytics (RUM) — page loads and visits, last 24 hours (GraphQL):**
+
+The documented RUM datasets are `rumPageloadEventsAdaptiveGroups`,
+`rumPerformanceEventsAdaptiveGroups` and `rumWebVitalsEventsAdaptiveGroups`
+(under `viewer.accounts`). Filter by this site's `siteTag` — resolve it first
+via REST (scope: Account Settings Read):
+
+```sh
+curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/rum/site_info/list" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  | jq '.result[] | {site_tag, created}'
+```
+
+then query the pageload dataset (`count` is page loads, `sum.visits` is
+visits):
 
 ```sh
 curl -s https://api.cloudflare.com/client/v4/graphql \
@@ -116,10 +151,11 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
   -H "Content-Type: application/json" \
   --data "$(jq -n \
     --arg accountTag "$CF_ACCOUNT_ID" \
+    --arg siteTag "<site_tag from the list above>" \
     --arg since "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
     --arg until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{query: "query($accountTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until}) { dimensions { datetimeFiveMinutes deviceType } sum { pageViews visits } } } } }", variables: {accountTag: $accountTag, since: $since, until: $until}}')" \
-  | jq '.data.viewer.accounts[0].rumAdaptiveGroups'
+    '{query: "query($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumPageloadEventsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until, siteTag_eq: $siteTag}) { dimensions { datetimeFiveMinutes deviceType } count sum { visits } } } } }", variables: {accountTag: $accountTag, siteTag: $siteTag, since: $since, until: $until}}')" \
+  | jq '.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups'
 ```
 
 The beacon itself is injected by the Pages edge; the CSP in `static/_headers`
@@ -139,17 +175,17 @@ npx wrangler d1 execute aifocus-reader --remote \
 
 Run after any production deploy (plain `curl`; this is availability checking,
 not website debugging — for rendered-page debugging use Chrome DevTools MCP per
-`AGENTS.md`):
+`AGENTS.md`). Statuses below were verified live on 2026-12-28:
 
 | Check | Expect |
 | --- | --- |
-| `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/` | `200` |
+| `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://aifoc.us/` | `302` with a Location on this host (the middleware redirects `/` to the newest essay); a `200` here means the redirect plugin is gone |
 | `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/latest-post.txt` | `200` |
 | `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/index.json` | `200` |
 | `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/_fabric-manifest.json` | `200` |
-| `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/api/admin/queue` | `403` (Access-gated; a `200` is an incident) |
+| `curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://aifoc.us/api/admin/queue` | `302` to `aifocus-team.cloudflareaccess.com/cdn-cgi/access/login/...` (Cloudflare Access). Do **not** follow the redirect — the login page answers `200`. Any unauthenticated response from `aifoc.us` itself (`200`, `403`, `5xx`) is an incident: it means the Access application no longer fronts the endpoint |
 | `curl -s -o /dev/null -w '%{http_code}' 'https://aifoc.us/api/reader/state?post=/'` | `400` (`503` means the `READER_DB` binding is broken) |
-| `curl -s -o /dev/null -w '%{http_code} %{content_type}' -H 'Accept: text/markdown' "https://aifoc.us$(curl -s https://aifoc.us/latest-post.txt)"` | `200 text/markdown` |
+| `curl -s -o /dev/null -w '%{http_code} %{content_type}' -H 'Accept: text/markdown' "https://aifoc.us$(curl -s https://aifoc.us/latest-post.txt)"` | `200` with a content type starting `text/markdown` |
 
 The deployment-status query in the previous section doubles as the first smoke
 check: do not poke endpoints until the deploy reports `success`.
@@ -167,12 +203,14 @@ Two kinds exist in this repo, and conflating them is how a budget stops being on
 | Grandfathered assets (`tools/asset-size-baseline.tsv`, currently 29 entries) | may not grow past the recorded byte size — a ratchet that tightens freely and loosens only via `--update` with a stated reason | gate signal 2 |
 | Full gate | six signals (build, asset sizes, unit tests, internal links, stats sync, CSP hashes); fast-tier timeout 180 s, full 600 s; measured ~2.1 s warm / ~7 s cold on the reference VM | `tools/check.conf` |
 
-There is no LCP/INP/CLS budget measured or enforced anywhere in this repo. Do
-not report RUM numbers as "within budget" — Web Analytics publishes page views,
-visits and device/referrer breakdowns, not Core Web Vitals. Evaluating real
-rendering performance is a manual task (Chrome DevTools MCP per `AGENTS.md`),
-and the `/stats/` pipeline tracks longitudinal external metrics, not per-deploy
-budgets.
+This repository enforces no LCP/INP/CLS budget — no tool in the gate measures
+them. Cloudflare Web Analytics, however, does publish Core Web Vitals ([see its
+CWV documentation](https://developers.cloudflare.com/web-analytics/data-metrics/core-web-vitals/)):
+the `rumWebVitalsEventsAdaptiveGroups` GraphQL dataset exposes LCP, INP and CLS
+samples for the deployed site. Use it — or the dashboard — to observe real
+rendering performance across deploys; there is still no automated threshold
+that fails the gate on it. The `/stats/` pipeline tracks longitudinal external
+metrics, not per-deploy budgets.
 
 **Observable only (no automated threshold):** after a deploy, compare the RUM
 query above against the same-length window before the deploy. Page views should
