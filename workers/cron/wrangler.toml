@@ -24,3 +24,14 @@ crons = ["*/15 * * * *"]
 
 [vars]
 SITE_ORIGIN = "https://aifoc.us"
+
+# Keeps console messages and errors, which the daily report reads
+# (docs/observability.md). invocation_logs stays off because it would also store
+# each visitor's IP address and location.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
