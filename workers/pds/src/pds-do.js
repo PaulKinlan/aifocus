@@ -228,7 +228,7 @@ export class AtprotoPds extends DurableObject {
         createdAt: new Date().toISOString(),
       };
       const empty = { dataCid: null, entries: new Map(), recordBlocks: new Map(), mst: await buildMst(new Map()) };
-      const ctx = { did, handle: hostname, privateJwk: keys.privateJwk, publicKeyMultibase: keys.publicKeyMultibase, prevRev: null };
+      const ctx = { did, handle: hostname, privateJwk: keys.privateJwk, publicKeyMultibase: keys.publicKeyMultibase, prevRev: null, prevCommitCid: null };
       const prepared = await this.#prepareCommit(ctx, empty, [{ action: 'create', collection: 'app.bsky.actor.profile', rkey: 'self', record: profile }]);
       const time = new Date().toISOString();
       const frames = this.#tx(() => {
@@ -305,7 +305,8 @@ export class AtprotoPds extends DurableObject {
     const next = await buildMst(nextEntries);
     const rev = nextTid(ctx.prevRev || undefined);
     if (ctx.prevRev && !(rev > ctx.prevRev)) throw new Error(`non-monotonic rev ${rev} <= ${ctx.prevRev}`);
-    const unsigned = { did: ctx.did, version: 3, data: next.rootCid, rev, prev: null };
+    const prevCommit = ctx.prevCommitCid == null ? null : Cid.from(ctx.prevCommitCid);
+    const unsigned = { did: ctx.did, version: 3, data: next.rootCid, rev, prev: prevCommit };
     const sig = await signLowSP256(ctx.privateJwk, encodeDagCbor(unsigned));
     const commitBytes = encodeDagCbor({ ...unsigned, sig });
     const commitCid = await Cid.fromDagCbor(commitBytes);
@@ -326,6 +327,7 @@ export class AtprotoPds extends DurableObject {
       expectedDid: ctx.did,
       publicKeyMultibase: ctx.publicKeyMultibase,
       prevDataCid: repo.mst.rootCid,
+      prevCommitCid: prevCommit,
       ops: firehoseOps,
     });
     const recordBlocks = new Map(repo.recordBlocks);
@@ -406,6 +408,7 @@ export class AtprotoPds extends DurableObject {
         privateJwk: JSON.parse(this.#meta('private_jwk')),
         publicKeyMultibase: ident.publicKeyMultibase,
         prevRev: this.#meta('rev'),
+        prevCommitCid: this.#meta('commit_cid'),
       };
       let prepared;
       try {
