@@ -57,3 +57,7 @@
 - Never put flex classes (`.ui-meta`, `.ui-cluster`, `.ui-form-row`) on prose `<p>` elements containing inline `<code>`, `<a>`, or `<strong>` — use block-flow `.ui-note`.
 - Every `<textarea>` must have a programmatic label (`for=`, wrapping `<label>`, `aria-label`, or `aria-labelledby`).
 - `tests/ui-layout-guard.test.mjs`, `tests/control-contrast.test.mjs`, and `tests/theme-token-drift.test.mjs` run as part of `tests/*.test.mjs` and must stay green.
+
+## Speed
+
+- Before proposing or making a performance change, check it against the rule in `docs/performance.md`. If it does not meet the rule, leave the code alone.

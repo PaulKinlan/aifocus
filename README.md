@@ -129,6 +129,10 @@ Each has its own `wrangler.toml` with deploy steps, and is deployed from its own
 
 For a new environment: create the D1 database and both R2 buckets, deploy `aifocus-mailer` and `aifocus-pds`, apply the migrations (`npx wrangler d1 migrations apply aifocus-reader --remote`), deploy Pages, then deploy `aifocus-cron`. When a change needs a migration, apply it before the code that uses it is deployed. See [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
 
+## Speed
+
+[docs/performance.md](docs/performance.md) says how real-visitor speed is measured each week, and when a speed fix is worth doing.
+
 ## License
 
 `ISC` (see `package.json`), except data reused from other sources: `static/data/radar-*.csv` is [Cloudflare Radar](https://radar.cloudflare.com/) data under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and `static/data/arena-*.csv` is [Arena](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The crawler series, `static/data/crawler-*.csv`, come from the [ua-tracer open dataset](https://uatracer.com/dataset), which is free to use with attribution. `data/stats_web.json` contains data from all three. `tools/stats/series.json` records the license of each reused series.
