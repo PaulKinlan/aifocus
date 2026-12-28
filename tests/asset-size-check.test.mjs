@@ -115,6 +115,38 @@ test("asset-size-check rejects bad flags and malformed or duplicate baselines, a
   }
 });
 
+test("asset-size-check governs only the published-verbatim static trees", () => {
+  const root = makeRepo();
+  try {
+    fs.mkdirSync(path.join(root, "data/browserchanges/weeks"), { recursive: true });
+    fs.mkdirSync(path.join(root, "static"), { recursive: true });
+    fs.mkdirSync(path.join(root, "themes/t/static"), { recursive: true });
+
+    // Generated data outside static/ is not published byte-for-byte by Hugo, so it is
+    // out of scope even when it is tracked and over the limit (gh-82: ledger.json and
+    // weeks/<week>.json are regenerated weekly and grow by design).
+    fs.writeFileSync(path.join(root, "data/browserchanges/ledger.json"), Buffer.alloc(20_000));
+    fs.writeFileSync(path.join(root, "static/in-scope.bin"), Buffer.alloc(20_000));
+    fs.writeFileSync(path.join(root, "themes/t/static/theme-asset.png"), Buffer.alloc(20_000));
+
+    let res = runCheck(root);
+    assert.equal(res.status, 1, res.stdout + res.stderr);
+    assert.match(res.stdout, /FAIL static\/in-scope\.bin/);
+    assert.match(res.stdout, /FAIL themes\/t\/static\/theme-asset\.png/);
+    assert.doesNotMatch(res.stdout, /data\/browserchanges/);
+
+    // --update records only the in-scope files; the generated data file stays unrecorded.
+    res = runCheck(root, ["--update"]);
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    const baseline = fs.readFileSync(path.join(root, "tools/asset-size-baseline.tsv"), "utf8");
+    assert.match(baseline, /^static\/in-scope\.bin\t20000$/m);
+    assert.match(baseline, /^themes\/t\/static\/theme-asset\.png\t20000$/m);
+    assert.doesNotMatch(baseline, /^data\//m);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("asset-size-check refuses to grandfather paths containing tabs or newlines", () => {
   const root = makeRepo();
   try {

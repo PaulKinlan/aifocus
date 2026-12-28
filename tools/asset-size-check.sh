@@ -16,6 +16,11 @@
 # It scans tracked files AND new unignored ones, so an implementer sees a violation in their own
 # worktree instead of handing the merger a gate that goes red only once the file is committed.
 #
+# SCOPE (gh#151): only the trees Hugo publishes verbatim are ratcheted - the root static/ and every
+# theme's static/. Generated data outside those trees is a build input, not a published binary asset.
+# In particular, data/browserchanges/*.json grows on every weekly collection, so ratcheting it would
+# require a baseline-loosening commit every week without detecting a published-asset regression.
+#
 # A FILE WITH A NEWLINE OR A TAB IN ITS PATH CANNOT BE RECORDED IN THE BASELINE (the format is
 # path<TAB>bytes, one record per line), so such a file is never grandfathered: if it is over the limit
 # it is reported as a violation and has to be renamed or optimised. Paths are carried NUL-separated
@@ -70,6 +75,7 @@ case "$MODE" in ""|--update|--list) ;; *) usage; exit 2 ;; esac
 
 # Every path in the tree, tracked or new-and-unignored, NUL-separated so no path can be split.
 # public/ and node_modules/ are gitignored, so --exclude-standard keeps generated output out of this.
+# The scan loop below narrows this list to the published-verbatim static trees (SCOPE above).
 git -C "$ROOT" ls-files --cached --others --exclude-standard -z > "$FILELIST"
 
 # The baseline is read once. A malformed line - no tab, no byte count, or an empty path - is a hard
@@ -132,6 +138,10 @@ unrep_total=0
 unrep_bad=0
 
 while IFS= read -r -d '' f; do
+  case "$f" in
+    static/* | themes/*/static/*) ;;
+    *) continue ;;
+  esac
   n_files=$((n_files + 1))
   size=$(size_of "$ROOT/$f"); [ -n "$size" ] || continue
   if unrepresentable "$f"; then
@@ -265,12 +275,12 @@ awk -v basefile="$BASE_VALID" -v limit="$LIMIT" \
       printf "info %d baseline file(s) shrank - re-run --update to tighten the ratchet\n", shrunk
     }
     if (new_bad > 0 || grown > 0) {
-      printf "asset-size: %d violation(s) (%d new over limit, %d grown) across %d files, %s tracked in total.\n", \
+      printf "asset-size: %d violation(s) (%d new over limit, %d grown) across %d files, %s in the published-verbatim trees in total.\n", \
         new_bad + grown, new_bad, grown, scanned, fmt(total)
       printf "asset-size: optimise the file (or move it out of static/), or record the new size deliberately with: bash tools/asset-size-check.sh --update\n"
       exit 1
     }
-    printf "asset-size: OK - %d files, %s tracked, %d over %s all at or under their recorded size.\n", \
+    printf "asset-size: OK - %d files, %s scanned in the published-verbatim trees, %d over %s all at or under their recorded size.\n", \
       scanned, fmt(total), n_base, fmt(limit)
   }
 ' "$BASE_VALID" "$SCANNED"
