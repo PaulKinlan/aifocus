@@ -114,13 +114,23 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
     $workers: { event: { request: { headers: { "cf-connecting-ip": "192.0.2.1" } } } },
   };
   const { result } = await run({
-    logs: [event, event],
+    logs: [
+      event,
+      event,
+      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-check", status: 500 } },
+      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-autopost", status: 200 } },
+      { $metadata: { service: "aifocus-pds" }, source: { src: "pds", event: "fetch-error", path: "/xrpc/x" } },
+    ],
     http: (query) => {
       const row = hit("/", 522, 6);
       row.dimensions.clientRequestHTTPHost = "www.aifoc.us";
       return query.includes("edgeResponseStatus_geq: 500") ? [row] : [];
     },
   });
-  assert.deepEqual(result.look, ["worker log: 2 aifocus-mailer error send failed"]);
+  assert.deepEqual(result.look, [
+    "worker log: 2 aifocus-mailer send failed",
+    'worker log: 1 aifocus-cron {"at":"aifocus-cron","job":"bluesky-check","status":500}',
+    'worker log: 1 aifocus-pds {"src":"pds","event":"fetch-error","path":"/xrpc/x"}',
+  ]);
   assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);
 });

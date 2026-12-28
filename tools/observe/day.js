@@ -83,18 +83,20 @@ async () => {
         queryId: "aifocus-daily",
         timeframe: { from: now - DAY, to: now },
         view: "events",
-        limit: 200,
+        limit: 1000,
         parameters: {
           datasets: ["cloudflare-workers"],
           filters: [
             { key: "$metadata.service", operation: "in", type: "string", value: WORKERS.join(",") },
-            { key: "$metadata.level", operation: "in", type: "string", value: "error,warn" },
           ],
         },
       },
     });
-    return (reply.result?.events?.events ?? []).map(({ $metadata: m }) => ({
-      text: `${m.service} ${m.level} ${String(m.message ?? m.error ?? "").slice(0, 300)}`,
+    // A message logged as JSON has its fields in `source`, and no level or message.
+    const failed = ({ $metadata: m, source }) =>
+      ["error", "warn"].includes(m.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
+    return (reply.result?.events?.events ?? []).filter(failed).map(({ $metadata: m, source }) => ({
+      text: `${m.service} ${String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300)}`,
     }));
   });
   const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
