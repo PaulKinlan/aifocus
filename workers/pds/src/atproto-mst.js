@@ -637,7 +637,7 @@ export async function buildCommitDiffBlocks({
   return out;
 }
 
-export async function verifyCommitInductive({ commitBytes, blocks, expectedDid, publicKeyMultibase, prevDataCid, ops }) {
+export async function verifyCommitInductive({ commitBytes, blocks, expectedDid, publicKeyMultibase, prevDataCid, prevCommitCid, ops }) {
   const blockMap = toBlockMap(blocks);
   const commitCid = await Cid.fromDagCbor(commitBytes);
   const inMap = blockMap.get(commitCid.toString());
@@ -653,6 +653,13 @@ export async function verifyCommitInductive({ commitBytes, blocks, expectedDid, 
   if (typeof commit.rev !== 'string') throw new Error('commit.rev must be a string');
   if (!('prev' in commit) || (commit.prev !== null && !(commit.prev instanceof Cid))) {
     throw new Error('commit.prev must be present and a CID or null');
+  }
+  if (prevCommitCid !== undefined) {
+    const expectedPrevCommit = prevCommitCid === null ? null : Cid.from(prevCommitCid);
+    const matches = expectedPrevCommit === null
+      ? commit.prev === null
+      : commit.prev instanceof Cid && commit.prev.equals(expectedPrevCommit);
+    if (!matches) throw new Error('commit.prev does not match the expected previous commit');
   }
   if (!(commit.sig instanceof Uint8Array) || commit.sig.length !== 64) throw new Error('commit.sig must be 64 bytes');
 
