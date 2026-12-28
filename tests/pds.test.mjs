@@ -219,12 +219,21 @@ test("CBOR, CAR, and MST inductive commit diff verification", async () => {
   const nextTree = await buildMst(nextEntries);
   const keys = await generateP256SigningKey();
 
+  const previousUnsignedCommit = {
+    did: "did:web:aifoc.us",
+    version: 3,
+    data: prevTree.rootCid,
+    rev: "3k2a000000000",
+    prev: null,
+  };
+  const previousSig = await signLowSP256(keys.privateJwk, encodeDagCbor(previousUnsignedCommit));
+  const previousCommitCid = await Cid.fromDagCbor(encodeDagCbor({ ...previousUnsignedCommit, sig: previousSig }));
   const unsignedCommit = {
     did: "did:web:aifoc.us",
     version: 3,
     data: nextTree.rootCid,
     rev: "3k2b000000000",
-    prev: null,
+    prev: previousCommitCid,
   };
   const sig = await signLowSP256(keys.privateJwk, encodeDagCbor(unsignedCommit));
   const commitBytes = encodeDagCbor({ ...unsignedCommit, sig });
@@ -255,9 +264,23 @@ test("CBOR, CAR, and MST inductive commit diff verification", async () => {
     expectedDid: "did:web:aifoc.us",
     publicKeyMultibase: keys.publicKeyMultibase,
     prevDataCid: prevTree.rootCid,
+    prevCommitCid: previousCommitCid,
     ops,
   });
   assert.equal(verified.ok, true);
+  assert.equal(verified.commit.prev?.toString(), previousCommitCid.toString());
+  await assert.rejects(
+    verifyCommitInductive({
+      commitBytes,
+      blocks: slice,
+      expectedDid: "did:web:aifoc.us",
+      publicKeyMultibase: keys.publicKeyMultibase,
+      prevDataCid: prevTree.rootCid,
+      prevCommitCid: null,
+      ops,
+    }),
+    /commit\.prev does not match the expected previous commit/,
+  );
 
   const car = encodeCar([commitCid], slice);
   const decoded = decodeCar(car);
@@ -392,6 +415,7 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
 
   // Decode commit frames and verify inductively across commits.
   let prevData = null;
+  let prevCommit = null;
   for (const frameBytes of replay) {
     const [hdr, body] = decodeTwoCborItems(frameBytes);
     assert.equal(hdr.op, 1);
@@ -404,10 +428,13 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
         expectedDid: ident.did,
         publicKeyMultibase: ident.publicKeyMultibase,
         prevDataCid: prevData,
+        prevCommitCid: prevCommit,
         ops: body.ops,
       });
       assert.equal(v.ok, true);
+      assert.equal(v.commit.prev?.toString() ?? null, prevCommit?.toString() ?? null);
       prevData = v.commit.data;
+      prevCommit = v.commitCid;
     }
   }
 
@@ -431,9 +458,11 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
     expectedDid: ident.did,
     publicKeyMultibase: ident.publicKeyMultibase,
     prevDataCid: prevData,
+    prevCommitCid: prevCommit,
     ops: liveBody.ops,
   });
   assert.equal(liveVerify.ok, true);
+  assert.equal(liveVerify.commit.prev?.toString(), prevCommit.toString());
   client.close();
 
   // Future cursor receives #info/error frame and closes cleanly.
@@ -457,6 +486,21 @@ test("AtprotoPds firehose subscribeRepos, inductive verification, live broadcast
   ).json();
   assert.equal(postRec.value.text, "Live firehose post");
 
+  // A cold-started DO still links its next signed commit to the persisted head.
+  const afterRestart = await restarted.commitOps(ORIGIN, [
+    {
+      action: "update",
+      collection: "app.bsky.feed.post",
+      rkey: "3k7bb00000002",
+      record: { $type: "app.bsky.feed.post", text: "Updated after restart", createdAt: "2026-12-05T10:05:00.000Z" },
+    },
+  ]);
+  const checkoutRes = await restarted.fetch(new Request(`${ORIGIN}/xrpc/com.atproto.sync.getCheckout?did=did:web:aifoc.us`));
+  const checkout = decodeCar(new Uint8Array(await checkoutRes.arrayBuffer()));
+  assert.equal(checkout.roots[0].toString(), afterRestart.commitCid);
+  const restartedCommit = decodeDagCborExact(checkout.blocks.get(afterRestart.commitCid));
+  assert.equal(restartedCommit.prev?.toString(), commit.commitCid);
+
   // requestCrawl live HTTP error telemetry without SKIP_RELAY_CRAWL.
   const crawlErr = await restarted.requestCrawl(ORIGIN, "https://relay.example.test", async () =>
     new Response(JSON.stringify({ error: "RateLimited", message: "slow down" }), { status: 429, headers: { "content-type": "application/json" } }),
@@ -477,7 +521,9 @@ test("AtprotoPds Standard.site publication record and /.well-known/site.standard
   assert.equal(pub1.record.preferences.showInDiscover, true);
 
   // Idempotent when nothing changed.
+  const revBefore = (await pds.getIdentity(ORIGIN)).rev;
   const pub2 = await pds.ensurePublication(ORIGIN);
+  assert.equal((await pds.getIdentity(ORIGIN)).rev, revBefore, "no new commit (#132)");
   assert.equal(pub2.created, false);
   assert.equal(pub2.uri, pub1.uri);
   assert.equal(pub2.cid, pub1.cid);
@@ -497,4 +543,28 @@ test("AtprotoPds Standard.site publication record and /.well-known/site.standard
   assert.match(wk.headers.get("content-type"), /^text\/plain/);
   assert.equal(wk.headers.get("access-control-allow-origin"), "*");
   assert.equal(await wk.text(), pub1.uri);
+});
+
+test("AtprotoPds: concurrent publication and profile updates do not overwrite each other (#137)", async () => {
+  const { pds, sql } = await makePds();
+  await pds.ensureInitialized(ORIGIN);
+  const pubs = await Promise.all([pds.ensurePublication(ORIGIN), pds.ensurePublication(ORIGIN)]);
+  assert.equal(pubs[0].uri, pubs[1].uri);
+
+  await Promise.all([
+    pds.updateProfile(ORIGIN, { displayName: "New name" }),
+    pds.updateProfile(ORIGIN, { description: "New description" }),
+  ]);
+  const profile = await pds.getProfile(ORIGIN);
+  assert.deepEqual([profile.displayName, profile.description], ["New name", "New description"]);
+
+  // A record whose key was never saved is adopted, not duplicated.
+  sql.exec("DELETE FROM meta WHERE key = 'standard_pub_rkey'");
+  assert.equal((await pds.ensurePublication(ORIGIN)).uri, pubs[0].uri);
+  assert.equal((await pds.getIdentity(ORIGIN)).publicationUri, pubs[0].uri);
+
+  // A refused update leaves no image behind.
+  const image = { mimeType: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+  await assert.rejects(pds.updateProfile(ORIGIN, { avatar: image, banner: { mimeType: "text/html", bytes: image.bytes } }));
+  assert.equal(sql.exec("SELECT COUNT(*) AS n FROM blobs").one().n, 0);
 });

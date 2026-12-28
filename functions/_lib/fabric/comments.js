@@ -507,15 +507,19 @@ export async function publishInboxMessageToEssay({ db, actor, threadId, messageI
     vals.push(targetParentId);
   }
 
-  await db.batch([
+  // The first statement claims the message; the others are one transaction with
+  // it. When two publishes race, the second changes nothing and `claimed` is 0.
+  const claimedByUs = "EXISTS (SELECT 1 FROM fabric_inbox_messages WHERE id = ? AND annotation_id = ?)";
+  const [claimed] = await db.batch([
+    db
+      .prepare("UPDATE fabric_inbox_messages SET annotation_id = ? WHERE id = ? AND annotation_id IS NULL")
+      .bind(newAnnotationId, messageId),
     db
       .prepare(
-        `INSERT INTO annotations (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
+        `INSERT INTO annotations (${cols.join(", ")})
+         SELECT ${cols.map(() => "?").join(", ")} WHERE ${claimedByUs}`,
       )
-      .bind(...vals),
-    db
-      .prepare("UPDATE fabric_inbox_messages SET annotation_id = ? WHERE id = ?")
-      .bind(newAnnotationId, messageId),
+      .bind(...vals, messageId, newAnnotationId),
     db
       .prepare("UPDATE fabric_inbox_threads SET updated_at = ? WHERE id = ?")
       .bind(now, threadId),
@@ -526,8 +530,12 @@ export async function publishInboxMessageToEssay({ db, actor, threadId, messageI
       before: { messageId },
       after: { threadId, post: thread.source_post, parentId: targetParentId },
       now,
+      onlyIf: { sql: claimedByUs, params: [messageId, newAnnotationId] },
     }),
   ]);
+  if (!(claimed?.meta?.changes ?? claimed?.changes ?? 0)) {
+    return { ok: false, status: 409, error: "Message is already published on the essay" };
+  }
 
   return { ok: true, threadId, messageId, annotationId: newAnnotationId };
 }

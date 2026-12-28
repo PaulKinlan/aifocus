@@ -22,11 +22,4 @@
 {{ end -}}
 ---
 
-{{- $fabricHref := "/_fabric" -}}
-{{- if eq .Section "stats" }}{{ $fabricHref = "/stats/_fabric" }}{{- else if eq .Section "browser-changes" }}{{ $fabricHref = "/browser-changes/_fabric" }}{{- end }}
-{{- with .OutputFormats.Get "html" }}
-Canonical: {{ .Permalink }}
-{{- end }}
-Fabric: https://aifoc.us{{ $fabricHref }}
-Comment / feedback (no account needed): POST plain text to https://aifoc.us{{ $fabricHref }}/inbox (mention this page URL; add "Reply-To: https://example.com/hook" for owner replies).
-Suggest edits (no account needed): POST plain text or JSON to https://aifoc.us{{ $fabricHref }}/pull-requests.
+{{ partial "fabric-markdown-footer.md" . }}

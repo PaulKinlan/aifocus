@@ -18,6 +18,7 @@ export const VALID_PR_ACTIONS = new Set([
   "github_pr",
 ]);
 const MAX_ANSWER_CHARS = 4000;
+const DECIDED_PR_STATUSES = ["accepted", "merged"];
 const VALID_REPLY_ROLES = new Set(["owner", "agent"]);
 
 // Constant-time string equality over SHA-256 digests so comparison does not
@@ -93,6 +94,7 @@ export async function forwardToAgentWebhook(
       headers,
       body,
     });
+    if (!res?.ok) console.warn("fabric agent webhook refused:", `HTTP ${res?.status}`);
     return Boolean(res?.ok);
   } catch (err) {
     console.warn("fabric agent webhook failed:", err?.message ?? err);
@@ -205,6 +207,7 @@ export async function mutateFabricPr({
   id,
   action,
   answer = "",
+  byAgent = false,
   fetchImpl = fetch,
 }) {
   if (!Number.isFinite(id) || id <= 0 || !VALID_PR_ACTIONS.has(action)) {
@@ -282,14 +285,17 @@ export async function mutateFabricPr({
     return { ok: true, id, listed: Boolean(listed) };
   }
 
-  await db.batch([
-    db
-      .prepare(
-        `UPDATE fabric_pull_requests
-         SET status = ?, answer = ?, updated_at = ?, reviewed_by = ?, reviewed_at = ?
-         WHERE id = ?`,
-      )
-      .bind(action, said || null, now, actor, now, id),
+  // Agents may close and reopen, but not undo a decision Paul made in /admin/.
+  // The status is tested in the statements too, so a decision made while this
+  // request runs still wins. An existing answer stays unless a new one is given.
+  const decided = {
+    ok: false,
+    status: 409,
+    error: "This pull request is already accepted or merged. Only Paul can change it, in /admin/.",
+  };
+  if (byAgent && DECIDED_PR_STATUSES.includes(pr.status)) return decided;
+  const undecided = `status NOT IN (${DECIDED_PR_STATUSES.map((s) => `'${s}'`).join(", ")})`;
+  const [, updated] = await db.batch([
     adminActionStmt(db, {
       actor,
       action: `fabric_pr_${action}`,
@@ -297,8 +303,19 @@ export async function mutateFabricPr({
       before: { status: pr.status },
       after: { status: action },
       now,
+      ...(byAgent
+        ? { onlyIf: { sql: `EXISTS (SELECT 1 FROM fabric_pull_requests WHERE id = ? AND ${undecided})`, params: [id] } }
+        : {}),
     }),
+    db
+      .prepare(
+        `UPDATE fabric_pull_requests
+         SET status = ?, answer = COALESCE(?, answer), updated_at = ?, reviewed_by = ?, reviewed_at = ?
+         WHERE id = ?${byAgent ? ` AND ${undecided}` : ""}`,
+      )
+      .bind(action, said || null, now, actor, now, id),
   ]);
+  if (!(updated?.meta?.changes ?? updated?.changes ?? 0)) return decided;
   const webhookDelivered = await sendPullOutcome({
     origin,
     pr,

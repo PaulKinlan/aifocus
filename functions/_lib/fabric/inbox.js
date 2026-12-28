@@ -2,10 +2,13 @@
 // Supports Reply-To webhook verification with strict SSRF protection,
 // D1 persistence, atomic per-IP rate limiting, and ETag/304 thread polling.
 
+import { negotiate } from "../accept.js";
 import { askArchive } from "../ai-search.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
+import { readBoundedBytes } from "../read-bounded.js";
 import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
+import { recordAgent } from "../telemetry.js";
 import { forwardToAgentWebhook } from "./admin.js";
 import { resolveContributorAgent } from "./agents.js";
 import {
@@ -24,7 +27,6 @@ import {
   countFabricEvents,
   isPublicWebhookUrl,
   plain,
-  prefersJson,
   recordFabricEvent,
   reserveFabricSlot,
   runAfterResponse,
@@ -58,39 +60,9 @@ function forbiddenWebhookHosts(origin) {
   }
 }
 
-async function readBoundedResponseText(res, maxBytes) {
-  const cl = Number(res?.headers?.get?.("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  if (res?.body && typeof res.body.getReader === "function") {
-    const reader = res.body.getReader();
-    const chunks = [];
-    let total = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
-        total += chunk.byteLength;
-        if (total > maxBytes) {
-          await reader.cancel().catch(() => {});
-          return null;
-        }
-        chunks.push(chunk);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    const merged = new Uint8Array(total);
-    let offset = 0;
-    for (const c of chunks) {
-      merged.set(c, offset);
-      offset += c.byteLength;
-    }
-    return new TextDecoder().decode(merged);
-  }
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new TextDecoder().decode(buf);
+async function readBoundedText(source, maxBytes) {
+  const bytes = await readBoundedBytes(source, maxBytes);
+  return bytes && new TextDecoder().decode(bytes);
 }
 
 export const FABRIC_INBOX_SYSTEM_PROMPT = [
@@ -141,7 +113,7 @@ export async function verifyWebhookChallenge(
       }),
     });
     if (!res.ok) return { verified: false, reason: `http_${res.status}` };
-    const text = await readBoundedResponseText(res, MAX_CHALLENGE_RESPONSE_BYTES);
+    const text = await readBoundedText(res, MAX_CHALLENGE_RESPONSE_BYTES);
     if (text === null) {
       return { verified: false, reason: "response_too_large" };
     }
@@ -174,14 +146,6 @@ export async function verifyWebhookChallenge(
   }
 }
 
-async function readBoundedText(request, maxBytes) {
-  const cl = Number(request.headers.get("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new TextDecoder().decode(buf);
-}
-
 export async function generateGroundedReply({
   env,
   origin = "https://aifoc.us",
@@ -190,7 +154,9 @@ export async function generateGroundedReply({
   history = [],
   message = "",
   fetchImpl = fetch,
+  trace = {},
 }) {
+  trace.tools = [];
   const cleanMessage = stripReplyToLines(message).slice(0, MAX_AI_MESSAGE_CHARS);
   const pack = await loadGroundingPack(env, origin, manifest);
   const corpusConfigured = Boolean(
@@ -250,6 +216,7 @@ export async function generateGroundedReply({
             const remaining = MAX_TOOL_CALLS_PER_TURN - toolCallsUsed;
             const calls = rawCalls.slice(0, remaining);
             toolCallsUsed += calls.length;
+            trace.tools.push(...calls.map((call) => call?.function?.name || "unknown"));
             messages.push({
               role: "assistant",
               content: stripDsmlMarkup(typeof assistantMsg?.content === "string" ? assistantMsg.content : ""),
@@ -278,7 +245,10 @@ export async function generateGroundedReply({
           }
 
           const text = extractAiText(out);
-          if (text) return text;
+          if (text) {
+            trace.source = "main model";
+            return text;
+          }
           break;
         }
 
@@ -292,7 +262,10 @@ export async function generateGroundedReply({
             reasoning_effort: reasoningEffort,
           });
           const finalText = extractAiText(finalOut);
-          if (finalText) return finalText;
+          if (finalText) {
+            trace.source = "main model";
+            return finalText;
+          }
         }
       } catch (err) {
         console.warn(`fabric inbox workers-ai (${primaryModel}) failed:`, err?.message ?? err);
@@ -324,7 +297,10 @@ export async function generateGroundedReply({
         temperature: 0.2,
       });
       const text = extractAiText(out);
-      if (text) return text;
+      if (text) {
+        trace.source = "fallback model";
+        return text;
+      }
     } catch (err) {
       console.warn(`fabric inbox workers-ai (${FALLBACK_INBOX_MODEL}) failed:`, err?.message ?? err);
     }
@@ -340,12 +316,16 @@ export async function generateGroundedReply({
         6,
         { fetchImpl },
       );
-      if (result?.answer?.trim()) return result.answer.trim();
+      if (result?.answer?.trim()) {
+        trace.source = "search answer";
+        return result.answer.trim();
+      }
     } catch (err) {
       console.warn("fabric inbox ai-search failed:", err?.message ?? err);
     }
   }
 
+  trace.source = "no answer";
   return "Received. Your message has been saved for Paul to review. Automated reply is unavailable right now.";
 }
 
@@ -473,6 +453,8 @@ export async function handleInboxPost({
     86_400_000,
     now,
   );
+  const trace = { source: "daily limit reached" };
+  const started = Date.now();
   const reply = aiSlot.ok
     ? await generateGroundedReply({
         env,
@@ -482,8 +464,24 @@ export async function handleInboxPost({
         history,
         message: cleanMessage,
         fetchImpl,
+        trace,
       })
     : "Received. Your message has been saved for Paul to review.";
+
+  recordAgent(env, request, {
+    name: existingThread ? "inbox follow-up" : "inbox message",
+    outcome: trace.source,
+    // Not the message itself: that is in D1, where the owner page reads it.
+    detail: JSON.stringify({
+      scope,
+      signedIn: Boolean(agent),
+      tools: trace.tools ?? [],
+      webhook: webhookNote.replace(/^\s*(?:Note: )?/, "").slice(0, 120),
+      sent: cleanMessage.length,
+      answered: reply.length,
+    }),
+    ms: Date.now() - started,
+  });
 
   if (!existingThread) {
     await db
@@ -656,7 +654,7 @@ export async function handleInboxGet({ request, env, scope, threadId }) {
     );
   }
 
-  if (prefersJson(request)) {
+  if (negotiate(request, ["json", "text"]) === "json") {
     return json(
       {
         id: thread.id,

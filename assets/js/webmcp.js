@@ -5,6 +5,7 @@
 // in the browser can contact Paul and explore the article catalogue.
 
 import { articleFetchPath, findArticle } from "./article-url.js";
+import { reportCalls } from "./page-reports.js";
 import { loadArticleIndex, searchSite } from "./site-search.js";
 
 const OWNER_EMAIL = "paul@aifoc.us";
@@ -20,6 +21,34 @@ const textResult = (text) => ({ content: [{ type: "text", text }] });
 const clampedLimit = (value, fallback, max) => {
   const parsed = Number.parseInt(value, 10);
   return Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), max) : fallback;
+};
+
+// What the user is asked to approve before propose_fabric_change posts. It is
+// built from the same `changes` array that is sent, and the file list comes
+// before the model-written note, so the note cannot stand in for the payload.
+// Browsers cut long dialogs off (Chrome at about 2,000 characters), so every
+// part is bounded and a call with more files than can be listed is refused.
+const MAX_CONFIRM_CHANGES = 5;
+const visible = (text, max) => {
+  const shown = String(text)
+    .replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, (ch) => (ch === "\n" ? "\u23ce" : ch === "\t" ? " " : `\\u{${ch.codePointAt(0).toString(16)}}`));
+  return shown.length > max ? `${shown.slice(0, max)}\u2026 (${shown.length - max} more characters)` : shown;
+};
+export const describeFabricChange = ({ prefix, note, changes = [] }) => {
+  const files = changes.map((c, i) => {
+    const lines = [`${i + 1}. ${visible(c.path, 100)}`];
+    if (c.new === null) lines.push("   Deletes the file.");
+    else if (typeof c.old === "string") lines.push(`   Old: ${visible(c.old, 60)}`);
+    if (typeof c.new === "string") {
+      lines.push(`   ${typeof c.old === "string" ? "New" : "Whole file"}: ${visible(c.new, 60)}`);
+    }
+    return lines.join("\n");
+  });
+  return [
+    `Submit a Fabric pull request to ${prefix}/_fabric/pull-requests?`,
+    files.length ? `It edits ${files.length} file(s) or passage(s):\n${files.join("\n")}` : "It contains no file edits.",
+    `Note: ${visible(note, 200)}`,
+  ].join("\n\n");
 };
 
 const extractArticleText = (html) => {
@@ -39,7 +68,9 @@ const extractArticleText = (html) => {
 // objects so tests can call each execute() with wrong-typed arguments the
 // way a non-conforming agent would (aifocus-mbs0).
 export const registerTools = (modelContext) => {
-  modelContext.registerTool({
+  const register = (tool) => modelContext.registerTool(reportCalls(tool));
+
+  register({
     name: "contact_paul",
     description:
       "Compose an email to Paul Kinlan (the author of aifoc.us) at " +
@@ -92,7 +123,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "list_articles",
     description:
       "List essays published on aifoc.us, most recent first. Use this to " +
@@ -123,7 +154,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "search_articles",
     description:
       "Search essays on aifoc.us. Uses the site's AI Search index over the " +
@@ -167,7 +198,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "read_article",
     description:
       "Fetch the full text of a published article on aifoc.us given its URL " +
@@ -258,7 +289,7 @@ export const registerTools = (modelContext) => {
     return chosen === "/" ? "" : chosen;
   };
 
-  modelContext.registerTool({
+  register({
     name: "inspect_fabric",
     description:
       "Inspect the Fabric protocol discovery document for aifoc.us or one of its scoped sub-apps " +
@@ -293,7 +324,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "send_fabric_feedback",
     description:
       "Send a plain-text message or question to the aifoc.us Fabric inbox. " +
@@ -352,7 +383,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "propose_fabric_change",
     description:
       "Submit a pull request to the aifoc.us Fabric endpoint. Accepts a note and optional " +
@@ -415,12 +446,14 @@ export const registerTools = (modelContext) => {
           );
         }
       }
-      const approved = await agent.requestUserInteraction(async () => {
-        const count = Array.isArray(changes) ? changes.length : 0;
-        return window.confirm(
-          `Submit a Fabric pull request to ${prefix}/_fabric/pull-requests (${count} file edit(s))?\n\n${note}`,
+      if (changes && changes.length > MAX_CONFIRM_CHANGES) {
+        return textResult(
+          `Too many changes: propose_fabric_change accepts up to ${MAX_CONFIRM_CHANGES} edits at a time, so the user can review each one. Split the proposal.`,
         );
-      });
+      }
+      const approved = await agent.requestUserInteraction(async () =>
+        window.confirm(describeFabricChange({ prefix, note, changes })),
+      );
       if (!approved) {
         return textResult("User declined to submit the Fabric pull request.");
       }

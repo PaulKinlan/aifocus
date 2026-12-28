@@ -4,6 +4,7 @@
 //   /stats/_fabric*
 //   /browser-changes/_fabric*
 
+import { negotiate } from "../accept.js";
 import { verifyAccess } from "../access.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
@@ -45,13 +46,12 @@ import {
   estimateTokens,
   firstLineTitle,
   plain,
-  prefersHtml,
-  prefersJson,
-  prefersMarkdown,
   reserveFabricSlot,
   runAfterResponse,
   UUID_RE,
 } from "./security.js";
+import { readBoundedBytes } from "../read-bounded.js";
+import { recordAgent } from "../telemetry.js";
 import {
   applyChanges,
   isPathInScope,
@@ -112,14 +112,6 @@ function decodeRepoPath(raw) {
   } catch {
     return null;
   }
-}
-
-async function readBoundedBytes(request, maxBytes) {
-  const cl = Number(request.headers.get("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new Uint8Array(buf);
 }
 
 function parsePrPayload(text) {
@@ -379,6 +371,8 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
     return json({ error: "Describe what should change in `note`, or provide `changes`." }, 400);
   }
 
+  // Checked here to refuse early, and again inside the INSERT below, which is
+  // what holds the cap when submissions arrive together.
   const openCountRow = await db
     .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE status = 'open'")
     .first();
@@ -431,7 +425,8 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
     .prepare(
       `INSERT INTO fabric_pull_requests
        (public_id, code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, author_user_id, author_agent_id, author_agent_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE (SELECT COUNT(*) FROM fabric_pull_requests WHERE status = 'open') < ?`,
     )
     .bind(
       publicId,
@@ -451,10 +446,19 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       now,
       back.webhook,
       back.secret,
+      MAX_OPEN_PRS,
     )
     .run();
+  if (!(inserted?.meta?.changes ?? inserted?.changes ?? 0)) {
+    return json({ error: "Too many open pull requests right now" }, 429);
+  }
 
   const id = inserted?.meta?.last_row_id ?? null;
+  recordAgent(env, request, {
+    name: "pull request",
+    outcome: screen,
+    detail: JSON.stringify({ scope, id, signedIn: Boolean(agent), hasPatch: Boolean(patchText) }),
+  });
   const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
 
   await runAfterResponse(waitUntil, async () => {
@@ -543,7 +547,8 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
     return json({ error: "No such pull request" }, 404);
   }
 
-  if (prefersHtml(request)) {
+  const wanted = negotiate(request, ["json", "html", "markdown"]);
+  if (wanted === "html") {
     const owner = await verifyAccess(request, env).catch(() => null);
     return renderPullStatusHtml({
       origin: new URL(request.url).origin,
@@ -553,7 +558,7 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
     });
   }
 
-  if (prefersMarkdown(request)) {
+  if (wanted === "markdown") {
     const title = firstLineTitle(plain(pr.note));
     const lines = [
       `# Fabric PR #${pr.id}: ${title}`,
@@ -631,11 +636,12 @@ export async function handleFabricRequest(context) {
     const essaysInfo = scope === "/" ? await loadRecentEssays(env, origin) : { count: 0, recent: [] };
     const payload = buildDiscoveryPayload(origin, scope, manifest, essaysInfo);
     const extra = { Vary: "Accept", ...corsHeaders(request, { isHtml: false }) };
-    if (prefersJson(request)) {
+    const wanted = negotiate(request, ["json", "markdown", "text"]);
+    if (wanted === "json") {
       return json(payload, 200, extra);
     }
     const textBody = `${payload.help}\n`;
-    if (prefersMarkdown(request)) {
+    if (wanted === "markdown") {
       return applySecurityHeaders(
         new Response(textBody, {
           status: 200,
@@ -667,11 +673,9 @@ export async function handleFabricRequest(context) {
 
   // GET <scope>/_fabric/fork
   if (subpath === "fork" && method === "GET") {
-    const wantsMarkdown = prefersMarkdown(request);
-    const wantsText =
-      /\btext\/plain\b/i.test(request.headers.get("Accept") || "") &&
-      !prefersHtml(request) &&
-      !wantsMarkdown;
+    const wanted = negotiate(request, ["html", "markdown", "text"]);
+    const wantsMarkdown = wanted === "markdown";
+    const wantsText = wanted === "text";
     return renderForkHtml({
       origin,
       scope,
@@ -911,6 +915,7 @@ export async function handleFabricRequest(context) {
         actor: auth.actor,
         id: Number.parseInt(body?.id, 10),
         action,
+        byAgent: true,
       });
       if (!result.ok) {
         return json({ error: result.error }, result.status || 400, adminHeaders);

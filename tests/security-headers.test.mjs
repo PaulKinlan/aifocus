@@ -302,6 +302,12 @@ test("cache headers: built output keeps every fingerprinted JS/CSS file under /a
   }
 });
 
+test("every _headers line fits the 2,000 characters Pages reads; it silently ignores a longer one", () => {
+  const lines = fs.readFileSync(new URL("../static/_headers", import.meta.url), "utf8").split("\n");
+  const long = lines.flatMap((line, i) => (line.length > 2000 ? [`line ${i + 1}: ${line.length} characters`] : []));
+  assert.deepEqual(long, []);
+});
+
 test("permission-replay-debugger route scopes Permissions-Policy to its embedded worker origin", () => {
   const block = headerBlock("/labs/delegated-authority/permission-replay-debugger/*");
   assert.equal(

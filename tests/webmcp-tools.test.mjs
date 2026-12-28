@@ -198,3 +198,37 @@ test("propose_fabric_change validates inputs and posts PR after confirmation", a
   );
   assert.equal(calls.confirm.length, 1);
 });
+
+test("propose_fabric_change shows the files and edits, bounded, before the note (#115)", async () => {
+  const propose = tools.get("propose_fabric_change");
+  const changes = [
+    { path: "content/posts/a.md", old: "safe", new: "x\u202eevil" + "y".repeat(5000) },
+    { path: "functions/_middleware.js", new: null },
+    { path: "layouts/new.html", new: "<b>hi</b>" },
+  ];
+  const calls = await withWindow(
+    () => true,
+    () => propose.execute({ note: `Fix typo ${"n".repeat(5000)}`, changes }, approvingAgent),
+  );
+  const [text] = calls.confirm;
+  for (const { path } of changes) assert.ok(text.includes(path), path);
+  assert.ok(text.includes("Old: safe"));
+  assert.ok(text.includes("x\\u{202e}evil"), "hidden characters are shown");
+  assert.ok(text.includes("Deletes the file."));
+  assert.ok(text.includes("Whole file: <b>hi</b>"));
+  assert.ok(text.indexOf("layouts/new.html") < text.indexOf("Note: Fix typo"));
+  assert.ok(text.length < 2000, `dialog is ${text.length} characters`);
+
+  const longest = Array.from({ length: 5 }, () => ({ path: "p".repeat(500), old: "o".repeat(500), new: "n".repeat(500) }));
+  const bounded = await withWindow(() => false, () => propose.execute({ note: "n".repeat(900), changes: longest }, approvingAgent));
+  assert.ok(bounded.confirm[0].length < 2000, `dialog is ${bounded.confirm[0].length} characters`);
+
+  const refused = await withWindow(
+    () => assert.fail("must not prompt"),
+    async () => {
+      const many = Array.from({ length: 6 }, (_, i) => ({ path: `f${i}.md`, new: "x" }));
+      assert.match(resultText(await propose.execute({ note: "Fix", changes: many }, approvingAgent)), /Too many changes/);
+    },
+  );
+  assert.equal(refused.confirm.length, 0);
+});

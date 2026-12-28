@@ -69,8 +69,12 @@ export async function requireAdmin(request, env, { sameOrigin = false, needDb = 
 }
 
 export async function auditAdminAction(db, entry) {
-  if (!db) return;
-  await db.batch([adminActionStmt(db, entry)]).catch(() => {});
+  try {
+    await db.batch([adminActionStmt(db, entry)]);
+  } catch (err) {
+    // The PDS change has already been made, so report it rather than fail it.
+    console.error("admin audit row not written:", entry?.action, entry?.subject, err?.message ?? err);
+  }
 }
 
 export function pdsErrorResponse(err) {

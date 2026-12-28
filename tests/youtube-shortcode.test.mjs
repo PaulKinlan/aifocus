@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parse } from "parse5";
+import { lookup } from "../tools/youtube-meta.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (rel) => readFileSync(`${root}/${rel}`, "utf8");
@@ -29,6 +30,21 @@ test("main.css sizes .youtube via aspect-ratio (--yt-aspect, 16 / 9) without the
   const css = read("themes/aifocustheme/assets/css/main.css");
   assert.match(css, /\.youtube\s*\{[^}]*aspect-ratio:\s*var\(--yt-aspect,\s*16\s*\/\s*9\)/s);
   assert.doesNotMatch(css, /padding-bottom:\s*56\.25%/);
+});
+
+test("the shortcode makes no network request during the build", () => {
+  assert.doesNotMatch(read("layouts/shortcodes/youtube.html"), /GetRemote/);
+});
+
+test("youtube-meta reads the video's own size, and falls back to oEmbed", async () => {
+  const json = (body) => new Response(JSON.stringify(body));
+  const full = await lookup("abcdefghijk", async () =>
+    json({ videoDetails: { title: "A" }, streamingData: { adaptiveFormats: [{ width: 1080, height: 1920 }] } }));
+  assert.deepEqual(full, { width: 1080, height: 1920, title: "A" });
+  const fallback = await lookup("abcdefghijk", async (url) =>
+    url.includes("oembed") ? json({ width: 1280, height: 720, title: "B" }) : new Response("", { status: 403 }));
+  assert.deepEqual(fallback, { width: 1280, height: 720, title: "B" });
+  assert.equal(await lookup("abcdefghijk", async () => { throw new Error("offline"); }), null);
 });
 
 test("every built YouTube embed uses .youtube, privacy-enhanced domain, lazy loading, and native aspect ratio", () => {
@@ -58,13 +74,12 @@ test("every built YouTube embed uses .youtube, privacy-enhanced domain, lazy loa
       assert.match(parentClass, /\byoutube\b/, `${file}: YouTube wrapper for ${vid} missing .youtube class`);
       assert.doesNotMatch(parentStyle, /min-height:\s*14rem/, `${file}: YouTube wrapper for ${vid} collapsed to min-height: 14rem`);
 
-      if (youtubeMeta[vid]) {
-        const expected = new RegExp(`--yt-aspect:\\s*${youtubeMeta[vid].width}\\s*/\\s*${youtubeMeta[vid].height}\\b`);
-        assert.ok(
-          expected.test(parentStyle) || parentStyle.includes("height:"),
-          `${file}: YouTube wrapper for ${vid} expected ${expected}, got style=${JSON.stringify(parentStyle)}`,
-        );
-      }
+      assert.ok(youtubeMeta[vid], `${file}: ${vid} is not in data/youtube.json; run: node tools/youtube-meta.mjs ${vid}`);
+      const expected = new RegExp(`--yt-aspect:\\s*${youtubeMeta[vid].width}\\s*/\\s*${youtubeMeta[vid].height}\\b`);
+      assert.ok(
+        expected.test(parentStyle) || parentStyle.includes("height:"),
+        `${file}: YouTube wrapper for ${vid} expected ${expected}, got style=${JSON.stringify(parentStyle)}`,
+      );
     }
   }
 

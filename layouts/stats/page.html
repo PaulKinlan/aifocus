@@ -3,15 +3,12 @@
        data/statsreports/<run_date>.json through the stats-chart and stats-table
        shortcodes. See "The monthly report" in tools/stats/README.md. */ -}}
 <style>
+/* Colours come from data/statsreportpalette.json, which tools/stats/render-png.mjs
+   also reads for the feed and email charts. */
 .sr-report {
-  --sr-bg: light-dark(#fdfcf8, #1c1a17);
-  --sr-ink: light-dark(#191919, #e8e4dc);
-  --sr-soft: light-dark(#666666, #aaaaaa);
-  --sr-grid: light-dark(#e7e3d8, #332f2a);
-  --sr-axis: light-dark(#b5b0a2, #5c564d);
-  --sr-accent: light-dark(#257de0, #338ced);
-  --sr-second: light-dark(#f47230, #e76624);
-  --sr-muted: light-dark(#a39f94, #7d776c);
+{{- range $name, $c := site.Data.statsreportpalette }}
+  {{ printf "--sr-%s: light-dark(%s, %s);" $name $c.light $c.dark | safeCSS }}
+{{- end }}
 }
 .sr-breadcrumb { font-size: .85rem; margin: 0 0 1rem; }
 .sr-report h1 { line-height: 1.15; text-wrap: balance; }

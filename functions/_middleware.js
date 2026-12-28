@@ -7,16 +7,12 @@
 //   headers so agents can discover it.
 // - Always append `Vary: Accept` so caches don't cross-contaminate variants.
 
-const MARKDOWN_TYPES = new Set([
-  "text/markdown",
-  "text/x-markdown",
-  "application/markdown",
-]);
-
+import { MARKDOWN_TYPES, explicitQuality, parseAccept } from "./_lib/accept.js";
 import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
 import { fabric, suggestedEdits } from "./_lib/fabric/plugin.js";
 import { compose } from "./_lib/plugins.js";
+import { telemetry } from "./_lib/telemetry.js";
 
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
@@ -81,42 +77,11 @@ function estimateTokens(text) {
   return Math.ceil(text.length / 4);
 }
 
-function parseAccept(header) {
-  if (!header) return [];
-  return header
-    .split(",")
-    .map((part) => {
-      const [type, ...params] = part.trim().split(";").map((s) => s.trim());
-      let q = 1;
-      for (const p of params) {
-        const [k, v] = p.split("=");
-        if (k === "q") {
-          const parsed = parseFloat(v);
-          if (!Number.isNaN(parsed)) q = parsed;
-        }
-      }
-      return { type: type.toLowerCase(), q };
-    })
-    .filter((e) => e.type)
-    .sort((a, b) => b.q - a.q);
-}
-
+// Markdown must be asked for by name, with a quality strictly greater than
+// HTML's, so ordinary browsers (which send `*/*` or list HTML first) keep
+// getting HTML. A type refused with q=0 has quality 0 and never wins.
 function prefersMarkdown(header) {
-  const entries = parseAccept(header);
-  if (entries.length === 0) return false;
-  let markdownQ = -1;
-  let htmlQ = -1;
-  for (const { type, q } of entries) {
-    if (MARKDOWN_TYPES.has(type) && q > markdownQ) markdownQ = q;
-    if ((type === "text/html" || type === "application/xhtml+xml") && q > htmlQ) {
-      htmlQ = q;
-    }
-  }
-  if (markdownQ < 0) return false;
-  // Require markdown to be explicitly requested with a q-value strictly greater
-  // than html so that ordinary browsers (which send `*/*` or html-first) keep
-  // getting html.
-  return markdownQ > htmlQ;
+  return explicitQuality(header, "markdown") > explicitQuality(header, "html");
 }
 
 // Defense-in-depth path safety guard.
@@ -389,6 +354,7 @@ const pageHeaders = () => async (request, { url }, next) => {
 
 // In order, outermost first. See _lib/plugins.js for how to write one.
 const plugins = [
+  telemetry(),
   suggestedEdits({ isEssay: isEssayPath }),
   fabric(),
   latestEssay(),

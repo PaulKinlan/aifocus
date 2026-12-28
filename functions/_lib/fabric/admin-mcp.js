@@ -7,7 +7,9 @@
 // request as merged or sending it to GitHub stays in /admin/#fabric.
 
 import { verifyAccessClaims } from "../access.js";
+import { applySecurityHeaders } from "../headers.js";
 import { json } from "../reader.js";
+import { recordAgent } from "../telemetry.js";
 import { fetchFabricPatch, fetchFabricQueue, mutateFabricPr, replyToFabricThread } from "./admin.js";
 import { readCommentThread, replyToCommentThread } from "./comments.js";
 
@@ -124,7 +126,7 @@ async function callTool(name, args, { db, env, origin, fetchImpl }) {
       );
     case "set_pr_status": {
       if (args.status !== "open" && args.status !== "closed") throw new Error("`status` must be open or closed");
-      const result = await mutateFabricPr({ db, env, origin, actor: ACTOR, id: Number(args.id), action: args.status, fetchImpl });
+      const result = await mutateFabricPr({ db, env, origin, actor: ACTOR, id: Number(args.id), action: args.status, byAgent: true, fetchImpl });
       return { ...finish(result), status: args.status };
     }
     case "read_comment_thread":
@@ -172,7 +174,7 @@ export async function handleFabricAdminMcp({ request, env, fetchImpl = fetch }) 
     return fail(-32700, "Invalid JSON", 400);
   }
   if (typeof message?.method !== "string") return fail(-32600, "Send one JSON-RPC request", 400);
-  if (message.id === undefined) return new Response(null, { status: 202, headers: HEADERS });
+  if (message.id === undefined) return applySecurityHeaders(new Response(null, { status: 202, headers: HEADERS }));
 
   const reply = (result) => json({ jsonrpc: "2.0", id: message.id, result }, 200, HEADERS);
   switch (message.method) {
@@ -189,10 +191,15 @@ export async function handleFabricAdminMcp({ request, env, fetchImpl = fetch }) 
       return reply({ tools: TOOLS });
     case "tools/call": {
       const origin = new URL(request.url).origin;
+      const name = TOOLS.some((tool) => tool.name === message.params?.name) ? message.params.name : "unknown tool";
+      const started = Date.now();
+      const done = (outcome) => recordAgent(env, request, { name: `mcp ${name}`, outcome, ms: Date.now() - started });
       try {
         const result = await callTool(message.params?.name, message.params?.arguments ?? {}, { db, env, origin, fetchImpl });
+        done("ok");
         return reply({ content: [{ type: "text", text: JSON.stringify(result, null, 2) }] });
       } catch (err) {
+        done("error");
         return reply({ isError: true, content: [{ type: "text", text: err?.message ?? "Failed" }] });
       }
     }

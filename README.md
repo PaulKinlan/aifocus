@@ -1,6 +1,6 @@
 # aifocus
 
-Source repository for [aifoc.us](https://aifoc.us) — a collection of essays, tutorials, and interactive demos examining how AI is changing the web and web development. Built with Hugo and deployed on Cloudflare Pages with Cloudflare Pages Functions, D1, R2, Workers AI, Browser Run, and a companion Email Worker.
+Source repository for [aifoc.us](https://aifoc.us) — a collection of essays, tutorials, and interactive demos examining how AI is changing the web and web development. Built with Hugo and deployed on Cloudflare Pages with Cloudflare Pages Functions, D1, R2, Workers AI, Browser Run, and three companion Workers (email, scheduled jobs, and an ATProto personal data server).
 
 - **Live site:** [https://aifoc.us](https://aifoc.us)
 
@@ -15,7 +15,10 @@ flowchart LR
   API --> D1["D1: READER_DB"]
   API --> AISearch["Workers AI / AI Search (aifocus-search)"]
   API --> Browser["Browser Run (BROWSER) -> R2 (OG_CARDS)"]
+  API --> Corpus["R2: CORPUS_BUCKET + AI Search (aifocus-corpus)"]
   API --> Mailer["Service Binding MAILER (workers/mailer)"]
+  API --> PDS["Durable Object ATPROTO_PDS (workers/pds)"]
+  Cron["workers/cron (every 15 minutes)"] --> API
   Stats["tools/stats/*.py"] --> Data["data/stats.json + static/data/"]
   Data --> Hugo
 ```
@@ -24,7 +27,7 @@ flowchart LR
 
 - **Hugo publishing & Markdown negotiation (`hugo.toml`, `functions/_middleware.js`):** Emits HTML, RSS, `/index.json`, `latest-post.txt`, per-essay `index.md` siblings, and 1200×630 `og-card.html` pages. The Pages middleware negotiates `Accept: text/markdown` responses with `x-markdown-tokens` and applies baseline security headers (`functions/_lib/headers.js`).
 - **AI Search & Archive Q&A (`functions/api/search.js`, `functions/api/ask.js`):** Queries Cloudflare AI Search (`aifocus-search`) via `env.AI.autorag()` (with `AI_SEARCH_PUBLIC_URL` fallback), ranks essays against `/index.json`, enforces D1-backed IP rate limits, and caches responses in Cloudflare Cache API. Client scripts also register WebMCP tools (`assets/js/webmcp.js`) on `navigator.modelContext`.
-- **Reader interactions & moderation (`functions/api/reader/*`, `functions/api/auth/*`, `functions/api/admin/*`, `migrations/`):** Supports anonymous reactions and passage-verified highlights, plus authenticated notes, comments, and nested replies using GitHub, Bluesky, or X sign-in (`functions/_lib/providers/`). Moderation endpoints under `/api/admin/*` verify Cloudflare Access JWTs (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`), and pending submissions trigger moderator notifications through `workers/mailer`.
+- **Reader interactions & moderation (`functions/api/reader/*`, `functions/api/auth/*`, `functions/api/admin/*`, `migrations/`):** Supports anonymous reactions and passage-verified highlights, plus authenticated notes, comments, and nested replies using GitHub, Bluesky, or X sign-in (`functions/_lib/providers/`) or a WebAuthn passkey (`functions/api/auth/passkey/[step].js`, `functions/_lib/passkeys.js`). Moderation endpoints under `/api/admin/*` verify Cloudflare Access JWTs (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`), and pending submissions trigger moderator notifications through `workers/mailer`.
 - **Dynamic OG share cards (`functions/og/[[path]].js`, `functions/_lib/og.js`):** Renders `/og/<path>.png` by caching PNGs in R2 (`OG_CARDS`), retrieving or generating hooks via D1/Workers AI, and screenshotting `og-card.html` with Browser Run (`BROWSER`).
 - **Empirical `/stats/` pipeline (`tools/stats/`):** Python collectors gather longitudinal metrics from GitHub Search, Chrome Platform Status, HTTP Archive, OpenRouter, W3Techs, Chromium Dash, Netcraft, npm, Arena, Stack Exchange, agent directories, and Cloudflare Radar into `static/data/*.csv` and compile `data/stats.json` and `data/stats_web.json` via `tools/stats/build.py` (documented in [tools/stats/README.md](tools/stats/README.md)).
 - **Fabric protocol (`tools/fabric-build.mjs`, `functions/_lib/fabric/`, `migrations/0018_fabric.sql`, `migrations/0019_fabric_webhook_secret.sql`):** Exposes `/_fabric`, `/stats/_fabric`, and `/browser-changes/_fabric` with content-addressed source snapshots (`public/_fabric-manifest.json` and `public/_fabric-src/*.txt`), datasets (`/_fabric/data/:version`), grounded `/_fabric/inbox`, pull requests with capability `statusUrl` HTML/JSON/Markdown views, `/_fabric/code` (human viewer over the agent API, with opaque-origin sandboxed previews for the standalone HTML tools), `/_fabric/fork`, site-wide `Accept: text/markdown`, the bottom-right **Talk to my agent** dock, `/admin/#fabric` review/`.patch` export/optional GitHub PR creation (`GITHUB_PR_TOKEN`), bearer-token agent triage API (`/_fabric/admin/*`, `FABRIC_AGENT_TOKEN`), outbound relay forwarding (`FABRIC_AGENT_WEBHOOK_URL`), and WebMCP Fabric tools.
@@ -48,7 +51,7 @@ flowchart LR
 
 ## Requirements
 
-- Node.js `>=22.12.0` (pinned in `.nvmrc` to `22.12`)
+- Node.js `>=22.24.0` (pinned in `.nvmrc` to `22.24.0`)
 - Hugo Extended `0.147.2` (installed via `hugo-bin` in `devDependencies`)
 - Python 3 (for `tools/stats/build.py --check` and stats collectors)
 
@@ -62,17 +65,79 @@ npm run dev
 ### Scripts
 
 - `npm run dev` — Start Hugo dev server with drafts enabled (`hugo server --disableFastRender -D --bind 0.0.0.0 --port 1313`)
-- `npm run build` — Build minified static output into `public/` (`hugo --minify`)
+- `npm run build` — Build minified static output into `public/` and then the Fabric manifest, source blobs, and grounding pack (`hugo --minify && node tools/fabric-build.mjs`)
 - `npm test` — Run the full verification gate (`bash tools/gate.sh`): Hugo build, `tools/asset-size-check.sh`, `node --test` over `tests/*.test.mjs`, `node tools/link-check.mjs`, `python3 tools/stats/build.py --check`, and `node tools/csp-hashes.mjs --check`
 - `npm run check` — Print or install the gate configuration (`bash tools/check-cmd.sh`)
 - `npm run hugo` — Run `hugo` directly
 
-There is no GitHub Actions CI. Run the link check by hand with `npm run build && node tools/link-check.mjs`, or the whole gate with `npm test`.
+This repository does not use GitHub Actions, because of the cost. Run the full gate with `npm test` before opening a pull request, or only the link check with `npm run build && node tools/link-check.mjs`.
+
+### Local Functions and bindings
+
+`npm run dev` serves the Hugo site only. It has no `/api/*`, `/_fabric/*`, `/og/*`, or Markdown negotiation. To run those, build the site and start the Pages runtime, with D1 and R2 simulated on disk under `.wrangler/`:
+
+```sh
+npm run build
+npx wrangler d1 migrations apply aifocus-reader --local
+npx wrangler pages dev public
+```
+
+- Build again after changing content, templates, or client JavaScript. Changes under `functions/` reload without a build.
+- Workers AI has no local version, so `pages dev` needs a Cloudflare sign-in (`npx wrangler login`, or `CLOUDFLARE_API_TOKEN`), and AI calls made from it are billed. To work without an account, remove the `[ai]` block from `wrangler.toml` for the session and do not commit that change. Search, `/ask/`, and automatic inbox replies then have no model.
+- Secrets go in `.dev.vars` at the repository root, one `NAME=value` per line. The file is gitignored. No secret is needed to start the server; each one below enables the feature it names, and a made-up value is enough unless the feature calls an outside service.
+- `/admin/*` and `/api/admin/*` need a JWT that Cloudflare Access signs, so they return `403` locally. The tests cover them with a local signing key (`tests/helpers/reader-fixtures.mjs`).
+- The `MAILER` and `ATPROTO_PDS` bindings show as "not connected" unless `npx wrangler dev` is also running in `workers/mailer` or `workers/pds`.
 
 ## Cloudflare Configuration
 
-`wrangler.toml` defines the Cloudflare Pages project bindings (`AI`, `BROWSER`, `OG_CARDS` R2 bucket, `READER_DB` D1 database, and `MAILER` service binding) and public environment vars (`AI_SEARCH_PUBLIC_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `GITHUB_CLIENT_ID`, `SITE_AUTHOR_IDENTITIES`). Secrets such as `GITHUB_CLIENT_SECRET` are configured as Pages secrets; see [workers/mailer/wrangler.toml](workers/mailer/wrangler.toml) for the companion email worker and [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
+[`wrangler.toml`](wrangler.toml) is the source for the Pages project's bindings and public variables, with a comment on each.
+
+| Binding | What it is |
+|:---|:---|
+| `AI` | Workers AI and AI Search |
+| `BROWSER` | Browser Run, for share cards |
+| `OG_CARDS` | R2 bucket `aifocus-og`, rendered share cards |
+| `CORPUS_BUCKET` | R2 bucket `aifocus-corpus`, external grounding documents ([docs/CORPUS.md](docs/CORPUS.md)) |
+| `READER_DB` | D1 database `aifocus-reader`, schema in `migrations/` |
+| `MAILER` | Service binding to the `aifocus-mailer` Worker |
+| `ATPROTO_PDS` | Durable Object in the `aifocus-pds` Worker |
+| `TELEMETRY` | Analytics Engine dataset `aifocus_events` ([docs/observability.md](docs/observability.md)) |
+
+Public variables: `SITE_ORIGIN`, `AI_SEARCH_PUBLIC_URL`, `CORPUS_AI_SEARCH_INSTANCE`, `CORPUS_AI_SEARCH_PUBLIC_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `FABRIC_ACCESS_AUD`, `GITHUB_CLIENT_ID`, `SITE_AUTHOR_IDENTITIES`, `ACTIVITYPUB_USERNAME`.
+
+Pages secrets, each optional; the feature is off without it:
+
+| Secret | Enables |
+|:---|:---|
+| `GITHUB_CLIENT_SECRET` | GitHub sign-in |
+| `X_CLIENT_ID`, `X_CLIENT_SECRET` | X sign-in |
+| `GITHUB_PR_TOKEN` | Opening GitHub pull requests from Fabric and the in-page editor |
+| `FABRIC_AGENT_TOKEN` | The bearer-token agent API at `/_fabric/admin/*`, and signed relay events |
+| `FABRIC_AGENT_WEBHOOK_URL` | Forwarding Fabric events to an outside receiver |
+| `AUTOPOST_TOKEN` | A shared secret that the scheduled endpoints then require; set the same value on `aifocus-cron` |
+
+Bluesky and passkey sign-in need no secret. `WEBAUTHN_RP_ID` overrides the passkey relying party ID, which is otherwise the request's hostname.
+
+### Companion Workers
+
+Each has its own `wrangler.toml` with deploy steps, and is deployed from its own directory with `npx wrangler deploy`. Merging to `main` deploys the Pages site only.
+
+| Worker | Purpose | Order |
+|:---|:---|:---|
+| [`aifocus-mailer`](workers/mailer/wrangler.toml) | Sends moderation emails; needs the `MODERATION_EMAIL_TO` secret | Before Pages |
+| [`aifocus-pds`](workers/pds/wrangler.toml) | The self-hosted ATProto personal data server | Before Pages |
+| [`aifocus-cron`](workers/cron/wrangler.toml) | Every 15 minutes, runs Bluesky posting and checks and ActivityPub delivery | After Pages |
+
+For a new environment: create the D1 database and both R2 buckets, deploy `aifocus-mailer` and `aifocus-pds`, apply the migrations (`npx wrangler d1 migrations apply aifocus-reader --remote`), deploy Pages, then deploy `aifocus-cron`. When a change needs a migration, apply it before the code that uses it is deployed. See [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
+
+## Speed
+
+[docs/performance.md](docs/performance.md) says how real-visitor speed is measured each week, and when a speed fix is worth doing.
+
+## Activity and errors
+
+[docs/observability.md](docs/observability.md) says what is recorded about requests, agents, errors and browser reports, and how the daily report is made.
 
 ## License
 
-`ISC` (see `package.json`), except data reused from other sources: `static/data/radar-*.csv` is [Cloudflare Radar](https://radar.cloudflare.com/) data under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and `static/data/arena-*.csv` is [Arena](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `data/stats_web.json` contains both.
+`ISC` (see `package.json`), except data reused from other sources: `static/data/radar-*.csv` is [Cloudflare Radar](https://radar.cloudflare.com/) data under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and `static/data/arena-*.csv` is [Arena](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The crawler series, `static/data/crawler-*.csv`, come from the [ua-tracer open dataset](https://uatracer.com/dataset), which is free to use with attribution. `data/stats_web.json` contains data from all three. `tools/stats/series.json` records the license of each reused series.

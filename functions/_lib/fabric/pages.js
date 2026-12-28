@@ -4,8 +4,9 @@
 // - renderForkHtml: scriptless HTML or plain text guide.
 
 import { applySecurityHeaders } from "../headers.js";
-import { escapeHtml, estimateTokens, firstLineTitle, plain } from "./security.js";
-import { scopePrefix } from "./source.js";
+import { escapeHtml } from "../html.js";
+import { estimateTokens, firstLineTitle, plain } from "./security.js";
+import { scopeDatasets, scopePrefix } from "./source.js";
 
 const BASE_CSS = `
 :root { color-scheme: light dark; --bg: light-dark(#fdfcf8, #1c1a17); --surface: light-dark(#f4f1ea, #26231f); --text: light-dark(#22201d, #ece8e0); --muted: light-dark(#666057, #a8a095); --line: light-dark(#d8d2c7, #3d3831); --link: light-dark(#1d57b2, #8ab4f8); --add: light-dark(#e6f6e8, #173d20); --del: light-dark(#fbe9e7, #4a1f1b); --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -276,7 +277,8 @@ export function renderForkHtml({
     description: "Essays, tools, datasets, and source files.",
   };
   const toolCount = manifest?.tools?.length || 0;
-  const datasetNames = Object.keys(manifest?.datasets || {});
+  const datasets = scopeDatasets(manifest, scope);
+  const datasetNames = Object.keys(datasets);
 
   const plainText = [
     `# Forking ${scopeInfo.label}`,
@@ -299,7 +301,7 @@ export function renderForkHtml({
     `- Standalone HTML tools (${toolCount}): ${origin}/_fabric/code?tab=tools`,
     "",
     "## Available datasets",
-    ...datasetNames.map((n) => `- ${n}: ${origin}/_fabric/data/live/${n}`),
+    ...datasetNames.map((n) => `- ${n}: ${origin}${prefix}/_fabric/data/live/${n}`),
     "",
     "## Propose a change",
     `POST ${origin}${prefix}/_fabric/pull-requests with plain text or JSON { "note": "...", "base": "${manifest?.version || "live"}", "changes": [{ "path": "...", "old": "...", "new": "..." }] }.`,
@@ -338,7 +340,7 @@ export function renderForkHtml({
   const datasetList = datasetNames
     .map(
       (n) =>
-        `<li><a href="${escapeHtml(prefix)}/_fabric/data/live/${escapeHtml(n)}">${escapeHtml(n)}</a> — ${escapeHtml(manifest.datasets[n].description || "")}</li>`,
+        `<li><a href="${escapeHtml(prefix)}/_fabric/data/live/${escapeHtml(n)}">${escapeHtml(n)}</a> — ${escapeHtml(datasets[n].description || "")}</li>`,
     )
     .join("");
 

@@ -74,3 +74,27 @@ export const countLabel = (count, mine) => {
   const people = count === 1 ? "1 person" : `${count} people`;
   return mine && count > 1 ? `${people} highlighted text here, including you` : `${people} highlighted text here`;
 };
+
+const MAX_BLOCK_QUOTE = 220;
+
+// The quote a paragraph's "+ Comment" button stores: the start of the
+// paragraph, up to MAX_BLOCK_QUOTE characters and never past its end. `index`
+// is the article's text index and `inBlock(node)` tells which of its nodes
+// belong to the paragraph.
+export const blockQuote = (index, inBlock) => {
+  const entries = index.nodes.filter((entry) => inBlock(entry.node));
+  if (!entries.length) return null;
+  const blockStart = entries[0].start;
+  const blockEnd = entries.at(-1).end;
+  const raw = index.text.slice(blockStart, blockEnd);
+  const from = blockStart + raw.length - raw.trimStart().length;
+  const to = Math.min(from + MAX_BLOCK_QUOTE, blockStart + raw.trimEnd().length);
+  const { start, end } = snapToWords(index.text, from, to, index.isBreak);
+  const exact = index.text.slice(start, end).trim();
+  if (exact.length < 3) return null;
+  return {
+    exact,
+    prefix: index.text.slice(Math.max(0, start - 32), start),
+    suffix: index.text.slice(start + exact.length, start + exact.length + 32),
+  };
+};

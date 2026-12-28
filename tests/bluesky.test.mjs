@@ -34,6 +34,7 @@ import {
   loadLabs,
   publishCustomPost,
   publishEssay,
+  authMode,
   recoverStuckPosts,
   seedBlueskyBaseline,
   setEssaySkipped,
@@ -496,6 +497,8 @@ test("ATProto OAuth 2.1 PAR/PKCE/DPoP flow, mixup check, token refresh CAS, disc
 
   let parCount = 0;
   let tokenCount = 0;
+  let createFailure = 0;
+  const listed = [];
   const mockFetch = async (url, init = {}) => {
     const u = String(url);
     if (u.startsWith("https://cloudflare-dns.com/dns-query")) {
@@ -555,7 +558,13 @@ test("ATProto OAuth 2.1 PAR/PKCE/DPoP flow, mixup check, token refresh CAS, disc
         { status: 200, headers: { "content-type": "application/json", "dpop-nonce": `nonce-${tokenCount + 2}` } },
       );
     }
+    if (u.startsWith(`${pdsUrl}/xrpc/com.atproto.repo.listRecords?`)) {
+      assert.equal(init.method, "GET");
+      assert.equal(new URL(u).searchParams.get("repo"), targetDid);
+      return Response.json({ records: listed });
+    }
     if (u === `${pdsUrl}/xrpc/com.atproto.repo.createRecord`) {
+      if (createFailure) return Response.json({ error: "Failed" }, { status: createFailure });
       return Response.json({ uri: `at://${targetDid}/app.bsky.feed.post/3k8zz00000001`, cid: "bafyrei123" });
     }
     throw new Error(`Unexpected mock fetch URL: ${u}`);
@@ -602,6 +611,52 @@ test("ATProto OAuth 2.1 PAR/PKCE/DPoP flow, mixup check, token refresh CAS, disc
   });
   assert.equal(oauthPost.ok, true);
   assert.equal(oauthPost.entry.webUrl, `https://bsky.app/profile/${targetHandle}/post/3k8zz00000001`);
+
+  // A 5xx can follow a stored record, so the essay is held rather than retried; a 4xx is a clear refusal (#131).
+  const publish = () => publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", includeCard: false, fetchFn: mockFetch, resolveHandleFn: null });
+  const ledger = (href = "/setting-goals/") => db.prepare("SELECT status, at_uri FROM bluesky_posts WHERE href = ?").bind(href).first();
+  createFailure = 400;
+  assert.equal((await publish()).ok, false);
+  assert.equal((await ledger()).status, "failed");
+  createFailure = 502;
+  assert.equal((await publish()).ok, false);
+  assert.equal((await ledger()).status, "posting");
+  createFailure = 0;
+
+  // Recovery reads the connected account's own repo (#136). An older post that
+  // links to the same essay is not the interrupted one.
+  const claimedAt = Date.now() - 3 * 60 * 60_000;
+  await db.prepare("UPDATE bluesky_posts SET updated_at = ? WHERE status = 'posting'").bind(claimedAt).run();
+  const feedPost = (href, at) => ({
+    uri: `at://${targetDid}/app.bsky.feed.post/${encodeTid(BigInt(at) * 1000n)}`,
+    cid: "bafyrec",
+    value: { text: "t", embed: { external: { uri: `${ORIGIN}${href}` } } },
+  });
+  await db
+    .prepare("INSERT OR REPLACE INTO bluesky_posts (href, kind, title, status, created_at, updated_at) VALUES ('/slice-for-agents/', 'essay', 'x', 'posting', ?1, ?1)")
+    .bind(claimedAt)
+    .run();
+  listed.push(feedPost("/setting-goals/", claimedAt - 30 * 86_400_000), feedPost("/slice-for-agents/", claimedAt + 5000));
+  assert.deepEqual(await recoverStuckPosts(env, { fetchFn: mockFetch }), {
+    recovered: ["/slice-for-agents/"],
+    released: ["/setting-goals/"],
+  });
+  assert.equal((await ledger("/slice-for-agents/")).at_uri, listed[1].uri);
+
+  // When the connected account cannot be read, nothing is published anywhere (#133).
+  const failing = {
+    ...env,
+    READER_DB: {
+      ...db,
+      prepare: (sql) => {
+        if (/FROM atproto_sessions/.test(sql)) throw new Error("D1_ERROR: Network connection lost.");
+        return db.prepare(sql);
+      },
+    },
+  };
+  await assert.rejects(authMode(failing), (err) => err.status === 503);
+  await assert.rejects(publishEssay(failing, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null }), /nothing was changed/);
+  assert.equal((await ledger()).status, "failed");
 
   // Domain DID override takes precedence over PDS in /.well-known/atproto-did.
   await setDomainDid(env, targetDid);
@@ -1232,6 +1287,11 @@ test("getEssayBlueskyDiscussion and GET /api/reader/bluesky aggregate thread, qu
   const badRes = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=//evil.example/x`), env });
   assert.equal(badRes.status, 400);
 
+  // Only published pages reach the upstream services, and reads are metered (#112).
+  const unknown = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=/x1/`), env });
+  assert.equal(unknown.status, 404);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM bluesky_thread_cache WHERE post = '/x1/'").first()).n, 0);
+
   // Graceful degradation when upstream endpoints fail.
   const degraded = await getEssayBlueskyDiscussion(env, {
     origin: ORIGIN,
@@ -1559,6 +1619,37 @@ test("recoverStuckPosts completes posts the PDS has, releases ones it does not, 
   assert.equal(await claimRun(env, "x", 1000, 5000), true);
   assert.equal(await claimRun(env, "x", 1000, 5999), false);
   assert.equal(await claimRun(env, "x", 1000, 6000), true);
+});
+
+test("a thread that fails after its first post is held, then recovered with the parts that were made (#131)", async () => {
+  const { db, pds, env } = makeEnv();
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  const realCommit = pds.stub.commitOps;
+  let commits = 0;
+  pds.stub.commitOps = async (...args) => {
+    commits += 1;
+    if (commits === 3) throw new Error("storage error");
+    return realCommit(...args);
+  };
+  const res = await publishEssay(env, {
+    origin: ORIGIN,
+    href: "/setting-goals/",
+    extraPosts: ["second", "third"],
+    resolveHandleFn: null,
+  });
+  pds.stub.commitOps = realCommit;
+  assert.equal(res.ok, false);
+  assert.match(res.error, /the post is live/);
+  const row = () => db.prepare("SELECT status, at_uri, meta_json FROM bluesky_posts WHERE href = '/setting-goals/'").first();
+  const root = [...pds.records.values()].find((r) => r.record.text && !r.record.reply);
+  assert.deepEqual([(await row()).status, (await row()).at_uri], ["posting", root.uri]);
+
+  await db.prepare("UPDATE bluesky_posts SET updated_at = 1").run();
+  assert.deepEqual((await recoverStuckPosts(env)).recovered, ["/setting-goals/"]);
+  assert.equal((await row()).status, "posted");
+  assert.equal(JSON.parse((await row()).meta_json).threadUris.length, 2);
+  assert.equal([...pds.records.values()].filter((r) => r.record.text && !r.record.reply).length, 1);
 });
 
 test("checkBluesky stores counts, records new responses, and emails each pending one once", async () => {
