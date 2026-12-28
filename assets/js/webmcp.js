@@ -5,6 +5,7 @@
 // in the browser can contact Paul and explore the article catalogue.
 
 import { articleFetchPath, findArticle } from "./article-url.js";
+import { reportCalls } from "./page-reports.js";
 import { loadArticleIndex, searchSite } from "./site-search.js";
 
 const OWNER_EMAIL = "paul@aifoc.us";
@@ -67,7 +68,9 @@ const extractArticleText = (html) => {
 // objects so tests can call each execute() with wrong-typed arguments the
 // way a non-conforming agent would (aifocus-mbs0).
 export const registerTools = (modelContext) => {
-  modelContext.registerTool({
+  const register = (tool) => modelContext.registerTool(reportCalls(tool));
+
+  register({
     name: "contact_paul",
     description:
       "Compose an email to Paul Kinlan (the author of aifoc.us) at " +
@@ -120,7 +123,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "list_articles",
     description:
       "List essays published on aifoc.us, most recent first. Use this to " +
@@ -151,7 +154,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "search_articles",
     description:
       "Search essays on aifoc.us. Uses the site's AI Search index over the " +
@@ -195,7 +198,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "read_article",
     description:
       "Fetch the full text of a published article on aifoc.us given its URL " +
@@ -286,7 +289,7 @@ export const registerTools = (modelContext) => {
     return chosen === "/" ? "" : chosen;
   };
 
-  modelContext.registerTool({
+  register({
     name: "inspect_fabric",
     description:
       "Inspect the Fabric protocol discovery document for aifoc.us or one of its scoped sub-apps " +
@@ -321,7 +324,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "send_fabric_feedback",
     description:
       "Send a plain-text message or question to the aifoc.us Fabric inbox. " +
@@ -380,7 +383,7 @@ export const registerTools = (modelContext) => {
     },
   });
 
-  modelContext.registerTool({
+  register({
     name: "propose_fabric_change",
     description:
       "Submit a pull request to the aifoc.us Fabric endpoint. Accepts a note and optional " +

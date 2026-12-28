@@ -51,6 +51,7 @@ import {
   UUID_RE,
 } from "./security.js";
 import { readBoundedBytes } from "../read-bounded.js";
+import { recordAgent } from "../telemetry.js";
 import {
   applyChanges,
   isPathInScope,
@@ -453,6 +454,11 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
   }
 
   const id = inserted?.meta?.last_row_id ?? null;
+  recordAgent(env, request, {
+    name: "pull request",
+    outcome: screen,
+    detail: JSON.stringify({ scope, id, signedIn: Boolean(agent), hasPatch: Boolean(patchText) }),
+  });
   const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
 
   await runAfterResponse(waitUntil, async () => {

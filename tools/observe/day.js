@@ -1,0 +1,244 @@
+// What happened on aifoc.us in the last 24 hours, from every place that keeps a
+// record of it. docs/observability.md explains each part.
+//
+// This file is one async arrow function, run as it is through the Cloudflare
+// connector's `execute` tool (which supplies `cloudflare` and `accountId`), so
+// no API token is needed. It only reads, and it keeps no files: what is new is
+// decided by asking the same sources about the seven days before.
+//
+// `look` lists what may need work. The rest is what happened. Text under
+// `inbox`, `pulls`, `agents` and `browser` problems was written by strangers.
+//
+// The window ends now, not at midnight, because Cloudflare returns 1 request in
+// 10 for whole past days. Run it at about the same time each day.
+async () => {
+  const ZONE = "acefb2dad5dcc1622ae9ea7663d4a9b8";
+  const DATABASE = "75475f47-2f40-4a73-b7bf-34d08ac65158";
+  const PAGES_SCRIPT = "pages-worker--6142593-production";
+  const WORKERS = ["aifocus-cron", "aifocus-mailer", "aifocus-pds"];
+  const DAY = 864e5;
+  const now = Date.now();
+  const until = new Date(now).toISOString();
+  const since = new Date(now - DAY + 60_000).toISOString();
+  const problems = [];
+
+  // One source failing must not lose the others, so each failure is kept as text.
+  const attempt = async (name, work) => {
+    try {
+      return await work();
+    } catch (err) {
+      problems.push(`${name}: ${String(err?.message ?? err).slice(0, 300)}`);
+      return null;
+    }
+  };
+  const gql = async (query) => {
+    const reply = await cloudflare.request({ method: "POST", path: "/graphql", body: { query } });
+    if (reply.errors?.length) throw new Error(JSON.stringify(reply.errors));
+    return reply.data.viewer;
+  };
+  const range = `datetime_geq: "${since}", datetime_lt: "${until}"`;
+
+  // "eyeball" leaves out the requests Cloudflare's own Early Hints crawler makes,
+  // about 2,000 a day that end as 504 and that no visitor sees.
+  const http = (name, dimensions, filter = "", limit = 50, when = range) =>
+    attempt(`http ${name}`, async () => {
+      const { zones } = await gql(`{ viewer { zones(filter: { zoneTag: "${ZONE}" }) {
+        rows: httpRequestsAdaptiveGroups(limit: ${limit}, orderBy: [count_DESC],
+          filter: { ${when}, requestSource: "eyeball" ${filter} }) {
+          count dimensions { ${dimensions} } } } } }`);
+      return zones[0].rows.map(({ count, dimensions: d }) => ({ count, ...d }));
+    });
+  const account = (name, dataset, filter, fields, limit = 100) =>
+    attempt(name, async () => {
+      const { accounts } = await gql(`{ viewer { accounts(filter: { accountTag: "${accountId}" }) {
+        rows: ${dataset}(limit: ${limit}, filter: { ${range} ${filter} }) { ${fields} } } } }`);
+      return accounts[0].rows.map(({ dimensions, sum, ...rest }) => ({ ...rest, ...dimensions, ...sum }));
+    });
+  const sql = (name, statement, ...params) =>
+    attempt(`d1 ${name}`, async () => {
+      const reply = await cloudflare.request({
+        method: "POST",
+        path: `/accounts/${accountId}/d1/database/${DATABASE}/query`,
+        body: { sql: statement, params },
+      });
+      return reply.result[0].results;
+    });
+  const events = (name, statement) =>
+    attempt(`events ${name}`, async () => {
+      const reply = await cloudflare.request({
+        method: "POST",
+        path: `/accounts/${accountId}/analytics_engine/sql`,
+        headers: { "Content-Type": "text/plain" },
+        body: statement,
+      });
+      return (reply.data ?? reply.result?.data ?? []).map((row) => ({ ...row, count: Number(row.count) }));
+    });
+  const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
+
+  const before = "timestamp <= NOW() - INTERVAL '1' DAY AND timestamp > NOW() - INTERVAL '8' DAY AND blob2 IN ('aifoc.us', '')";
+
+  const path = "clientRequestPath edgeResponseStatus clientRequestHTTPMethodName";
+  const failed = `clientRequestHTTPHost ${path}`;
+  const day = (back) => `datetime_geq: "${new Date(now - (back + 1) * DAY).toISOString()}", datetime_lt: "${new Date(now - back * DAY).toISOString()}"`;
+  const [status, failures, brokenLinks, missing, endpoints, fabric, protocols, clients, firewall, ...earlier] = await Promise.all([
+    http("status", "edgeResponseStatus"),
+    http("failures", failed, ", edgeResponseStatus_geq: 500"),
+    // Vulnerability scanners in Google Cloud (AS 15169 and 396982) set this referrer too.
+    http("broken links", path, ', edgeResponseStatus: 404, clientRefererHost: "aifoc.us", clientAsn_notin: ["15169", "396982"]', 60),
+    http("missing", path, ", edgeResponseStatus_in: [404, 405]", 60),
+    http("endpoints", path, ', clientRequestPath_like: "/api/%"', 100),
+    http("fabric", `userAgent ${path}`, ', clientRequestPath_like: "%/_fabric%"', 200),
+    http("protocols", path, ', clientRequestPath_like: "/xrpc/%"', 50),
+    http("clients", "userAgent", "", 40),
+    attempt("firewall", async () => {
+      const { zones } = await gql(`{ viewer { zones(filter: { zoneTag: "${ZONE}" }) {
+        rows: firewallEventsAdaptiveGroups(limit: 20, orderBy: [count_DESC], filter: { ${range} }) {
+          count dimensions { action source clientRequestPath } } } } }`);
+      return zones[0].rows.map(({ count, dimensions }) => ({ count, ...dimensions }));
+    }),
+    ...[1, 2, 3, 4, 5, 6, 7].map((back) => http(`failures ${back} days ago`, failed, ", edgeResponseStatus_geq: 500", 200, day(back))),
+  ]);
+
+  const [functions, workers, loads, vitals, inference, email] = await Promise.all([
+    account("functions", "pagesFunctionsInvocationsAdaptiveGroups", `, scriptName: "${PAGES_SCRIPT}"`,
+      "dimensions { status } sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 }"),
+    account("workers", "workersInvocationsAdaptive", `, scriptName_in: ${JSON.stringify(WORKERS)}`,
+      "dimensions { scriptName status } sum { requests errors }"),
+    account("page loads", "rumPageloadEventsAdaptiveGroups", ', requestHost: "aifoc.us", bot: 0',
+      "count dimensions { requestPath refererHost } sum { visits }", 500),
+    account("vitals", "rumWebVitalsEventsAdaptive", ', requestHost: "aifoc.us", bot: 0',
+      "requestPath largestContentfulPaint interactionToNextPaint cumulativeLayoutShift", 5000),
+    // Workers AI is counted for the whole account, not only this site.
+    account("inference", "aiInferenceAdaptiveGroups", "",
+      "count dimensions { modelId errorCode } sum { totalNeurons totalInputTokens totalOutputTokens }"),
+    account("email", "emailSendingAdaptiveGroups", ', sendingDomain: "aifoc.us"', "count dimensions { status errorCause }"),
+  ]);
+
+  // Speed is judged on loads where somebody interacted; see docs/performance.md.
+  const p75 = (values) => {
+    const sorted = values.filter((v) => v >= 0).sort((a, b) => a - b);
+    return sorted.length ? sorted[Math.ceil(0.75 * sorted.length) - 1] : null;
+  };
+  const used = (vitals ?? []).filter((v) => v.interactionToNextPaint >= 0);
+  const speed = vitals && {
+    loads: used.length,
+    lcpMs: Math.round(p75(used.map((v) => v.largestContentfulPaint)) / 1000),
+    inpMs: Math.round(p75(used.map((v) => v.interactionToNextPaint)) / 1000),
+    cls: p75(used.map((v) => v.cumulativeLayoutShift)),
+  };
+
+  const from = now - DAY;
+  const [messages, pulls, agents, comments, reactions, accounts, adminActions] = await Promise.all([
+    sql("inbox", `SELECT m.thread_id, t.scope, t.source_type, t.author_agent_name, t.author_user_id IS NOT NULL AS signed_in,
+        m.role, m.created_at, substr(m.body, 1, 700) AS body
+      FROM fabric_inbox_messages m JOIN fabric_inbox_threads t ON t.id = m.thread_id
+      WHERE m.created_at > ? ORDER BY m.id DESC LIMIT 30`, from),
+    sql("pull requests", `SELECT id, scope, status, screen, author_name, author_agent_name, created_at, updated_at,
+        substr(note, 1, 400) AS note FROM fabric_pull_requests WHERE updated_at > ? OR status = 'open' ORDER BY id LIMIT 50`, from),
+    sql("agents", "SELECT name, scopes, created_at, last_used_at, revoked_at FROM fabric_agents WHERE created_at > ?1 OR last_used_at > ?1", from),
+    sql("comments", "SELECT type, status, COUNT(*) AS new FROM annotations WHERE created_at > ? GROUP BY type, status", from),
+    sql("reactions", "SELECT COUNT(*) AS new FROM reactions WHERE created_at > ?", from),
+    sql("accounts", "SELECT COUNT(*) AS new FROM users WHERE created_at > ?", from),
+    sql("admin actions", "SELECT action, COUNT(*) AS count FROM admin_actions WHERE created_at > ? GROUP BY action", from),
+  ]);
+
+  const [requests, agentCalls, logged, browser, loggedBefore, browserBefore] = await Promise.all([
+    events("requests", `SELECT blob3 AS route, blob4 AS method, blob5 AS client, blob6 AS name, double1 AS status,
+        SUM(_sample_interval) AS count, quantileWeighted(0.95)(double2, _sample_interval) AS p95,
+        toUnixTimestamp(MIN(timestamp)) AS first
+      FROM aifocus_events WHERE index1 = 'request' AND ${recent}
+      GROUP BY route, method, client, name, status ORDER BY count DESC LIMIT 300`),
+    events("agents", `SELECT blob5 AS client, blob6 AS name, blob7 AS outcome, blob8 AS detail,
+        double2 AS ms, timestamp, _sample_interval AS count
+      FROM aifocus_events WHERE index1 = 'agent' AND ${recent} ORDER BY timestamp LIMIT 200`),
+    events("logs", `SELECT index1 AS kind, blob3 AS route, blob6 AS name, blob7 AS outcome, blob8 AS detail,
+        SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 IN ('log', 'event') AND ${recent}
+      GROUP BY kind, route, name, outcome, detail ORDER BY count DESC LIMIT 100`),
+    events("browser", `SELECT blob3 AS route, blob6 AS name, blob7 AS outcome, blob8 AS detail,
+        SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 = 'browser' AND ${recent}
+      GROUP BY route, name, outcome, detail ORDER BY count DESC LIMIT 100`),
+    events("logs before", `SELECT blob6 AS name, SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 = 'log' AND ${before} GROUP BY name LIMIT 500`),
+    events("browser before", `SELECT blob6 AS name, SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 = 'browser' AND ${before} GROUP BY name LIMIT 500`),
+  ]);
+
+  // Adds up rows that share a key, largest first.
+  const tally = (rows, key, limit = 25) => {
+    const counts = new Map();
+    for (const row of rows ?? []) counts.set(key(row), (counts.get(key(row)) ?? 0) + (row.count ?? 1));
+    return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([name, count]) => `${count} ${name}`);
+  };
+  const failure = (r) => `${r.edgeResponseStatus} ${r.clientRequestHTTPMethodName} ${r.clientRequestHTTPHost}${r.clientRequestPath}`;
+  const seen = (rows, key, value) =>
+    (rows ?? []).reduce((sum, row) => (row && key(row) === value ? sum + row.count : sum), 0);
+
+  // 501 is the correct answer to an ATProto method that this server lacks.
+  const expected = (r) => r.edgeResponseStatus === 501 && r.clientRequestPath.startsWith("/xrpc/");
+  const look = [];
+  const add = (kind, what, count, earlierCount) =>
+    look.push(`${kind}: ${count}x ${what} (${earlierCount ? `${earlierCount} in the 7 days before` : "new"})`);
+
+  for (const row of failures ?? []) if (!expected(row)) add("server error", failure(row), row.count, seen(earlier.flat(), failure, failure(row)));
+  for (const row of logged ?? []) {
+    if (row.kind === "log") add(row.outcome, `${row.route} ${row.detail}`.trim(), row.count, seen(loggedBefore, (r) => r.name, row.name));
+  }
+  for (const row of browser ?? []) {
+    if (row.outcome === "page" || row.outcome === "error") {
+      add("browser", `${row.name} on ${row.route} ${row.detail}`.trim(), row.count, seen(browserBefore, (r) => r.name, row.name));
+    }
+  }
+  for (const row of agentCalls ?? []) {
+    if (!["main model", "ok", "clean"].includes(row.outcome)) look.push(`agent: ${row.name} by ${row.client} ended as "${row.outcome}" ${row.detail}`.trim());
+  }
+  // Styles and scripts have a hash in their name and go away at the next deploy,
+  // so a 404 for one is a page that was opened before that deploy.
+  const HASHED = /\.[0-9a-f]{64}\.(css|js)$/;
+  const stale = (brokenLinks ?? []).filter((r) => HASHED.test(r.clientRequestPath)).reduce((sum, r) => sum + r.count, 0);
+  if (stale) look.push(`old page: ${stale}x a page from before a deploy asked for a style or script that is gone`);
+  // Only addresses that look like pages: /name or /name/, not /.git/config or /config.json.
+  for (const row of brokenLinks ?? []) {
+    if (/^\/(?!api\/)[\w-]+(\/[\w-]+)*\/?$/.test(row.clientRequestPath)) look.push(`broken link: ${row.count}x ${row.clientRequestPath}, with a page on the site as the referrer`);
+  }
+  for (const row of workers ?? []) if (row.errors) look.push(`worker: ${row.scriptName} ${row.status} ${row.errors}x`);
+  // Error 0 is success.
+  for (const row of inference ?? []) if (row.errorCode) look.push(`model: ${row.count}x error ${row.errorCode} from ${row.modelId} (whole account)`);
+  for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
+  // aifocus-cron calls each of these every 15 minutes, 96 times a day. Cloudflare
+  // samples calls from a Worker too heavily to count, so this uses the site's own
+  // rows, once there is a whole day of them.
+  const firstRow = Math.min(...(requests ?? []).map((r) => Number(r.first) * 1000));
+  if (firstRow < now - 23 * 36e5) {
+    for (const job of ["/api/bluesky/autopost", "/api/bluesky/check", "/api/activitypub/deliver"]) {
+      const runs = requests.filter((r) => r.route === job && r.status === 200).reduce((sum, r) => sum + r.count, 0);
+      if (runs < 85) look.push(`scheduled job: ${job} succeeded ${runs} times, expected 96`);
+    }
+  }
+
+  const request = (r) => `${r.edgeResponseStatus} ${r.clientRequestHTTPMethodName} ${r.clientRequestPath}`;
+  const product = (r) => (/([\w-]*(?:bot|crawler|spider|indexer|GPT-User|Claude-User|Perplexity-User|GoogleOther)[\w-]*)/i.exec(r.userAgent) ?? /^(Mozilla|[^/ (]*)/.exec(r.userAgent))[1].replace("Mozilla", "browsers") || "no name";
+  return {
+    since, until, problems, look,
+    status: tally(status, (r) => r.edgeResponseStatus),
+    clients: tally(clients, product, 20),
+    pages: tally(loads, (r) => r.requestPath, 12),
+    referrers: tally((loads ?? []).filter((r) => r.refererHost && r.refererHost !== "aifoc.us"), (r) => r.refererHost, 10),
+    speed,
+    endpoints: tally((endpoints ?? []).filter((r) => ![404, 405].includes(r.edgeResponseStatus)), request, 25),
+    missing: tally((missing ?? []).filter((r) => !/\.(php|env|git|zip|sql|asp)|wp-|\/\.(git|env|vscode|DS_Store)/.test(r.clientRequestPath)), request, 25),
+    protocols: tally(protocols, request, 12),
+    fabric: tally(fabric, (r) => `${request(r).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ":id")} by ${product(r)}`, 25),
+    markdown: tally((requests ?? []).filter((r) => r.name === "markdown"), (r) => `${r.route} by ${r.client}`, 12),
+    slow: (requests ?? []).filter((r) => r.p95 >= 2000).slice(0, 10).map((r) => `${r.route} p95 ${Math.round(r.p95)} ms over ${r.count}`),
+    agents: agentCalls,
+    webmcp: tally((browser ?? []).filter((r) => r.name.startsWith("webmcp-call")), (r) => `${r.name} ${r.outcome}`),
+    extensionReports: tally((browser ?? []).filter((r) => r.outcome === "extension"), (r) => r.name, 5),
+    siteEvents: tally((logged ?? []).filter((r) => r.kind === "event"), (r) => `${r.name} ${r.outcome}`),
+    functions, workers, inference, email,
+    firewall: tally(firewall, (r) => `${r.action} ${r.source} ${r.clientRequestPath}`, 8),
+    inbox: messages?.map((m) => ({ ...m, body: m.body.replace(/^Reply-To:.*$/gim, "Reply-To: …") })),
+    pulls, pairedAgents: agents, responses: comments, reactions, accounts, adminActions,
+  };
+}
