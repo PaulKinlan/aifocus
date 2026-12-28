@@ -33,6 +33,12 @@
 - Do not use Playwright, Puppeteer, Selenium, Browserless, curl-only inspection, or ad hoc browser automation as the debugging path for websites.
 - If Chrome DevTools MCP is unavailable, say that website debugging is blocked and ask before using any alternative.
 
+## Checks and Scheduled Work
+
+- Do not add GitHub Actions workflows. Paul has ruled them out on cost, and `tests/no-github-actions.test.mjs` fails if one is added. If a task or an issue asks for one, say so instead of adding it.
+- Run the full gate locally with `npm test` before opening or updating a pull request, and put the result in the pull request description.
+- Scheduled jobs run on Cloudflare (`workers/cron`).
+
 ## Dependencies
 
 - `package.json` declares two runtime `dependencies`, and both reach the deployed site: `@simplewebauthn/server` is imported by `functions/_lib/passkeys.js`, which backs the passkey API (`functions/api/auth/passkey/[step].js`, `functions/api/account.js`), so it is bundled into the deployed Pages Functions; `webauthn-polyfills` is imported by `assets/js/passkey-client.js` (which `assets/js/account-page.js` and `assets/js/signin.js` import), and Hugo bundles it through `js.Build | fingerprint` (`layouts/account/page.html`, `themes/aifocustheme/layouts/_partials/reader.html`) into published client JS.
