@@ -1,0 +1,127 @@
+// POST /api/reports: problems that browsers met on the site's pages.
+//
+// Browsers send Content-Security-Policy violations, crashes, deprecations and
+// interventions here by themselves, because static/_headers names this address
+// in Reporting-Endpoints and in the policy's report-to and report-uri.
+// assets/js/page-reports.js sends uncaught script errors and WebMCP tool calls
+// in the same format.
+//
+// Anyone can post here, so a report is a hint and not evidence: rows go to
+// Analytics Engine only, every field is cut short, and the number accepted is
+// limited.
+
+import { applySecurityHeaders } from "../_lib/headers.js";
+import { readBoundedBytes } from "../_lib/read-bounded.js";
+import { clientOf, record, redact, routeOf } from "../_lib/telemetry.js";
+
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_REPORTS = 20;
+const MAX_PER_MINUTE = 300;
+
+const respond = (status, headers) => applySecurityHeaders(new Response(null, { status, headers }));
+
+// Counted in memory for each running copy of the site: enough to blunt a flood
+// without a database write for every report.
+let minute = 0;
+let accepted = 0;
+function underLimit(now = Date.now()) {
+  const current = Math.floor(now / 60_000);
+  if (current !== minute) {
+    minute = current;
+    accepted = 0;
+  }
+  accepted += 1;
+  return accepted <= MAX_PER_MINUTE;
+}
+
+// A URL without its query; for a page's own origin, only the path. CSP also
+// reports keywords such as "inline" and "eval" here, which pass through.
+function place(value, host) {
+  const text = String(value ?? "");
+  try {
+    const url = new URL(text);
+    if (!/^https?:$/.test(url.protocol)) return url.protocol;
+    return url.host === host ? routeOf(url.pathname) : `${url.origin}${routeOf(url.pathname)}`;
+  } catch {
+    return redact(text, 120);
+  }
+}
+
+const at = (body, host) =>
+  body.sourceFile ? ` at ${place(body.sourceFile, host)}:${Number(body.lineNumber) || 0}` : "";
+
+const SHAPES = {
+  "csp-violation": (b, host) => ({
+    name: b.effectiveDirective,
+    detail: `${place(b.blockedURL, host)}${at(b, host)}`,
+  }),
+  crash: (b) => ({ name: b.reason || "unknown", detail: redact(b.stack ?? "") }),
+  deprecation: (b, host) => ({ name: b.id, detail: `${redact(b.message, 300)}${at(b, host)}` }),
+  intervention: (b, host) => ({ name: b.id, detail: `${redact(b.message, 300)}${at(b, host)}` }),
+  "permissions-policy-violation": (b, host) => ({
+    name: b.policyId ?? b.featureId,
+    detail: `${redact(b.message, 300)}${at(b, host)}`,
+  }),
+  "js-error": (b, host) => ({
+    name: redact(b.message, 120),
+    detail: `${redact(b.stack, 400)}${at(b, host)}`,
+  }),
+  "webmcp-call": (b) => ({ name: b.tool, result: b.outcome, ms: b.ms }),
+};
+
+// Safari and older Firefox versions send one violation in the report-uri shape.
+function fromReportUri(old) {
+  return {
+    type: "csp-violation",
+    url: old["document-uri"],
+    body: {
+      effectiveDirective: old["effective-directive"] || String(old["violated-directive"] ?? "").split(" ")[0],
+      blockedURL: old["blocked-uri"],
+      sourceFile: old["source-file"],
+      lineNumber: old["line-number"],
+    },
+  };
+}
+
+export async function onRequestPost({ request, env }) {
+  const bytes = await readBoundedBytes(request, MAX_BODY_BYTES);
+  if (!bytes) return respond(413);
+  let payload;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return respond(400);
+  }
+  const { host } = new URL(request.url);
+  const list = Array.isArray(payload) ? payload : [payload?.["csp-report"] ? fromReportUri(payload["csp-report"]) : payload];
+
+  for (const report of list.slice(0, MAX_REPORTS)) {
+    const shape = Object.hasOwn(SHAPES, report?.type ?? "") ? SHAPES[report.type] : null;
+    const body = report?.body;
+    if (!shape || !body || typeof body !== "object") continue;
+    let page;
+    try {
+      page = new URL(report.url);
+    } catch {
+      continue;
+    }
+    if (page.host !== host) continue;
+    if (!underLimit()) return respond(429, { "Retry-After": "60" });
+    const { name, detail, result, ms } = shape(body, host);
+    // Browser extensions run in the page and cause reports that are not the site's.
+    const extension = /-extension:/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
+    record(env, "browser", {
+      host,
+      route: routeOf(page.pathname),
+      method: report.type.slice(0, 10),
+      client: clientOf(request.headers.get("User-Agent")),
+      name: `${report.type} ${redact(name, 80)}`,
+      outcome: result ? redact(result, 20) : extension ? "extension" : "page",
+      detail,
+      ms,
+    });
+  }
+  return respond(204);
+}
+
+export const onRequest = () => respond(405, { Allow: "POST" });
