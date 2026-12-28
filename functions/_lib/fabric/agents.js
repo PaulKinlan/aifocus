@@ -49,6 +49,25 @@ export function generateAgentToken() {
   return `${TOKEN_PREFIX}${hex}`;
 }
 
+// Unrevoked agents of the account that owns claim `c`.
+const ACTIVE_AGENT_COUNT =
+  "(SELECT COUNT(*) FROM fabric_agents a WHERE a.user_id = c.user_id AND a.revoked_at IS NULL)";
+
+const changedRows = (result) => result?.meta?.changes ?? result?.changes ?? 0;
+
+// Why a claim was not turned into an agent: it was spent by another request, or
+// the account is at its cap. At the cap the claim stays usable until it expires.
+async function claimRefused(db, claimId, openStatus) {
+  const claim = await db.prepare("SELECT status FROM fabric_agent_claims WHERE id = ?").bind(claimId).first();
+  return claim?.status === openStatus
+    ? json(
+        { error: `Could not pair: the account may already have ${MAX_AGENTS_PER_USER} active agents. Ask your human to revoke one on /account/.` },
+        409,
+        NO_STORE,
+      )
+    : json({ error: "That code was already used." }, 409, NO_STORE);
+}
+
 async function readJsonBody(request, maxBytes = 4096) {
   const cl = Number(request.headers.get("Content-Length"));
   if (Number.isFinite(cl) && cl > maxBytes) return null;
@@ -123,7 +142,7 @@ export async function resolveContributorAgent(request, db) {
               u.display_name, u.trusted
        FROM fabric_agents fa
        JOIN users u ON u.id = fa.user_id
-       WHERE fa.token_hash = ? AND fa.revoked_at IS NULL`,
+       WHERE fa.token_hash = ? AND fa.revoked_at IS NULL AND u.status = 'active'`,
     )
     .bind(tokenHash)
     .first();
@@ -249,7 +268,7 @@ export async function handleAgentConfirm({ request, env }) {
     return json({ error: "Confirmation code does not match." }, 403, NO_STORE);
   }
   const user = await db
-    .prepare("SELECT id, display_name, trusted FROM users WHERE id = ?")
+    .prepare("SELECT id, display_name, trusted FROM users WHERE id = ? AND status = 'active'")
     .bind(claim.user_id)
     .first();
   if (!user) {
@@ -259,17 +278,28 @@ export async function handleAgentConfirm({ request, env }) {
   const agentId = crypto.randomUUID();
   const token = generateAgentToken();
   const tokenHash = await sha256Hex(token);
-  await db.batch([
-    db
-      .prepare("UPDATE fabric_agent_claims SET status = 'claimed', confirm_code_hash = NULL WHERE id = ?")
-      .bind(claimId),
+  // One transaction: the insert happens only while the claim is still approved,
+  // the account is active and it is under the agent cap, and the claim is spent
+  // only if this insert won. Concurrent confirms of one approval mint one token.
+  const [inserted] = await db.batch([
     db
       .prepare(
         `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
-         VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)`,
+         SELECT ?1, c.user_id, c.agent_name, ?2, c.scopes, ?3, NULL, NULL
+         FROM fabric_agent_claims c
+         JOIN users u ON u.id = c.user_id AND u.status = 'active'
+         WHERE c.id = ?4 AND c.status = 'approved' AND c.confirm_code_hash = ?5
+           AND ${ACTIVE_AGENT_COUNT} < ${MAX_AGENTS_PER_USER}`,
       )
-      .bind(agentId, user.id, claim.agent_name, tokenHash, claim.scopes, now),
+      .bind(agentId, tokenHash, now, claimId, codeHash),
+    db
+      .prepare(
+        `UPDATE fabric_agent_claims SET status = 'claimed', confirm_code_hash = NULL
+         WHERE id = ?1 AND EXISTS (SELECT 1 FROM fabric_agents WHERE id = ?2)`,
+      )
+      .bind(claimId, agentId),
   ]);
+  if (!changedRows(inserted)) return claimRefused(db, claimId, "approved");
   let scopes = ["inbox", "pull-requests"];
   try {
     scopes = JSON.parse(claim.scopes);
@@ -338,29 +368,29 @@ export async function handleAgentClaim({ request, env }) {
   if (!user) {
     return json({ error: "Linked account no longer exists." }, 404, NO_STORE);
   }
-  const updated = await db
-    .prepare(
-      `UPDATE fabric_agent_claims
-       SET status = 'claimed', confirm_code_hash = NULL, agent_name = ?
-       WHERE id = ? AND status = 'human_issued'
-       RETURNING id`,
-    )
-    .bind(name, claim.id)
-    .first();
-  if (!updated) {
-    return json({ error: "That claim code was already used." }, 409, NO_STORE);
-  }
   const ident = await primaryIdentityForUser(db, user.id).catch(() => null);
   const agentId = crypto.randomUUID();
   const token = generateAgentToken();
   const tokenHash = await sha256Hex(token);
-  await db
-    .prepare(
-      `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)`,
-    )
-    .bind(agentId, user.id, name, tokenHash, claim.scopes, now)
-    .run();
+  const [inserted] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
+         SELECT ?1, c.user_id, ?2, ?3, c.scopes, ?4, NULL, NULL
+         FROM fabric_agent_claims c
+         JOIN users u ON u.id = c.user_id AND u.status = 'active'
+         WHERE c.id = ?5 AND c.status = 'human_issued'
+           AND ${ACTIVE_AGENT_COUNT} < ${MAX_AGENTS_PER_USER}`,
+      )
+      .bind(agentId, name, tokenHash, now, claim.id),
+    db
+      .prepare(
+        `UPDATE fabric_agent_claims SET status = 'claimed', confirm_code_hash = NULL, agent_name = ?1
+         WHERE id = ?2 AND EXISTS (SELECT 1 FROM fabric_agents WHERE id = ?3)`,
+      )
+      .bind(name, claim.id, agentId),
+  ]);
+  if (!changedRows(inserted)) return claimRefused(db, claim.id, "human_issued");
   let scopes = [...DEFAULT_SCOPES];
   try {
     scopes = JSON.parse(claim.scopes);
@@ -523,14 +553,17 @@ export async function approveAgentClaimForUser(db, claimId, userId) {
   const code = generateConfirmCode();
   const codeHash = await sha256Hex(code);
   const expiresAt = now + APPROVED_TTL_MS;
-  await db
+  const approved = await db
     .prepare(
       `UPDATE fabric_agent_claims
        SET user_id = ?, confirm_code_hash = ?, status = 'approved', expires_at = ?
-       WHERE id = ?`,
+       WHERE id = ? AND status = 'pending'`,
     )
     .bind(userId, codeHash, expiresAt, claimId)
     .run();
+  if (!changedRows(approved)) {
+    return { ok: false, status: 409, error: "Pairing request was already used." };
+  }
   let scopes = ["inbox", "pull-requests"];
   try {
     scopes = JSON.parse(claim.scopes);
@@ -543,23 +576,20 @@ export async function createAgentTokenForUser(db, userId, rawName, rawScopes) {
   if (name.length < 2) {
     return { ok: false, status: 400, error: "Give the agent a name between 2 and 48 characters." };
   }
-  const countRow = await db
-    .prepare("SELECT COUNT(*) AS n FROM fabric_agents WHERE user_id = ? AND revoked_at IS NULL")
-    .bind(userId)
-    .first();
-  if ((countRow?.n ?? 0) >= MAX_AGENTS_PER_USER) {
-    return { ok: false, status: 400, error: `Maximum of ${MAX_AGENTS_PER_USER} active agent tokens.` };
-  }
   const scopes = normalizeScopes(rawScopes);
   const agentId = crypto.randomUUID();
   const token = generateAgentToken();
   const tokenHash = await sha256Hex(token);
-  await db
+  const inserted = await db
     .prepare(
       `INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)`,
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL, NULL
+       WHERE (SELECT COUNT(*) FROM fabric_agents WHERE user_id = ?2 AND revoked_at IS NULL) < ${MAX_AGENTS_PER_USER}`,
     )
     .bind(agentId, userId, name, tokenHash, JSON.stringify(scopes), Date.now())
     .run();
+  if (!changedRows(inserted)) {
+    return { ok: false, status: 400, error: `Maximum of ${MAX_AGENTS_PER_USER} active agent tokens.` };
+  }
   return { ok: true, agentId, agentName: name, scopes, token };
 }

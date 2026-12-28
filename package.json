@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "",
   "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "scripts": {
     "test": "bash tools/gate.sh",
     "check": "bash tools/check-cmd.sh",
@@ -15,7 +18,8 @@
   "license": "ISC",
   "devDependencies": {
     "hugo-bin": "^0.165.0",
-    "parse5": "^8.0.1"
+    "parse5": "^8.0.1",
+    "wrangler": "4.172.1"
   },
   "hugo-bin": {
     "buildTags": "extended",

@@ -247,3 +247,10 @@ test("messageBody keeps the prose of a commit message and drops trailers and fil
   assert.equal(messageBody("Only a title"), "");
   assert.ok(messageBody(`t\n${"word ".repeat(200)}`).length <= 321);
 });
+
+test("parseChromium rejects a file cut off inside a block comment", () => {
+  assert.throws(
+    () => parseChromium('{ data: [\n /* unclosed\n { name: "X", status: "test" } ] }'),
+    /comment opened on line 2 is never closed/,
+  );
+});

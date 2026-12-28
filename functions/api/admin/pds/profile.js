@@ -12,7 +12,7 @@ import {
 import { json } from "../../../_lib/reader.js";
 
 export async function onRequestPost({ request, env }) {
-  const ctx = await requireAdmin(request, env, { sameOrigin: true, needDb: false, needStub: true });
+  const ctx = await requireAdmin(request, env, { sameOrigin: true, needStub: true });
   if (!ctx.ok) return ctx.response;
 
   const body = await request.json().catch(() => ({}));

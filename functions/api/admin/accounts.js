@@ -4,8 +4,9 @@
 // Lists each account with its linked sign-in methods, whether it is trusted
 // (see functions/api/admin/trust.js) and how many notes and comments it has
 // written, by moderation status. A blocked account is treated as signed out
-// (functions/_lib/auth.js getSessionUser), so it cannot post. Requires a
-// verified Cloudflare Access identity (see functions/_lib/access.js).
+// (functions/_lib/auth.js getSessionUser), so it cannot post. Blocking also
+// revokes the account's paired Fabric agent tokens; unblocking does not restore
+// them, so the reader pairs an agent again. Requires a verified Cloudflare Access identity (see functions/_lib/access.js).
 //
 // At most LIMIT accounts are returned. `q` matches the display name or any
 // linked handle, so an account outside the newest LIMIT can still be found.
@@ -70,6 +71,10 @@ export async function onRequestPost({ request, env }) {
 
   const now = Date.now();
   const nextTrusted = status === "blocked" ? 0 : current.trusted;
+  // No row means the Fabric agent tables (migration 0021) are not there yet.
+  const hasAgents =
+    status === "blocked" &&
+    (await db.prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'fabric_agents'").first());
   await db.batch([
     db
       .prepare("UPDATE users SET status = ?, trusted = CASE WHEN ? = 'blocked' THEN 0 ELSE trusted END, updated_at = ? WHERE id = ?")
@@ -79,9 +84,12 @@ export async function onRequestPost({ request, env }) {
       action: status === "blocked" ? "block" : "unblock",
       subject: userId,
       before: { status: current.status, trusted: Boolean(current.trusted) },
-      after: { status, trusted: Boolean(nextTrusted) },
+      after: { status, trusted: Boolean(nextTrusted), ...(hasAgents ? { agentsRevoked: true } : {}) },
       now,
     }),
+    ...(hasAgents
+      ? [db.prepare("UPDATE fabric_agents SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind(now, userId)]
+      : []),
   ]);
   return json({ userId, status });
 }

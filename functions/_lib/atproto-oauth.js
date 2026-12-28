@@ -2,6 +2,8 @@
 // Ported from html-in-canvas-demos: Web Crypto + fetch only, using READER_DB
 // (migrations/0012_bluesky.sql) and SITE_ORIGIN (https://aifoc.us).
 
+import { readBoundedBytes } from "./read-bounded.js";
+
 export const OAUTH_SCOPE = "atproto transition:generic";
 export const CLIENT_NAME = "aifoc.us";
 export const CLIENT_ASSERTION_TYPE = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
@@ -125,9 +127,9 @@ export function assertPublicHttpsUrl(raw, what = "URL") {
 }
 
 async function readLimited(res, max = MAX_DOC_BYTES) {
-  const buf = new Uint8Array(await res.arrayBuffer());
-  if (buf.length > max) throw new AtprotoError(`response too large (${buf.length} bytes)`);
-  return dec.decode(buf);
+  const bytes = await readBoundedBytes(res, max);
+  if (!bytes) throw new AtprotoError(`response too large (over ${max} bytes)`);
+  return dec.decode(bytes);
 }
 
 async function fetchPublic(url, { fetchFn = defaultFetch, accept = "application/json", what = "URL" } = {}) {

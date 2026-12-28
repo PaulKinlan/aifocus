@@ -1189,6 +1189,17 @@ test("agent MCP tools accept only an Access service token and keep the agent's l
   const ping = { method: "ping" };
 
   assert.equal((await post(agent, ping)).status, 200);
+  const notification = await handleFabricAdminMcp({
+    request: new Request("https://aifoc.us/_fabric/admin/mcp", {
+      method: "POST",
+      headers: { "Cf-Access-Jwt-Assertion": agent },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    }),
+    env,
+    fetchImpl,
+  });
+  assert.equal(notification.status, 202);
+  assert.ok(notification.headers.get("Strict-Transport-Security"), "security headers on the empty reply (#127)");
   assert.equal((await post(null, ping)).status, 403);
   assert.equal((await post(null, ping, { headers: { Authorization: "Bearer x" } })).status, 403);
   assert.equal((await post(await sign({ ...claims, aud: [AUD] }), ping)).status, 403, "a token for /admin/");
@@ -1338,6 +1349,14 @@ test("security: outbound webhook self-origin block, response cap, failed host ca
   // Queue never exposes reply_to_secret or raw changes_json
   const queue = await fetchFabricQueue(db, env);
   assert.equal("reply_to_secret" in queue.threads[0], false);
+});
+
+test("webhook guard: a trailing dot does not hide a blocked host (#121)", () => {
+  const forbiddenHosts = ["aifoc.us", "aifocus.pages.dev"];
+  for (const host of ["localhost.", "foo.internal.", "aifoc.us.", "x.aifocus.pages.dev.", "localhost.."]) {
+    assert.equal(isPublicWebhookUrl(`https://${host}/hook`, { forbiddenHosts }), false, host);
+  }
+  assert.equal(isPublicWebhookUrl("https://example.com./hook", { forbiddenHosts }), true);
 });
 
 test("security: inbox enforces per-thread message cap and global AI daily cap", async () => {
@@ -2195,4 +2214,24 @@ test("parseToolCallsFromMessage executes DeepSeek DSML tool markup and strips it
   });
 
   assert.equal(reply, "Clean grounded DSML-recovered reply.");
+});
+
+test("a scoped fork page lists only that scope's datasets, and every link works", async () => {
+  const manifest = {
+    ...SAMPLE_MANIFEST,
+    datasets: {
+      stats: { path: "data/stats.json", scope: "/stats", description: "S" },
+      topics: { path: "data/topics.json", scope: "/browser-changes", description: "T" },
+    },
+  };
+  const page = (scope, accept) => handleFabricRequest({
+    request: new Request(`https://aifoc.us${scope}/_fabric/fork`, { headers: { Accept: accept } }),
+    env: { ASSETS: createFakeAssets(manifest, SAMPLE_FILES) },
+  }).then((res) => res.text());
+  const html = await page("/stats", "text/html");
+  assert.deepEqual([...html.matchAll(/href="([^"]*\/data\/live\/[^"]+)"/g)].map((m) => m[1]), ["/stats/_fabric/data/live/stats"]);
+  const markdown = await page("/stats", "text/markdown");
+  assert.match(markdown, /- stats: https:\/\/aifoc\.us\/stats\/_fabric\/data\/live\/stats/);
+  assert.doesNotMatch(markdown, /topics/);
+  assert.match(await page("/stats", "text/markdown;q=0.5, text/html;q=0.9"), /^<!doctype html>/);
 });

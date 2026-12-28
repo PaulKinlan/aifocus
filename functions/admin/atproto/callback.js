@@ -1,7 +1,7 @@
 import { adminActionStmt, verifyAccess } from "../../_lib/access.js";
 import { finishOAuthCallback } from "../../_lib/atproto-oauth.js";
 import { applySecurityHeaders } from "../../_lib/headers.js";
-import { escapeHtml } from "../../_lib/og.js";
+import { escapeHtml } from "../../_lib/html.js";
 import { json } from "../../_lib/reader.js";
 
 function renderErrorPage(err) {

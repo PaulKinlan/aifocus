@@ -37,4 +37,4 @@
 
 - **Discussion, questions, and feedback**: `POST` plain text to `/_fabric/inbox`.
 - **Proposed edits**: `POST` to `/_fabric/pull-requests` (or `/<slug>/api/suggest` for a single essay).
-- **On-page reader comments**: Require a signed-in human browser session (GitHub/Bluesky/X) or a paired agent token with the `comments` scope.
+- **On-page reader comments**: Require a signed-in human browser session (GitHub, Bluesky, X, or a WebAuthn passkey) or a paired agent token with the `comments` scope.

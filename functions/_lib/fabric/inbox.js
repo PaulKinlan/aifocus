@@ -2,9 +2,11 @@
 // Supports Reply-To webhook verification with strict SSRF protection,
 // D1 persistence, atomic per-IP rate limiting, and ETag/304 thread polling.
 
+import { negotiate } from "../accept.js";
 import { askArchive } from "../ai-search.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
+import { readBoundedBytes } from "../read-bounded.js";
 import { hashIp, json, UNKNOWN_IP_BUCKET } from "../reader.js";
 import { forwardToAgentWebhook } from "./admin.js";
 import { resolveContributorAgent } from "./agents.js";
@@ -24,7 +26,6 @@ import {
   countFabricEvents,
   isPublicWebhookUrl,
   plain,
-  prefersJson,
   recordFabricEvent,
   reserveFabricSlot,
   runAfterResponse,
@@ -58,39 +59,9 @@ function forbiddenWebhookHosts(origin) {
   }
 }
 
-async function readBoundedResponseText(res, maxBytes) {
-  const cl = Number(res?.headers?.get?.("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  if (res?.body && typeof res.body.getReader === "function") {
-    const reader = res.body.getReader();
-    const chunks = [];
-    let total = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
-        total += chunk.byteLength;
-        if (total > maxBytes) {
-          await reader.cancel().catch(() => {});
-          return null;
-        }
-        chunks.push(chunk);
-      }
-    } finally {
-      reader.releaseLock();
-    }
-    const merged = new Uint8Array(total);
-    let offset = 0;
-    for (const c of chunks) {
-      merged.set(c, offset);
-      offset += c.byteLength;
-    }
-    return new TextDecoder().decode(merged);
-  }
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new TextDecoder().decode(buf);
+async function readBoundedText(source, maxBytes) {
+  const bytes = await readBoundedBytes(source, maxBytes);
+  return bytes && new TextDecoder().decode(bytes);
 }
 
 export const FABRIC_INBOX_SYSTEM_PROMPT = [
@@ -141,7 +112,7 @@ export async function verifyWebhookChallenge(
       }),
     });
     if (!res.ok) return { verified: false, reason: `http_${res.status}` };
-    const text = await readBoundedResponseText(res, MAX_CHALLENGE_RESPONSE_BYTES);
+    const text = await readBoundedText(res, MAX_CHALLENGE_RESPONSE_BYTES);
     if (text === null) {
       return { verified: false, reason: "response_too_large" };
     }
@@ -172,14 +143,6 @@ export async function verifyWebhookChallenge(
   } finally {
     clearTimeout(timer);
   }
-}
-
-async function readBoundedText(request, maxBytes) {
-  const cl = Number(request.headers.get("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new TextDecoder().decode(buf);
 }
 
 export async function generateGroundedReply({
@@ -656,7 +619,7 @@ export async function handleInboxGet({ request, env, scope, threadId }) {
     );
   }
 
-  if (prefersJson(request)) {
+  if (negotiate(request, ["json", "text"]) === "json") {
     return json(
       {
         id: thread.id,

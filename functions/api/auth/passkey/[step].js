@@ -39,20 +39,28 @@ async function readJsonBody(request) {
   }
 }
 
+// Spends one slot of the shared per-IP read budget. Returns a refusal response,
+// or null when the request may go on.
+async function refuseOverReadBudget(request, db) {
+  let ipHash = null;
+  try {
+    ipHash = await hashIp(db, request.headers.get("CF-Connecting-IP"));
+  } catch (err) {
+    console.error("passkey: ip hash failed, using shared bucket", err?.message || err);
+  }
+  const budget = await reserveReadEvent(db, ipHash);
+  if (budget === "limited") return json({ error: "Too many requests. Please try again later." }, 429);
+  if (budget === "error") return json({ error: "Passkeys are unavailable. Please try again later." }, 503);
+  return null;
+}
+
 export async function onRequestGet({ request, env, params }) {
   if (params.step !== "list") return json({ error: "Not found" }, 404);
   const db = env?.READER_DB;
   if (!db) return json({ error: "Passkeys are not available." }, 503);
 
-  let ipHash = null;
-  try {
-    ipHash = await hashIp(db, request.headers.get("CF-Connecting-IP"));
-  } catch (err) {
-    console.error("passkey list: ip hash failed, using shared bucket", err?.message || err);
-  }
-  const budget = await reserveReadEvent(db, ipHash);
-  if (budget === "limited") return json({ error: "Too many requests. Please try again later." }, 429);
-  if (budget === "error") return json({ error: "Passkeys are unavailable. Please try again later." }, 503);
+  const refused = await refuseOverReadBudget(request, db);
+  if (refused) return refused;
 
   const user = await getSessionUser(request, db);
   if (!user) return json({ error: "Not signed in" }, 401);
@@ -78,6 +86,14 @@ export async function onRequestPost({ request, env, params }) {
     if (!(await reserveAuthStartSlot(db, ipHash, now))) {
       return json({ error: "Too many sign-in attempts. Wait a while and try again." }, 429);
     }
+  }
+
+  // Verifying consumes a stored challenge, which is a D1 write an anonymous
+  // caller can trigger. It uses the wider read budget rather than the sign-in
+  // start budget, so one sign-in does not cost two of the 30 hourly starts.
+  if (step === "register-verify" || step === "login-verify") {
+    const refused = await refuseOverReadBudget(request, db);
+    if (refused) return refused;
   }
 
   if (step === "register-options") {
@@ -185,12 +201,18 @@ export async function onRequestPost({ request, env, params }) {
       .first();
     if (!target) return json({ error: "Passkey not found." }, 404);
 
-    const [passkeyCountRow, identityCountRow] = await Promise.all([
-      db.prepare("SELECT COUNT(*) AS n FROM passkeys WHERE user_id = ?").bind(user.id).first(),
-      db.prepare("SELECT COUNT(*) AS n FROM identities WHERE user_id = ?").bind(user.id).first(),
-    ]);
-    const totalMethods = Number(passkeyCountRow?.n || 0) + Number(identityCountRow?.n || 0);
-    if (totalMethods <= 1) {
+    // The remaining sign-in methods are counted inside the DELETE, so two
+    // concurrent requests cannot each remove one of the last two.
+    const removed = await db
+      .prepare(
+        `DELETE FROM passkeys
+         WHERE id = ?1 AND user_id = ?2
+           AND (SELECT COUNT(*) FROM passkeys WHERE user_id = ?2)
+             + (SELECT COUNT(*) FROM identities WHERE user_id = ?2) > 1`,
+      )
+      .bind(body.id, user.id)
+      .run();
+    if (!(removed?.meta?.changes ?? removed?.changes ?? 0)) {
       return json(
         {
           error:
@@ -200,7 +222,6 @@ export async function onRequestPost({ request, env, params }) {
       );
     }
 
-    await db.prepare("DELETE FROM passkeys WHERE id = ? AND user_id = ?").bind(body.id, user.id).run();
     const remaining = await listPasskeys(db, user.id);
     const { rpID } = resolveRp(request, env);
     return json({
