@@ -63,15 +63,16 @@ test("lockfile resolves fast-xml-parser above every recorded affected range", ()
 test("AGENTS.md advisory list names the resolved version and the closed advisories", () => {
   const entry = lock.packages?.["node_modules/fast-xml-parser"];
   assert.ok(entry, "lockfile must resolve node_modules/fast-xml-parser");
-  const match = agents.match(/fast-xml-parser`\s+to\s+(\d+)\.\d+\.\d+/);
+  const match = agents.match(/fast-xml-parser`\s+to\s+(\d+)\.(\d+)\.(\d+)/);
   assert.ok(
     match,
     'AGENTS.md must state the resolved fast-xml-parser version ("resolves transitive `fast-xml-parser` to x.y.z")',
   );
+  const documented = `${match[1]}.${match[2]}.${match[3]}`;
   assert.equal(
-    match[1],
-    entry.version.split(".")[0],
-    "AGENTS.md must record the lockfile's resolved fast-xml-parser major version",
+    documented,
+    entry.version,
+    `AGENTS.md must record the lockfile's resolved fast-xml-parser version exactly (lockfile: ${entry.version}, AGENTS.md: ${documented})`,
   );
   for (const advisory of ADVISORIES) {
     assert.ok(
