@@ -24,6 +24,7 @@
 // The RSA signing key is generated on first use and stored in the app_secrets
 // D1 table, like the ATProto OAuth client key.
 
+import { readBoundedBytes } from "./read-bounded.js";
 import { assertPublicHttpsUrl } from "./atproto-oauth.js";
 import { loadEssays } from "./bluesky.js";
 
@@ -420,9 +421,9 @@ export function parseSignatureHeader(value) {
 }
 
 async function readLimited(res, max = MAX_REMOTE_BYTES) {
-  const buf = new Uint8Array(await res.arrayBuffer());
-  if (buf.length > max) throw new ActivityPubError(`response too large (${buf.length} bytes)`, { status: 502 });
-  return dec.decode(buf);
+  const bytes = await readBoundedBytes(res, max);
+  if (!bytes) throw new ActivityPubError(`response too large (over ${max} bytes)`, { status: 502 });
+  return dec.decode(bytes);
 }
 
 // Signed GET of a remote ActivityPub document. Servers in "secure mode"
@@ -546,10 +547,9 @@ export async function handleInbox(env, request, { fetchFn = fetch, now = Date.no
   const db = env?.READER_DB;
   if (!db) throw new ActivityPubError("Reader features are not configured", { status: 503 });
 
-  const declared = Number(request.headers.get("content-length") || 0);
-  if (declared > MAX_INBOX_BYTES) throw new ActivityPubError("activity too large", { status: 413 });
-  const bodyText = dec.decode(new Uint8Array(await request.arrayBuffer()));
-  if (bodyText.length > MAX_INBOX_BYTES) throw new ActivityPubError("activity too large", { status: 413 });
+  const bodyBytes = await readBoundedBytes(request, MAX_INBOX_BYTES);
+  if (!bodyBytes) throw new ActivityPubError("activity too large", { status: 413 });
+  const bodyText = dec.decode(bodyBytes);
   let activity;
   try {
     activity = JSON.parse(bodyText);
@@ -658,7 +658,9 @@ function deliveryCandidates(essays, known, { now }) {
 //      has no row for. This sends new essays, and also sends the back catalogue
 //      to a server when someone on it first follows: Mastodon does not read the
 //      outbox, so a profile shows only the posts its server has been sent.
-//      Older essays keep their original published date.
+//      Older essays keep their original published date. An essay 'seeded' after
+//      a server's newest follower joined is an old essay added late: it is not
+//      sent there, only to servers that gain a follower afterwards.
 //   4. Up to DELIVERY_BATCH due deliveries are sent, oldest essay first:
 //      Mastodon lists a profile in arrival order, not by published date. A new
 //      essay goes ahead of other servers' back catalogues, but waits for the
@@ -720,8 +722,10 @@ export async function deliverNewEssays(env, { origin, now = Date.now(), fetchFn 
       .prepare(
         `INSERT OR IGNORE INTO ap_deliveries (href, inbox, status, attempts, next_at, created_at, updated_at)
          SELECT p.href, f.target, 'pending', 0, ?, ?, ?
-         FROM (SELECT DISTINCT COALESCE(shared_inbox, inbox) AS target FROM ap_followers) f
-         CROSS JOIN ap_posts p`
+         FROM (SELECT COALESCE(shared_inbox, inbox) AS target, MAX(created_at) AS joined
+               FROM ap_followers GROUP BY target) f
+         CROSS JOIN ap_posts p
+         WHERE p.status <> 'seeded' OR p.created_at <= f.joined`
       )
       .bind(now, now, now),
   ]);

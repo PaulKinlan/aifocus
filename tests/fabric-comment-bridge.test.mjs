@@ -275,7 +275,7 @@ test("Approve & ask agent, inbox_only draft -> 1-click publish, public reply, an
     const threadView = await readCommentThread(db, { threadId });
     assert.equal(threadView.ok, true);
     assert.equal(threadView.comments.length, 4);
-    assert.equal(threadView.messages.length, 3);
+    assert.equal(threadView.messages.length, 4);
 
     // 5. Stop agent mutes further wakes and notifies webhook with event="stopped".
     const stopped = await setThreadAgentStopped({

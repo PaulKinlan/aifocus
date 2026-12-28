@@ -52,6 +52,7 @@ import {
   runAfterResponse,
   UUID_RE,
 } from "./security.js";
+import { readBoundedBytes } from "../read-bounded.js";
 import {
   applyChanges,
   isPathInScope,
@@ -112,14 +113,6 @@ function decodeRepoPath(raw) {
   } catch {
     return null;
   }
-}
-
-async function readBoundedBytes(request, maxBytes) {
-  const cl = Number(request.headers.get("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  const buf = await request.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new Uint8Array(buf);
 }
 
 function parsePrPayload(text) {

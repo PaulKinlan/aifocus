@@ -3,6 +3,7 @@
 // client-parsed X monthly digests into the CORPUS_BUCKET R2 bucket.
 // Protected by Cloudflare Access (verifyAccess) + same-origin check.
 
+import { readBoundedBytes } from "../../../_lib/read-bounded.js";
 import { verifyAccess, adminActionStmt } from "../../../_lib/access.js";
 import {
   extractArticleFromHtml,
@@ -41,12 +42,9 @@ async function auditSync(db, actor, source, detail) {
   }
 }
 
-async function readBoundedBytes(res, maxBytes) {
-  const cl = Number(res?.headers?.get?.("Content-Length"));
-  if (Number.isFinite(cl) && cl > maxBytes) return null;
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength > maxBytes) return null;
-  return new TextDecoder().decode(buf);
+async function readBoundedText(res, maxBytes) {
+  const bytes = await readBoundedBytes(res, maxBytes);
+  return bytes && new TextDecoder().decode(bytes);
 }
 
 export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
@@ -267,7 +265,7 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
                 redirect: "manual",
               });
               if (!pageRes.ok) return;
-              const html = await readBoundedBytes(pageRes, MAX_URL_BYTES);
+              const html = await readBoundedText(pageRes, MAX_URL_BYTES);
               if (!html) return;
               const { title, body } = extractArticleFromHtml(html);
               if (!body) return;
@@ -429,7 +427,7 @@ export async function handleCorpusSync({ request, env, fetchImpl = fetch }) {
     if (!res.ok) {
       return json({ error: `Target URL returned HTTP ${res.status}` }, 502);
     }
-    const rawText = await readBoundedBytes(res, MAX_URL_BYTES);
+    const rawText = await readBoundedText(res, MAX_URL_BYTES);
     if (rawText === null) {
       return json({ error: "Fetched document exceeds the 512 KiB limit" }, 413);
     }

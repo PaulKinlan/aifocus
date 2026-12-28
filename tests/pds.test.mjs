@@ -477,7 +477,9 @@ test("AtprotoPds Standard.site publication record and /.well-known/site.standard
   assert.equal(pub1.record.preferences.showInDiscover, true);
 
   // Idempotent when nothing changed.
+  const revBefore = (await pds.getIdentity(ORIGIN)).rev;
   const pub2 = await pds.ensurePublication(ORIGIN);
+  assert.equal((await pds.getIdentity(ORIGIN)).rev, revBefore, "no new commit (#132)");
   assert.equal(pub2.created, false);
   assert.equal(pub2.uri, pub1.uri);
   assert.equal(pub2.cid, pub1.cid);
@@ -497,4 +499,28 @@ test("AtprotoPds Standard.site publication record and /.well-known/site.standard
   assert.match(wk.headers.get("content-type"), /^text\/plain/);
   assert.equal(wk.headers.get("access-control-allow-origin"), "*");
   assert.equal(await wk.text(), pub1.uri);
+});
+
+test("AtprotoPds: concurrent publication and profile updates do not overwrite each other (#137)", async () => {
+  const { pds, sql } = await makePds();
+  await pds.ensureInitialized(ORIGIN);
+  const pubs = await Promise.all([pds.ensurePublication(ORIGIN), pds.ensurePublication(ORIGIN)]);
+  assert.equal(pubs[0].uri, pubs[1].uri);
+
+  await Promise.all([
+    pds.updateProfile(ORIGIN, { displayName: "New name" }),
+    pds.updateProfile(ORIGIN, { description: "New description" }),
+  ]);
+  const profile = await pds.getProfile(ORIGIN);
+  assert.deepEqual([profile.displayName, profile.description], ["New name", "New description"]);
+
+  // A record whose key was never saved is adopted, not duplicated.
+  sql.exec("DELETE FROM meta WHERE key = 'standard_pub_rkey'");
+  assert.equal((await pds.ensurePublication(ORIGIN)).uri, pubs[0].uri);
+  assert.equal((await pds.getIdentity(ORIGIN)).publicationUri, pubs[0].uri);
+
+  // A refused update leaves no image behind.
+  const image = { mimeType: "image/png", bytes: new Uint8Array([1, 2, 3]) };
+  await assert.rejects(pds.updateProfile(ORIGIN, { avatar: image, banner: { mimeType: "text/html", bytes: image.bytes } }));
+  assert.equal(sql.exec("SELECT COUNT(*) AS n FROM blobs").one().n, 0);
 });
