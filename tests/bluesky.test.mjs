@@ -1232,6 +1232,11 @@ test("getEssayBlueskyDiscussion and GET /api/reader/bluesky aggregate thread, qu
   const badRes = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=//evil.example/x`), env });
   assert.equal(badRes.status, 400);
 
+  // Only published pages reach the upstream services, and reads are metered (#112).
+  const unknown = await onReaderBluesky({ request: new Request(`${ORIGIN}/api/reader/bluesky?post=/x1/`), env });
+  assert.equal(unknown.status, 404);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM bluesky_thread_cache WHERE post = '/x1/'").first()).n, 0);
+
   // Graceful degradation when upstream endpoints fail.
   const degraded = await getEssayBlueskyDiscussion(env, {
     origin: ORIGIN,

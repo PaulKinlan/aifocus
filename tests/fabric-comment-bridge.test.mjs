@@ -240,6 +240,19 @@ test("Approve & ask agent, inbox_only draft -> 1-click publish, public reply, an
     assert.equal(publishedAnn.parent_id, held.id);
     assert.equal(publicAnnotation(publishedAnn).isAgent, true);
 
+    // Two publishes that arrive together put one comment on the essay (#125).
+    const second = await replyToCommentThread({ db, actor: "agent:paul", threadId, body: "Second draft.", visibility: "inbox_only" });
+    const raced = await Promise.all(
+      [1, 2].map(() => publishInboxMessageToEssay({ db, actor: "paul@aifoc.us", threadId, messageId: second.messageId })),
+    );
+    assert.deepEqual(raced.map((r) => r.ok).sort(), [false, true]);
+    assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM annotations WHERE body = 'Second draft.'").first()).n, 1);
+    assert.equal(
+      (await db.prepare("SELECT COUNT(*) AS n FROM admin_actions WHERE action = 'fabric_comment_publish_draft'").first()).n,
+      2,
+      "one audit row per published draft",
+    );
+
     // Publishing same draft twice returns 409.
     const dupRes = await publishInboxMessageToEssay({
       db,
@@ -261,7 +274,7 @@ test("Approve & ask agent, inbox_only draft -> 1-click publish, public reply, an
     assert.equal(direct.ok, true);
     const threadView = await readCommentThread(db, { threadId });
     assert.equal(threadView.ok, true);
-    assert.equal(threadView.comments.length, 3);
+    assert.equal(threadView.comments.length, 4);
     assert.equal(threadView.messages.length, 3);
 
     // 5. Stop agent mutes further wakes and notifies webhook with event="stopped".

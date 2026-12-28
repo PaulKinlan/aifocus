@@ -7,6 +7,7 @@
 
 import {
   REACTION_KINDS,
+  REACTION_PEOPLE_COUNT,
   json,
   getReader,
   readerCookieHeader,
@@ -25,12 +26,20 @@ import { getSessionUser } from "../../_lib/auth.js";
 // (aifocus-z2j0). Anonymous writes (user_id NULL) are unaffected. Returns false
 // when the account is gone; "nothing changed" for an already-present reaction is
 // still success, which the caller tells apart below.
+//
+// The table's key is the reader cookie, but one account can react from several
+// browsers. The guard therefore also skips the insert when the account already
+// has this reaction under another cookie.
+const SIGNED_IN_INSERT_GUARD = `?4 IS NULL OR (
+    EXISTS (SELECT 1 FROM users WHERE id = ?4)
+    AND NOT EXISTS (SELECT 1 FROM reactions WHERE post = ?1 AND kind = ?2 AND user_id = ?4)
+  )`;
 const REACTION_INSERT_WITH_IP = `INSERT OR IGNORE INTO reactions (post, kind, reader, user_id, ip_hash, created_at)
   SELECT ?1, ?2, ?3, ?4, ?5, ?6
-  WHERE ?4 IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = ?4)`;
+  WHERE ${SIGNED_IN_INSERT_GUARD}`;
 const REACTION_INSERT_WITHOUT_IP = `INSERT OR IGNORE INTO reactions (post, kind, reader, user_id, created_at)
   SELECT ?1, ?2, ?3, ?4, ?5
-  WHERE ?4 IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = ?4)`;
+  WHERE ${SIGNED_IN_INSERT_GUARD}`;
 
 const changes = (result) => result?.meta?.changes ?? result?.changes ?? 0;
 
@@ -93,7 +102,7 @@ export async function onRequestPost({ request, env }) {
       console.error("reaction write without ip_hash: reactions.ip_hash missing; apply D1 migration 0005");
       written = changes(await db.prepare(REACTION_INSERT_WITHOUT_IP).bind(post, kind, reader.id, user?.id ?? null, now).run());
     }
-    // Zero changes is either "this reader already reacted" (INSERT OR IGNORE)
+    // Zero changes is either "this reader or account already reacted"
     // or "the account was erased mid-request". Only the second is an error, so
     // ask.
     if (written === 0 && user) {
@@ -102,8 +111,11 @@ export async function onRequestPost({ request, env }) {
     }
   } else {
     await db
-      .prepare("DELETE FROM reactions WHERE post = ? AND kind = ? AND reader = ?")
-      .bind(post, kind, reader.id)
+      .prepare(
+        `DELETE FROM reactions
+         WHERE post = ? AND kind = ? AND (reader = ? OR (user_id IS NOT NULL AND user_id = ?))`,
+      )
+      .bind(post, kind, reader.id, user?.id ?? "")
       .run();
   }
   // The ledger row was written by reserveWriteEvent() above: one row per
@@ -111,7 +123,7 @@ export async function onRequestPost({ request, env }) {
   // live rows could.
 
   const row = await db
-    .prepare("SELECT COUNT(*) AS n FROM reactions WHERE post = ? AND kind = ?")
+    .prepare(`SELECT ${REACTION_PEOPLE_COUNT} AS n FROM reactions WHERE post = ? AND kind = ?`)
     .bind(post, kind)
     .first();
 

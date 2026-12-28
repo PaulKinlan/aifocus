@@ -27,7 +27,7 @@ import { runActivityPubDelivery } from "../workers/cron/src/index.js";
 
 const ORIGIN = "https://aifoc.us";
 const REMOTE = "https://mastodon.example";
-const MIGRATIONS = ["0012_bluesky.sql", "0016_activitypub.sql"].map((f) =>
+const MIGRATIONS = ["0001_reader.sql", "0012_bluesky.sql", "0016_activitypub.sql"].map((f) =>
   fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)),
 );
 
@@ -441,6 +441,9 @@ test("/api/activitypub/deliver checks the token and origin", async () => {
   const ok = await call(`${ORIGIN}/api/activitypub/deliver`, { authorization: "Bearer s3cret" });
   assert.equal(ok.status, 200);
   assert.equal((await ok.json()).note, "no essays found");
+  // Repeated calls do no work until the interval has passed (#116).
+  const again = await call(`${ORIGIN}/api/activitypub/deliver`, { authorization: "Bearer s3cret" });
+  assert.equal((await again.json()).skipped, "ran-recently");
 });
 
 test("aifocus-cron calls the delivery endpoint with the token", async () => {

@@ -13,6 +13,11 @@ import { SECURITY_HEADERS } from "./headers.js";
 import { safeAvatarUrl, safeProfileUrl } from "./auth.js";
 
 export const REACTION_KINDS = ["useful", "new-to-me", "not-convinced"];
+
+// Counts each person once: by account when signed in, otherwise by reader
+// cookie. One account can hold rows under several cookies from before
+// reactions were matched by account.
+export const REACTION_PEOPLE_COUNT = "COUNT(DISTINCT CASE WHEN user_id IS NULL THEN 'r:' || reader ELSE 'u:' || user_id END)";
 export const ANNOTATION_TYPES = ["highlight", "note", "comment"];
 export const MODERATION_STATUSES = ["pending", "approved", "rejected", "spam"];
 
@@ -133,6 +138,19 @@ export function htmlToText(html) {
     .replace(/&([a-z]+);/gi, (_, n) => ENTITIES[n.toLowerCase()] ?? " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// Whether `post` (already normalized) is an essay or lab in the built indexes.
+export async function isPublishedPage(env, origin, post) {
+  const fetcher = env?.ASSETS;
+  if (!fetcher) return false;
+  for (const [path, key] of [["/index.json", "articles"], ["/labs/index.json", "labs"]]) {
+    const res = await fetcher.fetch(new Request(new URL(path, origin)));
+    if (!res.ok) continue;
+    const items = (await res.json().catch(() => null))?.[key];
+    if (Array.isArray(items) && items.some((item) => normalizePostPath(item?.url) === post)) return true;
+  }
+  return false;
 }
 
 // Fetch the built post and return the text of its article body, or null when

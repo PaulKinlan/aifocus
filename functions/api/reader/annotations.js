@@ -25,8 +25,6 @@ import {
   json,
   randomId,
   getReader,
-  readCookie,
-  READER_COOKIE,
   readerCookieHeader,
   isSameOrigin,
   normalizePostPath,
@@ -302,14 +300,25 @@ export async function onRequestDelete({ request, env }) {
   if (!db) return json({ error: "Reader features are not configured" }, 503);
   if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
 
-  // The writer can delete: either the browser that wrote it (reader cookie)
-  // or the signed-in account it was written under.
-  const reader = readCookie(request, READER_COOKIE);
-  const user = await getSessionUser(request, db);
   const id = new URL(request.url).searchParams.get("id");
-  if ((!reader && !user) || !id || !/^[0-9a-f]{32}$/.test(id)) {
-    return json({ error: "Not found" }, 404);
+  if (!id || !ID_RE.test(id)) return json({ error: "Not found" }, 404);
+
+  // A delete is a D1 write, so it spends the same per-IP budget as the POST
+  // paths, before any database work.
+  const ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
+  if (!(await reserveWriteEvent(db, ipHash))) {
+    return json({ error: "Too many requests. Try again later." }, 429);
   }
+
+  // The writer can delete: either the browser that wrote it (reader cookie)
+  // or the signed-in account it was written under. getReader() accepts only
+  // the random ids this site issues. Owner and agent comments are stored under
+  // fixed public ids ("owner:paul", "agent:..."), so a raw cookie value must
+  // never reach the predicate below.
+  const cookie = getReader(request);
+  const reader = cookie.isNew ? null : cookie.id;
+  const user = await getSessionUser(request, db);
+  if (!reader && !user) return json({ error: "Not found" }, 404);
   const result = await db
     .prepare("DELETE FROM annotations WHERE id = ? AND (reader = ? OR (user_id IS NOT NULL AND user_id = ?))")
     .bind(id, reader ?? "", user?.id ?? "")

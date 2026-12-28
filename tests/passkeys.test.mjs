@@ -491,3 +491,41 @@ test("passkey: link to existing OAuth account, block cross-user rename, cross-or
   });
   assert.equal(blockedLogin.status, 403);
 });
+
+test("passkey: concurrent deletes cannot remove the last sign-in method (#123)", async () => {
+  const env = makeEnv();
+  const user = await upsertIdentity(env.READER_DB, { provider: "github", providerId: "303", handle: "cara", name: "Cara" });
+  const session = await createSession(env.READER_DB, user.id);
+  env.READER_DB.raw.prepare("DELETE FROM identities WHERE user_id = ?").run(user.id);
+  const add = env.READER_DB.raw.prepare(
+    "INSERT INTO passkeys (id, user_id, public_key, counter, name, created_at) VALUES (?, ?, 'pk', 0, 'key', 1)",
+  );
+  add.run("key-one", user.id);
+  add.run("key-two", user.id);
+  const remove = (id) =>
+    passkeyPost({
+      request: makeReq("/api/auth/passkey/delete", { method: "POST", session, body: { id } }),
+      env,
+      params: { step: "delete" },
+    });
+  const statuses = (await Promise.all([remove("key-one"), remove("key-two")])).map((r) => r.status).sort();
+  assert.deepEqual(statuses, [200, 400]);
+  assert.equal(env.READER_DB.raw.prepare("SELECT COUNT(*) AS n FROM passkeys").get().n, 1);
+});
+
+test("passkey: verify steps are metered and long challenge ids are refused (#117)", async () => {
+  for (const step of ["login-verify", "register-verify"]) {
+    const env = makeEnv();
+    const post = () =>
+      passkeyPost({
+        request: makeReq(`/api/auth/passkey/${step}`, { method: "POST", body: { challengeId: "aa", credential: { id: "x" } } }),
+        env,
+        params: { step },
+      });
+    assert.equal((await post()).status, 400);
+    const { ip_hash: ipHash } = env.READER_DB.raw.prepare("SELECT ip_hash FROM read_events").get();
+    const spend = env.READER_DB.raw.prepare("INSERT INTO read_events (ip_hash, created_at) VALUES (?, ?)");
+    for (let i = 0; i < 600; i++) spend.run(ipHash, Date.now());
+    assert.equal((await post()).status, 429, step);
+  }
+});

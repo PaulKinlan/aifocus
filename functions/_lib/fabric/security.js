@@ -60,7 +60,8 @@ export function isPublicWebhookUrl(raw, { forbiddenHosts = [] } = {}) {
   if (url.username || url.password) return false;
   if (url.port && url.port !== "443") return false;
 
-  const host = url.hostname.toLowerCase();
+  // "localhost." and "aifoc.us." name the same hosts as without the final dot.
+  const host = url.hostname.toLowerCase().replace(/\.+$/, "");
   if (!host) return false;
   if (
     host === "localhost" ||

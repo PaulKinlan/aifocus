@@ -379,6 +379,8 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
     return json({ error: "Describe what should change in `note`, or provide `changes`." }, 400);
   }
 
+  // Checked here to refuse early, and again inside the INSERT below, which is
+  // what holds the cap when submissions arrive together.
   const openCountRow = await db
     .prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests WHERE status = 'open'")
     .first();
@@ -431,7 +433,8 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
     .prepare(
       `INSERT INTO fabric_pull_requests
        (public_id, code, scope, base_version, note, changes_json, patch_text, status, screen, author_name, author_user_id, author_agent_id, author_agent_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE (SELECT COUNT(*) FROM fabric_pull_requests WHERE status = 'open') < ?`,
     )
     .bind(
       publicId,
@@ -451,8 +454,12 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
       now,
       back.webhook,
       back.secret,
+      MAX_OPEN_PRS,
     )
     .run();
+  if (!(inserted?.meta?.changes ?? inserted?.changes ?? 0)) {
+    return json({ error: "Too many open pull requests right now" }, 429);
+  }
 
   const id = inserted?.meta?.last_row_id ?? null;
   const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
@@ -911,6 +918,7 @@ export async function handleFabricRequest(context) {
         actor: auth.actor,
         id: Number.parseInt(body?.id, 10),
         action,
+        byAgent: true,
       });
       if (!result.ok) {
         return json({ error: result.error }, result.status || 400, adminHeaders);
