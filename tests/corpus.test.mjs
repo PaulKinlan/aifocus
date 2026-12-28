@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { resetAccessCache } from "../functions/_lib/access.js";
 import {
   extractArticleFromHtml,
@@ -17,6 +20,7 @@ import {
   onRequestPost as corpusPost,
 } from "../functions/api/admin/corpus/index.js";
 import { handleCorpusSync } from "../functions/api/admin/corpus/sync.js";
+import { uploadArgs, uploadChanged } from "../tools/corpus-sync.mjs";
 import { AUD, TEAM, makeSigner } from "./helpers/reader-fixtures.mjs";
 
 function createFakeR2() {
@@ -563,4 +567,19 @@ test("/api/admin/corpus/sync aifocus-sections syncs built assets and paginates n
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("corpus-sync uploads with the pinned Wrangler, to remote R2", async (t) => {
+  assert.deepEqual(uploadArgs("aifocus-corpus", "docs/a b.md", "/tmp/a b.md"), [
+    "--no-install", "wrangler", "r2", "object", "put", "aifocus-corpus/docs/a b.md",
+    "--file", "/tmp/a b.md", "--content-type", "text/markdown; charset=utf-8", "--remote",
+  ]);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corpus-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "a.md"), "x");
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(line));
+  assert.deepEqual(await uploadChanged(dir, ["a.md"], "b", { dryRun: true }), { uploaded: 0, skipped: 0, failed: 0 });
+  assert.match(lines[0], /^npx --no-install wrangler r2 object put b\/a\.md /);
+  assert.equal(fs.existsSync(path.join(dir, ".corpus-manifest.json")), false, "a dry run records nothing");
 });

@@ -5,8 +5,9 @@
   - Embeds via youtube-nocookie.com so no third-party cookies are set on load
     (privacy-enhanced mode).
   - Sizes the player to the video's native aspect ratio (`--yt-aspect`), read
-    from `data/youtube.json` when cached or fetched at build time from YouTube's
-    player/oEmbed metadata for new embeds (falling back to 16 / 9 offline).
+    from `data/youtube.json`. The build makes no network request: for a new
+    video, run `node tools/youtube-meta.mjs <id>` and commit the change. A video
+    missing from that file logs a warning and plays at 16 / 9.
     Previously the default branch set only `min-height: 14rem` on a wrapper
     around an `position: absolute` iframe, collapsing every unclassed embed to
     224px tall, while `class="youtube"` hardcoded 16:9 (`padding-bottom: 56.25%`)
@@ -35,46 +36,8 @@
     {{- with .title }}{{ $videoTitle = . }}{{ end -}}
   {{- end -}}
 
-  {{- /* Build-time lookup for newly embedded videos not yet in data/youtube.json. */ -}}
   {{- if or (le $w 0) (le $h 0) -}}
-    {{- $body := dict "context" (dict "client" (dict "clientName" "ANDROID" "clientVersion" "20.10.38")) "videoId" $vid | jsonify -}}
-    {{- $opts := dict "method" "post" "body" $body "headers" (dict "Content-Type" "application/json" "User-Agent" "com.google.android.youtube/20.10.38") -}}
-    {{- with try (resources.GetRemote "https://www.youtube.com/youtubei/v1/player?prettyPrint=false" $opts) -}}
-      {{- with .Value -}}
-        {{- with try (.Content | transform.Unmarshal) -}}
-          {{- with .Value -}}
-            {{- if not $videoTitle -}}
-              {{- with .videoDetails.title }}{{ $videoTitle = . }}{{ end -}}
-            {{- end -}}
-            {{- range .streamingData.adaptiveFormats -}}
-              {{- if and (le $w 0) .width .height -}}
-                {{- $w = int .width -}}
-                {{- $h = int .height -}}
-              {{- end -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-
-  {{- if or (le $w 0) (le $h 0) -}}
-    {{- $oembedURL := printf "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=%s&maxwidth=1280&maxheight=1280&format=json" $vid -}}
-    {{- with try (resources.GetRemote $oembedURL) -}}
-      {{- with .Value -}}
-        {{- with try (.Content | transform.Unmarshal) -}}
-          {{- with .Value -}}
-            {{- if and .width .height -}}
-              {{- $w = int .width -}}
-              {{- $h = int .height -}}
-            {{- end -}}
-            {{- if not $videoTitle -}}
-              {{- with .title }}{{ $videoTitle = . }}{{ end -}}
-            {{- end -}}
-          {{- end -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
+    {{- warnf "youtube: %s (in %s) is not in data/youtube.json, so its player uses 16:9 and a generic title. Run: node tools/youtube-meta.mjs %s" $vid $.Page.File.Path $vid -}}
   {{- end -}}
 
   {{- $defaultTitle := cond (ne $videoTitle "") (printf "YouTube video: %s" $videoTitle) (printf "YouTube video: %s" $.Page.Title) -}}

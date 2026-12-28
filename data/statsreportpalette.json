@@ -1,0 +1,10 @@
+{
+  "bg": { "light": "#fdfcf8", "dark": "#1c1a17" },
+  "ink": { "light": "#191919", "dark": "#e8e4dc" },
+  "soft": { "light": "#666666", "dark": "#aaaaaa" },
+  "grid": { "light": "#e7e3d8", "dark": "#332f2a" },
+  "axis": { "light": "#b5b0a2", "dark": "#5c564d" },
+  "accent": { "light": "#257de0", "dark": "#338ced" },
+  "second": { "light": "#f47230", "dark": "#e76624" },
+  "muted": { "light": "#a39f94", "dark": "#7d776c" }
+}

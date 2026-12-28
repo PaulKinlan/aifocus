@@ -11,6 +11,7 @@
 
 import {
   REACTION_KINDS,
+  REACTION_PEOPLE_COUNT,
   json,
   readCookie,
   READER_COOKIE,
@@ -59,8 +60,13 @@ export async function onRequestGet({ request, env }) {
 
   const authorsStmt = siteAuthorUsersStmt(env, db);
   const [counts, mine, rows, authors] = await db.batch([
-    db.prepare("SELECT kind, COUNT(*) AS n FROM reactions WHERE post = ? GROUP BY kind").bind(post),
-    db.prepare("SELECT kind FROM reactions WHERE post = ? AND reader = ?").bind(post, reader ?? ""),
+    db.prepare(`SELECT kind, ${REACTION_PEOPLE_COUNT} AS n FROM reactions WHERE post = ? GROUP BY kind`).bind(post),
+    db
+      .prepare(
+        `SELECT DISTINCT kind FROM reactions
+         WHERE post = ? AND (reader = ? OR (user_id IS NOT NULL AND user_id = ?))`,
+      )
+      .bind(post, reader ?? "", user?.id ?? ""),
     db
       .prepare(
         `SELECT annotations.*,

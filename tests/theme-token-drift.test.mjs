@@ -39,6 +39,11 @@ test("no template shadows a theme token with its own colour-scheme block", () =>
   assert.deepEqual(offenders, [], "a template re-declares colours per scheme; put the value in the token instead");
 });
 
+test("ui.css leaves colour-scheme switching to the tokens", () => {
+  const source = readFileSync(root("themes/aifocustheme/assets/css/ui.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(source, /prefers-color-scheme/);
+});
+
 test("the 404 lede takes its colour from --muted", () => {
   const source = readFileSync(root("layouts/404.html"), "utf8");
   const lede = [...source.matchAll(/\.not-found-lede[^{]*\{([^}]*)\}/g)].map((m) => m[1]);

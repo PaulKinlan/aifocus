@@ -24,7 +24,8 @@ import {
   randomToken,
   resolveHandle,
 } from "./atproto-oauth.js";
-import { deterministicDocTid, nextTid } from "./atproto-tid.js";
+import { decodeTid, deterministicDocTid, isValidTid, nextTid } from "./atproto-tid.js";
+import { decodeEntities } from "./html.js";
 import { serveCard } from "./og.js";
 import { normalizePostPath } from "./reader.js";
 
@@ -109,29 +110,6 @@ export function truncateGraphemes(text, max) {
     cut = cut.slice(0, lastSpace);
   }
   return cut.replace(/[\s,;:.\-–—(]+$/u, "") + ELLIPSIS;
-}
-
-const NAMED_ENTITIES = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—",
-  hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", middot: "·", times: "×",
-};
-
-export function decodeEntities(text) {
-  return String(text ?? "").replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, body) => {
-    if (body[0] === "#") {
-      const cp = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-      if (Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff) {
-        try {
-          return String.fromCodePoint(cp);
-        } catch {
-          return m;
-        }
-      }
-      return m;
-    }
-    const v = NAMED_ENTITIES[body.toLowerCase()];
-    return v === undefined ? m : v;
-  });
 }
 
 const MARKUP_TAGS = new Set(["a", "abbr", "b", "br", "cite", "code", "em", "i", "small", "span", "strong", "sub", "sup", "u", "s", "p", "div", "wbr"]);
@@ -284,7 +262,15 @@ export async function authMode(env = {}) {
     try {
       if (await getActiveOAuthSession(env.READER_DB)) return "oauth";
     } catch (err) {
-      log("oauth-session-read-error", { error: String(err?.message || err) });
+      // No sessions table means no account can be connected. Any other failure
+      // leaves the connected account unknown, and guessing "self-hosted" could
+      // publish to the wrong one, so the operation stops here.
+      if (!isMissingSchemaError(err)) {
+        log("oauth-session-read-error", { error: String(err?.message || err) });
+        const unknown = new Error("Could not read which Bluesky account is connected; nothing was changed. Try again.");
+        unknown.status = 503;
+        throw unknown;
+      }
     }
   }
   return !wantsExternal(env) && pdsStub(env) ? SELF_HOSTED : "";
@@ -367,6 +353,7 @@ async function commitRecord(session, { collection, rkey, record, action = "creat
       }
       const definite = new Error(`self-hosted PDS commit failed: ${String(err?.message || err)}`.slice(0, 400));
       definite.status = 500;
+      definite.notCreated = true;
       throw definite;
     }
   }
@@ -389,6 +376,16 @@ async function commitRecord(session, { collection, rkey, record, action = "creat
   if (!data?.uri) throw new Error("createRecord returned no uri");
   state.recordCreated = true;
   return { uri: data.uri, cid: data.cid || null };
+}
+
+// Whether a failed publish may have left something on Bluesky. It has when an
+// earlier record of the thread was created, and it may have when the request
+// that failed was not clearly refused: a network error or a 5xx can arrive
+// after the record was stored. Such a post must not be retried as if new.
+function publishMayExist(state, err) {
+  if (state.recordCreated) return true;
+  if (!state.recordAttempted || err?.notCreated) return false;
+  return !(err?.status >= 400 && err.status < 500);
 }
 
 async function commitFeedPost(session, record, state = {}) {
@@ -966,59 +963,92 @@ async function markPosted(db, key, { postText, linkUrl = null, embedKind = "none
   }
 }
 
-// A request that is cut off after claiming an item leaves it 'posting' with no
-// error, and nothing retries it. The self-hosted PDS is the authority on
-// whether the post exists: if it does, the ledger is completed from it; if
-// not, the item becomes 'failed' and can be posted again.
-export async function recoverStuckPosts(env, { now = Date.now(), olderThanMs = 10 * 60_000 } = {}) {
-  const db = requireDb(env);
-  const stub = pdsStub(env);
-  const { results: stuck = [] } = await db
-    .prepare("SELECT href, title, at_uri FROM bluesky_posts WHERE status = 'posting' AND href LIKE '/%' AND updated_at < ?")
-    .bind(now - olderThanMs)
-    .all();
-  if (!stuck.length || !stub || (await authMode(env)) !== SELF_HOSTED) return { recovered: [], released: [] };
-
-  const session = await openSelfHostedSession(env);
-  const byUrl = new Map();
+// Every post in the connected account's own repo.
+async function listFeedPosts(session) {
+  const records = [];
   let cursor = "";
   do {
-    const url = new URL("/xrpc/com.atproto.repo.listRecords", session.origin);
-    url.searchParams.set("repo", session.did);
-    url.searchParams.set("collection", "app.bsky.feed.post");
-    url.searchParams.set("limit", "100");
-    if (cursor) url.searchParams.set("cursor", cursor);
-    const res = await stub.fetch(new Request(url));
+    const params = new URLSearchParams({ repo: session.did, collection: "app.bsky.feed.post", limit: "100" });
+    if (cursor) params.set("cursor", cursor);
+    const path = `/xrpc/com.atproto.repo.listRecords?${params}`;
+    const res =
+      session.mode === SELF_HOSTED
+        ? await session.stub.fetch(new Request(new URL(path, session.origin)))
+        : await session.fetch(path, { method: "GET" });
     // Without a complete list, "not found" would be a guess that could double post.
     if (!res.ok) throw new Error(`listRecords failed (HTTP ${res.status})`);
     const page = await res.json();
     if (!Array.isArray(page?.records)) throw new Error("listRecords returned no records array");
-    for (const rec of page.records) {
-      if (rec.value?.reply) continue;
-      const links = [
-        rec.value?.embed?.external?.uri,
-        rec.value?.embed?.media?.external?.uri,
-        ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
-      ];
-      for (const link of links) if (link) byUrl.set(link, rec);
-    }
+    records.push(...page.records);
     cursor = page.cursor || "";
   } while (cursor);
+  return records;
+}
+
+// When a post was written, from its record key. Unlike createdAt, the key is
+// not backdated for older essays.
+function writtenAt(uri) {
+  const rkey = String(uri).split("/").pop();
+  return isValidTid(rkey) ? Number(decodeTid(rkey).timestamp / 1000n) : 0;
+}
+
+// The thread that starts at `root`: each post that answers the one before it.
+function selfThreadUris(root, records) {
+  const next = new Map(
+    records.filter((r) => r.value?.reply?.root?.uri === root.uri).map((r) => [r.value.reply.parent?.uri, r.uri]),
+  );
+  const uris = [root.uri];
+  while (next.has(uris.at(-1)) && uris.length < MAX_THREAD_POSTS) uris.push(next.get(uris.at(-1)));
+  return uris;
+}
+
+// A request that is cut off after claiming an item leaves it 'posting', and
+// nothing retries it. The connected account's repo is the authority on whether
+// the post exists: if it does, the ledger is completed from it; if not, the
+// item becomes 'failed' and can be posted again.
+export async function recoverStuckPosts(env, { now = Date.now(), olderThanMs = 10 * 60_000, fetchFn } = {}) {
+  const db = requireDb(env);
+  const { results: stuck = [] } = await db
+    .prepare("SELECT href, title, at_uri, updated_at FROM bluesky_posts WHERE status = 'posting' AND href LIKE '/%' AND updated_at < ?")
+    .bind(now - olderThanMs)
+    .all();
+  const mode = stuck.length ? await authMode(env) : "";
+  if (!mode) return { recovered: [], released: [] };
+
+  const session = await openSession(env, mode, { fetchFn });
+  const siteOrigin = oauthClientConfig(env).siteOrigin;
+  const records = await listFeedPosts(session);
+  const byUrl = new Map();
+  for (const rec of records) {
+    if (rec.value?.reply) continue;
+    const links = [
+      rec.value?.embed?.external?.uri,
+      rec.value?.embed?.media?.external?.uri,
+      ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
+    ];
+    for (const link of new Set(links)) if (link) byUrl.set(link, [...(byUrl.get(link) || []), rec]);
+  }
 
   const recovered = [];
   const released = [];
   for (const row of stuck) {
-    const rec = byUrl.get(`${session.origin}${row.href}`);
+    // Written to an account that is no longer the connected one: its repo is
+    // not the one just listed, so leave the row for /admin/.
+    if (row.at_uri && !String(row.at_uri).startsWith(`at://${session.did}/`)) continue;
+    // A connected personal account can hold older posts that link to the same
+    // essay. Only one written around the attempt can be the interrupted one.
+    const rec = (byUrl.get(`${siteOrigin}${row.href}`) || []).findLast(
+      (r) => r.uri === row.at_uri || mode === SELF_HOSTED || writtenAt(r.uri) >= Number(row.updated_at) - 60 * 60_000,
+    );
     if (rec) {
-      const webUrl = webUrlFor(session, rec.uri);
       await markPosted(db, row.href, {
         postText: String(rec.value?.text || ""),
-        linkUrl: `${session.origin}${row.href}`,
+        linkUrl: `${siteOrigin}${row.href}`,
         embedKind: rec.value?.embed ? "external" : "none",
         uri: rec.uri,
         cid: rec.cid,
-        webUrl,
-        meta: { recovered: true, threadUris: [rec.uri] },
+        webUrl: webUrlFor(session, rec.uri),
+        meta: { recovered: true, threadUris: selfThreadUris(rec, records) },
       });
       recovered.push(row.href);
     } else {
@@ -1035,6 +1065,11 @@ async function markFailed(db, key, err, postText) {
     .prepare("UPDATE bluesky_posts SET status = 'failed', error = ?, post_text = COALESCE(?, post_text), updated_at = ? WHERE href = ? AND status = 'posting'")
     .bind(String(err?.message || err || "unknown error").slice(0, 500), postText || null, Date.now(), key)
     .run();
+}
+
+// The ledger fields for a thread whose first post was created.
+function stuckRoot(session, threadUris) {
+  return threadUris.length ? { uri: threadUris[0], webUrl: webUrlFor(session, threadUris[0]) } : {};
 }
 
 async function markStuck(db, key, message, postText, extra = {}) {
@@ -1477,9 +1512,11 @@ export async function publishEssay(
     result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri), thumbPath };
   } catch (err) {
     const message = String(err?.message || err);
-    if (state.recordAttempted && !err?.status) {
-      const note = `ambiguous publish failure; verify before forcing repost: ${message}`;
-      await markStuck(db, item.href, note, composed.text).catch(() => {});
+    if (publishMayExist(state, err)) {
+      const note = threadUris.length
+        ? `the post is live but a later step failed; verify before forcing repost: ${message}`
+        : `ambiguous publish failure; verify before forcing repost: ${message}`;
+      await markStuck(db, item.href, note, composed.text, stuckRoot(session, threadUris)).catch(() => {});
       log("stuck", { href: item.href, error: message });
       return { ok: false, status: 502, error: note };
     }
@@ -1803,9 +1840,11 @@ export async function publishCustomPost(
     result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri) };
   } catch (err) {
     const message = String(err?.message || err);
-    if (state.recordAttempted && !err?.status) {
-      const note = `ambiguous publish failure; post may exist on Bluesky: ${message}`;
-      await markStuck(db, key, note, cleanText).catch(() => {});
+    if (publishMayExist(state, err)) {
+      const note = threadUris.length
+        ? `the post is live but a later step failed: ${message}`
+        : `ambiguous publish failure; post may exist on Bluesky: ${message}`;
+      await markStuck(db, key, note, cleanText, stuckRoot(session, threadUris)).catch(() => {});
       log("stuck-custom", { key, error: message });
       return { ok: false, status: 502, error: note };
     }

@@ -10,6 +10,7 @@
 // leaving a silent gap.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { safeHref, safeImgSrc } from "../assets/js/safe-href.js";
 import { safeProfileUrl, safeAvatarUrl } from "../functions/_lib/auth.js";
 
@@ -195,5 +196,30 @@ test("the write side sanitizes the dangerous shapes; the sink side refuses them 
     // Sink side: a RAW value of any of these shapes renders as text, because a
     // raw value at the sink means normalization never ran on it.
     assert.equal(safePostPath(input), null, `the sink must refuse the raw ${JSON.stringify(input)}`);
+  }
+});
+
+// static/js/ is served as is, and the explorer also runs inside an opaque-origin
+// preview frame that cannot import modules, so those files carry copies of the
+// two rules. Run the copies against the shared versions.
+test("the copies in static/js accept and reject the same URLs as safe-href.js", () => {
+  const source = (file) => readFileSync(new URL(`../static/js/${file}`, import.meta.url), "utf8");
+  const code = source("fabric-code.js");
+  const copy = new Function(`${code.slice(code.indexOf("const safePostPath"), code.indexOf("const shellQuote"))}
+    return { safePostPath, safeHref };`)();
+  const explorer = source("slice-for-agents-explorer.js");
+  const start = explorer.indexOf("function safeHref(");
+  const explorerHref = new Function(`${explorer.slice(start, explorer.indexOf("function appendSafeLink("))} return safeHref;`)();
+
+  const paths = ["/", "/a/", "/a?b#c", "//evil.example/x", "/\\evil.example/x", "/\t/evil.example/x", "/a\nb", "a/b", ""];
+  for (const value of paths) {
+    assert.equal(copy.safePostPath(value), safePostPath(value), JSON.stringify(value));
+    assert.equal(explorerHref(value) || null, safePostPath(value), JSON.stringify(value));
+  }
+  for (const [value] of CASES) {
+    assert.equal(copy.safeHref(value), safeHref(value), JSON.stringify(value));
+    if (typeof value === "string" && !value.startsWith("/")) {
+      assert.equal(explorerHref(value) || null, safeHref(value), JSON.stringify(value));
+    }
   }
 });

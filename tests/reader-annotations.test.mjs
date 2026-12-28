@@ -197,3 +197,26 @@ test("highlight counts: distinct people per passage, with response-local person 
   for (const n of union) assert.ok(Number.isInteger(n) && n > 0, "numbers, not reader or account ids");
   assert.ok(!JSON.stringify(state.highlights).includes(READER_A), "reader ids are never exposed");
 });
+
+test("delete: a cookie naming the owner or an agent cannot delete their comments (#119)", async () => {
+  const env = makeEnv();
+  const insert = env.READER_DB.raw.prepare(
+    "INSERT INTO annotations (id, post, reader, type, body, status, created_at) VALUES (?, ?, ?, 'comment', 'hi', 'approved', 1)",
+  );
+  for (const [id, reader] of [["1".repeat(32), "owner:paul"], ["2".repeat(32), "agent:paul"]]) {
+    insert.run(id, POST, reader);
+    const res = await deleteAnnotation({ request: req(`/api/reader/annotations?id=${id}`, { method: "DELETE", reader }), env });
+    assert.equal(res.status, 404, reader);
+  }
+  assert.equal(env.READER_DB.raw.prepare("SELECT COUNT(*) AS n FROM annotations").get().n, 2);
+  insert.run("3".repeat(32), POST, READER_A);
+  const own = await deleteAnnotation({ request: req(`/api/reader/annotations?id=${"3".repeat(32)}`, { method: "DELETE", reader: READER_A }), env });
+  assert.equal(own.status, 200);
+});
+
+test("delete: spends the per-IP write budget (#120)", async () => {
+  const env = makeEnv();
+  const request = () => req(`/api/reader/annotations?id=${"0".repeat(32)}`, { method: "DELETE", reader: READER_A });
+  for (let i = 0; i < 30; i++) assert.equal((await deleteAnnotation({ request: request(), env })).status, 404);
+  assert.equal((await deleteAnnotation({ request: request(), env })).status, 429);
+});

@@ -1,6 +1,8 @@
 public/
 node_modules/
 .wrangler/
+# Local secrets for `wrangler pages dev`
+.dev.vars*
 .DS_Store
 assets/jsconfig.json
 resources/

@@ -18,6 +18,7 @@
 
 import { hashIp, UNKNOWN_IP_BUCKET } from "./reader.js";
 import { SECURITY_HEADERS, applySecurityHeaders } from "./headers.js";
+import { escapeHtml } from "./html.js";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -67,10 +68,6 @@ export function cardVersion(html) {
 // True when the card page already carries a hook (share_hook front matter).
 export function hasFixedHook(html) {
   return !/<p\b[^>]*\bdata-og-hook\b[^>]*><\/p>/i.test(html);
-}
-
-export function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
 export function fillHook(html, hook) {

@@ -31,6 +31,10 @@ function loadPlaywright() {
 
 const escape = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const { charts } = JSON.parse(readFileSync(join(root, "data/statsreports", `${date}.json`), "utf8"));
+// The page's light palette (layouts/stats/page.html reads the same file).
+const palette = Object.entries(JSON.parse(readFileSync(join(root, "data/statsreportpalette.json"), "utf8")))
+  .map(([name, colour]) => `--sr-${name}:${colour.light};`)
+  .join(" ");
 const out = join(root, "static/images/stats", date);
 mkdirSync(out, { recursive: true });
 
@@ -40,8 +44,7 @@ const wanted = new Set();
 for (const [id, chart] of Object.entries(charts)) {
   const svg = readFileSync(join(root, "assets/stats-reports", date, `${id}-email.svg`), "utf8");
   await page.setContent(`<!doctype html><style>
-    :root { --sr-bg:#fdfcf8; --sr-ink:#191919; --sr-soft:#666; --sr-grid:#e7e3d8; --sr-axis:#b5b0a2;
-      --sr-accent:#257de0; --sr-second:#f47230; --sr-muted:#a39f94; }
+    :root { ${palette} }
     body { margin:0; background:var(--sr-bg); font-family:system-ui,sans-serif; color:var(--sr-ink); }
     figure { margin:0; padding:16px; width:480px; }
     h1 { font-size:19px; line-height:1.25; margin:0 0 4px; }

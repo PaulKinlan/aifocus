@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { createD1 } from "./helpers/d1.mjs";
 import { SESSION_COOKIE, createSession, upsertIdentity } from "../functions/_lib/auth.js";
-import { fetchFabricQueue } from "../functions/_lib/fabric/admin.js";
+import { fetchFabricQueue, mutateFabricPr } from "../functions/_lib/fabric/admin.js";
+import {
+  approveAgentClaimForUser,
+  createAgentTokenForUser,
+  issueHumanClaimCodeForUser,
+} from "../functions/_lib/fabric/agents.js";
 import { handleFabricRequest } from "../functions/_lib/fabric/router.js";
 import { onRequestPost as postAnnotation } from "../functions/api/reader/annotations.js";
 import {
@@ -343,4 +348,109 @@ test("one-time AIF claim code pairs an agent and allows comments scope on /api/r
     env,
   });
   assert.equal(deniedRes.status, 403);
+});
+
+async function approvedClaim(env, user, id = crypto.randomUUID()) {
+  await env.READER_DB
+    .prepare("INSERT INTO fabric_agent_claims (id, agent_name, scopes, status, created_at, expires_at) VALUES (?, 'bot', '[\"inbox\"]', 'pending', ?, ?)")
+    .bind(id, Date.now(), Date.now() + 60_000)
+    .run();
+  const { code } = await approveAgentClaimForUser(env.READER_DB, id, user.id);
+  return () =>
+    handleFabricRequest({
+      request: new Request(`${ORIGIN}/_fabric/agents/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.9" },
+        body: JSON.stringify({ agentId: id, code }),
+      }),
+      env,
+    });
+}
+
+const makeUser = (env, handle = "robin") =>
+  upsertIdentity(env.READER_DB, { provider: "github", providerId: handle, handle, name: handle });
+
+test("concurrent confirms of one approval mint one token, and the agent cap holds (#122)", async () => {
+  const env = makeEnv();
+  const user = await makeUser(env);
+  const confirm = await approvedClaim(env, user);
+  const statuses = (await Promise.all([confirm(), confirm(), confirm()])).map((r) => r.status).sort();
+  assert.deepEqual(statuses.filter((s) => s === 200), [200]);
+  const count = () => env.READER_DB.raw.prepare("SELECT COUNT(*) AS n FROM fabric_agents WHERE revoked_at IS NULL").get().n;
+  assert.equal(count(), 1);
+
+  for (let i = 1; i < 20; i++) assert.equal((await createAgentTokenForUser(env.READER_DB, user.id, `agent ${i}`)).ok, true);
+  assert.equal((await createAgentTokenForUser(env.READER_DB, user.id, "one more")).ok, false);
+  const overCap = await approvedClaim(env, user);
+  assert.equal((await overCap()).status, 409);
+  const { claimCode } = await issueHumanClaimCodeForUser(env.READER_DB, user.id);
+  const claimed = await handleFabricRequest({
+    request: new Request(`${ORIGIN}/_fabric/agents/claim`, { method: "POST", body: JSON.stringify({ claimCode, name: "late" }) }),
+    env,
+  });
+  assert.equal(claimed.status, 409);
+  assert.equal(count(), 20);
+  // Revoking one makes room, and the unspent approval still works.
+  env.READER_DB.raw.prepare("UPDATE fabric_agents SET revoked_at = 1 WHERE name = 'agent 1'").run();
+  assert.equal((await overCap()).status, 200);
+});
+
+test("a blocked account's agent token and pending approval stop working (#113)", async () => {
+  const env = makeEnv();
+  const user = await makeUser(env);
+  const { token } = await createAgentTokenForUser(env.READER_DB, user.id, "helper");
+  const confirm = await approvedClaim(env, user);
+  const whoami = () =>
+    handleFabricRequest({
+      request: new Request(`${ORIGIN}/_fabric/agents/whoami`, { headers: { Authorization: `Bearer ${token}` } }),
+      env,
+    });
+  assert.equal((await whoami()).status, 200);
+  env.READER_DB.raw.prepare("UPDATE users SET status = 'blocked' WHERE id = ?").run(user.id);
+  assert.equal((await whoami()).status, 401);
+  assert.equal((await confirm()).status, 404);
+});
+
+test("the open pull request cap holds for submissions that arrive together (#126)", async () => {
+  const env = makeEnv();
+  const add = env.READER_DB.raw.prepare(
+    `INSERT INTO fabric_pull_requests (code, scope, base_version, note, changes_json, patch_text, status, screen, created_at, updated_at)
+     VALUES (?, '/', 'abc1234', 'n', '[]', '', 'open', 'safe', 1, 1)`,
+  );
+  for (let i = 0; i < 99; i++) add.run(crypto.randomUUID());
+  const send = (n) =>
+    handleFabricRequest({
+      request: new Request(`${ORIGIN}/_fabric/pull-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": `198.51.100.${n}` },
+        body: JSON.stringify({ note: "please change this", base: "abc1234" }),
+      }),
+      env,
+    });
+  const statuses = (await Promise.all([1, 2, 3].map(send))).map((r) => r.status).sort();
+  assert.deepEqual(statuses, [201, 429, 429]);
+  assert.equal(env.READER_DB.raw.prepare("SELECT COUNT(*) AS n FROM fabric_pull_requests").get().n, 100);
+});
+
+test("agents cannot reopen or close a decided pull request, and the owner's answer is kept (#124)", async () => {
+  const env = makeEnv();
+  env.READER_DB.raw
+    .prepare(
+      `INSERT INTO fabric_pull_requests (id, code, scope, base_version, note, changes_json, patch_text, status, screen, created_at, updated_at)
+       VALUES (1, ?, '/', 'abc1234', 'n', '[]', '', 'open', 'safe', 1, 1)`,
+    )
+    .run(crypto.randomUUID());
+  const act = (action, extra = {}) =>
+    mutateFabricPr({ db: env.READER_DB, env, origin: ORIGIN, actor: "x", id: 1, action, ...extra });
+  const row = () => env.READER_DB.raw.prepare("SELECT status, answer FROM fabric_pull_requests WHERE id = 1").get();
+  const audits = () => env.READER_DB.raw.prepare("SELECT COUNT(*) AS n FROM admin_actions").get().n;
+
+  assert.equal((await act("closed", { byAgent: true })).ok, true);
+  assert.equal((await act("merged", { answer: "Thank you" })).ok, true);
+  const before = audits();
+  for (const action of ["open", "closed"]) assert.equal((await act(action, { byAgent: true })).status, 409);
+  assert.deepEqual({ ...row() }, { status: "merged", answer: "Thank you" });
+  assert.equal(audits(), before, "a refused change is not audited as made");
+  assert.equal((await act("open")).ok, true, "Paul can still reopen it");
+  assert.deepEqual({ ...row() }, { status: "open", answer: "Thank you" });
 });
