@@ -10,6 +10,7 @@ const READER_ID_RE = /^[0-9a-f]{32}$/;
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 * 2;
 
 import { SECURITY_HEADERS } from "./headers.js";
+import { codePointToText } from "./html.js";
 import { safeAvatarUrl, safeProfileUrl } from "./auth.js";
 
 export const REACTION_KINDS = ["useful", "new-to-me", "not-convinced"];
@@ -133,8 +134,8 @@ export function htmlToText(html) {
   return html
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => codePointToText(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => codePointToText(parseInt(d, 10)))
     .replace(/&([a-z]+);/gi, (_, n) => ENTITIES[n.toLowerCase()] ?? " ")
     .replace(/\s+/g, " ")
     .trim();

@@ -27,6 +27,7 @@
 import { readBoundedBytes } from "./read-bounded.js";
 import { assertPublicHttpsUrl } from "./atproto-oauth.js";
 import { loadEssays } from "./bluesky.js";
+import { escapeHtml } from "./html.js";
 
 export const AS_CONTEXT = "https://www.w3.org/ns/activitystreams";
 export const SECURITY_CONTEXT = "https://w3id.org/security/v1";
@@ -245,14 +246,6 @@ export async function actorDocument(env) {
     ],
     publicKey: { id: cfg.keyId, owner: cfg.actorId, publicKeyPem },
   };
-}
-
-export function escapeHtml(s) {
-  return String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }
 
 function stripHtml(s) {

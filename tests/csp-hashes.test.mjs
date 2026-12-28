@@ -12,6 +12,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  withFunctionPolicy,
+  functionPolicy,
   auditProblems,
   collectHashes,
   collectInlineExecSurfaces,
@@ -424,4 +426,15 @@ test("both scans read the parsed tree: custom tag names are real, comments and s
   // a prefix; the scan must match it).
   const svg = inlineExecSurfaces('<svg><a xlink:href="javascript:alert(1)">x</a></svg>');
   assert.deepEqual(svg.urls.map((u) => `${u.tag}/${u.attr}`), ["a/xlink:href"]);
+});
+
+test("the policy in functions/_lib/headers.js is read and rewritten in place", () => {
+  const source = readFileSync(path.join(ROOT, "functions/_lib/headers.js"), "utf8");
+  const policy = functionPolicy(source);
+  assert.match(policy, /^default-src 'self'; script-src /);
+  assert.equal(withFunctionPolicy(source, policy), source, "an unchanged policy rewrites to the same bytes");
+  const changed = withFunctionPolicy(source, "default-src 'self'; script-src 'self' 'sha256-$&='");
+  assert.equal(functionPolicy(changed), "default-src 'self'; script-src 'self' 'sha256-$&='");
+  assert.equal(changed.split("\n").length, source.split("\n").length);
+  assert.throws(() => functionPolicy("export const SECURITY_HEADERS = {};"), /no Content-Security-Policy/);
 });

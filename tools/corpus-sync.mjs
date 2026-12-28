@@ -35,6 +35,7 @@ import {
 } from "../functions/_lib/fabric/corpus-parsers.js";
 
 const execFileAsync = promisify(execFile);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export {
   extractArticleFromHtml,
@@ -293,7 +294,26 @@ function contentTypeForKey(key) {
   return "application/octet-stream";
 }
 
-async function uploadChanged(outDir, keys, bucket, concurrency = 8) {
+// Arguments to `npx` for one upload. Wrangler is pinned in package.json;
+// --no-install stops npx from fetching some other version. --remote matters:
+// without it Wrangler writes to its local simulator, not to R2.
+export function uploadArgs(bucket, key, file) {
+  return [
+    "--no-install",
+    "wrangler",
+    "r2",
+    "object",
+    "put",
+    `${bucket}/${key}`,
+    "--file",
+    file,
+    "--content-type",
+    contentTypeForKey(key),
+    "--remote",
+  ];
+}
+
+export async function uploadChanged(outDir, keys, bucket, { concurrency = 8, dryRun = false } = {}) {
   const manifestPath = path.join(outDir, ".corpus-manifest.json");
   let manifest = {};
   try {
@@ -314,22 +334,16 @@ async function uploadChanged(outDir, keys, bucket, concurrency = 8) {
     }
   }
 
+  if (dryRun) {
+    for (const item of toUpload) console.log(`npx ${uploadArgs(bucket, item.key, item.full).join(" ")}`);
+    return { uploaded: 0, skipped, failed: 0 };
+  }
+
   let uploaded = 0;
   let failed = 0;
   await runPool(toUpload, concurrency, async (item) => {
     try {
-      await execFileAsync("cf", [
-        "r2",
-        "objects",
-        "put",
-        item.key,
-        "--bucket-name",
-        bucket,
-        "--content-type",
-        contentTypeForKey(item.key),
-        "--file",
-        item.full,
-      ]);
+      await execFileAsync("npx", uploadArgs(bucket, item.key, item.full), { cwd: ROOT });
       manifest[item.key] = item.hash;
       uploaded += 1;
       if (uploaded % 25 === 0 || uploaded === toUpload.length) {
@@ -355,6 +369,7 @@ function parseArgs(argv) {
     concurrency: 8,
     mode: "sitemap",
     upload: false,
+    dryRun: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -370,6 +385,7 @@ function parseArgs(argv) {
     else if (a === "--concurrency") args.concurrency = Math.max(1, Math.min(16, Number(argv[++i]) || 8));
     else if (a === "--max-pages") args.maxPages = Math.max(1, Number(argv[++i]) || 5);
     else if (a === "--upload") args.upload = true;
+    else if (a === "--dry-run") args.dryRun = true;
   }
   return args;
 }
@@ -377,7 +393,7 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const outDir = path.resolve(args.out);
-  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const rootDir = ROOT;
   let keys = [];
 
   if (args.source === "aifocus-sections") {
@@ -406,7 +422,7 @@ async function main() {
     keys = stageLocalDocs(path.resolve(args.dir), outDir);
   } else {
     console.error(
-      "Usage: node tools/corpus-sync.mjs --source <aifocus-sections|paul-kinlan-me|bluesky|x|docs> [--public public] [--since 2009-01-01] [--concurrency 8] [--handle H] [--archive F] [--dir D] [--out .corpus-stage] [--upload --bucket aifocus-corpus]",
+      "Usage: node tools/corpus-sync.mjs --source <aifocus-sections|paul-kinlan-me|bluesky|x|docs> [--public public] [--since 2009-01-01] [--concurrency 8] [--handle H] [--archive F] [--dir D] [--out .corpus-stage] [--upload --bucket aifocus-corpus [--dry-run]]",
     );
     process.exit(1);
   }
@@ -418,8 +434,9 @@ async function main() {
       outDir,
       keys,
       args.bucket,
-      args.concurrency,
+      { concurrency: args.concurrency, dryRun: args.dryRun },
     );
+    if (args.dryRun) return;
     console.log(
       `corpus-sync: uploaded ${uploaded}, skipped ${skipped} unchanged, failed ${failed} in ${args.bucket}`,
     );

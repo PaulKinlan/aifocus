@@ -12,7 +12,8 @@
 // of which layer emitted the response (aifocus-w9gv).
 //
 // Keep SECURITY_HEADERS in sync with the /* block of static/_headers, which
-// still covers static responses; tests/security-headers.test.mjs fails the
+// still covers static responses (`node tools/csp-hashes.mjs` copies the
+// Content-Security-Policy across); tests/security-headers.test.mjs fails the
 // gate on drift. Responses passed through from next() untouched are static
 // responses the edge still decorates, so the middleware deliberately does not
 // add these headers there.

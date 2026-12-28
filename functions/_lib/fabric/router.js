@@ -4,6 +4,7 @@
 //   /stats/_fabric*
 //   /browser-changes/_fabric*
 
+import { negotiate } from "../accept.js";
 import { verifyAccess } from "../access.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
@@ -45,9 +46,6 @@ import {
   estimateTokens,
   firstLineTitle,
   plain,
-  prefersHtml,
-  prefersJson,
-  prefersMarkdown,
   reserveFabricSlot,
   runAfterResponse,
   UUID_RE,
@@ -543,7 +541,8 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
     return json({ error: "No such pull request" }, 404);
   }
 
-  if (prefersHtml(request)) {
+  const wanted = negotiate(request, ["json", "html", "markdown"]);
+  if (wanted === "html") {
     const owner = await verifyAccess(request, env).catch(() => null);
     return renderPullStatusHtml({
       origin: new URL(request.url).origin,
@@ -553,7 +552,7 @@ async function handlePullRequestStatus({ request, env, scope, manifest, code }) 
     });
   }
 
-  if (prefersMarkdown(request)) {
+  if (wanted === "markdown") {
     const title = firstLineTitle(plain(pr.note));
     const lines = [
       `# Fabric PR #${pr.id}: ${title}`,
@@ -631,11 +630,12 @@ export async function handleFabricRequest(context) {
     const essaysInfo = scope === "/" ? await loadRecentEssays(env, origin) : { count: 0, recent: [] };
     const payload = buildDiscoveryPayload(origin, scope, manifest, essaysInfo);
     const extra = { Vary: "Accept", ...corsHeaders(request, { isHtml: false }) };
-    if (prefersJson(request)) {
+    const wanted = negotiate(request, ["json", "markdown", "text"]);
+    if (wanted === "json") {
       return json(payload, 200, extra);
     }
     const textBody = `${payload.help}\n`;
-    if (prefersMarkdown(request)) {
+    if (wanted === "markdown") {
       return applySecurityHeaders(
         new Response(textBody, {
           status: 200,
@@ -667,11 +667,9 @@ export async function handleFabricRequest(context) {
 
   // GET <scope>/_fabric/fork
   if (subpath === "fork" && method === "GET") {
-    const wantsMarkdown = prefersMarkdown(request);
-    const wantsText =
-      /\btext\/plain\b/i.test(request.headers.get("Accept") || "") &&
-      !prefersHtml(request) &&
-      !wantsMarkdown;
+    const wanted = negotiate(request, ["html", "markdown", "text"]);
+    const wantsMarkdown = wanted === "markdown";
+    const wantsText = wanted === "text";
     return renderForkHtml({
       origin,
       scope,

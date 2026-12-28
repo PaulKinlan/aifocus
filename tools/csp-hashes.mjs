@@ -1,9 +1,13 @@
 #!/usr/bin/env node
-// tools/csp-hashes.mjs - keep static/_headers' script-src hashes in step with
-// the inline scripts the site actually builds.
+// tools/csp-hashes.mjs - keep the script-src hashes in static/_headers and in
+// functions/_lib/headers.js in step with the inline scripts the site builds.
 //
-//   node tools/csp-hashes.mjs            rewrite the hash list in static/_headers
-//   node tools/csp-hashes.mjs --check    exit 1 if the list is stale (the gate runs this)
+//   node tools/csp-hashes.mjs            rewrite the hash list in both files
+//   node tools/csp-hashes.mjs --check    exit 1 if either list is stale (the gate runs this)
+//
+// Pages applies static/_headers to static files only, so functions/_lib/headers.js
+// carries the same policy for responses that a Function builds.
+// static/_headers is the source: the write copies its whole policy across.
 //
 // WHY (aifocus-5wrp): the CSP in static/_headers is one of the controls
 // THREAT_MODEL.md cites, and it allowed 'unsafe-inline' for scripts, so an
@@ -39,6 +43,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HEADERS = path.join(ROOT, "static/_headers");
+const FUNCTION_HEADERS = path.join(ROOT, "functions/_lib/headers.js");
 const PUBLIC = path.join(ROOT, "public");
 const CSP_HEADER = "Content-Security-Policy:";
 
@@ -299,6 +304,20 @@ function cspLine(text) {
   return { lines, index, indent, value };
 }
 
+const FUNCTION_CSP = /("Content-Security-Policy":\s*)("(?:[^"\\]|\\.)*")/;
+
+// The policy in functions/_lib/headers.js, read from its source text.
+export function functionPolicy(source) {
+  const match = FUNCTION_CSP.exec(source);
+  if (!match) throw new Error("functions/_lib/headers.js has no Content-Security-Policy string");
+  return JSON.parse(match[2]);
+}
+
+export function withFunctionPolicy(source, policy) {
+  functionPolicy(source);
+  return source.replace(FUNCTION_CSP, (_, key) => key + JSON.stringify(policy));
+}
+
 function main(argv) {
   const check = argv.includes("--check");
   const headers = readHeaders();
@@ -314,12 +333,19 @@ function main(argv) {
     others,
     inline,
   });
+  const functionSource = readFileSync(FUNCTION_HEADERS, "utf8");
+  const functionStale = functionPolicy(functionSource) !== value;
+  if (functionStale) {
+    problems.push(
+      "functions/_lib/headers.js carries a different policy from static/_headers\n  fix: node tools/csp-hashes.mjs",
+    );
+  }
   const handlersCount = handlers.length;
   const urlCount = javascriptUrls.length;
 
   if (check) {
     if (problems.length) {
-      console.error(`csp: FAIL - static/_headers script-src is out of step with the built site\n\n${problems.join("\n\n")}`);
+      console.error(`csp: FAIL - the Content-Security-Policy is out of step with the built site\n\n${problems.join("\n\n")}`);
       process.exit(1);
     }
     console.log(
@@ -339,14 +365,16 @@ function main(argv) {
     process.exit(1);
   }
 
-  if (!missing.length && !stale.length && !unsafeInline) {
+  if (!missing.length && !stale.length && !unsafeInline && !functionStale) {
     console.log(`csp: script-src already pins ${hashes.length} inline script(s); nothing to write`);
     return;
   }
-  lines[index] = `${indent}${CSP_HEADER} ${renderPolicy(policy, hashes)}`;
+  const rendered = missing.length || stale.length || unsafeInline ? renderPolicy(policy, hashes) : value;
+  lines[index] = `${indent}${CSP_HEADER} ${rendered}`;
   writeFileSync(HEADERS, lines.join("\n"));
+  writeFileSync(FUNCTION_HEADERS, withFunctionPolicy(functionSource, rendered));
   console.log(
-    `csp: wrote ${hashes.length} hash(es) into static/_headers script-src ` +
+    `csp: wrote ${hashes.length} hash(es) into static/_headers and functions/_lib/headers.js script-src ` +
       `(+${missing.length} added, -${stale.length} removed${unsafeInline ? ", 'unsafe-inline' dropped" : ""})`,
   );
 }

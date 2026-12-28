@@ -2215,3 +2215,23 @@ test("parseToolCallsFromMessage executes DeepSeek DSML tool markup and strips it
 
   assert.equal(reply, "Clean grounded DSML-recovered reply.");
 });
+
+test("a scoped fork page lists only that scope's datasets, and every link works", async () => {
+  const manifest = {
+    ...SAMPLE_MANIFEST,
+    datasets: {
+      stats: { path: "data/stats.json", scope: "/stats", description: "S" },
+      topics: { path: "data/topics.json", scope: "/browser-changes", description: "T" },
+    },
+  };
+  const page = (scope, accept) => handleFabricRequest({
+    request: new Request(`https://aifoc.us${scope}/_fabric/fork`, { headers: { Accept: accept } }),
+    env: { ASSETS: createFakeAssets(manifest, SAMPLE_FILES) },
+  }).then((res) => res.text());
+  const html = await page("/stats", "text/html");
+  assert.deepEqual([...html.matchAll(/href="([^"]*\/data\/live\/[^"]+)"/g)].map((m) => m[1]), ["/stats/_fabric/data/live/stats"]);
+  const markdown = await page("/stats", "text/markdown");
+  assert.match(markdown, /- stats: https:\/\/aifoc\.us\/stats\/_fabric\/data\/live\/stats/);
+  assert.doesNotMatch(markdown, /topics/);
+  assert.match(await page("/stats", "text/markdown;q=0.5, text/html;q=0.9"), /^<!doctype html>/);
+});

@@ -16,15 +16,6 @@ export function plain(text) {
   );
 }
 
-export function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 // Detect whether the caller presented any session, bearer, or Access credential.
 // Never emit Access-Control-Allow-Origin: * when this returns true.
 export function isAuthenticatedRequest(request) {
@@ -213,24 +204,6 @@ export async function sha256Hex(text) {
   return [...new Uint8Array(digest)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-export function prefersJson(request) {
-  const accept = request?.headers?.get("Accept") || "";
-  return /\bapplication\/json\b|\bjson\b/i.test(accept);
-}
-
-export function prefersHtml(request) {
-  const accept = request?.headers?.get("Accept") || "";
-  return /\btext\/html\b/i.test(accept) && !/\bapplication\/json\b/i.test(accept);
-}
-
-export function prefersMarkdown(request) {
-  const accept = request?.headers?.get("Accept") || "";
-  return (
-    /\b(?:text\/markdown|text\/x-markdown|application\/markdown)\b/i.test(accept) &&
-    !/\bapplication\/json\b/i.test(accept)
-  );
 }
 
 export function estimateTokens(text) {

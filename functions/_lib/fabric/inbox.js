@@ -2,6 +2,7 @@
 // Supports Reply-To webhook verification with strict SSRF protection,
 // D1 persistence, atomic per-IP rate limiting, and ETag/304 thread polling.
 
+import { negotiate } from "../accept.js";
 import { askArchive } from "../ai-search.js";
 import { applySecurityHeaders } from "../headers.js";
 import { sendModeratorEmail } from "../notify.js";
@@ -25,7 +26,6 @@ import {
   countFabricEvents,
   isPublicWebhookUrl,
   plain,
-  prefersJson,
   recordFabricEvent,
   reserveFabricSlot,
   runAfterResponse,
@@ -619,7 +619,7 @@ export async function handleInboxGet({ request, env, scope, threadId }) {
     );
   }
 
-  if (prefersJson(request)) {
+  if (negotiate(request, ["json", "text"]) === "json") {
     return json(
       {
         id: thread.id,

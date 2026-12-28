@@ -27,7 +27,7 @@ Only deliberately published, strictly public files belong in `aifocus-corpus` â€
 
 ## Syncing Sources into R2
 
-`tools/corpus-sync.mjs` stages files locally under `.corpus-stage/` (gitignored) and tracks SHA-256 hashes in `.corpus-stage/.corpus-manifest.json` so `--upload` only pushes new or changed files.
+`tools/corpus-sync.mjs` stages files locally under `.corpus-stage/` (gitignored) and tracks SHA-256 hashes in `.corpus-stage/.corpus-manifest.json` so `--upload` only pushes new or changed files. Uploads run the Wrangler version pinned in `package.json`, so run `npm ci` first and sign in with `npx wrangler login` or set `CLOUDFLARE_API_TOKEN`. Add `--dry-run` to print the upload commands without running them.
 
 ```bash
 # aifoc.us /labs, /stats, and /browser-changes (built index.md + live JSON summaries)

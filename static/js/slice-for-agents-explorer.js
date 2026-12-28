@@ -325,7 +325,9 @@
 
   function safeHref(raw) {
     const value = String(raw ?? "");
-    if (value.startsWith("/") && !value.startsWith("//")) return value;
+    // Same rule as safePostPath in assets/js/safe-href.js: one leading "/",
+    // no "/\" (URL parsing turns it into "//") and no control characters.
+    if (/^\/(?![/\\])/.test(value) && !/[\u0000-\u001f]/.test(value)) return value;
     try {
       const parsed = new URL(value);
       return parsed.protocol === "https:" ? parsed.href : "";

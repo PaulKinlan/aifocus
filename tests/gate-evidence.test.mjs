@@ -8,6 +8,26 @@ import { fileURLToPath } from "node:url";
 
 const reporter = fileURLToPath(new URL("../tools/node-test-evidence.mjs", import.meta.url));
 
+test("a test file that runs no test fails the run and is named", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aifocus-test-empty-"));
+  try {
+    fs.mkdirSync(path.join(root, "tests"));
+    fs.writeFileSync(path.join(root, "tests/ran.test.mjs"), 'import test from "node:test"; test("a", () => {});\n');
+    fs.writeFileSync(path.join(root, "tests/empty.test.mjs"), "// no tests\n");
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const run = (...files) => spawnSync(process.execPath, ["--test", `--test-reporter=${reporter}`, ...files],
+      { cwd: root, env, encoding: "utf8", timeout: 15_000 });
+    assert.equal(run("tests/ran.test.mjs").status, 0);
+    const failed = run("tests/ran.test.mjs", "tests/empty.test.mjs");
+    assert.equal(failed.status, 1);
+    assert.match(failed.stdout, /FAIL tests\/empty\.test\.mjs ran no test/);
+    assert.doesNotMatch(failed.stdout, /FAIL tests\/ran/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("gate reporter attributes executed files, not skipped or failed-to-load files", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "aifocus-test-evidence-"));
   try {

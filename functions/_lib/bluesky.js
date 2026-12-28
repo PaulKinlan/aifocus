@@ -25,6 +25,7 @@ import {
   resolveHandle,
 } from "./atproto-oauth.js";
 import { decodeTid, deterministicDocTid, isValidTid, nextTid } from "./atproto-tid.js";
+import { decodeEntities } from "./html.js";
 import { serveCard } from "./og.js";
 import { normalizePostPath } from "./reader.js";
 
@@ -109,29 +110,6 @@ export function truncateGraphemes(text, max) {
     cut = cut.slice(0, lastSpace);
   }
   return cut.replace(/[\s,;:.\-–—(]+$/u, "") + ELLIPSIS;
-}
-
-const NAMED_ENTITIES = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—",
-  hellip: "…", lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", middot: "·", times: "×",
-};
-
-export function decodeEntities(text) {
-  return String(text ?? "").replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, body) => {
-    if (body[0] === "#") {
-      const cp = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-      if (Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff) {
-        try {
-          return String.fromCodePoint(cp);
-        } catch {
-          return m;
-        }
-      }
-      return m;
-    }
-    const v = NAMED_ENTITIES[body.toLowerCase()];
-    return v === undefined ? m : v;
-  });
 }
 
 const MARKUP_TAGS = new Set(["a", "abbr", "b", "br", "cite", "code", "em", "i", "small", "span", "strong", "sub", "sup", "u", "s", "p", "div", "wbr"]);

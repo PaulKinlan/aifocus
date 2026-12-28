@@ -1,6 +1,10 @@
 // Preserve Node's spec diagnostics while emitting only test files observed to
 // execute a non-skipped test. A file's wrapper pass (or import/parse failure)
 // is not evidence that any test inside it ran (aifocus-73qr).
+//
+// Node exits 0 for a file that runs no test, so an emptied or fully skipped file
+// would leave the gate green. Every test file named on the command line must run
+// at least one test, or this reporter names it and fails the run.
 import { spec } from "node:test/reporters";
 import { compose } from "node:stream";
 import path from "node:path";
@@ -27,4 +31,10 @@ export default async function* nodeTestEvidence(source) {
   }
   yield* compose(observe(), spec());
   for (const file of [...executed].sort()) yield `fast-gate: ran: ${file}\n`;
+  const requested = process.argv.slice(1)
+    .map((arg) => path.relative(process.cwd(), path.resolve(arg)).replaceAll(path.sep, "/"))
+    .filter((file) => file.startsWith("tests/") && file.endsWith(".test.mjs"));
+  const missing = requested.filter((file) => !executed.has(file));
+  for (const file of missing) yield `fast-gate: FAIL ${file} ran no test\n`;
+  if (missing.length) process.exitCode = 1;
 }

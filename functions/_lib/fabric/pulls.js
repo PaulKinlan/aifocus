@@ -4,6 +4,7 @@
 // `from` is what the sender says, and nothing verifies it. A pull request is
 // private to its status URL until the owner shows it, like reader comments.
 
+import { negotiate } from "../accept.js";
 import { json } from "../reader.js";
 import { parseReplyTo, verifyWebhookChallenge } from "./inbox.js";
 import { renderPullStatusHtml } from "./pages.js";
@@ -14,7 +15,6 @@ import {
   hmacSha256Hex,
   isPublicWebhookUrl,
   plain,
-  prefersHtml,
   recordFabricEvent,
 } from "./security.js";
 import { scopePrefix } from "./source.js";
@@ -159,7 +159,7 @@ export async function handlePublicPullRequest({ request, env, scope, id, publicI
   if (!pr) return json({ error: "No such pull request" }, 404);
 
   const { origin } = new URL(request.url);
-  if (prefersHtml(request)) {
+  if (negotiate(request, ["json", "html"]) === "html") {
     return renderPullStatusHtml({
       origin,
       scope,
