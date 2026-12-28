@@ -2,8 +2,6 @@
 # path<TAB>bytes as recorded. A listed file may not grow past its recorded size;
 # optimise it and re-run --update to tighten the ratchet, and delete a line once the file is gone.
 # Do not hand-edit: a hand-edit and a stale generation are indistinguishable from the file.
-data/browserchanges/ledger.json	664485
-data/browserchanges/weeks/2026-w50.json	526241
 static/images/ai-image-upload.mp4	1269527
 static/images/card.png	1639607
 static/images/chatgpt-scan-1.png	859271
