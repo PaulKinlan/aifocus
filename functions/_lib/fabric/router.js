@@ -285,6 +285,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     inbox: `${prefix}/_fabric/inbox`,
     fork: `${prefix}/_fabric/fork`,
     code: `${prefix}/_fabric/code`,
+    ...(scope === "/" ? { mcp: "/_fabric/admin/mcp" } : {}),
     agents: {
       register: "/_fabric/agents/register",
       confirm: "/_fabric/agents/confirm",

@@ -550,6 +550,7 @@ test("discovery, source scoping, datasets, and conditional CORS", async () => {
   const meta = await jsonRes.json();
   assert.equal(meta.version, "abc1234");
   assert.equal(meta.protocol, "https://fabric.stevekrouse.com/protocol");
+  assert.equal(meta.mcp, "/_fabric/admin/mcp");
   assert.equal(meta.tools.length, 1);
   assert.equal(meta.content.essays, "/posts/");
   assert.equal(meta.content.essaysIndex, "/index.json");
