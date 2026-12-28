@@ -22,4 +22,7 @@ jobs:
         with:
           python-version: "3.x"
       - run: npm ci
+      # Node 22.12 gates node:sqlite, used by the D1 test fixtures, behind this flag.
       - run: npm test
+        env:
+          NODE_OPTIONS: --experimental-sqlite

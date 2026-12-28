@@ -33,6 +33,11 @@ test("CI installs the pinned Node runtime, Python 3, and locked dependencies bef
   assert.match(workflow, /^          cache: npm$/m);
   assert.match(workflow, /uses: actions\/setup-python@/);
   assert.match(workflow, /^          python-version: ["']3\.x["']$/m);
+  // Node 22.12 gates the node:sqlite module used by the D1 fixtures behind this flag.
+  assert.match(
+    workflow,
+    /- run: npm test\n        env:\n          NODE_OPTIONS: --experimental-sqlite/,
+  );
 
   const install = workflow.indexOf("- run: npm ci");
   const gate = workflow.indexOf("- run: npm test");
