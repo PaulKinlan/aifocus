@@ -14,7 +14,7 @@ draft: false
 authors:
   - paulkinlan
 ---
-On the open web, [the browser is the sandbox](/the-browser-is-the-sandbox/). Visiting a URL gives a site strict origin isolation, OPFS private storage, Dedicated Workers, and capability prompts without touching your machine. It's a key part of the [SLICE](https://paul.kinlan.me/slice-the-web/) principle.
+On the open web, [the browser is the sandbox](/the-browser-is-the-sandbox/). Visiting a URL gives a site strict origin isolation, OPFS private storage, Dedicated Workers, and capability prompts without touching your machine. It's a _**key part**_ of the [SLICE](https://paul.kinlan.me/slice-the-web/) principle.
 
 But LLMs are an everything machine, and for me they fundamentally change the meaning of the web and browsers.
 
