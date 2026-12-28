@@ -21,7 +21,7 @@
   <p class="ui-note">Looking for a specific essay? <a href="/search/">Search the archive</a>.</p>
 </section>
 {{- with resources.Get "js/ask-page.js" }}
-  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/ask-page.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "assets/js/ask-page.js" }}
   {{- with . | js.Build $opts | fingerprint }}
 <script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
   {{- end }}
