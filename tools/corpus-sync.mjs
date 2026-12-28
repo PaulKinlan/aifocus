@@ -114,6 +114,7 @@ export function syncAifocusSections(outDir, { rootDir, publicDir }) {
   for (const spec of sectionSpecs) {
     const baseDir = path.join(publicDir, spec.dir);
     const found = collectIndexMd(baseDir).sort((a, b) => a.relDir.localeCompare(b.relDir));
+    if (!found.length) throw new Error(`no built pages in ${baseDir}; run \`npm run build\` first`);
     for (const item of found) {
       const segs = item.relDir ? item.relDir.split("/").filter(Boolean) : [];
       let filename;

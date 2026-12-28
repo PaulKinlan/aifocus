@@ -12,10 +12,11 @@
 // WHY (aifocus-5wrp): the CSP in static/_headers is one of the controls
 // THREAT_MODEL.md cites, and it allowed 'unsafe-inline' for scripts, so an
 // injected inline <script> executed freely and the control gave no injection
-// backstop at all. The built site has 12 distinct inline script bodies that a
-// browser enforces script-src on - 11 that execute (the gtag loader, the OG-card
-// font measure and nine page scripts) plus the inline speculation-rules block,
-// which does not run as script but is still gated by script-src - all static,
+// backstop at all. The built site has about a dozen distinct inline script
+// bodies that a browser enforces script-src on - the ones that execute (the
+// gtag loader, the OG-card font measure and the page scripts) plus the inline
+// speculation-rules block, which does not run as script but is still gated by
+// script-src - all static,
 // which is few enough to pin by hash. 'unsafe-inline' is gone from script-src;
 // style-src keeps it, because 71 style="" attributes cannot be hash-pinned
 // without 'unsafe-hashes' (that is said in THREAT_MODEL.md, not silently).
