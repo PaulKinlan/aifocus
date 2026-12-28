@@ -5,6 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { onRequestGet as getState } from "../functions/api/reader/state.js";
 import { onRequestPost as postAnnotation } from "../functions/api/reader/annotations.js";
 import { onRequestGet as getQueue } from "../functions/api/admin/queue.js";
@@ -141,6 +142,17 @@ test("admin actions audit: privileged trust and block mutations are attributed (
     // 3. Block account -> records block admin_action
     const resBlock = await postAccounts({ request: req("/api/admin/accounts", { method: "POST", body: { userId: user.id, status: "blocked" }, headers: auth }), env });
     assert.equal(resBlock.status, 200);
+
+    // Where the Fabric agent tables exist, blocking also revokes paired agents (#113).
+    for (const file of ["0018_fabric.sql", "0021_fabric_agents_and_guids.sql"]) {
+      env.READER_DB.raw.exec(readFileSync(new URL(`../migrations/${file}`, import.meta.url), "utf8"));
+    }
+    const { user: other } = await signIn(env, "agent-owner");
+    env.READER_DB.raw
+      .prepare("INSERT INTO fabric_agents (id, user_id, name, token_hash, scopes, created_at) VALUES ('a1', ?, 'bot', 'h', '[]', 1)")
+      .run(other.id);
+    await postAccounts({ request: req("/api/admin/accounts", { method: "POST", body: { userId: other.id, status: "blocked" }, headers: auth }), env });
+    assert.ok(env.READER_DB.raw.prepare("SELECT revoked_at FROM fabric_agents WHERE id = 'a1'").get().revoked_at);
 
     // 4. Unblock account -> records unblock admin_action
     const resUnblock = await postAccounts({ request: req("/api/admin/accounts", { method: "POST", body: { userId: user.id, status: "active" }, headers: auth }), env });

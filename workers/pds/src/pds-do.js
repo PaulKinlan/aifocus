@@ -399,49 +399,68 @@ export class AtprotoPds extends DurableObject {
   /** Apply create/update/delete ops in one signed commit; appends + broadcasts the #commit frame. */
   async commitOps(origin, opsList) {
     await this.ensureInitialized(origin);
-    return this.#exclusive(async () => {
-      const ident = this.#identityBase();
-      const repo = await this.#loadRepo();
-      const ctx = {
-        did: ident.did,
-        handle: ident.handle,
-        privateJwk: JSON.parse(this.#meta('private_jwk')),
-        publicKeyMultibase: ident.publicKeyMultibase,
-        prevRev: this.#meta('rev'),
-        prevCommitCid: this.#meta('commit_cid'),
-      };
-      let prepared;
-      try {
-        prepared = await this.#prepareCommit(ctx, repo, opsList);
-      } catch (err) {
-        if (err instanceof XrpcError) throw new Error(`${err.error}: ${err.message}`);
-        throw err;
-      }
-      const time = new Date().toISOString();
-      const frame = this.#tx(() => this.#persistCommit(prepared, time));
-      this.#broadcast([frame]);
-      console.log(JSON.stringify({ src: 'pds', event: 'commit', rev: prepared.rev, commit: prepared.commitCid.toString(), ops: prepared.results.length }));
-      return { did: ident.did, handle: ident.handle, rev: prepared.rev, commitCid: prepared.commitCid.toString(), results: prepared.results };
+    return this.#exclusive(() => this.#commitLocked(opsList));
+  }
+
+  /**
+   * commitOps for callers that already hold #exclusive, so what they read and what they commit cannot
+   * be separated by another commit. `alongside` runs in the commit's own storage transaction.
+   */
+  async #commitLocked(opsList, alongside = () => {}) {
+    const ident = this.#identityBase();
+    const repo = await this.#loadRepo();
+    const ctx = {
+      did: ident.did,
+      handle: ident.handle,
+      privateJwk: JSON.parse(this.#meta('private_jwk')),
+      publicKeyMultibase: ident.publicKeyMultibase,
+      prevRev: this.#meta('rev'),
+      prevCommitCid: this.#meta('commit_cid'),
+    };
+    let prepared;
+    try {
+      prepared = await this.#prepareCommit(ctx, repo, opsList);
+    } catch (err) {
+      if (err instanceof XrpcError) throw new Error(`${err.error}: ${err.message}`);
+      throw err;
+    }
+    const time = new Date().toISOString();
+    const frame = this.#tx(() => {
+      alongside();
+      return this.#persistCommit(prepared, time);
     });
+    this.#broadcast([frame]);
+    console.log(JSON.stringify({ src: 'pds', event: 'commit', rev: prepared.rev, commit: prepared.commitCid.toString(), ops: prepared.results.length }));
+    return { did: ident.did, handle: ident.handle, rev: prepared.rev, commitCid: prepared.commitCid.toString(), results: prepared.results };
   }
 
   /** Store a blob (content-addressed, raw codec). Returns the ATProto blob ref (JSON form). */
   async putBlob(origin, mimeType, bytes) {
     await this.ensureInitialized(origin);
+    const { ref, store } = await this.#prepareBlob(mimeType, bytes);
+    store();
+    return ref;
+  }
+
+  /** Validate and hash a blob. `store` writes it, so a caller can do that together with a commit. */
+  async #prepareBlob(mimeType, bytes) {
     const data = toBytes(bytes);
     if (!data.length) throw new Error('InvalidRequest: empty blob');
     if (data.length > MAX_BLOB_BYTES) throw new Error(`BlobTooLarge: ${data.length} bytes (max ${MAX_BLOB_BYTES})`);
     const mime = String(mimeType || 'application/octet-stream').slice(0, 100);
     const cid = await Cid.fromRaw(data);
-    this.#sql.exec(
-      'INSERT OR IGNORE INTO blobs (cid, mime_type, size, bytes, created_at) VALUES (?, ?, ?, ?, ?)',
-      cid.toString(),
-      mime,
-      data.length,
-      toArrayBuffer(data),
-      Date.now(),
-    );
-    return { $type: 'blob', ref: { $link: cid.toString() }, mimeType: mime, size: data.length };
+    return {
+      ref: { $type: 'blob', ref: { $link: cid.toString() }, mimeType: mime, size: data.length },
+      store: () =>
+        this.#sql.exec(
+          'INSERT OR IGNORE INTO blobs (cid, mime_type, size, bytes, created_at) VALUES (?, ?, ?, ?, ?)',
+          cid.toString(),
+          mime,
+          data.length,
+          toArrayBuffer(data),
+          Date.now(),
+        ),
+    };
   }
 
   /** { uri, cid } of a record, or null (used to resolve ambiguous publish failures). */
@@ -454,7 +473,10 @@ export class AtprotoPds extends DurableObject {
 
   async getProfile(origin) {
     await this.ensureInitialized(origin);
-    const repo = await this.#loadRepo();
+    return this.#profileOf(await this.#loadRepo());
+  }
+
+  #profileOf(repo) {
     const cid = repo.entries.get(PROFILE_PATH);
     if (!cid) return null;
     return toAtprotoJson(decodeDagCborExact(repo.recordBlocks.get(cid.toString())));
@@ -463,14 +485,20 @@ export class AtprotoPds extends DurableObject {
   /** Create or update the canonical site.standard.publication record for this PDS. */
   async ensurePublication(origin, patch = {}) {
     await this.ensureInitialized(origin);
+    return this.#exclusive(() => this.#ensurePublicationLocked(patch));
+  }
+
+  async #ensurePublicationLocked(patch) {
     const ident = this.#identityBase();
-    const existingRkey = this.#meta('standard_pub_rkey');
     const repo = await this.#loadRepo();
+    // Fall back to a record already in the repo: its key was once saved separately from the commit.
+    const inRepo = [...repo.entries.keys()].find((path) => path.startsWith(`${PUBLICATION_COLLECTION}/`));
+    const existingRkey = this.#meta('standard_pub_rkey') || inRepo?.slice(PUBLICATION_COLLECTION.length + 1) || null;
     const existingCid = existingRkey ? repo.entries.get(`${PUBLICATION_COLLECTION}/${existingRkey}`) : null;
     const existingRecord = existingCid ? toAtprotoJson(decodeDagCborExact(repo.recordBlocks.get(existingCid.toString()))) : null;
 
     const rkey = existingRkey && RKEY_RE.test(existingRkey) ? existingRkey : nextTid();
-    const profile = await this.getProfile(origin);
+    const profile = this.#profileOf(repo);
     const record = {
       $type: PUBLICATION_COLLECTION,
       url: ident.origin,
@@ -482,7 +510,9 @@ export class AtprotoPds extends DurableObject {
       ...(profile?.avatar ? { icon: profile.avatar } : {}),
     };
 
-    if (existingRecord && JSON.stringify(existingRecord) === JSON.stringify(record)) {
+    // Compared by CID: a decoded record's keys come back in DAG-CBOR order, not in the order above.
+    if (existingCid && (await Cid.fromDagCbor(encodeDagCbor(fromAtprotoJson(record)))).equals(existingCid)) {
+      this.#setMeta('standard_pub_rkey', rkey);
       return {
         uri: `at://${ident.did}/${PUBLICATION_COLLECTION}/${rkey}`,
         cid: existingCid.toString(),
@@ -492,10 +522,10 @@ export class AtprotoPds extends DurableObject {
       };
     }
 
-    const res = await this.commitOps(origin, [
-      { action: existingRecord ? 'update' : 'create', collection: PUBLICATION_COLLECTION, rkey, record },
-    ]);
-    this.#setMeta('standard_pub_rkey', rkey);
+    const res = await this.#commitLocked(
+      [{ action: existingRecord ? 'update' : 'create', collection: PUBLICATION_COLLECTION, rkey, record }],
+      () => this.#setMeta('standard_pub_rkey', rkey),
+    );
     const entry = res.results[0];
     return {
       uri: entry.uri,
@@ -527,9 +557,14 @@ export class AtprotoPds extends DurableObject {
   }
 
   /** Update profile fields (displayName, description, avatar, banner) on app.bsky.actor.profile/self, keeping untouched fields. */
-  async updateProfile(origin, { displayName, description, avatar, banner } = {}) {
+  async updateProfile(origin, patch = {}) {
     await this.ensureInitialized(origin);
-    const current = (await this.getProfile(origin)) || { $type: 'app.bsky.actor.profile' };
+    return this.#exclusive(() => this.#updateProfileLocked(patch));
+  }
+
+  async #updateProfileLocked({ displayName, description, avatar, banner }) {
+    const newBlobs = [];
+    const current = this.#profileOf(await this.#loadRepo()) || { $type: 'app.bsky.actor.profile' };
     const next = { ...current, $type: 'app.bsky.actor.profile' };
     if (displayName !== undefined) {
       const v = String(displayName).trim();
@@ -565,7 +600,9 @@ export class AtprotoPds extends DurableObject {
         if (bytes.length > PROFILE_MAX_IMAGE_BYTES) {
           throw new Error(`BlobTooLarge: profile image exceeds ${PROFILE_MAX_IMAGE_BYTES} bytes`);
         }
-        next[field] = await this.putBlob(origin, mime, bytes);
+        const blob = await this.#prepareBlob(mime, bytes);
+        newBlobs.push(blob);
+        next[field] = blob.ref;
         continue;
       }
       if (val && typeof val === 'object' && val.$type === 'blob' && typeof val?.ref?.$link === 'string') {
@@ -587,7 +624,11 @@ export class AtprotoPds extends DurableObject {
       }
       throw new Error(`InvalidRecord: invalid ${field} payload`);
     }
-    const res = await this.commitOps(origin, [{ action: 'update', collection: 'app.bsky.actor.profile', rkey: 'self', record: next }]);
+    // Images are stored with the commit that refers to them, so a refused update leaves none behind.
+    const res = await this.#commitLocked(
+      [{ action: 'update', collection: 'app.bsky.actor.profile', rkey: 'self', record: next }],
+      () => newBlobs.forEach((blob) => blob.store()),
+    );
     return { ...res, profile: next };
   }
 

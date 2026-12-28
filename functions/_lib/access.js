@@ -114,14 +114,14 @@ export function randomId() {
 }
 
 // Records an attributable privileged admin action in the admin_actions audit table.
-export function adminActionStmt(db, { id = randomId(), actor, action, subject, before = null, after = null, now = Date.now() }) {
+export function adminActionStmt(db, { id = randomId(), actor, action, subject, before = null, after = null, now = Date.now(), onlyIf = null }) {
   const beforeStr = before === null ? null : typeof before === "string" ? before : JSON.stringify(before);
   const afterStr = after === null ? null : typeof after === "string" ? after : JSON.stringify(after);
   return db
     .prepare(
       `INSERT INTO admin_actions (id, actor, action, subject, before, after, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+       SELECT ?, ?, ?, ?, ?, ?, ?${onlyIf ? ` WHERE ${onlyIf.sql}` : ""}`
     )
-    .bind(id, actor, action, subject, beforeStr, afterStr, now);
+    .bind(id, actor, action, subject, beforeStr, afterStr, now, ...(onlyIf?.params ?? []));
 }
 

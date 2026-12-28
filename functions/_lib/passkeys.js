@@ -129,7 +129,7 @@ async function storeChallenge(
 }
 
 async function consumeChallenge(db, challengeId, expectedKind, now = Date.now()) {
-  if (typeof challengeId !== "string" || !BASE64URL_RE.test(challengeId)) return null;
+  if (typeof challengeId !== "string" || challengeId.length > 64 || !BASE64URL_RE.test(challengeId)) return null;
   const row = await db
     .prepare("DELETE FROM passkey_challenges WHERE id = ? RETURNING *")
     .bind(challengeId)

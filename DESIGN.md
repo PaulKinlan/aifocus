@@ -56,7 +56,9 @@ Loaded globally by `themes/aifocustheme/layouts/_partials/head/css.html`. Reuse 
 | `.ui-filters` | Wrapping filter pill group with crisp `aria-pressed="true"` indicator. |
 | `.ui-profile` / `.ui-avatar` | Account/author header row with `48px` circular avatar. |
 
-## Hard Layout Rules (Guarded by `tests/ui-layout-guard.test.mjs`)
+## Hard Layout Rules
+
+`tests/ui-layout-guard.test.mjs` checks rules 2 to 5. The raw `<div>` part of rule 1 is a review convention: no test checks it.
 
 1. **Global reset awareness:** `main.css` uses `* { margin: 0; padding: 0; box-sizing: border-box; }`. Outside `<article>`, never drop siblings into a raw `<div>`; use `.ui-stack`, `.ui-cluster`, `.ui-form-row`, or `.ui-section`.
 2. **Never put `display: flex` on prose:** A `<p>` containing prose mixed with inline `<code>`, `<a>`, or `<strong>` must use `.ui-note` (block flow), never `.ui-meta` / `.ui-cluster` / `.ui-form-row`. Flex turns inline nodes into separated columns with large gaps.

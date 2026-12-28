@@ -27,7 +27,7 @@ import { runActivityPubDelivery } from "../workers/cron/src/index.js";
 
 const ORIGIN = "https://aifoc.us";
 const REMOTE = "https://mastodon.example";
-const MIGRATIONS = ["0012_bluesky.sql", "0016_activitypub.sql"].map((f) =>
+const MIGRATIONS = ["0001_reader.sql", "0012_bluesky.sql", "0016_activitypub.sql"].map((f) =>
   fileURLToPath(new URL(`../migrations/${f}`, import.meta.url)),
 );
 
@@ -205,11 +205,11 @@ test("account Delete removes a follower only when the actor URL is gone", async 
   assert.equal((await env.READER_DB.prepare("SELECT COUNT(*) AS n FROM ap_followers").first()).n, 0);
 });
 
-async function addFollower(env, n, shared = null) {
+async function addFollower(env, n, shared = null, joined = NOW) {
   await env.READER_DB.prepare(
-    "INSERT INTO ap_followers (actor_id, inbox, shared_inbox, created_at, updated_at) VALUES (?, ?, ?, 0, 0)",
+    "INSERT INTO ap_followers (actor_id, inbox, shared_inbox, created_at, updated_at) VALUES (?, ?, ?, ?, 0)",
   )
-    .bind(`https://s${n}.example/users/u${n}`, `https://s${n}.example/users/u${n}/inbox`, shared)
+    .bind(`https://s${n}.example/users/u${n}`, `https://s${n}.example/users/u${n}/inbox`, shared, joined)
     .run();
 }
 
@@ -248,6 +248,25 @@ test("a new follower's server gets the back catalogue once, with original dates"
   await addFollower(env, 2);
   assert.equal((await deliverNewEssays(env, { essays, now: NOW + 60_000, fetchFn })).sent, 2);
   assert.equal(sent.at(-1).url, "https://s2.example/users/u2/inbox");
+});
+
+test("an old essay added later goes only to servers that gain a follower afterwards (#130)", async () => {
+  const env = siteEnv();
+  const { sent, fetchFn } = recorder();
+  const recent = essay("/2026/12/recent/", "2026-12-20");
+  await deliverNewEssays(env, { essays: [recent], now: NOW });
+  await addFollower(env, 1);
+  await deliverNewEssays(env, { essays: [recent], now: NOW, fetchFn });
+  assert.equal(sent.length, 1);
+
+  const late = { essays: [recent, OLD], fetchFn };
+  assert.equal((await deliverNewEssays(env, { ...late, now: NOW + DAY })).seeded, 1);
+  assert.equal((await deliverNewEssays(env, { ...late, now: NOW + 2 * DAY })).sent, 0);
+  assert.equal(sent.length, 1);
+
+  await addFollower(env, 2, null, NOW + 3 * DAY);
+  assert.equal((await deliverNewEssays(env, { ...late, now: NOW + 3 * DAY })).sent, 2);
+  assert.ok(sent.slice(1).every((s) => s.url.startsWith("https://s2.example/")));
 });
 
 test("each server receives essays oldest first, across runs", async () => {
@@ -441,6 +460,9 @@ test("/api/activitypub/deliver checks the token and origin", async () => {
   const ok = await call(`${ORIGIN}/api/activitypub/deliver`, { authorization: "Bearer s3cret" });
   assert.equal(ok.status, 200);
   assert.equal((await ok.json()).note, "no essays found");
+  // Repeated calls do no work until the interval has passed (#116).
+  const again = await call(`${ORIGIN}/api/activitypub/deliver`, { authorization: "Bearer s3cret" });
+  assert.equal((await again.json()).skipped, "ran-recently");
 });
 
 test("aifocus-cron calls the delivery endpoint with the token", async () => {

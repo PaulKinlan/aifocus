@@ -3,6 +3,8 @@
 // diff, topic scoring and the reporting window. No network and no file access
 // here, so tests/browser-changes.test.mjs can drive every function directly.
 
+import { decodeEntities } from "../../functions/_lib/html.js";
+
 // ---------------------------------------------------------------- window
 
 /** Monday 00:00 UTC of the ISO week that contains `d`. */
@@ -67,6 +69,7 @@ function json5Blocks(src) {
     if (c === "/" && src[i + 1] === "/") { while (i < src.length && src[i] !== "\n") i++; line++; continue; }
     if (c === "/" && src[i + 1] === "*") {
       const e = src.indexOf("*/", i + 2);
+      if (e < 0) throw new Error(`runtime_enabled_features.json5: comment opened on line ${line} is never closed (truncated download?)`);
       for (let j = i; j < e; j++) if (src[j] === "\n") line++;
       i = e + 1; continue;
     }
@@ -287,12 +290,6 @@ export function looksLikeFeatureCommit(title) {
 }
 
 // ---------------------------------------------------------------- W3C mailing lists
-
-export function decodeEntities(s) {
-  const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-  return s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z]+));/gi, (m, hex, dec, name) =>
-    hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : named[name.toLowerCase()] ?? m);
-}
 
 /** hypermail "by date" index -> [{ subject, author, date: "YYYY-MM-DD", href }]. */
 export function parseMailIndex(html, baseUrl) {

@@ -13,7 +13,7 @@
 // elements are marked data-reader-ui and skipped by the text index.
 
 import { quotePatternFor } from "./quote-pattern.js";
-import { countLabel, mergeRuns, snapToWords } from "./highlight-runs.js";
+import { blockQuote, countLabel, mergeRuns, snapToWords } from "./highlight-runs.js";
 import { safeHref, safeImgSrc, safePostPath } from "./safe-href.js";
 import { signInControls, takeSignInResult } from "./signin.js";
 import { loadBlueskyDiscussion, renderWho } from "./bluesky-discussion.js";
@@ -306,7 +306,7 @@ const buildTextIndex = () => {
     const block = node.parentElement?.closest(BLOCKS) ?? null;
     if (nodes.length && block !== lastBlock) breaks.add(text.length);
     lastBlock = block;
-    nodes.push({ node, start: text.length, block });
+    nodes.push({ node, start: text.length, end: text.length + node.data.length, block });
     text += node.data;
   }
   return { nodes, text, breaks, isBreak: (i) => breaks.has(i) };
@@ -914,33 +914,7 @@ const closeInlineComposer = () => {
   }
 };
 
-const quoteFromBlock = (block) => {
-  const index = buildTextIndex();
-  let start = -1;
-  let end = -1;
-  for (const entry of index.nodes) {
-    if (!block.contains(entry.node)) continue;
-    if (start < 0) start = entry.start;
-    end = entry.end;
-  }
-  if (start < 0 || end <= start) return null;
-  const raw = index.text.slice(start, end);
-  const trimmedStart = start + raw.length - raw.trimStart().length;
-  const maxLen = Math.min(trimmedStart + 220, start + raw.trimEnd().length);
-  const { start: snappedStart, end: snappedEnd } = snapToWords(
-    index.text,
-    trimmedStart,
-    maxLen,
-    index.isBreak,
-  );
-  const exact = index.text.slice(snappedStart, snappedEnd).trim();
-  if (exact.length < 3) return null;
-  return {
-    exact,
-    prefix: index.text.slice(Math.max(0, snappedStart - 32), snappedStart),
-    suffix: index.text.slice(snappedStart + exact.length, snappedStart + exact.length + 32),
-  };
-};
+const quoteFromBlock = (block) => blockQuote(buildTextIndex(), (node) => block.contains(node));
 
 const openInlineComposer = ({ block, quote }) => {
   if (!block || !quote?.exact) return;

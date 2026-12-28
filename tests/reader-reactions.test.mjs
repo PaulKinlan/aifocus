@@ -141,3 +141,25 @@ test("reactions: an unexpected database error fails the rate limit closed", asyn
   const res = await postReaction({ request: req("/api/reader/reactions", { method: "POST", body: { post: POST, kind: "useful" }, reader: READER_A }), env });
   assert.equal(res.status, 429);
 });
+
+test("reactions: one account on two browsers is one person, and either browser can undo it (#146)", async () => {
+  const env = makeEnv();
+  const { session } = await signIn(env);
+  const react = async (reader, on, auth = session) =>
+    (await postReaction({ request: req("/api/reader/reactions", { method: "POST", body: { post: POST, kind: "useful", on }, reader, session: auth }), env })).json();
+  const state = async (reader) => (await getState({ request: req(`/api/reader/state?post=${POST}`, { reader, session }), env })).json();
+
+  assert.equal((await react(READER_A, true)).count, 1);
+  assert.deepEqual((await state(READER_B)).myReactions, ["useful"]);
+  assert.equal((await react(READER_B, true)).count, 1);
+  assert.equal(env.READER_DB.raw.prepare("SELECT COUNT(*) AS n FROM reactions").get().n, 1);
+
+  // Rows written before the fix can hold the same account twice.
+  env.READER_DB.raw
+    .prepare("INSERT INTO reactions (post, kind, reader, user_id, created_at) SELECT post, kind, ?, user_id, created_at FROM reactions")
+    .run(READER_B);
+  assert.equal((await state(READER_A)).reactions.useful, 1);
+  assert.equal((await react("c".repeat(32), true, null)).count, 2, "an anonymous reader still counts separately");
+  assert.equal((await react(READER_B, false)).count, 1);
+  assert.deepEqual((await state(READER_A)).myReactions, []);
+});

@@ -16,14 +16,20 @@ class Statement {
     return this.db.prepare(this.sql).get(...this.params) ?? null;
   }
   async all() {
+    return this.allSync();
+  }
+  allSync() {
     return { results: this.db.prepare(this.sql).all(...this.params), success: true };
   }
   async run() {
+    return this.runSync();
+  }
+  runSync() {
     const info = this.db.prepare(this.sql).run(...this.params);
     return { success: true, meta: { changes: Number(info.changes), last_row_id: Number(info.lastInsertRowid) } };
   }
-  async exec() {
-    return /^\s*select/i.test(this.sql) ? this.all() : this.run();
+  exec() {
+    return /^\s*select/i.test(this.sql) ? this.allSync() : this.runSync();
   }
 }
 
@@ -36,11 +42,12 @@ export function createD1(migrations) {
     prepare(sql) {
       return new Statement(db, sql);
     },
+    // Runs without yielding, as D1 does: no other statement lands inside it.
     async batch(statements) {
       db.exec("BEGIN");
       try {
         const out = [];
-        for (const s of statements) out.push(await s.exec());
+        for (const s of statements) out.push(s.exec());
         db.exec("COMMIT");
         return out;
       } catch (err) {

@@ -2,8 +2,8 @@
 # tools/asset-size-check.sh - a size ratchet on the binary assets that go live verbatim.
 #
 # WHY (aifocus-ppk): Hugo publishes static/ byte-for-byte, so an oversized file there is paid for by
-# every clone, every deploy and every reader's data plan. 29 tracked files already exceed 512 KiB and
-# static/ is ~42 MiB, mostly screenshots. That cannot be undone by fiat - the images are the content -
+# every clone, every deploy and every reader's data plan. 29 files there already exceed 512 KiB and
+# the published static trees are ~52 MiB (2026-12-28), mostly screenshots. That cannot be undone by fiat - the images are the content -
 # but it must not GROW silently, which is what this check is for.
 #
 # RULES

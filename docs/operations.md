@@ -212,14 +212,16 @@ Two kinds exist in this repo, and conflating them is how a budget stops being on
 | Grandfathered assets (`tools/asset-size-baseline.tsv`, currently 29 entries) | may not grow past the recorded byte size — a ratchet that tightens freely and loosens only via `--update` with a stated reason | gate signal 2 |
 | Full gate | six signals (build, asset sizes, unit tests, internal links, stats sync, CSP hashes); fast-tier timeout 180 s, full 600 s; measured ~2.1 s warm / ~7 s cold on the reference VM | `tools/check.conf` |
 
-This repository enforces no LCP/INP/CLS budget — no tool in the gate measures
-them. Cloudflare Web Analytics, however, does publish Core Web Vitals ([see its
-CWV documentation](https://developers.cloudflare.com/web-analytics/data-metrics/core-web-vitals/)):
+No CWV threshold fails the gate — the six gate signals do not measure Core Web
+Vitals. Cloudflare Web Analytics publishes them ([see its CWV
+documentation](https://developers.cloudflare.com/web-analytics/data-metrics/core-web-vitals/)):
 the `rumWebVitalsEventsAdaptiveGroups` GraphQL dataset exposes LCP, INP and CLS
-samples for the deployed site. Use it — or the dashboard — to observe real
-rendering performance across deploys; there is still no automated threshold
-that fails the gate on it. The `/stats/` pipeline tracks longitudinal external
-metrics, not per-deploy budgets.
+samples for the deployed site. The repo's rule for reading that data and
+deciding when a speed fix is worth doing lives in [docs/performance.md](docs/performance.md)
+(LCP 2.5 s / INP 200 ms / CLS 0.1 against the four-week median, plus a
+drift rule), applied weekly by `node tools/perf/report.mjs`; that document is
+the source of truth for real-visitor speed. The `/stats/` pipeline tracks
+longitudinal external metrics, not per-deploy budgets.
 
 **Observable only (no automated threshold):** after a deploy, compare the RUM
 query above against the same-length window before the deploy. Page views should

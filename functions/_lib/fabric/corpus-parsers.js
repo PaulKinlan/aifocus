@@ -19,33 +19,40 @@ export const ALLOWED_UPLOAD_EXTS = new Set([
   ".csv",
 ]);
 
+import { decodeEntities } from "../html.js";
+
 const SECRET_NAME_RE = /(?:\.env|\.(?:pem|key|p12|pfx)|\.secret|credentials|token)/i;
 const VALID_SOURCE_SET = new Set(ALLOWED_CORPUS_SOURCES);
 
-function decodeEntities(text) {
-  return String(text ?? "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/gi, "'")
-    .replace(/&mdash;/gi, "—")
-    .replace(/&ndash;/gi, "–")
-    .replace(/&nbsp;/gi, " ");
-}
+const CDATA_RE = /<!\[CDATA\[([\s\S]*?)\]\]>/g;
 
+// Tags go before references are decoded, so markup that a page shows as text
+// ("&lt;script&gt;" in a code example) is kept.
 export function stripHtmlToText(html) {
-  return decodeEntities(html)
+  const text = String(html ?? "")
+    .replace(CDATA_RE, "$1")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<\/(?:p|div|li|h[1-6]|blockquote|tr)>/gi, "\n\n")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^>]+>/g, " ");
+  return decodeEntities(text)
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
+}
+
+// The character data of an XML element's content: a CDATA section is literal,
+// everything else has one level of references decoded.
+function xmlText(raw) {
+  let out = "";
+  let last = 0;
+  for (const m of raw.matchAll(CDATA_RE)) {
+    out += decodeEntities(raw.slice(last, m.index)) + m[1];
+    last = m.index + m[0].length;
+  }
+  return (out + decodeEntities(raw.slice(last))).trim();
 }
 
 export function toSlug(text, fallback = "item") {
@@ -112,7 +119,7 @@ export function isValidCorpusKey(key) {
 function extractXmlTag(block, tag) {
   const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
   const m = re.exec(block);
-  return m ? decodeEntities(m[1]).trim() : "";
+  return m ? xmlText(m[1]) : "";
 }
 
 function extractAtomLink(block) {
