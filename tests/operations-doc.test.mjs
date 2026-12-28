@@ -112,3 +112,23 @@ test("runbook primary-source links resolve", () => {
   assert.ok(!runbook.includes("developers.cloudflare.com/api/resources/graphql/"),
     "docs/operations.md must not link the 404 /api/resources/graphql/ page");
 });
+
+// rev-158 round 3: the RUM site tag must come from the Pages project itself
+// (build_config.web_analytics_tag — one unambiguous value, Pages Read scope),
+// not from the account-wide paginated RUM site list whose default page is 10
+// results and whose entries are unidentifiable without fetching each rule.
+test("runbook resolves the RUM siteTag from the Pages project", () => {
+  const runbook = read(runbookPath);
+  assert.ok(runbook.includes("pages/projects/aifocus\""),
+    "docs/operations.md must look up the aifocus Pages project for the RUM tag");
+  assert.ok(runbook.includes("build_config.web_analytics_tag"),
+    "docs/operations.md must read build_config.web_analytics_tag");
+  assert.ok(runbook.includes('--arg siteTag "$CF_SITE_TAG"'),
+    "docs/operations.md must feed $CF_SITE_TAG into the RUM query");
+  assert.ok(runbook.includes('test -n "$CF_SITE_TAG"'),
+    "docs/operations.md must fail early when Web Analytics is not configured");
+  assert.ok(!runbook.includes("rum/site_info/list"),
+    "docs/operations.md must not use the ambiguous paginated RUM site list");
+  assert.ok(!runbook.includes("Account Settings"),
+    "docs/operations.md must not request the now-unused Account Settings scope");
+});

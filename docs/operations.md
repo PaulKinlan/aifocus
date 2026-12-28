@@ -62,10 +62,8 @@ separate credentials matter and must not be conflated:
     token instructions](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
     name for every query in the next section, RUM datasets included. There is
     no separate "Web Analytics" token permission.
-  - **Cloudflare Pages → Read** — view Pages projects and deployments.
-  - **Account Settings → Read** — the Web Analytics REST site list
-    (`/accounts/{id}/rum/site_info/list`) requires it; only needed for the
-    siteTag lookup below.
+  - **Cloudflare Pages → Read** — view Pages projects and deployments, and
+    read the project's Web Analytics tag (used by the RUM query below).
   - **D1 → Read** — the reader-data sanity query.
 
   No write scopes: the token answers "what is happening", never changes
@@ -137,13 +135,20 @@ npx wrangler pages deployment tail --project-name aifocus
 
 The documented RUM datasets are `rumPageloadEventsAdaptiveGroups`,
 `rumPerformanceEventsAdaptiveGroups` and `rumWebVitalsEventsAdaptiveGroups`
-(under `viewer.accounts`). Filter by this site's `siteTag` — resolve it first
-via REST (scope: Account Settings Read):
+(under `viewer.accounts`). Filter by this site's `siteTag` — resolve it from
+the Pages project itself, not from the paginated account-wide RUM site list
+(default page size 10, and its entries carry no identifying host unless you
+also fetch each site's rules, so picking from it can silently return another
+site's telemetry). The Pages project's `build_config.web_analytics_tag` is
+that tag, and the endpoint is already covered by the Pages Read scope above:
 
 ```sh
-curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/rum/site_info/list" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  | jq '.result[] | {site_tag, created}'
+export CF_SITE_TAG="$(
+  curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/aifocus" \
+    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    | jq -r '.result.build_config.web_analytics_tag // empty'
+)"
+test -n "$CF_SITE_TAG"  # fail here if Web Analytics is not configured on the project
 ```
 
 then query the pageload dataset (`count` is page loads, `sum.visits` is
@@ -155,7 +160,7 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
   -H "Content-Type: application/json" \
   --data "$(jq -n \
     --arg accountTag "$CF_ACCOUNT_ID" \
-    --arg siteTag "<site_tag from the list above>" \
+    --arg siteTag "$CF_SITE_TAG" \
     --arg since "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
     --arg until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     '{query: "query($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumPageloadEventsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until, siteTag: $siteTag}) { dimensions { datetimeFiveMinutes deviceType } count sum { visits } } } } }", variables: {accountTag: $accountTag, siteTag: $siteTag, since: $since, until: $until}}')" \
