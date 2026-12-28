@@ -218,6 +218,96 @@ test("drift guard: the /admin/* policy narrows script-src, connect-src, and fram
   );
 });
 
+// gh#86: fingerprinted JS/CSS is published under /assets/ (templates set a
+// targetPath there before fingerprinting) because Pages _headers patterns
+// allow a single splat and cannot match `name.<hash>.js` inside /js/, where
+// static/js/ also publishes unhashed files at stable URLs (lab-embed.js,
+// fabric-code.js, the browser-env worker, ...). An immutable rule scoped to
+// /js/* would freeze those for a year. The rules below pin the split:
+// immutable only where every file is content-hashed, a bounded policy for
+// the unhashed /images/* tree (mirroring functions/_lib/og.js), and no
+// immutable anywhere else.
+function cacheControlRules() {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const lines = fs.readFileSync(path.resolve(here, "../static/_headers"), "utf8").split("\n");
+  const rules = {};
+  let current = null;
+  for (const line of lines) {
+    if (/^\s*#/.test(line) || !line.trim()) continue;
+    if (!/^\s/.test(line)) {
+      current = line.trim();
+      continue;
+    }
+    const m = line.trim().match(/^Cache-Control:\s*(.*)$/i);
+    if (m && current) rules[current] = m[1];
+  }
+  return rules;
+}
+
+test("cache headers: fingerprinted /assets/* is immutable, /images/* is bounded, nothing else is immutable (gh#86)", () => {
+  const rules = cacheControlRules();
+  assert.equal(
+    rules["/assets/*"],
+    "public, max-age=31536000, immutable",
+    "fingerprinted JS/CSS under /assets/* must be cached immutably",
+  );
+  assert.equal(
+    rules["/images/*"],
+    "public, max-age=86400, stale-while-revalidate=604800",
+    "/images/* filenames are stable and unhashed, so the policy must stay bounded",
+  );
+  const immutable = Object.entries(rules)
+    .filter(([, v]) => v.includes("immutable"))
+    .map(([k]) => k);
+  assert.deepEqual(
+    immutable,
+    ["/assets/*"],
+    "immutable must stay scoped to /assets/* - /js/* also serves unhashed static files",
+  );
+});
+
+test("cache headers: built output keeps every fingerprinted JS/CSS file under /assets/, none unhashed there (gh#86)", (t) => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const assetsDir = path.resolve(here, "../public/assets");
+  if (!fs.existsSync(path.resolve(here, "../public/index.html"))) {
+    t.skip("site has not been built (run npm run build first)");
+    return;
+  }
+  assert.ok(fs.existsSync(assetsDir), "built site must publish fingerprinted JS/CSS under public/assets/");
+  const hashed = /\.[0-9a-f]{16,}\.(?:js|css)$/i;
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((ent) => {
+      const full = path.join(dir, ent.name);
+      return ent.isDirectory() ? walk(full) : [full];
+    });
+  const assetFiles = walk(assetsDir);
+  assert.ok(assetFiles.length > 0, "public/assets must not be empty");
+  for (const file of assetFiles) {
+    assert.match(
+      path.basename(file),
+      hashed,
+      `${path.relative(path.resolve(here, ".."), file)} is under the immutable /assets/* rule but is not fingerprinted`,
+    );
+  }
+  for (const legacy of ["../public/js", "../public/css"]) {
+    const dir = path.resolve(here, legacy);
+    if (!fs.existsSync(dir)) continue;
+    for (const file of walk(dir)) {
+      assert.doesNotMatch(
+        path.basename(file),
+        hashed,
+        `${path.relative(path.resolve(here, ".."), file)} is fingerprinted but outside /assets/, so the immutable rule misses it`,
+      );
+    }
+  }
+});
+
+test("every _headers line fits the 2,000 characters Pages reads; it silently ignores a longer one", () => {
+  const lines = fs.readFileSync(new URL("../static/_headers", import.meta.url), "utf8").split("\n");
+  const long = lines.flatMap((line, i) => (line.length > 2000 ? [`line ${i + 1}: ${line.length} characters`] : []));
+  assert.deepEqual(long, []);
+});
+
 test("permission-replay-debugger route scopes Permissions-Policy to its embedded worker origin", () => {
   const block = headerBlock("/labs/delegated-authority/permission-replay-debugger/*");
   assert.equal(

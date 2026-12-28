@@ -77,6 +77,13 @@ SITE_AUTHOR_IDENTITIES = "github:45510"
 ACTIVITYPUB_USERNAME = "blog"
 
 
+# What the site's own code records: errors, agent activity and browser reports
+# (functions/_lib/telemetry.js, docs/observability.md). Cloudflare creates the
+# dataset at the first write and keeps rows for three months.
+[[analytics_engine_datasets]]
+binding = "TELEMETRY"
+dataset = "aifocus_events"
+
 # New-comment alerts (functions/_lib/notify.js). The aifocus-mailer Worker
 # (workers/mailer) holds the Email Service send_email binding, which Pages
 # Functions cannot use, and the recipient secret. Deploy it before this

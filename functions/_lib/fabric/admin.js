@@ -94,6 +94,7 @@ export async function forwardToAgentWebhook(
       headers,
       body,
     });
+    if (!res?.ok) console.warn("fabric agent webhook refused:", `HTTP ${res?.status}`);
     return Boolean(res?.ok);
   } catch (err) {
     console.warn("fabric agent webhook failed:", err?.message ?? err);

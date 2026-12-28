@@ -12,6 +12,7 @@ import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
 import { fabric, suggestedEdits } from "./_lib/fabric/plugin.js";
 import { compose } from "./_lib/plugins.js";
+import { telemetry } from "./_lib/telemetry.js";
 
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
@@ -34,6 +35,7 @@ const RESERVED_ROOTS = new Set([
   "ap",
   "api",
   "ask",
+  "assets",
   "authors",
   "browser-changes",
   "categories",
@@ -352,6 +354,7 @@ const pageHeaders = () => async (request, { url }, next) => {
 
 // In order, outermost first. See _lib/plugins.js for how to write one.
 const plugins = [
+  telemetry(),
   suggestedEdits({ isEssay: isEssayPath }),
   fabric(),
   latestEssay(),
