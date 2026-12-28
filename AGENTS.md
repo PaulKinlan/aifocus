@@ -50,3 +50,7 @@
 - Never put flex classes (`.ui-meta`, `.ui-cluster`, `.ui-form-row`) on prose `<p>` elements containing inline `<code>`, `<a>`, or `<strong>` — use block-flow `.ui-note`.
 - Every `<textarea>` must have a programmatic label (`for=`, wrapping `<label>`, `aria-label`, or `aria-labelledby`).
 - `tests/ui-layout-guard.test.mjs`, `tests/control-contrast.test.mjs`, and `tests/theme-token-drift.test.mjs` run as part of `tests/*.test.mjs` and must stay green.
+
+## Operations
+
+- Production telemetry (Cloudflare GraphQL analytics/RUM), post-deploy smoke checks, and performance budgets are documented in `docs/operations.md`. The values quoted there (gate command, asset-size limit, D1 database name) are pinned by `tests/operations-doc.test.mjs`; update the runbook in the same change as the script it quotes.

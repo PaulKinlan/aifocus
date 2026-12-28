@@ -73,6 +73,8 @@ There is no GitHub Actions CI. Run the link check by hand with `npm run build &&
 
 `wrangler.toml` defines the Cloudflare Pages project bindings (`AI`, `BROWSER`, `OG_CARDS` R2 bucket, `READER_DB` D1 database, and `MAILER` service binding) and public environment vars (`AI_SEARCH_PUBLIC_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `GITHUB_CLIENT_ID`, `SITE_AUTHOR_IDENTITIES`). Secrets such as `GITHUB_CLIENT_SECRET` are configured as Pages secrets; see [workers/mailer/wrangler.toml](workers/mailer/wrangler.toml) for the companion email worker and [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
 
+Production telemetry queries (Cloudflare GraphQL analytics/RUM), post-deploy smoke checks, and the performance budgets the gate enforces are documented in [docs/operations.md](docs/operations.md).
+
 ## License
 
 `ISC` (see `package.json`), except data reused from other sources: `static/data/radar-*.csv` is [Cloudflare Radar](https://radar.cloudflare.com/) data under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and `static/data/arena-*.csv` is [Arena](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `data/stats_web.json` contains both.
