@@ -8,7 +8,7 @@ import vm from "node:vm";
 const source = readFileSync(new URL("../tools/observe/day.js", import.meta.url), "utf8");
 
 // `http` answers a zone query, `events` an aifocus_events query, `d1` a D1 query.
-async function run({ http = () => [], events = () => [], d1 = () => [] } = {}) {
+async function run({ http = () => [], events = () => [], d1 = () => [], logs = [] } = {}) {
   const calls = [];
   const cloudflare = {
     async request({ method, path, body }) {
@@ -18,6 +18,7 @@ async function run({ http = () => [], events = () => [], d1 = () => [] } = {}) {
         return { data: { viewer: { zones: [{ rows }], accounts: [{ rows: [] }] } } };
       }
       if (path.endsWith("/analytics_engine/sql")) return { data: events(body) };
+      if (path.endsWith("/telemetry/query")) return { result: { events: { events: logs } } };
       return { result: [{ results: d1(body.sql) }] };
     },
   };
@@ -35,7 +36,7 @@ test("a quiet day has nothing to look at, and every query only reads", async () 
   assert.deepEqual([result.look, result.problems], [[], []]);
   for (const { path, body } of calls) {
     if (path === "/graphql") assert.doesNotMatch(body.query, /mutation/);
-    else assert.match((body.sql ?? body).trim(), /^SELECT /);
+    else if (!path.endsWith("/telemetry/query")) assert.match((body.sql ?? body).trim(), /^SELECT /);
   }
 });
 
@@ -105,4 +106,21 @@ test("missed scheduled jobs are reported only after a whole day of recording", a
   assert.deepEqual((await run({ events: rows(23.9) })).result.look, [
     "scheduled job: /api/activitypub/deliver succeeded 0 times, expected 96",
   ]);
+});
+
+test("Worker errors are grouped, without the caller's address, and www timeouts are left out", async () => {
+  const event = {
+    $metadata: { service: "aifocus-mailer", level: "error", message: "send failed" },
+    $workers: { event: { request: { headers: { "cf-connecting-ip": "192.0.2.1" } } } },
+  };
+  const { result } = await run({
+    logs: [event, event],
+    http: (query) => {
+      const row = hit("/", 522, 6);
+      row.dimensions.clientRequestHTTPHost = "www.aifoc.us";
+      return query.includes("edgeResponseStatus_geq: 500") ? [row] : [];
+    },
+  });
+  assert.deepEqual(result.look, ["worker log: 2 aifocus-mailer error send failed"]);
+  assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);
 });

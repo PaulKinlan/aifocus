@@ -73,6 +73,30 @@ async () => {
       });
       return (reply.data ?? reply.result?.data ?? []).map((row) => ({ ...row, count: Number(row.count) }));
     });
+  // Messages and errors that the Workers logged. Only these fields are returned,
+  // because an event can also carry the caller's address.
+  const workerLogs = attempt("worker logs", async () => {
+    const reply = await cloudflare.request({
+      method: "POST",
+      path: `/accounts/${accountId}/workers/observability/telemetry/query`,
+      body: {
+        queryId: "aifocus-daily",
+        timeframe: { from: now - DAY, to: now },
+        view: "events",
+        limit: 200,
+        parameters: {
+          datasets: ["cloudflare-workers"],
+          filters: [
+            { key: "$metadata.service", operation: "in", type: "string", value: WORKERS.join(",") },
+            { key: "$metadata.level", operation: "in", type: "string", value: "error,warn" },
+          ],
+        },
+      },
+    });
+    return (reply.result?.events?.events ?? []).map(({ $metadata: m }) => ({
+      text: `${m.service} ${m.level} ${String(m.message ?? m.error ?? "").slice(0, 300)}`,
+    }));
+  });
   const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
 
   const before = "timestamp <= NOW() - INTERVAL '1' DAY AND timestamp > NOW() - INTERVAL '8' DAY AND blob2 IN ('aifoc.us', '')";
@@ -176,7 +200,9 @@ async () => {
     (rows ?? []).reduce((sum, row) => (row && key(row) === value ? sum + row.count : sum), 0);
 
   // 501 is the correct answer to an ATProto method that this server lacks.
-  const expected = (r) => r.edgeResponseStatus === 501 && r.clientRequestPath.startsWith("/xrpc/");
+  // http://www.aifoc.us times out; Paul decided to leave www as it is.
+  const expected = (r) =>
+    (r.edgeResponseStatus === 501 && r.clientRequestPath.startsWith("/xrpc/")) || r.clientRequestHTTPHost === "www.aifoc.us";
   const look = [];
   const add = (kind, what, count, earlierCount) =>
     look.push(`${kind}: ${count}x ${what} (${earlierCount ? `${earlierCount} in the 7 days before` : "new"})`);
@@ -203,6 +229,7 @@ async () => {
     if (/^\/(?!api\/)[\w-]+(\/[\w-]+)*\/?$/.test(row.clientRequestPath)) look.push(`broken link: ${row.count}x ${row.clientRequestPath}, with a page on the site as the referrer`);
   }
   for (const row of workers ?? []) if (row.errors) look.push(`worker: ${row.scriptName} ${row.status} ${row.errors}x`);
+  for (const line of tally(await workerLogs, (r) => r.text)) look.push(`worker log: ${line}`);
   // Error 0 is success.
   for (const row of inference ?? []) if (row.errorCode) look.push(`model: ${row.count}x error ${row.errorCode} from ${row.modelId} (whole account)`);
   for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
