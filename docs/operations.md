@@ -37,15 +37,18 @@ check that reference before editing a query.
 
 ## Deploys
 
-- **Pages:** push to `main`. The Pages build uses Node from `.nvmrc` (22.12) and
+- **Pages:** push to `main`. The Pages build uses Node from `.nvmrc` (22.24.0) and
   runs `npm run build` (`hugo --minify && node tools/fabric-build.mjs`). There is
   no manual Pages deploy step to remember; a deploy IS a merge to `main`.
 - **Workers:** `cd workers/mailer && npx wrangler deploy`,
   `cd workers/cron && npx wrangler deploy`, `cd workers/pds && npx wrangler deploy`.
   Deploy `mailer` and `pds` before the next Pages deploy if their bindings changed.
-- **D1 migrations:** not applied by a Pages deploy. Run
-  `npx wrangler d1 migrations apply aifocus-reader --remote` after merging a
-  migration from `migrations/`.
+- **D1 migrations:** not applied by a Pages deploy — and a push to `main`
+  deploys Pages immediately, so apply
+  `npx wrangler d1 migrations apply aifocus-reader --remote` BEFORE merging the
+  change whose code needs the new schema (README's rule: apply a migration
+  before the code that uses it is deployed). Applying after the merge is safe
+  only when that deploy contains no code depending on the migration.
 
 ## Authentication
 
@@ -62,8 +65,7 @@ separate credentials matter and must not be conflated:
     token instructions](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
     name for every query in the next section, RUM datasets included. There is
     no separate "Web Analytics" token permission.
-  - **Cloudflare Pages → Read** — view Pages projects and deployments, and
-    read the project's Web Analytics tag (used by the RUM query below).
+  - **Cloudflare Pages → Read** — view Pages projects and deployments.
   - **D1 → Read** — the reader-data sanity query.
 
   No write scopes: the token answers "what is happening", never changes
@@ -135,24 +137,12 @@ npx wrangler pages deployment tail --project-name aifocus
 
 The documented RUM datasets are `rumPageloadEventsAdaptiveGroups`,
 `rumPerformanceEventsAdaptiveGroups` and `rumWebVitalsEventsAdaptiveGroups`
-(under `viewer.accounts`). Filter by this site's `siteTag` — resolve it from
-the Pages project itself, not from the paginated account-wide RUM site list
-(default page size 10, and its entries carry no identifying host unless you
-also fetch each site's rules, so picking from it can silently return another
-site's telemetry). The Pages project's `build_config.web_analytics_tag` is
-that tag, and the endpoint is already covered by the Pages Read scope above:
-
-```sh
-export CF_SITE_TAG="$(
-  curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/aifocus" \
-    -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-    | jq -r '.result.build_config.web_analytics_tag // empty'
-)"
-test -n "$CF_SITE_TAG"  # fail here if Web Analytics is not configured on the project
-```
-
-then query the pageload dataset (`count` is page loads, `sum.visits` is
-visits):
+(under `viewer.accounts`). Select by host, not by site tag: aifoc.us reports
+under TWO site tags (the weekly CWV collector states this and groups by host
+in `tools/perf/field-week.js`), so a tag filter would silently drop the
+traffic reported under the other tag and could fake a post-deploy collapse —
+and a tag lookup would need the ambiguous paginated site list. The host must
+match `SITE_ORIGIN` in `wrangler.toml`:
 
 ```sh
 curl -s https://api.cloudflare.com/client/v4/graphql \
@@ -160,10 +150,10 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
   -H "Content-Type: application/json" \
   --data "$(jq -n \
     --arg accountTag "$CF_ACCOUNT_ID" \
-    --arg siteTag "$CF_SITE_TAG" \
+    --arg requestHost "aifoc.us" \
     --arg since "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
     --arg until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{query: "query($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumPageloadEventsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until, siteTag: $siteTag}) { dimensions { datetimeFiveMinutes deviceType } count sum { visits } } } } }", variables: {accountTag: $accountTag, siteTag: $siteTag, since: $since, until: $until}}')" \
+    '{query: "query($accountTag: String!, $requestHost: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumPageloadEventsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until, requestHost: $requestHost}) { dimensions { datetimeFiveMinutes deviceType } count sum { visits } } } } }", variables: {accountTag: $accountTag, requestHost: $requestHost, since: $since, until: $until}}')" \
   | jq '.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups'
 ```
 

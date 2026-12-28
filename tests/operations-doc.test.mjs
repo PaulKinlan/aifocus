@@ -113,22 +113,45 @@ test("runbook primary-source links resolve", () => {
     "docs/operations.md must not link the 404 /api/resources/graphql/ page");
 });
 
-// rev-158 round 3: the RUM site tag must come from the Pages project itself
-// (build_config.web_analytics_tag — one unambiguous value, Pages Read scope),
-// not from the account-wide paginated RUM site list whose default page is 10
-// results and whose entries are unidentifiable without fetching each rule.
-test("runbook resolves the RUM siteTag from the Pages project", () => {
+// rev-158 round 4: aifoc.us reports under two RUM site tags (per the merged
+// live-data tool tools/perf/field-week.js, which groups by host), so the RUM
+// query must select by requestHost — a single tag would silently drop the
+// traffic reported under the other one. The tag lookup is gone entirely.
+test("runbook selects RUM traffic by host, not by one site tag", () => {
   const runbook = read(runbookPath);
-  assert.ok(runbook.includes("pages/projects/aifocus\""),
-    "docs/operations.md must look up the aifocus Pages project for the RUM tag");
-  assert.ok(runbook.includes("build_config.web_analytics_tag"),
-    "docs/operations.md must read build_config.web_analytics_tag");
-  assert.ok(runbook.includes('--arg siteTag "$CF_SITE_TAG"'),
-    "docs/operations.md must feed $CF_SITE_TAG into the RUM query");
-  assert.ok(runbook.includes('test -n "$CF_SITE_TAG"'),
-    "docs/operations.md must fail early when Web Analytics is not configured");
+  assert.ok(runbook.includes('--arg requestHost "aifoc.us"'),
+    "docs/operations.md must filter RUM by requestHost");
+  assert.ok(runbook.includes("requestHost: $requestHost"),
+    "docs/operations.md must pass requestHost into the GraphQL filter");
+  assert.ok(/two site tags/i.test(runbook),
+    "docs/operations.md must state the two-tag production condition");
+  assert.ok(!runbook.includes("build_config.web_analytics_tag"),
+    "docs/operations.md must not rely on the single Pages project tag");
+  assert.ok(!runbook.includes("--arg siteTag"),
+    "docs/operations.md must not pass a single site tag");
   assert.ok(!runbook.includes("rum/site_info/list"),
     "docs/operations.md must not use the ambiguous paginated RUM site list");
   assert.ok(!runbook.includes("Account Settings"),
     "docs/operations.md must not request the now-unused Account Settings scope");
+});
+
+// rev-158 round 4: the runbook quoted the old Node version from .nvmrc.
+test("runbook states the Node version from .nvmrc", () => {
+  const node = read(".nvmrc").trim();
+  const runbook = read(runbookPath);
+  assert.ok(node, ".nvmrc must pin a Node version");
+  assert.ok(runbook.includes(`.nvmrc\` (${node})`),
+    `docs/operations.md must quote the .nvmrc Node version: ${node}`);
+  assert.ok(!runbook.includes("22.12"),
+    "docs/operations.md must not carry the stale 22.12 pin");
+});
+
+// rev-158 round 4: migrations must be applied BEFORE the merge whose code
+// needs them, since a push to main deploys Pages immediately (README rule).
+test("runbook orders D1 migrations before dependent code deploys", () => {
+  const runbook = read(runbookPath).replace(/\s+/g, " ");
+  assert.ok(runbook.includes("BEFORE merging the change whose code needs the new schema"),
+    "docs/operations.md must order migrations before the merge that deploys dependent code");
+  assert.ok(runbook.includes("README's rule"),
+    "docs/operations.md must cite the README ordering rule");
 });
