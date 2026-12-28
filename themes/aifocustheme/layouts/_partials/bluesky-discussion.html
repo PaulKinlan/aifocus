@@ -22,7 +22,7 @@ which returns only replies from allow-listed people or ones approved in
 .reader-bluesky .reader-who { display: inline-flex; align-items: center; gap: .375rem; }
 </style>
 {{- with resources.Get "js/bluesky-labs.js" }}
-  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/bluesky-labs.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "assets/js/bluesky-labs.js" }}
   {{- with . | js.Build $opts | fingerprint }}
 <script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
   {{- end }}

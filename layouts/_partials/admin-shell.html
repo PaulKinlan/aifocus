@@ -832,7 +832,7 @@ main:has(> .admin-shell) {
 }}
 {{- $src := index $scriptMap $app | default "js/admin-page.js" }}
 {{- with resources.Get $src }}
-  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" $src }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" (printf "assets/%s" $src) }}
   {{- with . | js.Build $opts | fingerprint }}
 <script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
   {{- end }}

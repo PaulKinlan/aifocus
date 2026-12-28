@@ -109,6 +109,28 @@
   Cache-Control: no-store
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://buttondown.com https://buttondown.email https://newsletter.aifoc.us; frame-ancestors 'self'; report-uri /api/reports; report-to default
 
+# Cache policy for static assets (gh#86). Production templates publish
+# every content-hashed script and stylesheet under /assets/ (targetPath /
+# resources.Copy before fingerprint), so that prefix only serves files
+# whose names change with their content. The rule cannot be /js/*: Pages
+# patterns allow a single splat, so no pattern matches only
+# `name.<hash>.js`, and /js/ also serves unhashed static/js/ files (lab
+# embeds, the browser-env worker, fabric-code) at stable URLs - immutable
+# there would freeze them for a year. tests/security-headers.test.mjs
+# pins both sides against the built output. The /* block also matches
+# these paths, so they keep the baseline security headers; it sets no
+# Cache-Control, so nothing joins into a duplicate value. To revert a
+# rule, delete its block (and amend that test in the same change).
+#
+# Images keep stable, unhashed filenames and same-name replacement is how
+# they are updated, so they get a bounded policy - the same values
+# functions/_lib/og.js uses for generated share cards.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/images/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # Share-card pages exist only to be screenshotted into og:image
 # (functions/og/[[path]].js); keep them out of search results.
 /*/og-card.html

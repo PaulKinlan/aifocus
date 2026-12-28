@@ -57,6 +57,7 @@ const DISALLOWED_SITE_PREFIXES = [
   "/admin/",
   "/account/",
   "/images/",
+  "/assets/",
   "/css/",
   "/js/",
   "/fonts/",

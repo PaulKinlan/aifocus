@@ -35,6 +35,7 @@ const RESERVED_ROOTS = new Set([
   "ap",
   "api",
   "ask",
+  "assets",
   "authors",
   "browser-changes",
   "categories",

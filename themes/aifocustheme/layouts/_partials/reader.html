@@ -13,7 +13,7 @@ a one-click handoff prompt.
 */}}
 {{- $editor := "" }}
 {{- with resources.Get "js/essay-editor.js" }}
-  {{- $opts := dict "minify" (not hugo.IsDevelopment) "format" "esm" "targetPath" "js/essay-editor.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "format" "esm" "targetPath" "assets/js/essay-editor.js" }}
   {{- $editor = (. | js.Build $opts | fingerprint).RelPermalink }}
 {{- end }}
 <section class="reader" id="reader" data-post="{{ .RelPermalink }}" data-editor="{{ $editor }}" aria-labelledby="reader-heading" hidden>
@@ -304,7 +304,7 @@ body:has(.essay-editor-bar:not([hidden])) .reader-inline-trigger { display: none
 }
 </style>
 {{- with resources.Get "js/reader.js" }}
-  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "js/reader.js" }}
+  {{- $opts := dict "minify" (not hugo.IsDevelopment) "targetPath" "assets/js/reader.js" }}
   {{- with . | js.Build $opts | fingerprint }}
 <script type="module" src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" crossorigin="anonymous"></script>
   {{- end }}
