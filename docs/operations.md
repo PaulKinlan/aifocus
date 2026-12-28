@@ -3,14 +3,16 @@
 How to operate the production deployment of aifoc.us: the telemetry commands that
 answer "what is the live site doing", the deploy and smoke-check commands, and the
 performance budgets this repo enforces. Documented 2026-12-28 against the
-Cloudflare APIs and the tools in this repository.
+Cloudflare APIs and the tools in this repository. The REST commands are the
+documented API surface; the GraphQL queries are written against the documented
+schema and could not be executed against the live account while the telemetry
+token was expired — verify them on first use.
 
 Primary sources: the [Cloudflare GraphQL Analytics API](https://developers.cloudflare.com/api/resources/graphql/),
 [Web Analytics](https://developers.cloudflare.com/web-analytics/), and
 [Pages](https://developers.cloudflare.com/pages/) documentation. The GraphQL
-dataset names below are account-scoped adaptive groups from that schema; if a
-dataset ever errors after a schema change, check the schema reference before
-editing a query.
+datasets below are account-scoped (`viewer.accounts`); if a dataset ever errors
+after a schema change, check the schema reference before editing a query.
 
 ## What runs where
 
@@ -147,7 +149,7 @@ not website debugging — for rendered-page debugging use Chrome DevTools MCP pe
 | `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/_fabric-manifest.json` | `200` |
 | `curl -s -o /dev/null -w '%{http_code}' https://aifoc.us/api/admin/queue` | `403` (Access-gated; a `200` is an incident) |
 | `curl -s -o /dev/null -w '%{http_code}' 'https://aifoc.us/api/reader/state?post=/'` | `400` (`503` means the `READER_DB` binding is broken) |
-| `curl -s -o /dev/null -w '%{http_code} %{content_type}' -H 'Accept: text/markdown' https://aifoc.us/<newest slug from latest-post.txt>/` | `200 text/markdown` |
+| `curl -s -o /dev/null -w '%{http_code} %{content_type}' -H 'Accept: text/markdown' "https://aifoc.us$(curl -s https://aifoc.us/latest-post.txt)"` | `200 text/markdown` |
 
 The deployment-status query in the previous section doubles as the first smoke
 check: do not poke endpoints until the deploy reports `success`.
