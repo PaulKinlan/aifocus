@@ -48,7 +48,7 @@ flowchart LR
 
 ## Requirements
 
-- Node.js `>=22.12.0` (pinned in `.nvmrc` to `22.12`)
+- Node.js `>=22.24.0` (pinned in `.nvmrc` to `22.24.0`)
 - Hugo Extended `0.147.2` (installed via `hugo-bin` in `devDependencies`)
 - Python 3 (for `tools/stats/build.py --check` and stats collectors)
 
