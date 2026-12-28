@@ -9,11 +9,15 @@ verified against the live site. The GraphQL queries have not been executed
 against the live account while the telemetry token was expired — verify them
 on first use.
 
-Primary sources: the [Cloudflare GraphQL Analytics API](https://developers.cloudflare.com/api/resources/graphql/),
-[Web Analytics](https://developers.cloudflare.com/web-analytics/), and
-[Pages](https://developers.cloudflare.com/pages/) documentation. The GraphQL
-datasets below are account-scoped (`viewer.accounts`); if a dataset ever errors
-after a schema change, check the schema reference before editing a query.
+Primary sources: the [Cloudflare GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/) (dataset
+names, filtering operators, token authentication),
+[Web Analytics](https://developers.cloudflare.com/web-analytics/) (metrics and
+Core Web Vitals), and [Pages](https://developers.cloudflare.com/pages/)
+documentation. GraphQL equality filters are bare fields (`siteTag: $siteTag`);
+only `gt`, `lt`, `geq`, `leq`, `neq` and `in` have suffix forms, so the queries
+below mix `datetime_geq`/`datetime_lt` with bare equality fields exactly as the
+filtering reference shows. If a dataset ever errors after a schema change,
+check that reference before editing a query.
 
 ## What runs where
 
@@ -105,7 +109,7 @@ the budget evaluation below checks out.
 
 The dataset is account-level: `pagesFunctionsInvocationsAdaptiveGroups` sits
 under `viewer.accounts` and aggregates every Pages project in the account, so
-scope it with the `scriptName` dimension. Run it once without the `scriptName_eq`
+scope it with the `scriptName` dimension. Run it once without a `scriptName`
 filter, read the value that corresponds to the `aifocus` project from the
 output, then pin it:
 
@@ -121,7 +125,7 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
   | jq '.data.viewer.accounts[0].pagesFunctionsInvocationsAdaptiveGroups'
 ```
 
-Then re-run with `filter: {datetime_geq: $since, datetime_lt: $until, scriptName_eq: "<value for aifocus>"}`
+Then re-run with `filter: {datetime_geq: $since, datetime_lt: $until, scriptName: "<value for aifocus>"}`
 and `| jq '.data.viewer.accounts[0].pagesFunctionsInvocationsAdaptiveGroups[0].sum'`.
 A nonzero `errors` sum after a deploy points at a Pages Function; tail it live:
 
@@ -154,7 +158,7 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
     --arg siteTag "<site_tag from the list above>" \
     --arg since "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
     --arg until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{query: "query($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumPageloadEventsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until, siteTag_eq: $siteTag}) { dimensions { datetimeFiveMinutes deviceType } count sum { visits } } } } }", variables: {accountTag: $accountTag, siteTag: $siteTag, since: $since, until: $until}}')" \
+    '{query: "query($accountTag: String!, $siteTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { rumPageloadEventsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until, siteTag: $siteTag}) { dimensions { datetimeFiveMinutes deviceType } count sum { visits } } } } }", variables: {accountTag: $accountTag, siteTag: $siteTag, since: $since, until: $until}}')" \
   | jq '.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups'
 ```
 

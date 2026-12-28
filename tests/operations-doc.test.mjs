@@ -90,3 +90,25 @@ test("runbook smoke checks expect the live redirect behaviour", () => {
   assert.ok(/`302` to `aifocus-team\.cloudflareaccess\.com/.test(smoke),
     "docs/operations.md must expect the Access login 302 on /api/admin/*");
 });
+
+// rev-158 round 2: Cloudflare's filtering reference documents equality as a
+// bare field (filter: {datetime: "..."}) and lists only gt/lt/geq/leq/neq/in
+// as suffix operators — there is no `_eq`. Pin the bare-equality filters and
+// the working primary-source URL.
+test("runbook equality filters use bare fields, not the undocumented _eq operator", () => {
+  const runbook = read(runbookPath);
+  assert.ok(runbook.includes("siteTag: $siteTag"),
+    "docs/operations.md must filter RUM by bare siteTag equality");
+  assert.ok(runbook.includes("scriptName: \"<value for aifocus>\""),
+    "docs/operations.md must scope Pages Functions with bare scriptName equality");
+  assert.ok(!runbook.includes("scriptName_eq") && !runbook.includes("siteTag_eq"),
+    "docs/operations.md must not use the undocumented _eq operator");
+});
+
+test("runbook primary-source links resolve", () => {
+  const runbook = read(runbookPath);
+  assert.ok(runbook.includes("https://developers.cloudflare.com/analytics/graphql-api/"),
+    "docs/operations.md must link the working GraphQL Analytics docs");
+  assert.ok(!runbook.includes("developers.cloudflare.com/api/resources/graphql/"),
+    "docs/operations.md must not link the 404 /api/resources/graphql/ page");
+});
