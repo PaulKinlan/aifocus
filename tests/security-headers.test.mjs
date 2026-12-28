@@ -269,10 +269,11 @@ test("cache headers: fingerprinted /assets/* is immutable, /images/* is bounded,
 test("cache headers: built output keeps every fingerprinted JS/CSS file under /assets/, none unhashed there (gh#86)", (t) => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const assetsDir = path.resolve(here, "../public/assets");
-  if (!fs.existsSync(assetsDir)) {
-    t.skip("public/assets does not exist (run npm run build first)");
+  if (!fs.existsSync(path.resolve(here, "../public/index.html"))) {
+    t.skip("site has not been built (run npm run build first)");
     return;
   }
+  assert.ok(fs.existsSync(assetsDir), "built site must publish fingerprinted JS/CSS under public/assets/");
   const hashed = /\.[0-9a-f]{16,}\.(?:js|css)$/i;
   const walk = (dir) =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap((ent) => {
