@@ -134,6 +134,10 @@ For a new environment: create the D1 database and both R2 buckets, deploy `aifoc
 
 [docs/performance.md](docs/performance.md) says how real-visitor speed is measured each week, and when a speed fix is worth doing.
 
+## Operations
+
+Production telemetry queries (Cloudflare GraphQL analytics/RUM), post-deploy smoke checks, and the performance budgets the gate enforces are documented in [docs/operations.md](docs/operations.md).
+
 ## Activity and errors
 
 [docs/observability.md](docs/observability.md) says what is recorded about requests, agents, errors and browser reports, and how the daily report is made.
