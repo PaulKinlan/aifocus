@@ -26,7 +26,7 @@ test("CI runs for pull requests and main pushes with a read-only token", () => {
 test("CI installs the pinned Node runtime, Python 3, and locked dependencies before the full gate", () => {
   const workflow = readWorkflow();
 
-  assert.match(workflow, /^    gate:\n      runs-on: ubuntu-latest$/m);
+  assert.match(workflow, /^  gate:\n    runs-on: ubuntu-latest$/m);
   assert.match(workflow, /uses: actions\/checkout@/);
   assert.match(workflow, /uses: actions\/setup-node@/);
   assert.match(workflow, /^          node-version-file: \.nvmrc$/m);

@@ -67,7 +67,7 @@ npm run dev
 - `npm run check` — Print or install the gate configuration (`bash tools/check-cmd.sh`)
 - `npm run hugo` — Run `hugo` directly
 
-There is no GitHub Actions CI. Run the link check by hand with `npm run build && node tools/link-check.mjs`, or the whole gate with `npm test`.
+GitHub Actions runs the full gate on every pull request and push to `main` (`.github/workflows/ci.yml`). The `CI / gate` check installs the Node version from `.nvmrc`, Python 3, and the locked npm dependencies before running `npm test`. To run the same gate locally, use `npm test`; to run only the link check, use `npm run build && node tools/link-check.mjs`.
 
 ## Cloudflare Configuration
 
