@@ -35,6 +35,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# gh#167: remove the previous build output before building, so the
+# built-output signals below (asset scan, link check, CSP hashes) can never
+# read stale files a prior build left under public/. `npm run build` also
+# passes --cleanDestinationDir to Hugo; this wipe keeps the gate honest even
+# if that cleaning regresses. public/ is gitignored build output.
+rm -rf public
 npm run build
 bash tools/asset-size-check.sh
 node --test --test-reporter=./tools/node-test-evidence.mjs tests/*.test.mjs
