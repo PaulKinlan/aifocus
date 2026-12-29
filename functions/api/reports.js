@@ -109,7 +109,8 @@ export async function onRequestPost({ request, env }) {
     if (!underLimit()) return respond(429, { "Retry-After": "60" });
     const { name, detail, result, ms } = shape(body, host);
     // Browser extensions run in the page and cause reports that are not the site's.
-    const extension = /-extension:/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
+    // Firefox names only the scheme, and Safari runs user scripts as "sandbox eval code".
+    const extension = /-extension(?::|\s|$)|sandbox eval code/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
     record(env, "browser", {
       host,
       route: routeOf(page.pathname),

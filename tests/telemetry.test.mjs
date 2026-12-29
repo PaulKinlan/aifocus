@@ -185,3 +185,19 @@ test("WebMCP calls report the tool, result and time, never the arguments", async
   sendReport("js-error", { message: "loop" });
   assert.equal(sent.length, 4, "a repeated error is sent once");
 });
+
+test("reports from scripts that a browser add-on injected are not counted as the site's", async () => {
+  // The limit test above used up this minute's reports, so this uses a new import.
+  const { onRequestPost: post } = await import("../functions/api/reports.js?fresh");
+  for (const sourceFile of ["moz-extension", "moz-extension://abc/x.js", "sandbox eval code"]) {
+    const rows = [];
+    await post({
+      request: new Request("https://aifoc.us/api/reports", {
+        method: "POST",
+        body: JSON.stringify([{ type: "csp-violation", url: "https://aifoc.us/a/", body: { effectiveDirective: "script-src-elem", blockedURL: "inline", sourceFile } }]),
+      }),
+      env: { TELEMETRY: { writeDataPoint: (row) => rows.push(row) } },
+    });
+    assert.equal(rows[0].blobs[6], "extension", sourceFile);
+  }
+});
