@@ -100,6 +100,13 @@
 # third-party iframes, so repeating the public lab and video frame allowlist
 # here is dead config that only widens the admin surface.
 #
+# One third-party script is still injected into admin HTML by the hosting
+# platform itself: Cloudflare Pages adds the Web Analytics beacon
+# (static.cloudflareinsights.com/beacon.min.js) to every page at the edge, and
+# script-src 'self' blocks it. That block is intended, and /api/reports records
+# it with the outcome "edge" so it stays out of the daily problem list (gh#172);
+# tests/telemetry.test.mjs pins the classification.
+#
 # tests/security-headers.test.mjs fails the gate if this drifts from the /*
 # policy in any directive other than script-src, connect-src, and frame-src,
 # which it requires to stay equal to or narrower than their /* values

@@ -50,6 +50,19 @@ function place(value, host) {
 const at = (body, host) =>
   body.sourceFile ? ` at ${place(body.sourceFile, host)}:${Number(body.lineNumber) || 0}` : "";
 
+// The Cloudflare Web Analytics beacon that Cloudflare Pages injects at the
+// edge into every HTML page: https://static.cloudflareinsights.com/beacon.min.js,
+// optionally followed by a version suffix (/beacon.min.js/vce<40 hex>).
+const BEACON = /^\/beacon\.min\.js(?:\/|$)/;
+function edgeBeacon(blockedURL) {
+  try {
+    const url = new URL(blockedURL);
+    return url.protocol === "https:" && url.host === "static.cloudflareinsights.com" && BEACON.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 const SHAPES = {
   "csp-violation": (b, host) => ({
     name: b.effectiveDirective,
@@ -108,8 +121,6 @@ export async function onRequestPost({ request, env }) {
     if (page.host !== host) continue;
     if (!underLimit()) return respond(429, { "Retry-After": "60" });
     const { name, detail, result, ms } = shape(body, host);
-    // Browser extensions run in the page and cause reports that are not the site's.
-    // Firefox names only the scheme, and Safari runs user scripts as "sandbox eval code".
     // A font-src report for a data: URL is one of these: the site's stylesheets
     // declare no data: font (pinned on the built output in
     // tests/security-headers.test.mjs), so the font was injected by the visitor's
@@ -120,14 +131,26 @@ export async function onRequestPost({ request, env }) {
       report.type === "csp-violation" &&
       /^font-src(?:-elem)?$/.test(String(body.effectiveDirective ?? "")) &&
       /^data(?::|$)/.test(String(body.blockedURL ?? ""));
+    // Browser extensions run in the page and cause reports that are not the site's.
+    // Firefox names only the scheme, and Safari runs user scripts as "sandbox eval code".
     const extension = injectedFont || /-extension(?::|\s|$)|sandbox eval code/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
+    // Cloudflare Pages injects the Web Analytics beacon at the edge into every
+    // HTML page, /admin/* included, and the admin policy blocks third-party
+    // scripts on purpose (static/_headers). Every admin view therefore reports
+    // one blocked beacon: the hosting platform's doing and the intended
+    // outcome, not a page problem, so it is recorded with the outcome "edge"
+    // and stays out of the daily problem list. Outside /admin/* the /* policy
+    // allows the beacon host, so a block there still counts as a page problem
+    // (tests/security-headers.test.mjs pins that premise).
+    const edge = report.type === "csp-violation" && /^script-src(?:-elem)?$/.test(body.effectiveDirective)
+      && /^\/admin(?:\/|$)/.test(page.pathname) && edgeBeacon(body.blockedURL);
     record(env, "browser", {
       host,
       route: routeOf(page.pathname),
       method: report.type.slice(0, 10),
       client: clientOf(request.headers.get("User-Agent")),
       name: `${report.type} ${redact(name, 80)}`,
-      outcome: result ? redact(result, 20) : extension ? "extension" : "page",
+      outcome: result ? redact(result, 20) : extension ? "extension" : edge ? "edge" : "page",
       detail,
       ms,
     });
