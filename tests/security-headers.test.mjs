@@ -300,6 +300,57 @@ test("font-src allows no data: source, and the built site declares no data: font
   }
 });
 
+// #169: /api/reports records a browser report as an extension, not a page
+// problem, when its source file or blocked URL starts with an add-on scheme
+// (`<name>-extension:` or the bare `moz-extension` Firefox sends), when its
+// source is Safari's `sandbox eval code`, or when a js-error stack names an
+// `-extension://` URL. The rule also rests on two facts about the site, pinned
+// here on the built output: no published path carries an extension scheme, and
+// the site's own scripts define neither `giveSnapshot` nor `handlePageLoad`
+// (the `Invalid URL` reports that docs/observability.md keeps in `look`). If a
+// script of the site's ever has one of those names, this fails: revisit the
+// classification in functions/api/reports.js and the Known noise entry then.
+test("the built site serves no extension-scheme path and defines no giveSnapshot or handlePageLoad (#169)", (t) => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const publicDir = path.resolve(here, "../public");
+  if (!fs.existsSync(path.join(publicDir, "index.html"))) {
+    t.skip("site has not been built (run npm run build first)");
+    return;
+  }
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((ent) => {
+      const full = path.join(dir, ent.name);
+      return ent.isDirectory() ? walk(full) : [full];
+    });
+  const files = walk(publicDir);
+  const scripts = files.filter((f) => f.endsWith(".js"));
+  assert.ok(scripts.length > 0, "the built site must publish scripts");
+  const checkScript = (code, label) => {
+    assert.ok(
+      !/\b(?:giveSnapshot|handlePageLoad)\b/.test(code),
+      `${label}: a script of the site's defines giveSnapshot or handlePageLoad; the "Invalid URL" Known noise entry in docs/observability.md assumes one does not`,
+    );
+    assert.ok(
+      !/-extension:\/\//.test(code),
+      `${label}: a script of the site's names an -extension:// URL; revisit the add-on classification in functions/api/reports.js`,
+    );
+  };
+  for (const file of scripts) checkScript(fs.readFileSync(file, "utf8"), path.relative(publicDir, file));
+  for (const file of files.filter((f) => f.endsWith(".html"))) {
+    const html = fs.readFileSync(file, "utf8");
+    for (const m of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
+      checkScript(m[1], `${path.relative(publicDir, file)} <script>`);
+    }
+  }
+  for (const file of files) {
+    const rel = path.relative(publicDir, file).split(path.sep).join("/");
+    assert.ok(
+      !/-extension:/i.test(rel),
+      `${rel}: a published path contains "-extension:", which functions/api/reports.js could count as an add-on's script`,
+    );
+  }
+});
+
 // gh#86: fingerprinted JS/CSS is published under /assets/ (templates set a
 // targetPath there before fingerprinting) because Pages _headers patterns
 // allow a single splat and cannot match `name.<hash>.js` inside /js/, where
