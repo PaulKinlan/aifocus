@@ -218,6 +218,27 @@ test("drift guard: the /admin/* policy narrows script-src, connect-src, and fram
   );
 });
 
+// gh#170: gtag.js (loaded from script-src https://www.googletagmanager.com)
+// sends GA4 collection beacons to more than one host. Production telemetry
+// (/api/reports) recorded `csp-violation connect-src` for
+// https://www.google.com/g/collect on published article pages because the
+// policy allowed www.google-analytics.com and region1.google-analytics.com but
+// not www.google.com, so the browser silently dropped the beacon. Pin every
+// host the GA4 tag sends collection to: removing one fails the gate here
+// instead of failing silently in the browser. The drift guard above keeps
+// static/_headers and functions/_lib/headers.js carrying the same value.
+test("connect-src allows every host the GA4 tag sends collection beacons to (gh#170)", () => {
+  const connect = directiveSources(SECURITY_HEADERS["Content-Security-Policy"], "connect-src");
+  for (const host of [
+    "https://www.googletagmanager.com",
+    "https://www.google-analytics.com",
+    "https://region1.google-analytics.com",
+    "https://www.google.com",
+  ]) {
+    assert.ok(connect.has(host), `baseline connect-src must allow ${host} - GA4 collection beacon target`);
+  }
+});
+
 // gh#171: /api/reports records a font-src report for a data: URL as extension
 // (browser-injected) rather than page. That classification relies on two facts
 // pinned here: font-src allows no data: source, and the built site declares no
