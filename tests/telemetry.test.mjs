@@ -164,9 +164,9 @@ test("browser reports: a request and a minute are both limited", async () => {
 // in tests/security-headers.test.mjs guards that), so a font-src report for a
 // data: URL is a font the visitor's browser injected - an extension, a reader
 // app or a user script - not the site's. Browsers cut data: URLs down to the
-// scheme in reports: the Reporting API sends "data:", Firefox's report-uri
-// sends "data". Neither carries an -extension: marker, so these 42 reports in
-// 24h landed as page problems.
+// scheme in reports: the Reporting API sends "data:", report-uri sends
+// "data" (Chrome and Firefox both). Neither carries an -extension: marker, so
+// these 42 reports in 24h landed as page problems.
 test("font-src reports for data: fonts are the browser's, not the site's (gh#171)", async () => {
   // The limit test above used up this minute's reports, so this uses a new import.
   const { onRequestPost } = await import("../functions/api/reports.js?fresh");
@@ -192,8 +192,9 @@ test("font-src reports for data: fonts are the browser's, not the site's (gh#171
     { type: "csp-violation", url, body: { effectiveDirective: "img-src", blockedURL: "data:" } },
   ]);
   assert.equal(res.status, 204);
-  // Firefox's report-uri shape arrives alone: blocked-uri "data", source-file
-  // the page itself (the production sample "data at /prompt-is-the-program/:65").
+  // The legacy report-uri shape arrives alone: blocked-uri "data", no
+  // source-file (reproduced in Chrome; the production sample
+  // "data at /prompt-is-the-program/:65" is the same shape with a source-file).
   const old = await post(
     { "csp-report": { "document-uri": url, "effective-directive": "font-src", "blocked-uri": "data", "source-file": url, "line-number": 65 } },
     "application/csp-report",
