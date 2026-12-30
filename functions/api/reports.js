@@ -121,8 +121,18 @@ export async function onRequestPost({ request, env }) {
     if (page.host !== host) continue;
     if (!underLimit()) return respond(429, { "Retry-After": "60" });
     const { name, detail, result, ms } = shape(body, host);
+    // A font-src report for a data: URL is one of these: the site's stylesheets
+    // declare no data: font (pinned on the built output in
+    // tests/security-headers.test.mjs), so the font was injected by the visitor's
+    // browser - an extension, a reader app or a user script. Browsers cut data:
+    // URLs to the scheme in reports ("data:" via the Reporting API, "data" via
+    // report-uri), so no -extension: marker survives (gh#171).
+    const injectedFont =
+      report.type === "csp-violation" &&
+      /^font-src(?:-elem)?$/.test(String(body.effectiveDirective ?? "")) &&
+      /^data(?::|$)/.test(String(body.blockedURL ?? ""));
     // Browser extensions run in the page and cause reports that are not the site's.
-    const extension = /-extension:/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
+    const extension = injectedFont || /-extension:/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
     // Cloudflare Pages injects the Web Analytics beacon at the edge into every
     // HTML page, /admin/* included, and the admin policy blocks third-party
     // scripts on purpose (static/_headers). Every admin view therefore reports

@@ -201,6 +201,58 @@ test("browser reports: a request and a minute are both limited", async () => {
   assert.ok(rows.length <= 320, `${rows.length} rows`);
 });
 
+// gh#171: the site's stylesheets declare no data: font (the built-output pin
+// in tests/security-headers.test.mjs guards that), so a font-src report for a
+// data: URL is a font the visitor's browser injected - an extension, a reader
+// app or a user script - not the site's. Browsers cut data: URLs down to the
+// scheme in reports: the Reporting API sends "data:", report-uri sends
+// "data" (Chrome and Firefox both). Neither carries an -extension: marker, so
+// these 42 reports in 24h landed as page problems.
+test("font-src reports for data: fonts are the browser's, not the site's (gh#171)", async () => {
+  // The limit test above used up this minute's reports, so this uses a new import.
+  const { onRequestPost } = await import("../functions/api/reports.js?fresh");
+  const { rows, env } = dataset();
+  const post = (body, type = "application/reports+json") =>
+    onRequestPost({
+      env,
+      request: new Request("https://aifoc.us/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": type, "User-Agent": "Mozilla/5.0 Chrome/159" },
+        body: JSON.stringify(body),
+      }),
+    });
+  const url = "https://aifoc.us/the-browser-is-the-sandbox/";
+  const res = await post([
+    // Chrome's Reporting API shape: the blocked URL is the bare scheme.
+    { type: "csp-violation", url, body: { effectiveDirective: "font-src-elem", blockedURL: "data:", sourceFile: url, lineNumber: 65 } },
+    // A full data: font URL still names only the scheme in the detail.
+    { type: "csp-violation", url, body: { effectiveDirective: "font-src", blockedURL: "data:font/woff2;base64,d09GMgAB" } },
+    // Controls: a remote font blocked by font-src is still the page's problem,
+    // and a data: URL under another directive is not a font.
+    { type: "csp-violation", url, body: { effectiveDirective: "font-src", blockedURL: "https://fonts.example/x.woff2" } },
+    { type: "csp-violation", url, body: { effectiveDirective: "img-src", blockedURL: "data:" } },
+  ]);
+  assert.equal(res.status, 204);
+  // The legacy report-uri shape arrives alone: blocked-uri "data", no
+  // source-file (reproduced in Chrome; the production sample
+  // "data at /prompt-is-the-program/:65" is the same shape with a source-file).
+  const old = await post(
+    { "csp-report": { "document-uri": url, "effective-directive": "font-src", "blocked-uri": "data", "source-file": url, "line-number": 65 } },
+    "application/csp-report",
+  );
+  assert.equal(old.status, 204);
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.outcome, r.detail]),
+    [
+      ["csp-violation font-src-elem", "extension", "data: at /the-browser-is-the-sandbox/:65"],
+      ["csp-violation font-src", "extension", "data:"],
+      ["csp-violation font-src", "page", "https://fonts.example/x.woff2"],
+      ["csp-violation img-src", "page", "data:"],
+      ["csp-violation font-src", "extension", "data at /the-browser-is-the-sandbox/:65"],
+    ],
+  );
+});
+
 test("an agent's tool call to the owner endpoint is not recorded before sign-in", async () => {
   const { rows, env } = dataset();
   const request = new Request("https://aifoc.us/_fabric/admin/mcp", { method: "POST", body: "{}" });

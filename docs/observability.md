@@ -82,6 +82,13 @@ purpose — each admin view reports one blocked
 `/admin/*` keeps the outcome `page`, because the baseline policy allows the host
 there, and so does a blocked script of any other host on an admin page.
 
+A `font-src` report for a `data:` URL is recorded as `extension` too: the
+site's stylesheets declare no `data:` font (the gate pins that on the built
+output), so the font was injected by the visitor's browser — an extension, a
+reader app or a user script. Browsers cut `data:` URLs to the scheme in these
+reports (`data:` via the Reporting API, `data` via report-uri), which carries
+no extension marker (gh#171).
+
 ## The daily report
 
 `tools/observe/day.js` is one function, run through the Cloudflare connector's
