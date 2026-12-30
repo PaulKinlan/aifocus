@@ -239,6 +239,50 @@ test("connect-src allows every host the GA4 tag sends collection beacons to (gh#
   }
 });
 
+// gh#171: /api/reports records a font-src report for a data: URL as extension
+// (browser-injected) rather than page. That classification relies on two facts
+// pinned here: font-src allows no data: source, and the built site declares no
+// data: font. If a real first-party data: font is ever added, this test fails:
+// revisit the classification in functions/api/reports.js then (and allow data:
+// in font-src only if the font is genuinely the site's).
+test("font-src allows no data: source, and the built site declares no data: font (gh#171)", (t) => {
+  assert.deepEqual(
+    directiveSources(SECURITY_HEADERS["Content-Security-Policy"], "font-src"),
+    new Set(["'self'", "https://fonts.gstatic.com"]),
+    "font-src must stay 'self' + fonts.gstatic.com: a data: source would make injected fonts indistinguishable from site fonts",
+  );
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const publicDir = path.resolve(here, "../public");
+  if (!fs.existsSync(path.join(publicDir, "index.html"))) {
+    t.skip("site has not been built (run npm run build first)");
+    return;
+  }
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((ent) => {
+      const full = path.join(dir, ent.name);
+      return ent.isDirectory() ? walk(full) : [full];
+    });
+  // A data: font is a data: URL inside an @font-face src, or a font MIME type
+  // anywhere in CSS. data: images in CSS are fine: img-src allows data:.
+  const dataFontMime = /data:(?:font\/|application\/(?:x-font|font|woff|ttf|otf|vnd\.ms-fontobject))/i;
+  const checkCss = (css, label) => {
+    for (const block of css.match(/@font-face\s*{[^}]*}/gi) ?? []) {
+      assert.ok(!/data:/i.test(block), `${label}: @font-face with a data: src is a first-party data: font; revisit the gh#171 classification in functions/api/reports.js`);
+    }
+    assert.ok(!dataFontMime.test(css), `${label}: a data: font MIME type is a first-party data: font; revisit the gh#171 classification in functions/api/reports.js`);
+  };
+  const files = walk(publicDir);
+  const cssFiles = files.filter((f) => f.endsWith(".css"));
+  assert.ok(cssFiles.length > 0, "the built site must publish CSS");
+  for (const file of cssFiles) checkCss(fs.readFileSync(file, "utf8"), path.relative(publicDir, file));
+  for (const file of files.filter((f) => f.endsWith(".html"))) {
+    const html = fs.readFileSync(file, "utf8");
+    for (const m of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+      checkCss(m[1], `${path.relative(publicDir, file)} <style>`);
+    }
+  }
+});
+
 // gh#86: fingerprinted JS/CSS is published under /assets/ (templates set a
 // targetPath there before fingerprinting) because Pages _headers patterns
 // allow a single splat and cannot match `name.<hash>.js` inside /js/, where
