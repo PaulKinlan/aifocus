@@ -16,8 +16,14 @@ async function callJob(env, fetchFn, job, path, options = {}) {
     try {
       res = await fetchFn(`${origin}${path}`, { method: "POST", headers });
     } catch (err) {
-      if (attempt === MAX_ATTEMPTS) throw err;
-      lastEdgeFailure = { status: 502, body: String(err?.message || err) };
+      const message = String(err?.message || err);
+      if (attempt === MAX_ATTEMPTS) {
+        // scheduled() discards the rejection, so without this line a job whose
+        // every attempt threw would leave no trace in Workers Logs.
+        console.log(JSON.stringify({ at: "aifocus-cron", job, status: 502, attempt, error: message.slice(0, 500) }));
+        throw err;
+      }
+      lastEdgeFailure = { status: 502, body: message };
       await wait(1000 * 2 ** (attempt - 1));
       continue;
     }
@@ -25,9 +31,13 @@ async function callJob(env, fetchFn, job, path, options = {}) {
     const body = await res.text();
     const isHandlerJson = (res.headers.get("content-type") || "").toLowerCase().includes("application/json");
 
-    // The first attempt may have reached runScheduled and claimed the run before
-    // the edge failed. A retry then answers ran-recently even though the job was
-    // interrupted, so report the original edge status rather than success.
+    // Heuristic: the first attempt may have reached runScheduled and claimed the
+    // run before the edge failed. A retry then answers ran-recently even though
+    // the job was interrupted, so report the original edge failure rather than
+    // success. It is only a heuristic: a first attempt that finished the job and
+    // lost its response looks the same here, so the log carries both the final
+    // response status and the edge status, and D1's claimRun row (settings,
+    // key last_run_<job>) is the authoritative record of the run.
     if (attempt > 1 && lastEdgeFailure && res.ok && isHandlerJson) {
       let parsed = null;
       try {
@@ -39,9 +49,12 @@ async function callJob(env, fetchFn, job, path, options = {}) {
         console.log(JSON.stringify({
           at: "aifocus-cron",
           job,
-          status: lastEdgeFailure.status,
+          status: res.status,
+          edgeStatus: lastEdgeFailure.status,
           attempt,
           incomplete: true,
+          reason: "edge-failure-then-ran-recently",
+          edgeBody: lastEdgeFailure.body.slice(0, 500),
           body: body.slice(0, 500),
         }));
         return { status: lastEdgeFailure.status, body, incomplete: true };

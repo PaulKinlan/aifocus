@@ -51,17 +51,22 @@ export function buildAnnotationEmail({ row, origin, postTitle }) {
 export const buildPendingEmail = buildAnnotationEmail;
 
 // Sends one email to the moderator through the MAILER Worker. Returns whether
-// it was accepted; never throws.
-export async function sendModeratorEmail(env, { subject, text }) {
+// it was accepted; never throws. timeoutMs, when given, bounds the call.
+export async function sendModeratorEmail(env, { subject, text }, { timeoutMs = null } = {}) {
   const mailer = env?.MAILER;
   if (!mailer || typeof mailer.fetch !== "function") return false;
   try {
     // The hostname is ignored by a service binding; it only has to be a URL.
-    const res = await mailer.fetch("https://aifocus-mailer/send", {
+    const init = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject, text }),
-    });
+    };
+    const budget = Number(timeoutMs);
+    if (Number.isFinite(budget) && budget > 0 && typeof AbortSignal?.timeout === "function") {
+      init.signal = AbortSignal.timeout(Math.max(1, Math.floor(budget)));
+    }
+    const res = await mailer.fetch("https://aifocus-mailer/send", init);
     if (!res.ok) {
       console.error("moderation email failed", res.status, (await res.text()).slice(0, 300));
       return false;

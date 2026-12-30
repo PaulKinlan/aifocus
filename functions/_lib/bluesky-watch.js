@@ -6,36 +6,75 @@
 // run. A page's full discussion takes about ten requests, so only pages whose
 // reply or quote count changed are read, plus the page read longest ago: other
 // people's posts that link to a page do not change its counts.
+//
+// One time budget (CHECK_TIME_BUDGET_MS) covers every outbound fetch in a run
+// so a slow AppView ends as a handled JSON error instead of running into the
+// platform's request limit and an edge 502. The count batches run concurrently
+// under one clamp, each page gets a fair slice, and time is held back for the
+// closing steps (the moderator email and the D1 writes that record it). The D1
+// reads and writes themselves are not clamped, so a run can finish slightly
+// past the budget.
 
 import { PUBLIC_APPVIEW } from "./bluesky.js";
-import { getEssayBlueskyDiscussion } from "./bluesky-social.js";
+import { clampTimeoutMs, getEssayBlueskyDiscussion } from "./bluesky-social.js";
 import { moderateDiscussion } from "./bluesky-moderation.js";
 import { sendModeratorEmail } from "./notify.js";
 
 const CHANGED_PER_RUN = 2;
 const MAX_IN_EMAIL = 20;
+const COUNT_BATCH_SIZE = 25;
 const COUNT_BATCH_TIMEOUT_MS = 8000;
-// Keep the handler inside the platform's request limit so a slow upstream
-// returns a handled JSON error instead of an edge 502.
+// Held back from the count batches and the page scans so the closing steps
+// still fit in the budget. At most a quarter of the budget when it is small.
+const EMAIL_RESERVE_MS = 4000;
+// The moderator email stage does not start below this, and the mailer call is
+// clamped to the time that is left: a call cut off by the budget would leave
+// notified_at unset and email the same responses again on the next run.
+const MIN_EMAIL_MS = 1000;
+const EMAIL_TIMEOUT_MS = 4000;
 export const CHECK_TIME_BUDGET_MS = 20_000;
 export const TIME_BUDGET_MESSAGE = "time budget exceeded";
 
 const count = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 
+// Reads counts for every post. All batches run concurrently under one clamp of
+// the shared budget, and whatever arrives is kept: a batch cut short by the
+// budget or by an upstream error does not throw away the batches that
+// answered. Returns the map and the error messages, TIME_BUDGET_MESSAGE when
+// the budget cut a batch short.
 async function fetchCounts(uris, fetchFn, remainingMs) {
   const byUri = new Map();
-  for (let i = 0; i < uris.length; i += 25) {
-    const left = remainingMs();
-    if (left <= 0) throw new Error(TIME_BUDGET_MESSAGE);
-    const qs = uris.slice(i, i + 25).map((u) => `uris=${encodeURIComponent(u)}`).join("&");
-    const res = await fetchFn(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(Math.max(1, Math.min(COUNT_BATCH_TIMEOUT_MS, left))),
-    });
-    if (!res.ok) throw new Error(`getPosts failed (HTTP ${res.status})`);
-    for (const p of (await res.json())?.posts || []) byUri.set(p.uri, p);
-  }
-  return byUri;
+  const batches = [];
+  for (let i = 0; i < uris.length; i += COUNT_BATCH_SIZE) batches.push(uris.slice(i, i + COUNT_BATCH_SIZE));
+  if (!batches.length) return { byUri, errors: [] };
+
+  const left = remainingMs();
+  if (left <= 0) return { byUri, errors: [TIME_BUDGET_MESSAGE] };
+
+  const timeoutMs = clampTimeoutMs(COUNT_BATCH_TIMEOUT_MS, left);
+  const budgetClamped = timeoutMs < COUNT_BATCH_TIMEOUT_MS;
+  const signals = batches.map(() => AbortSignal.timeout(timeoutMs));
+  const results = await Promise.allSettled(
+    batches.map((batch, i) => {
+      const qs = batch.map((u) => `uris=${encodeURIComponent(u)}`).join("&");
+      return fetchFn(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, {
+        headers: { Accept: "application/json" },
+        signal: signals[i],
+      }).then(async (res) => {
+        if (!res.ok) throw new Error(`getPosts failed (HTTP ${res.status})`);
+        for (const p of (await res.json())?.posts || []) byUri.set(p.uri, p);
+      });
+    }),
+  );
+
+  const errors = [];
+  results.forEach((res, i) => {
+    if (res.status === "fulfilled") return;
+    // The signal set here fired: the budget clamp or the per-batch ceiling.
+    if (signals[i].aborted) errors.push(budgetClamped ? TIME_BUDGET_MESSAGE : "getPosts timed out");
+    else errors.push(String(res.reason?.message || res.reason));
+  });
+  return { byUri, errors: [...new Set(errors)] };
 }
 
 export function buildResponsesEmail({ rows, total, origin }) {
@@ -55,8 +94,9 @@ export function buildResponsesEmail({ rows, total, origin }) {
   };
 }
 
-// One email for every pending response not yet emailed.
-export async function notifyPendingResponses(env, { origin, now = Date.now() } = {}) {
+// One email for every pending response not yet emailed. timeoutMs bounds the
+// mailer call; the D1 write that marks the responses notified is not clamped.
+export async function notifyPendingResponses(env, { origin, now = Date.now(), timeoutMs = null } = {}) {
   const db = env.READER_DB;
   const { results = [] } = await db
     .prepare(
@@ -66,7 +106,7 @@ export async function notifyPendingResponses(env, { origin, now = Date.now() } =
     .all();
   if (!results.length) return 0;
   const email = buildResponsesEmail({ rows: results.slice(0, MAX_IN_EMAIL), total: results.length, origin });
-  if (!(await sendModeratorEmail(env, email))) return 0; // retried on the next run
+  if (!(await sendModeratorEmail(env, email, { timeoutMs }))) return 0; // retried on the next run
   await db.batch(
     results.map((r) => db.prepare("UPDATE bluesky_responses SET notified_at = ? WHERE uri = ?").bind(now, r.uri)),
   );
@@ -77,8 +117,16 @@ export async function checkBluesky(
   env,
   { origin, now = Date.now(), fetchFn = fetch, budgetMs = CHECK_TIME_BUDGET_MS, clock = Date.now } = {},
 ) {
-  const deadline = clock() + budgetMs;
+  // A non-finite budget means no deadline; a finite one is floored to whole
+  // milliseconds so every AbortSignal.timeout gets an integer delay.
+  const budget = Number(budgetMs);
+  const hasBudget = Number.isFinite(budget);
+  const startedAt = clock();
+  const deadline = hasBudget ? startedAt + Math.floor(budget) : Infinity;
   const remainingMs = () => deadline - clock();
+  // Held back from the fetches so the email and the closing D1 writes fit.
+  const reserveMs = hasBudget ? Math.min(EMAIL_RESERVE_MS, Math.max(0, Math.floor(budget / 4))) : 0;
+  const fetchBudgetMs = () => remainingMs() - reserveMs;
   const db = env.READER_DB;
   const { results: posts = [] } = await db
     .prepare(
@@ -89,12 +137,9 @@ export async function checkBluesky(
     .all();
 
   const errors = [];
-  let byUri = new Map();
-  try {
-    byUri = await fetchCounts(posts.map((p) => p.at_uri), fetchFn, remainingMs);
-  } catch (err) {
-    errors.push(String(err?.message || err));
-  }
+  const counts = await fetchCounts(posts.map((p) => p.at_uri), fetchFn, fetchBudgetMs);
+  const byUri = counts.byUri;
+  for (const message of counts.errors) if (!errors.includes(message)) errors.push(message);
 
   const stmts = [];
   for (const p of posts) {
@@ -117,13 +162,19 @@ export async function checkBluesky(
   const known = posts.filter((p) => p.responses !== undefined).sort((a, b) => seenAt(a) - seenAt(b));
   const changed = known.filter((p) => p.responses !== Number(p.scanned_responses || 0)).slice(0, CHANGED_PER_RUN);
   const oldest = known.find((p) => !changed.includes(p));
+  const pages = [...changed, ...(oldest ? [oldest] : [])];
   const scanned = [];
-  for (const p of [...changed, ...(oldest ? [oldest] : [])]) {
-    const left = remainingMs();
+  for (let i = 0; i < pages.length; i += 1) {
+    const p = pages[i];
+    const left = fetchBudgetMs();
     if (left <= 0) {
       if (!errors.includes(TIME_BUDGET_MESSAGE)) errors.push(TIME_BUDGET_MESSAGE);
       break;
     }
+    // Each page gets a fair share of what is left, so one slow page cannot use
+    // the whole budget and starve the others. The page's own deadline is the
+    // same clock, so it cannot overshoot this slice.
+    const sliceMs = Math.max(1, Math.floor(left / (pages.length - i)));
     try {
       const raw = await getEssayBlueskyDiscussion(env, {
         origin,
@@ -131,10 +182,18 @@ export async function checkBluesky(
         bypassCache: true,
         fetchFn,
         now,
-        timeoutMs: left,
+        timeoutMs: sliceMs,
+        clock,
       });
       await moderateDiscussion(env, raw, { now });
-      scanned.push(p.href);
+      if (raw?.budgetTruncated) {
+        // The budget, not the upstream, cut the discussion short: report it and
+        // do not record the page as scanned. scanned_responses stays as it was
+        // (raw.partial), so the page is picked again next run.
+        if (!errors.includes(TIME_BUDGET_MESSAGE)) errors.push(TIME_BUDGET_MESSAGE);
+      } else {
+        scanned.push(p.href);
+      }
       // After an upstream failure the new count is not recorded as read, so
       // the page is picked again; scanned_at still moves so others get a turn.
       await db
@@ -147,12 +206,29 @@ export async function checkBluesky(
   }
 
   let emailed = 0;
-  if (remainingMs() > 0) {
-    emailed = await notifyPendingResponses(env, { origin, now });
-  } else if (!errors.includes(TIME_BUDGET_MESSAGE)) {
-    errors.push(TIME_BUDGET_MESSAGE);
+  let deferred = null;
+  const left = remainingMs();
+  if (left > MIN_EMAIL_MS) {
+    emailed = await notifyPendingResponses(env, {
+      origin,
+      now,
+      timeoutMs: clampTimeoutMs(EMAIL_TIMEOUT_MS, left),
+    });
+  } else {
+    // Pending responses stay unnotified and go out on the next run.
+    deferred = "time-budget";
+    if (!errors.includes(TIME_BUDGET_MESSAGE)) errors.push(TIME_BUDGET_MESSAGE);
   }
-  return { ok: errors.length === 0, checked: known.length, scanned, emailed, ...(errors.length ? { errors } : {}) };
+  return {
+    ok: errors.length === 0,
+    checked: known.length,
+    scanned,
+    emailed,
+    // Recorded so the budget can be set from measured runs rather than guessed.
+    elapsedMs: Math.max(0, Math.round(clock() - startedAt)),
+    ...(deferred ? { deferred } : {}),
+    ...(errors.length ? { errors } : {}),
+  };
 }
 
 export async function listStats(env) {

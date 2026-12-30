@@ -20,6 +20,18 @@ export const MAX_MENTION_THREADS = 5;
 const USER_AGENT = "aifocus-site (+https://aifoc.us)";
 const ALLOWED_AVATAR_HOSTS = new Set(["cdn.bsky.app"]);
 
+// AbortSignal.timeout takes a positive integer, so clamp a request timeout to
+// the time left in an overall budget shared with the caller. A non-finite
+// remaining time means no budget (use the ceiling), and the result is never
+// below 1 ms or above the ceiling.
+export function clampTimeoutMs(ceilingMs, remainingMs) {
+  const ceiling = Number(ceilingMs);
+  const cap = Number.isFinite(ceiling) ? ceiling : FETCH_TIMEOUT_MS;
+  const left = Number(remainingMs);
+  if (!Number.isFinite(left)) return Math.max(1, Math.floor(cap));
+  return Math.max(1, Math.floor(Math.min(cap, left)));
+}
+
 function isMissingSchemaError(err) {
   return /no such (?:table|column)|has no column named/i.test(String(err?.message || err));
 }
@@ -163,14 +175,17 @@ function postMentionsCanonicalUrl(postView, siteHost, postPath) {
 
 export async function getEssayBlueskyDiscussion(
   env,
-  { origin, post, fetchFn = fetch, now = Date.now(), bypassCache = false, timeoutMs = null } = {},
+  { origin, post, fetchFn = fetch, now = Date.now(), bypassCache = false, timeoutMs = null, clock = Date.now } = {},
 ) {
-  // An explicit timeoutMs bounds the whole discussion; each request also keeps
-  // its own FETCH_TIMEOUT_MS ceiling.
+  // An explicit timeoutMs bounds the whole discussion, measured on `clock` so it
+  // shares one deadline with a caller that passes its own clock; each request
+  // also keeps its own FETCH_TIMEOUT_MS ceiling. A non-finite timeoutMs means
+  // no overall bound.
   const budgetMs = Number(timeoutMs);
-  const deadline = Number.isFinite(budgetMs) && budgetMs > 0 ? Date.now() + budgetMs : null;
-  const stageTimeoutMs = () =>
-    deadline === null ? FETCH_TIMEOUT_MS : Math.max(1, Math.min(FETCH_TIMEOUT_MS, deadline - Date.now()));
+  const deadline = Number.isFinite(budgetMs) && budgetMs > 0 ? clock() + budgetMs : null;
+  const remainingMs = () => (deadline === null ? Infinity : deadline - clock());
+  const stageTimeoutMs = () => clampTimeoutMs(FETCH_TIMEOUT_MS, remainingMs());
+  const outOfTime = () => remainingMs() <= 0;
   const normPost = normalizePostPath(post);
   if (!normPost) return null;
 
@@ -226,46 +241,59 @@ export async function getEssayBlueskyDiscussion(
       }
     : null;
 
-  const initialTimeoutMs = stageTimeoutMs();
-  const threadPromise = canonicalAtUri
-    ? fetchJsonBounded(
-        `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(canonicalAtUri)}&depth=4&parentHeight=0`,
-        fetchFn,
-        initialTimeoutMs,
-      )
-    : Promise.resolve(null);
+  // With no time left before the first request, do not fire requests whose
+  // signals would abort at once: the payload stays empty, is marked truncated
+  // and is not cached (see below).
+  let budgetTruncated = deadline !== null && outOfTime();
+  const skipped = { status: "rejected", reason: new Error("time budget exceeded") };
+  let threadSettled = skipped;
+  let quotesSettled = skipped;
+  let extSettled = skipped;
+  let facetSettled = skipped;
+  let searchSettled = skipped;
+  if (!budgetTruncated) {
+    const initialTimeoutMs = stageTimeoutMs();
+    const threadPromise = canonicalAtUri
+      ? fetchJsonBounded(
+          `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(canonicalAtUri)}&depth=4&parentHeight=0`,
+          fetchFn,
+          initialTimeoutMs,
+        )
+      : Promise.resolve(null);
 
-  const quotesPromise = canonicalAtUri
-    ? fetchJsonBounded(
-        `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getQuotes?uri=${encodeURIComponent(canonicalAtUri)}&limit=${MAX_QUOTES}`,
-        fetchFn,
-        initialTimeoutMs,
-      )
-    : Promise.resolve(null);
+    const quotesPromise = canonicalAtUri
+      ? fetchJsonBounded(
+          `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getQuotes?uri=${encodeURIComponent(canonicalAtUri)}&limit=${MAX_QUOTES}`,
+          fetchFn,
+          initialTimeoutMs,
+        )
+      : Promise.resolve(null);
 
-  const constellationExtPromise = fetchJsonBounded(
-    `${CONSTELLATION_BASE}/xrpc/blue.microcosm.links.getBacklinks?subject=${encodeURIComponent(canonicalUrl)}&source=${encodeURIComponent("app.bsky.feed.post:embed.external.uri")}&limit=25`,
-    fetchFn,
-    initialTimeoutMs,
-  );
-  const constellationFacetPromise = fetchJsonBounded(
-    `${CONSTELLATION_BASE}/xrpc/blue.microcosm.links.getBacklinks?subject=${encodeURIComponent(canonicalUrl)}&source=${encodeURIComponent("app.bsky.feed.post:facets[app.bsky.richtext.facet].features[app.bsky.richtext.facet#link].uri")}&limit=25`,
-    fetchFn,
-    initialTimeoutMs,
-  );
-  const searchPromise = fetchJsonBounded(
-    `${SEARCH_APPVIEW}/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(canonicalUrl)}&limit=20`,
-    fetchFn,
-    initialTimeoutMs,
-  );
+    const constellationExtPromise = fetchJsonBounded(
+      `${CONSTELLATION_BASE}/xrpc/blue.microcosm.links.getBacklinks?subject=${encodeURIComponent(canonicalUrl)}&source=${encodeURIComponent("app.bsky.feed.post:embed.external.uri")}&limit=25`,
+      fetchFn,
+      initialTimeoutMs,
+    );
+    const constellationFacetPromise = fetchJsonBounded(
+      `${CONSTELLATION_BASE}/xrpc/blue.microcosm.links.getBacklinks?subject=${encodeURIComponent(canonicalUrl)}&source=${encodeURIComponent("app.bsky.feed.post:facets[app.bsky.richtext.facet].features[app.bsky.richtext.facet#link].uri")}&limit=25`,
+      fetchFn,
+      initialTimeoutMs,
+    );
+    const searchPromise = fetchJsonBounded(
+      `${SEARCH_APPVIEW}/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(canonicalUrl)}&limit=20`,
+      fetchFn,
+      initialTimeoutMs,
+    );
 
-  const [threadSettled, quotesSettled, extSettled, facetSettled, searchSettled] = await Promise.allSettled([
-    threadPromise,
-    quotesPromise,
-    constellationExtPromise,
-    constellationFacetPromise,
-    searchPromise,
-  ]);
+    [threadSettled, quotesSettled, extSettled, facetSettled, searchSettled] = await Promise.allSettled([
+      threadPromise,
+      quotesPromise,
+      constellationExtPromise,
+      constellationFacetPromise,
+      searchPromise,
+    ]);
+    if (outOfTime()) budgetTruncated = true;
+  }
 
   // Search only adds posts the backlink index missed, so its failure does not
   // make the discussion incomplete.
@@ -355,16 +383,23 @@ export async function getEssayBlueskyDiscussion(
 
   const mentionsMap = new Map();
   if (backlinkUris.length > 0) {
-    try {
-      const qs = backlinkUris.map((u) => `uris=${encodeURIComponent(u)}`).join("&");
-      const hydrated = await fetchJsonBounded(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, fetchFn, stageTimeoutMs());
-      for (const pv of hydrated?.posts || []) {
-        const item = sanitizeBskyPost(pv);
-        if (!item || seenThreadAndQuote.has(item.uri) || mentionsMap.has(item.uri)) continue;
-        mentionsMap.set(item.uri, { ...item, source: "constellation" });
-      }
-    } catch {
+    if (outOfTime()) {
+      // Do not fire a request whose signal would abort at once.
+      budgetTruncated = true;
       hadUpstreamFailure = true;
+    } else {
+      try {
+        const qs = backlinkUris.map((u) => `uris=${encodeURIComponent(u)}`).join("&");
+        const hydrated = await fetchJsonBounded(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, fetchFn, stageTimeoutMs());
+        for (const pv of hydrated?.posts || []) {
+          const item = sanitizeBskyPost(pv);
+          if (!item || seenThreadAndQuote.has(item.uri) || mentionsMap.has(item.uri)) continue;
+          mentionsMap.set(item.uri, { ...item, source: "constellation" });
+        }
+      } catch {
+        hadUpstreamFailure = true;
+        if (outOfTime()) budgetTruncated = true;
+      }
     }
   }
 
@@ -390,16 +425,23 @@ export async function getEssayBlueskyDiscussion(
   // essay from a personal account) are part of the discussion too.
   const replySeen = new Set([...seenThreadAndQuote, ...mentions.map((m) => m.uri)]);
   const withReplies = mentions.filter((m) => m.replyCount > 0).slice(0, MAX_MENTION_THREADS);
-  const mentionTimeoutMs = stageTimeoutMs();
-  const mentionThreads = await Promise.allSettled(
-    withReplies.map((m) =>
-      fetchJsonBounded(
-        `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(m.uri)}&depth=4&parentHeight=0`,
-        fetchFn,
-        mentionTimeoutMs,
+  let mentionThreads = [];
+  if (withReplies.length > 0 && outOfTime()) {
+    budgetTruncated = true;
+    hadUpstreamFailure = true;
+  } else if (withReplies.length > 0) {
+    const mentionTimeoutMs = stageTimeoutMs();
+    mentionThreads = await Promise.allSettled(
+      withReplies.map((m) =>
+        fetchJsonBounded(
+          `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(m.uri)}&depth=4&parentHeight=0`,
+          fetchFn,
+          mentionTimeoutMs,
+        ),
       ),
-    ),
-  );
+    );
+    if (outOfTime()) budgetTruncated = true;
+  }
   const replyBudget = { remaining: MAX_THREAD_REPLIES, seen: replySeen };
   mentionThreads.forEach((res, i) => {
     if (res.status !== "fulfilled" || !res.value?.thread) {
@@ -425,11 +467,15 @@ export async function getEssayBlueskyDiscussion(
       mentions: mentions.length,
     },
     fetchedAt: now,
-    partial: hadUpstreamFailure,
+    // partial: some of the discussion is missing. budgetTruncated: the time
+    // budget, not an upstream failure, cut it short, so it is not cached for
+    // readers and the page is not recorded as scanned.
+    partial: hadUpstreamFailure || budgetTruncated,
+    budgetTruncated,
     cached: false,
   };
 
-  if (db) {
+  if (db && !budgetTruncated) {
     const ttl = hadUpstreamFailure ? ERROR_CACHE_TTL_MS : CACHE_TTL_MS;
     await db
       .prepare(

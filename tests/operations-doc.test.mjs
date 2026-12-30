@@ -155,3 +155,18 @@ test("runbook orders D1 migrations before dependent code deploys", () => {
   assert.ok(runbook.includes("README's rule"),
     "docs/operations.md must cite the README ordering rule");
 });
+
+// gh#173: checkBluesky bounds its outbound work with CHECK_TIME_BUDGET_MS. The
+// number was an estimate with nothing recording it anywhere, so pin the runbook
+// to the constant: change one, change the other.
+test("runbook states the scheduled check time budget from bluesky-watch.js", () => {
+  const source = read("functions/_lib/bluesky-watch.js");
+  const literal = source.match(/CHECK_TIME_BUDGET_MS = ([0-9_]+)/)?.[1];
+  assert.ok(literal, "functions/_lib/bluesky-watch.js must define CHECK_TIME_BUDGET_MS");
+  const seconds = Number(literal.replace(/_/g, "")) / 1000;
+  const runbook = read(runbookPath).replace(/\s+/g, " ");
+  assert.ok(runbook.includes("CHECK_TIME_BUDGET_MS"),
+    "docs/operations.md must name CHECK_TIME_BUDGET_MS");
+  assert.ok(runbook.includes(`${seconds} s`),
+    `docs/operations.md must state the time budget (${seconds} s) from bluesky-watch.js`);
+});

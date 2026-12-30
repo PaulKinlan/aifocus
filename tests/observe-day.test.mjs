@@ -122,6 +122,8 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
       event,
       { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-check", status: 500 } },
       { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-autopost", status: 200 } },
+      // gh#173: an interrupted tick logs the retry's 200 with incomplete: true.
+      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-check", status: 200, edgeStatus: 502, attempt: 2, incomplete: true } },
       { $metadata: { service: "aifocus-pds" }, source: { src: "pds", event: "fetch-error", path: "/xrpc/x" } },
     ],
     http: (query) => {
@@ -133,6 +135,7 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
   assert.deepEqual(result.look, [
     "worker log: 2 aifocus-mailer send failed",
     'worker log: 1 aifocus-cron {"at":"aifocus-cron","job":"bluesky-check","status":500}',
+    'worker log: 1 aifocus-cron {"at":"aifocus-cron","job":"bluesky-check","status":200,"edgeStatus":502,"attempt":2,"incomplete":true}',
     'worker log: 1 aifocus-pds {"src":"pds","event":"fetch-error","path":"/xrpc/x"}',
   ]);
   assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);

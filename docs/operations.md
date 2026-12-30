@@ -218,6 +218,21 @@ query above against the same-length window before the deploy. Page views should
 be present and comparable; a collapse is a deploy regression, not noise. Function
 `errors` over the post-deploy window should be flat against the prior window.
 
+**Time budget inside a scheduled job (not gate-enforced):** the fifteen-minute
+`POST /api/bluesky/check` run gives its outbound fetches one budget,
+`CHECK_TIME_BUDGET_MS` = 20 s in `functions/_lib/bluesky-watch.js`. The count
+batches run concurrently under one clamped `AbortSignal` timeout, each page
+scan (up to three) gets a fair slice of what is left, and 4 s is held back for
+the moderator email and the D1 writes that record the run. When the budget is
+exhausted the handler answers a JSON body with `errors: ["time budget exceeded"]`
+and status 502 rather than running into the platform's request limit and an
+edge 502; the next tick picks the work up again. If the email stage no longer
+fits, the body carries `deferred: "time-budget"` and those pending responses
+are emailed on the next run instead. The D1 reads and writes that bookend the
+fetches are not clamped, so the wall clock is the budget plus those calls. The
+budget is an estimate: nothing measures production request duration yet, so
+change it only with a measurement behind the change.
+
 **How to evaluate a specific deploy against the enforced budgets:** the deploy is
 built from its commit, so check out that commit and re-run the gate:
 

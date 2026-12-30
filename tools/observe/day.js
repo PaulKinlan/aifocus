@@ -93,8 +93,10 @@ async () => {
       },
     });
     // A message logged as JSON has its fields in `source`, and no level or message.
+    // aifocus-cron logs an interrupted tick (an edge failure whose retry answered
+    // ran-recently) with incomplete: true and the retry's 200 status.
     const failed = ({ $metadata: m, source }) =>
-      ["error", "warn"].includes(m.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
+      ["error", "warn"].includes(m.level) || source?.status >= 400 || source?.incomplete === true || /error|fail/i.test(source?.event ?? "");
     return (reply.result?.events?.events ?? []).filter(failed).map(({ $metadata: m, source }) => ({
       text: `${m.service} ${String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300)}`,
     }));

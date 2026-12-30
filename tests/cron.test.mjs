@@ -128,11 +128,36 @@ test("aifocus-cron reports an edge failure followed by ran-recently as incomplet
   assert.equal(calls, 2);
   assert.equal(result.status, 502);
   assert.equal(result.incomplete, true);
+  // The line carries the retry's own status, the edge status it stands in for,
+  // and the original edge body, so a 200 body is never filed as a 502.
   assert.deepEqual(logs.map((entry) => [entry.status, entry.attempt, entry.incomplete]), [
     [502, 1, undefined],
-    [502, 2, true],
+    [200, 2, true],
   ]);
+  assert.equal(logs[1].edgeStatus, 502);
+  assert.equal(logs[1].reason, "edge-failure-then-ran-recently");
   assert.match(logs[1].body, /ran-recently/);
+  assert.match(logs[1].edgeBody, /error code: 502/);
+});
+
+test("aifocus-cron logs a line when every attempt throws", async (t) => {
+  let calls = 0;
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(JSON.parse(line)));
+  await assert.rejects(
+    () => runBlueskyCheck(ENV, async () => {
+      calls += 1;
+      throw new Error("connection reset");
+    }, { sleep: async () => {} }),
+    /connection reset/,
+  );
+
+  assert.equal(calls, 3);
+  // scheduled() discards the rejection, so the thrown error must be logged once.
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].status, 502);
+  assert.equal(lines[0].attempt, 3);
+  assert.match(lines[0].error, /connection reset/);
 });
 
 test("aifocus-cron keeps a first-attempt ran-recently skip as success", async (t) => {

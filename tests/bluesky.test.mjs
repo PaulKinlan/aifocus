@@ -1767,4 +1767,244 @@ test("checkBluesky stops at its time budget and reports a handled error", async 
   assert.deepEqual(result.scanned, []);
   assert.deepEqual(result.errors, [TIME_BUDGET_MESSAGE]);
   assert.equal(result.emailed, 0);
+  // The run reports how long it took on its own clock, so the budget can be
+  // set from measured runs.
+  assert.equal(result.elapsedMs, 1000);
+});
+
+// gh#173 follow-up: one slow or failed count batch used to throw away every
+// batch that had already answered, so a single slow getPosts made the run a
+// no-op. Counts for the posts that answered are kept and the failure reported.
+test("checkBluesky keeps the counts that arrived when a count batch fails", async () => {
+  const { db, env } = makeEnv({ MAILER: fakeMailer().binding });
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  for (let i = 0; i < 26; i += 1) {
+    await db
+      .prepare(
+        `INSERT INTO bluesky_posts (href, kind, title, status, at_uri, created_at, posted_at, updated_at)
+         VALUES (?, 'essay', ?, 'posted', ?, 1, 1, 1)`,
+      )
+      .bind(`/p${i}/`, `p${i}`, `at://did:web:aifoc.us/app.bsky.feed.post/p${i}`)
+      .run();
+  }
+
+  const fetchFn = async (url) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith("getPosts")) {
+      const uris = u.searchParams.getAll("uris");
+      // 25 posts fit in one batch; the batch with p25 fails.
+      if (uris.some((uri) => uri.endsWith("/p25"))) return new Response("boom", { status: 500 });
+      return Response.json({
+        posts: uris.map((uri) => ({ uri, author: { did: "did:web:aifoc.us", handle: "aifoc.us" }, replyCount: 1 })),
+      });
+    }
+    if (u.pathname.endsWith("getPostThread")) return Response.json({ thread: null });
+    return Response.json({ posts: [], links: [] });
+  };
+
+  const result = await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 1000 });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors, ["getPosts failed (HTTP 500)"]);
+  assert.equal(result.checked, 25);
+  // The 25 posts whose batch answered still have their counts.
+  const stats = await listStats(env);
+  assert.equal(stats.length, 25);
+  assert.ok(stats.every((row) => row.replies === 1));
+});
+
+// A pending response must not be emailed once the budget for the email stage is
+// gone: the mailer call would be cut off and the same responses mailed again.
+test("checkBluesky defers the moderator email when the budget is spent", async () => {
+  const mail = fakeMailer();
+  const { db, env } = makeEnv({ MAILER: mail.binding });
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
+  const uri = (await db.prepare("SELECT at_uri FROM bluesky_posts WHERE href = '/setting-goals/'").first()).at_uri;
+  await db
+    .prepare(
+      `INSERT INTO bluesky_responses (uri, post, kind, author_did, author_handle, text, status, first_seen_at, updated_at)
+       VALUES (?, '/setting-goals/', 'reply', 'did:plc:bob', 'bob.example', 'nice post', 'pending', 1, 1)`,
+    )
+    .bind("at://did:plc:bob/app.bsky.feed.post/1")
+    .run();
+
+  let t = 0;
+  const fetchFn = async (url) => {
+    t += 500;
+    if (new URL(url).pathname.endsWith("getPosts")) {
+      return Response.json({
+        posts: [{ uri, author: { did: "did:web:aifoc.us", handle: "aifoc.us" }, replyCount: 3 }],
+      });
+    }
+    return Response.json({ posts: [], links: [] });
+  };
+
+  const result = await checkBluesky(env, { origin: ORIGIN, now: 1000, fetchFn, budgetMs: 600, clock: () => t });
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.errors, [TIME_BUDGET_MESSAGE]);
+  assert.deepEqual(result.scanned, []);
+  assert.equal(result.emailed, 0);
+  assert.equal(result.deferred, "time-budget");
+  assert.equal(mail.sent.length, 0);
+  // The counts that arrived before the budget ran out are kept.
+  const [stat] = await listStats(env);
+  assert.equal(stat.replies, 3);
+  // The pending response is left for the next run.
+  const row = await db.prepare("SELECT notified_at FROM bluesky_responses").first();
+  assert.equal(row.notified_at, null);
+});
+
+// A discussion cut short by its budget is not cached: the reader endpoint must
+// not serve the truncated payload for two minutes, and the page is not recorded
+// as scanned.
+test("getEssayBlueskyDiscussion clamps its fetches to the budget and caches nothing when cut short", async () => {
+  const { db, env } = makeEnv();
+  const signals = [];
+  const fetchFn = (url, init) => {
+    signals.push(init.signal);
+    // Never answers: it only settles when the request's signal aborts.
+    return new Promise((_resolve, reject) => {
+      init.signal.addEventListener("abort", () => reject(init.signal.reason ?? new Error("aborted")));
+    });
+  };
+
+  const started = Date.now();
+  const payload = await getEssayBlueskyDiscussion(env, {
+    origin: ORIGIN,
+    post: "/setting-goals/",
+    fetchFn,
+    timeoutMs: 60,
+  });
+  const elapsed = Date.now() - started;
+
+  // Three initial requests (Constellation ext/facet and search; no canonical
+  // post row), each cut at the 60 ms budget rather than FETCH_TIMEOUT_MS.
+  assert.equal(signals.length, 3);
+  assert.ok(signals.every((signal) => signal.aborted));
+  assert.ok(elapsed < 1000, `expected the budget to cut the requests short, took ${elapsed} ms`);
+  assert.equal(payload.partial, true);
+  assert.equal(payload.budgetTruncated, true);
+  assert.equal(payload.totals.mentions, 0);
+  const cached = await db.prepare("SELECT COUNT(*) AS n FROM bluesky_thread_cache WHERE post = '/setting-goals/'").first();
+  assert.equal(cached.n, 0);
+});
+
+// Once the deadline has passed no further request is fired (each used to be
+// sent with a 1 ms timeout), and the caller can see the payload was truncated.
+test("getEssayBlueskyDiscussion stops before further stages once the budget is spent", async () => {
+  const { db, env } = makeEnv();
+  const href = "/setting-goals/";
+  await db
+    .prepare(
+      `INSERT INTO bluesky_posts (href, kind, title, status, at_uri, created_at, posted_at, updated_at)
+       VALUES (?, 'essay', 'setting goals', 'posted', ?, 1, 1, 1)`,
+    )
+    .bind(href, "at://did:web:aifoc.us/app.bsky.feed.post/3kcanonical")
+    .run();
+
+  let t = 0;
+  const requests = [];
+  const fetchFn = async (url) => {
+    requests.push(new URL(url).pathname);
+    // Each initial request uses up a third of the budget.
+    t += 34;
+    if (url.includes("constellation.microcosm.blue") && url.includes("embed.external.uri")) {
+      return Response.json({ links: [{ did: "did:plc:dan", collection: "app.bsky.feed.post", rkey: "3kmention" }] });
+    }
+    if (new URL(url).pathname.endsWith("getPostThread")) return Response.json({ thread: null });
+    return Response.json({ posts: [], links: [] });
+  };
+
+  const payload = await getEssayBlueskyDiscussion(env, {
+    origin: ORIGIN,
+    post: href,
+    fetchFn,
+    bypassCache: true,
+    timeoutMs: 100,
+    clock: () => t,
+  });
+
+  assert.equal(payload.budgetTruncated, true);
+  assert.equal(payload.partial, true);
+  // Five initial requests (thread, quotes, Constellation ext/facet, search)
+  // and nothing after them: no hydration request for the backlink.
+  assert.equal(requests.length, 5);
+  assert.ok(!requests.some((path) => path.endsWith("getPosts")));
+  const cached = await db.prepare("SELECT COUNT(*) AS n FROM bluesky_thread_cache WHERE post = ?").bind(href).first();
+  assert.equal(cached.n, 0);
+});
+
+test("checkBluesky ignores a non-finite budget and floors a fractional one", async () => {
+  const { db, env } = makeEnv({ MAILER: fakeMailer().binding });
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
+  const uri = (await db.prepare("SELECT at_uri FROM bluesky_posts WHERE href = '/setting-goals/'").first()).at_uri;
+  const fetchFn = async (url) => {
+    if (new URL(url).pathname.endsWith("getPosts")) {
+      return Response.json({
+        posts: [{ uri, author: { did: "did:web:aifoc.us", handle: "aifoc.us" }, likeCount: 2 }],
+      });
+    }
+    if (new URL(url).pathname.endsWith("getPostThread")) return Response.json({ thread: null });
+    return Response.json({ posts: [], links: [] });
+  };
+
+  // NaN used to reach AbortSignal.timeout through the clamp and throw a
+  // RangeError; a fractional budget must not do the same.
+  const unbounded = await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 1000, budgetMs: Number.NaN });
+  assert.equal(unbounded.ok, true);
+  assert.equal(unbounded.scanned.length, 1);
+
+  const fractional = await checkBluesky(env, { origin: ORIGIN, fetchFn, now: 2000, budgetMs: 5000.5 });
+  assert.equal(fractional.ok, true);
+  assert.equal(fractional.scanned.length, 1);
+});
+
+// gh#173 follow-up: each page used to be handed the whole remaining budget, so
+// one slow page starved the others. Pages now get a fair slice each.
+test("checkBluesky gives each page a slice so one slow page does not starve the rest", async () => {
+  const { db, env } = makeEnv({ MAILER: fakeMailer().binding });
+  await addSettingsTable(db);
+  for (let i = 0; i < 3; i += 1) {
+    await db
+      .prepare(
+        `INSERT INTO bluesky_posts (href, kind, title, status, at_uri, created_at, posted_at, updated_at)
+         VALUES (?, 'essay', ?, 'posted', ?, 1, 1, 1)`,
+      )
+      .bind(`/slow${i}/`, `slow${i}`, `at://did:web:aifoc.us/app.bsky.feed.post/slow${i}`)
+      .run();
+  }
+
+  const discussed = new Set();
+  const fetchFn = (url, init) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith("getPosts")) {
+      const uris = u.searchParams.getAll("uris");
+      return Promise.resolve(Response.json({
+        posts: uris.map((uri) => ({ uri, author: { did: "did:web:aifoc.us", handle: "aifoc.us" }, replyCount: 2 })),
+      }));
+    }
+    if (u.pathname.endsWith("getPostThread")) discussed.add(u.searchParams.get("uri"));
+    // The discussion requests hang until their clamped signal aborts.
+    return new Promise((_resolve, reject) => {
+      init.signal.addEventListener("abort", () => reject(init.signal.reason ?? new Error("aborted")));
+    });
+  };
+
+  const result = await checkBluesky(env, {
+    origin: ORIGIN,
+    now: 1000,
+    fetchFn,
+    budgetMs: 400,
+  });
+
+  // All three pages were attempted: two changed counts and the oldest page.
+  assert.equal(discussed.size, 3);
+  assert.deepEqual(result.scanned, []);
+  assert.deepEqual(result.errors, [TIME_BUDGET_MESSAGE]);
+  assert.equal(result.emailed, 0);
 });
