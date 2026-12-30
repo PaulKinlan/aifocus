@@ -264,6 +264,7 @@ async () => {
     agents: agentCalls,
     webmcp: tally((browser ?? []).filter((r) => r.name.startsWith("webmcp-call")), (r) => `${r.name} ${r.outcome}`),
     extensionReports: tally((browser ?? []).filter((r) => r.outcome === "extension"), (r) => r.name, 5),
+    edgeReports: tally((browser ?? []).filter((r) => r.outcome === "edge"), (r) => r.name, 5),
     siteEvents: tally((logged ?? []).filter((r) => r.kind === "event"), (r) => `${r.name} ${r.outcome}`),
     functions, workers, inference, email,
     firewall: tally(firewall, (r) => `${r.action} ${r.source} ${r.clientRequestPath}`, 8),

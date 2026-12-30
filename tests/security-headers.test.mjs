@@ -227,6 +227,23 @@ test("drift guard: the /admin/* policy narrows script-src, connect-src, and fram
 // host the GA4 tag sends collection to: removing one fails the gate here
 // instead of failing silently in the browser. The drift guard above keeps
 // static/_headers and functions/_lib/headers.js carrying the same value.
+// gh#172: the edge injects the Web Analytics beacon (a
+// static.cloudflareinsights.com/beacon.min.js <script>) into every HTML page,
+// /admin/* included. The /admin/* policy blocks it on purpose (script-src
+// 'self', drift guard above), and functions/api/reports.js records each admin
+// block with the outcome "edge" instead of "page". That classification relies
+// on the baseline policy still allowing the beacon host: public pages never
+// report the beacon, so an "edge" outcome would have nothing to mask. Removing
+// the host from script-src fails the gate here instead of failing silently in
+// every visitor's browser.
+test("script-src keeps allowing the edge-injected Web Analytics beacon on public pages (gh#172)", () => {
+  const script = directiveSources(SECURITY_HEADERS["Content-Security-Policy"], "script-src");
+  assert.ok(
+    script.has("https://static.cloudflareinsights.com"),
+    "baseline script-src must allow https://static.cloudflareinsights.com - the edge-injected Web Analytics beacon on public pages",
+  );
+});
+
 test("connect-src allows every host the GA4 tag sends collection beacons to (gh#170)", () => {
   const connect = directiveSources(SECURITY_HEADERS["Content-Security-Policy"], "connect-src");
   for (const host of [
