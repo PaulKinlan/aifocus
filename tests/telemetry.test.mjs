@@ -133,6 +133,47 @@ test("browser reports: Reporting API, report-uri and crash bodies become rows", 
   );
 });
 
+// gh#172: Cloudflare Pages injects the Web Analytics beacon into every HTML
+// page at the edge, /admin/* included, and the admin policy blocks third-party
+// scripts on purpose. Each admin view therefore reports one blocked
+// static.cloudflareinsights.com/beacon.min.js; that block is the hosting
+// platform's intended outcome, not a page problem.
+test("browser reports: the edge-injected admin beacon block is recorded as the platform's, not a page problem", async () => {
+  const { rows, env } = dataset();
+  const beacon = (path, blocked = "https://static.cloudflareinsights.com/beacon.min.js") => ({
+    type: "csp-violation",
+    url: `https://aifoc.us${path}`,
+    body: { effectiveDirective: "script-src-elem", blockedURL: blocked },
+  });
+  await post(env, [
+    beacon("/admin/fabric/"),
+    beacon("/admin/fabric/", "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"),
+    // Outside /admin/* the /* policy allows the beacon host, so a block there
+    // is a real policy problem; so is any other blocked script on an admin page.
+    beacon("/an-essay/"),
+    beacon("/admin/fabric/", "https://cdn.example/injected.js"),
+  ]);
+  // Browsers without report-to send the legacy report-uri shape, with the
+  // policy term script-src instead of script-src-elem.
+  await post(env, {
+    "csp-report": {
+      "document-uri": "https://aifoc.us/admin/accounts/",
+      "effective-directive": "script-src",
+      "blocked-uri": "https://static.cloudflareinsights.com/beacon.min.js",
+    },
+  }, "application/csp-report");
+  assert.deepEqual(
+    rows.map((r) => [r.route, r.name, r.outcome, r.detail]),
+    [
+      ["/admin/fabric/", "csp-violation script-src-elem", "edge", "https://static.cloudflareinsights.com/beacon.min.js"],
+      ["/admin/fabric/", "csp-violation script-src-elem", "edge", "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092"],
+      ["/an-essay/", "csp-violation script-src-elem", "page", "https://static.cloudflareinsights.com/beacon.min.js"],
+      ["/admin/fabric/", "csp-violation script-src-elem", "page", "https://cdn.example/injected.js"],
+      ["/admin/accounts/", "csp-violation script-src", "edge", "https://static.cloudflareinsights.com/beacon.min.js"],
+    ],
+  );
+});
+
 test("browser reports: other sites, unknown types and bad bodies write nothing", async () => {
   const { rows, env } = dataset();
   await post(env, [

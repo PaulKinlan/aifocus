@@ -83,6 +83,8 @@ test("agent failures and new page errors need a look, extension reports do not",
         return [
           { route: "/ask/", name: "js-error x is not a function", outcome: "page", detail: "", count: "3" },
           { route: "/ask/", name: "csp-violation script-src-elem", outcome: "extension", detail: "", count: "9" },
+          // gh#172: the edge-injected admin beacon block, expected on /admin/*.
+          { route: "/admin/fabric/", name: "csp-violation script-src-elem", outcome: "edge", detail: "", count: "6" },
         ];
       }
       return [];
@@ -93,6 +95,7 @@ test("agent failures and new page errors need a look, extension reports do not",
     'agent: inbox message by curl ended as "no answer"',
   ]);
   assert.deepEqual(result.extensionReports, ["9 csp-violation script-src-elem"]);
+  assert.deepEqual(result.edgeReports, ["6 csp-violation script-src-elem"]);
 });
 
 test("missed scheduled jobs are reported only after a whole day of recording", async () => {
