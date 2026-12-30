@@ -297,6 +297,7 @@ test("reports from scripts that a browser add-on injected are not counted as the
     assert.equal(await outcome(csp({ sourceFile })), "extension", sourceFile);
   }
   assert.equal(await outcome(csp({ blockedURL: "chrome-extension" })), "extension");
+  assert.equal(await outcome(csp({ blockedURL: "ms-browser-extension" })), "extension");
   assert.equal(await outcome(error("Error: x\n    at f (chrome-extension://abc/x.js:1:2)")), "extension");
   assert.equal(
     await outcome({ "csp-report": { "document-uri": url, "effective-directive": "script-src-elem", "blocked-uri": "inline", "source-file": "moz-extension" } }),
@@ -309,6 +310,8 @@ test("reports from scripts that a browser add-on injected are not counted as the
     { blockedURL: "https://cdn.example/widget-extension" },
     { blockedURL: "https://cdn.example/widget-extension.js" },
     { sourceFile: "https://aifoc.us/my-extension/" },
+    { sourceFile: "moz-extensions" },
+    { blockedURL: "chrome-extension.example" },
   ]) assert.equal(await outcome(csp(body)), "page", JSON.stringify(body));
   assert.equal(await outcome(error("Error: x\n    at my-extension")), "page");
 });
