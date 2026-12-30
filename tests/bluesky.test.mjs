@@ -60,7 +60,7 @@ import { onRequestGet as onResponsesGet, onRequestPost as onResponsesPost } from
 import { onRequestPost as onPublicAutopost } from "../functions/api/bluesky/autopost.js";
 import { onRequestPost as onPublicCheck } from "../functions/api/bluesky/check.js";
 import { onRequestGet as onStatsGet } from "../functions/api/admin/bluesky/stats.js";
-import { checkBluesky, listStats } from "../functions/_lib/bluesky-watch.js";
+import { checkBluesky, listStats, TIME_BUDGET_MESSAGE } from "../functions/_lib/bluesky-watch.js";
 import cronWorker, { runAutopost } from "../workers/cron/src/index.js";
 
 import { onRequest as onMiddleware } from "../functions/_middleware.js";
@@ -1735,4 +1735,36 @@ test("checkBluesky stores counts, records new responses, and emails each pending
     globalThis.fetch = realFetch;
   }
   assert.deepEqual(paths.sort(), ["/api/activitypub/deliver", "/api/bluesky/autopost", "/api/bluesky/check"]);
+});
+
+test("checkBluesky stops at its time budget and reports a handled error", async () => {
+  const { db, env } = makeEnv({ MAILER: fakeMailer().binding });
+  await addSettingsTable(db);
+  await seedBlueskyBaseline(env, ORIGIN);
+  await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
+  const uri = (await db.prepare("SELECT at_uri FROM bluesky_posts WHERE href = '/setting-goals/'").first()).at_uri;
+
+  let t = 0;
+  const fetchFn = async (url) => {
+    t += 1000;
+    if (new URL(url).pathname.endsWith("getPosts")) {
+      return Response.json({
+        posts: [{ uri, author: { did: "did:plc:aifocus", handle: "aifoc.us" }, record: { text: "post" } }],
+      });
+    }
+    return Response.json({ posts: [], links: [] });
+  };
+
+  const result = await checkBluesky(env, {
+    origin: ORIGIN,
+    now: 1000,
+    fetchFn,
+    budgetMs: 500,
+    clock: () => t,
+  });
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.scanned, []);
+  assert.deepEqual(result.errors, [TIME_BUDGET_MESSAGE]);
+  assert.equal(result.emailed, 0);
 });

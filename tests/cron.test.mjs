@@ -108,6 +108,52 @@ test("aifocus-cron retries a rejected fetch and preserves authentication", async
   assert.equal(result.status, 200);
 });
 
+test("aifocus-cron reports an edge failure followed by ran-recently as incomplete", async (t) => {
+  const responses = [
+    new Response("error code: 502\n", { status: 502 }),
+    Response.json({ ok: true, skipped: "ran-recently" }),
+  ];
+  let calls = 0;
+  const { result, logs } = await captureCall(t, () =>
+    runBlueskyCheck(
+      ENV,
+      async () => {
+        calls += 1;
+        return responses.shift();
+      },
+      { sleep: async () => {} },
+    ),
+  );
+
+  assert.equal(calls, 2);
+  assert.equal(result.status, 502);
+  assert.equal(result.incomplete, true);
+  assert.deepEqual(logs.map((entry) => [entry.status, entry.attempt, entry.incomplete]), [
+    [502, 1, undefined],
+    [502, 2, true],
+  ]);
+  assert.match(logs[1].body, /ran-recently/);
+});
+
+test("aifocus-cron keeps a first-attempt ran-recently skip as success", async (t) => {
+  let calls = 0;
+  const { result, logs } = await captureCall(t, () =>
+    runBlueskyCheck(
+      ENV,
+      async () => {
+        calls += 1;
+        return Response.json({ ok: true, skipped: "ran-recently" });
+      },
+      { sleep: async () => {} },
+    ),
+  );
+
+  assert.equal(calls, 1);
+  assert.equal(result.status, 200);
+  assert.equal(result.incomplete, undefined);
+  assert.equal(logs.length, 1);
+});
+
 test("aifocus-cron does not retry a non-transient HTTP response", async (t) => {
   let calls = 0;
   const delays = [];
