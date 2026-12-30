@@ -17,7 +17,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "hugo-bin": "^0.171.1",
+    "hugo-bin": "^0.171.2",
     "parse5": "^8.1.1",
     "wrangler": "4.177.0"
   },

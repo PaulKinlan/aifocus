@@ -63,6 +63,14 @@ function edgeBeacon(blockedURL) {
   }
 }
 
+// Scripts that a browser add-on or a user script put in the page. Reports name
+// them by scheme ("moz-extension" from Firefox has nothing after it), and Safari
+// runs user scripts as "sandbox eval code". Each field is tested on its own, so an
+// ordinary URL that ends in "-extension" is not one of these.
+const ADD_ON = /^[a-z-]+-extension(?::|$)/;
+const fromAddOn = ({ sourceFile, blockedURL, stack }) =>
+  ADD_ON.test(sourceFile) || ADD_ON.test(blockedURL) || sourceFile === "sandbox eval code" || /-extension:\/\//.test(stack);
+
 const SHAPES = {
   "csp-violation": (b, host) => ({
     name: b.effectiveDirective,
@@ -126,13 +134,12 @@ export async function onRequestPost({ request, env }) {
     // tests/security-headers.test.mjs), so the font was injected by the visitor's
     // browser - an extension, a reader app or a user script. Browsers cut data:
     // URLs to the scheme in reports ("data:" via the Reporting API, "data" via
-    // report-uri), so no -extension: marker survives (gh#171).
+    // report-uri), so fromAddOn cannot recognise it (gh#171).
     const injectedFont =
       report.type === "csp-violation" &&
       /^font-src(?:-elem)?$/.test(String(body.effectiveDirective ?? "")) &&
       /^data(?::|$)/.test(String(body.blockedURL ?? ""));
-    // Browser extensions run in the page and cause reports that are not the site's.
-    const extension = injectedFont || /-extension:/.test(`${body.sourceFile} ${body.blockedURL} ${body.stack}`);
+    const extension = injectedFont || fromAddOn(body);
     // Cloudflare Pages injects the Web Analytics beacon at the edge into every
     // HTML page, /admin/* included, and the admin policy blocks third-party
     // scripts on purpose (static/_headers). Every admin view therefore reports

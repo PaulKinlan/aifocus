@@ -278,3 +278,40 @@ test("WebMCP calls report the tool, result and time, never the arguments", async
   sendReport("js-error", { message: "loop" });
   assert.equal(sent.length, 4, "a repeated error is sent once");
 });
+
+test("reports from scripts that a browser add-on injected are not counted as the site's", async () => {
+  // Its own query string gives this test its own copy of the per-minute limit.
+  const { onRequestPost: post } = await import("../functions/api/reports.js?fresh=addon");
+  const outcome = async (payload) => {
+    const { rows, env } = dataset();
+    const res = await post({ env, request: new Request("https://aifoc.us/api/reports", { method: "POST", body: JSON.stringify(payload) }) });
+    assert.equal(res.status, 204);
+    assert.equal(rows.length, 1);
+    return rows[0].outcome;
+  };
+  const url = "https://aifoc.us/a/";
+  const csp = (body) => [{ type: "csp-violation", url, body: { effectiveDirective: "script-src-elem", blockedURL: "inline", ...body } }];
+  const error = (stack) => [{ type: "js-error", url, body: { message: "x", stack } }];
+
+  for (const sourceFile of ["moz-extension", "moz-extension://abc/x.js", "chrome-extension://abc/x.js", "safari-web-extension", "sandbox eval code"]) {
+    assert.equal(await outcome(csp({ sourceFile })), "extension", sourceFile);
+  }
+  assert.equal(await outcome(csp({ blockedURL: "chrome-extension" })), "extension");
+  assert.equal(await outcome(csp({ blockedURL: "ms-browser-extension" })), "extension");
+  assert.equal(await outcome(error("Error: x\n    at f (chrome-extension://abc/x.js:1:2)")), "extension");
+  assert.equal(
+    await outcome({ "csp-report": { "document-uri": url, "effective-directive": "script-src-elem", "blocked-uri": "inline", "source-file": "moz-extension" } }),
+    "extension",
+  );
+
+  // The site's own reports stay page problems, also when a URL or name ends in "-extension".
+  for (const body of [
+    { sourceFile: url },
+    { blockedURL: "https://cdn.example/widget-extension" },
+    { blockedURL: "https://cdn.example/widget-extension.js" },
+    { sourceFile: "https://aifoc.us/my-extension/" },
+    { sourceFile: "moz-extensions" },
+    { blockedURL: "chrome-extension.example" },
+  ]) assert.equal(await outcome(csp(body)), "page", JSON.stringify(body));
+  assert.equal(await outcome(error("Error: x\n    at my-extension")), "page");
+});
