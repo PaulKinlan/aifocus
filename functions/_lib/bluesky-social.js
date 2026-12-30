@@ -163,8 +163,14 @@ function postMentionsCanonicalUrl(postView, siteHost, postPath) {
 
 export async function getEssayBlueskyDiscussion(
   env,
-  { origin, post, fetchFn = fetch, now = Date.now(), bypassCache = false } = {},
+  { origin, post, fetchFn = fetch, now = Date.now(), bypassCache = false, timeoutMs = null } = {},
 ) {
+  // An explicit timeoutMs bounds the whole discussion; each request also keeps
+  // its own FETCH_TIMEOUT_MS ceiling.
+  const budgetMs = Number(timeoutMs);
+  const deadline = Number.isFinite(budgetMs) && budgetMs > 0 ? Date.now() + budgetMs : null;
+  const stageTimeoutMs = () =>
+    deadline === null ? FETCH_TIMEOUT_MS : Math.max(1, Math.min(FETCH_TIMEOUT_MS, deadline - Date.now()));
   const normPost = normalizePostPath(post);
   if (!normPost) return null;
 
@@ -220,10 +226,12 @@ export async function getEssayBlueskyDiscussion(
       }
     : null;
 
+  const initialTimeoutMs = stageTimeoutMs();
   const threadPromise = canonicalAtUri
     ? fetchJsonBounded(
         `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(canonicalAtUri)}&depth=4&parentHeight=0`,
         fetchFn,
+        initialTimeoutMs,
       )
     : Promise.resolve(null);
 
@@ -231,20 +239,24 @@ export async function getEssayBlueskyDiscussion(
     ? fetchJsonBounded(
         `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getQuotes?uri=${encodeURIComponent(canonicalAtUri)}&limit=${MAX_QUOTES}`,
         fetchFn,
+        initialTimeoutMs,
       )
     : Promise.resolve(null);
 
   const constellationExtPromise = fetchJsonBounded(
     `${CONSTELLATION_BASE}/xrpc/blue.microcosm.links.getBacklinks?subject=${encodeURIComponent(canonicalUrl)}&source=${encodeURIComponent("app.bsky.feed.post:embed.external.uri")}&limit=25`,
     fetchFn,
+    initialTimeoutMs,
   );
   const constellationFacetPromise = fetchJsonBounded(
     `${CONSTELLATION_BASE}/xrpc/blue.microcosm.links.getBacklinks?subject=${encodeURIComponent(canonicalUrl)}&source=${encodeURIComponent("app.bsky.feed.post:facets[app.bsky.richtext.facet].features[app.bsky.richtext.facet#link].uri")}&limit=25`,
     fetchFn,
+    initialTimeoutMs,
   );
   const searchPromise = fetchJsonBounded(
     `${SEARCH_APPVIEW}/xrpc/app.bsky.feed.searchPosts?q=${encodeURIComponent(canonicalUrl)}&limit=20`,
     fetchFn,
+    initialTimeoutMs,
   );
 
   const [threadSettled, quotesSettled, extSettled, facetSettled, searchSettled] = await Promise.allSettled([
@@ -345,7 +357,7 @@ export async function getEssayBlueskyDiscussion(
   if (backlinkUris.length > 0) {
     try {
       const qs = backlinkUris.map((u) => `uris=${encodeURIComponent(u)}`).join("&");
-      const hydrated = await fetchJsonBounded(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, fetchFn);
+      const hydrated = await fetchJsonBounded(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, fetchFn, stageTimeoutMs());
       for (const pv of hydrated?.posts || []) {
         const item = sanitizeBskyPost(pv);
         if (!item || seenThreadAndQuote.has(item.uri) || mentionsMap.has(item.uri)) continue;
@@ -378,11 +390,13 @@ export async function getEssayBlueskyDiscussion(
   // essay from a personal account) are part of the discussion too.
   const replySeen = new Set([...seenThreadAndQuote, ...mentions.map((m) => m.uri)]);
   const withReplies = mentions.filter((m) => m.replyCount > 0).slice(0, MAX_MENTION_THREADS);
+  const mentionTimeoutMs = stageTimeoutMs();
   const mentionThreads = await Promise.allSettled(
     withReplies.map((m) =>
       fetchJsonBounded(
         `${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPostThread?uri=${encodeURIComponent(m.uri)}&depth=4&parentHeight=0`,
         fetchFn,
+        mentionTimeoutMs,
       ),
     ),
   );

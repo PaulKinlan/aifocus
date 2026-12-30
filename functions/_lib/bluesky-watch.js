@@ -14,16 +14,23 @@ import { sendModeratorEmail } from "./notify.js";
 
 const CHANGED_PER_RUN = 2;
 const MAX_IN_EMAIL = 20;
+const COUNT_BATCH_TIMEOUT_MS = 8000;
+// Keep the handler inside the platform's request limit so a slow upstream
+// returns a handled JSON error instead of an edge 502.
+export const CHECK_TIME_BUDGET_MS = 20_000;
+export const TIME_BUDGET_MESSAGE = "time budget exceeded";
 
 const count = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
 
-async function fetchCounts(uris, fetchFn) {
+async function fetchCounts(uris, fetchFn, remainingMs) {
   const byUri = new Map();
   for (let i = 0; i < uris.length; i += 25) {
+    const left = remainingMs();
+    if (left <= 0) throw new Error(TIME_BUDGET_MESSAGE);
     const qs = uris.slice(i, i + 25).map((u) => `uris=${encodeURIComponent(u)}`).join("&");
     const res = await fetchFn(`${PUBLIC_APPVIEW}/xrpc/app.bsky.feed.getPosts?${qs}`, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(Math.max(1, Math.min(COUNT_BATCH_TIMEOUT_MS, left))),
     });
     if (!res.ok) throw new Error(`getPosts failed (HTTP ${res.status})`);
     for (const p of (await res.json())?.posts || []) byUri.set(p.uri, p);
@@ -66,7 +73,12 @@ export async function notifyPendingResponses(env, { origin, now = Date.now() } =
   return results.length;
 }
 
-export async function checkBluesky(env, { origin, now = Date.now(), fetchFn = fetch } = {}) {
+export async function checkBluesky(
+  env,
+  { origin, now = Date.now(), fetchFn = fetch, budgetMs = CHECK_TIME_BUDGET_MS, clock = Date.now } = {},
+) {
+  const deadline = clock() + budgetMs;
+  const remainingMs = () => deadline - clock();
   const db = env.READER_DB;
   const { results: posts = [] } = await db
     .prepare(
@@ -79,7 +91,7 @@ export async function checkBluesky(env, { origin, now = Date.now(), fetchFn = fe
   const errors = [];
   let byUri = new Map();
   try {
-    byUri = await fetchCounts(posts.map((p) => p.at_uri), fetchFn);
+    byUri = await fetchCounts(posts.map((p) => p.at_uri), fetchFn, remainingMs);
   } catch (err) {
     errors.push(String(err?.message || err));
   }
@@ -107,8 +119,20 @@ export async function checkBluesky(env, { origin, now = Date.now(), fetchFn = fe
   const oldest = known.find((p) => !changed.includes(p));
   const scanned = [];
   for (const p of [...changed, ...(oldest ? [oldest] : [])]) {
+    const left = remainingMs();
+    if (left <= 0) {
+      if (!errors.includes(TIME_BUDGET_MESSAGE)) errors.push(TIME_BUDGET_MESSAGE);
+      break;
+    }
     try {
-      const raw = await getEssayBlueskyDiscussion(env, { origin, post: p.href, bypassCache: true, fetchFn, now });
+      const raw = await getEssayBlueskyDiscussion(env, {
+        origin,
+        post: p.href,
+        bypassCache: true,
+        fetchFn,
+        now,
+        timeoutMs: left,
+      });
       await moderateDiscussion(env, raw, { now });
       scanned.push(p.href);
       // After an upstream failure the new count is not recorded as read, so
@@ -122,7 +146,12 @@ export async function checkBluesky(env, { origin, now = Date.now(), fetchFn = fe
     }
   }
 
-  const emailed = await notifyPendingResponses(env, { origin, now });
+  let emailed = 0;
+  if (remainingMs() > 0) {
+    emailed = await notifyPendingResponses(env, { origin, now });
+  } else if (!errors.includes(TIME_BUDGET_MESSAGE)) {
+    errors.push(TIME_BUDGET_MESSAGE);
+  }
   return { ok: errors.length === 0, checked: known.length, scanned, emailed, ...(errors.length ? { errors } : {}) };
 }
 
