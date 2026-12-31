@@ -92,6 +92,13 @@ dataset = "aifocus_events"
 binding = "MAILER"
 service = "aifocus-mailer"
 
+# Cloudflare Artifacts Git mirror (workers/git). Pages Functions cannot hold
+# an `artifacts` binding directly, so aifocus-git owns the `aifocus` Artifacts
+# repository and serves /_fabric/git/*. Deploy workers/git before deploying Pages.
+[[services]]
+binding = "FABRIC_GIT"
+service = "aifocus-git"
+
 # Self-hosted did:web ATProto micro-PDS (workers/pds). Pages Functions cannot
 # export Durable Object classes directly, so aifocus-pds owns AtprotoPds and
 # Pages binds to it here. Deploy workers/pds first.

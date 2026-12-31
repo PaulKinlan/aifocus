@@ -143,6 +143,11 @@
 /*/og-card.html
   X-Robots-Tag: noindex, nofollow
 
+# Unlisted shareable drafts: never index or cache at shared edges.
+/drafts/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
 # Permission Replay Debugger delegates camera, microphone, and geolocation to
 # its embedded lab worker origin so the permission-replay demo can exercise
 # real Permissions API prompts inside the lab frame.

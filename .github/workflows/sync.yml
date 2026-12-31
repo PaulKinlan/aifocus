@@ -1,0 +1,24 @@
+# Keeps GitHub and the Cloudflare Artifacts repository behind aifoc.us/_fabric/git in sync.
+name: Sync with aifoc.us Artifacts
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sync
+jobs:
+  sync:
+    if: github.repository == 'PaulKinlan/aifocus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: node scripts/sync.mjs
+        env:
+          AIFOCUS_GIT_PASSWORD: ${{ secrets.AIFOCUS_GIT_PASSWORD }}

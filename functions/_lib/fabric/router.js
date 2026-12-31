@@ -147,7 +147,13 @@ async function loadRecentEssays(env, origin) {
   }
 }
 
-function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0, recent: [] }) {
+function buildDiscoveryPayload(
+  origin,
+  scope,
+  manifest,
+  essaysInfo = { count: 0, recent: [] },
+  { hasGit = false } = {},
+) {
   const prefix = scopePrefix(scope);
   const info = manifest.scopes?.[scope] || {
     label: `aifoc.us${prefix}`,
@@ -248,6 +254,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     "",
     `Source manifest: ${origin}${prefix}/_fabric/source/${manifest.version}`,
     `Single file: ${origin}${prefix}/_fabric/source/live/<path>`,
+    ...(scope === "/" && hasGit ? [`Git repository: git clone ${origin}/_fabric/git`] : []),
     `Datasets: ${origin}${prefix}/_fabric/data/${manifest.version} (${Object.keys(datasets).join(", ") || "none"})`,
     `Code and standalone tool browser: ${origin}${prefix}/_fabric/code`,
     `Fork guide: ${origin}${prefix}/_fabric/fork`,
@@ -285,6 +292,7 @@ function buildDiscoveryPayload(origin, scope, manifest, essaysInfo = { count: 0,
     inbox: `${prefix}/_fabric/inbox`,
     fork: `${prefix}/_fabric/fork`,
     code: `${prefix}/_fabric/code`,
+    ...(scope === "/" && hasGit ? { git: "/_fabric/git" } : {}),
     ...(scope === "/" ? { mcp: "/_fabric/admin/mcp" } : {}),
     agents: {
       register: "/_fabric/agents/register",
@@ -629,6 +637,49 @@ export async function handleFabricRequest(context) {
   const origin = url.origin;
   const prefix = scopePrefix(scope);
 
+  // Smart HTTP Git mirror backed by workers/git (Cloudflare Artifacts).
+  // Handled before loadManifest so cloning/pushing never depends on static manifest assets.
+  if (scope === "/" && (subpath === "git" || subpath.startsWith("git/"))) {
+    const gitSubpath = subpath.startsWith("git/") ? subpath.slice("git/".length) : "";
+    const isAllowed =
+      (gitSubpath === "info/refs" && method === "GET") ||
+      ((gitSubpath === "git-upload-pack" || gitSubpath === "git-receive-pack") &&
+        method === "POST");
+    if (!isAllowed) {
+      return applySecurityHeaders(
+        new Response("Not found", {
+          status: 404,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        }),
+      );
+    }
+    if (!env?.FABRIC_GIT || typeof env.FABRIC_GIT.fetch !== "function") {
+      return applySecurityHeaders(
+        new Response("Git mirror is not configured", {
+          status: 503,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+          },
+        }),
+      );
+    }
+    const upstream = await env.FABRIC_GIT.fetch(request);
+    const outHeaders = new Headers(upstream.headers);
+    outHeaders.set("Cache-Control", "no-store");
+    outHeaders.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(upstream.body, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: outHeaders,
+    });
+  }
+
   const manifest = await loadManifest(env, origin);
   if (!manifest) {
     return json({ error: "Fabric manifest unavailable" }, 503);
@@ -637,7 +688,9 @@ export async function handleFabricRequest(context) {
   // GET <scope>/_fabric
   if (subpath === "" && method === "GET") {
     const essaysInfo = scope === "/" ? await loadRecentEssays(env, origin) : { count: 0, recent: [] };
-    const payload = buildDiscoveryPayload(origin, scope, manifest, essaysInfo);
+    const payload = buildDiscoveryPayload(origin, scope, manifest, essaysInfo, {
+      hasGit: Boolean(env?.FABRIC_GIT),
+    });
     const extra = { Vary: "Accept", ...corsHeaders(request, { isHtml: false }) };
     const wanted = negotiate(request, ["json", "markdown", "text"]);
     if (wanted === "json") {

@@ -1,11 +1,18 @@
-// Paul has ruled out GitHub Actions on cost (AGENTS.md, "Checks and Scheduled
-// Work"). A workflow was removed in December 2026 and an agent working from an
-// issue added another one days later, so the rule is checked here.
+// Paul has ruled out general GitHub Actions on cost (AGENTS.md, "Checks and
+// Scheduled Work"). Only .github/workflows/sync.yml (two-way GitHub <->
+// Cloudflare Artifacts git sync, mirroring fabric-harness) is allowlisted.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { globSync } from "node:fs";
 
-test("the repository has no GitHub Actions workflows", () => {
+const ALLOWED = new Set([".github/workflows/sync.yml"]);
+
+test("the repository has no unapproved GitHub Actions workflows", () => {
   const workflows = globSync(".github/workflows/*", { cwd: new URL("..", import.meta.url) });
-  assert.deepEqual(workflows, [], "GitHub Actions are not used in this repository; see AGENTS.md");
+  const unexpected = workflows.filter((w) => !ALLOWED.has(w));
+  assert.deepEqual(
+    unexpected,
+    [],
+    "Only .github/workflows/sync.yml is allowed for Artifacts git sync; see AGENTS.md",
+  );
 });

@@ -1,0 +1,31 @@
+# aifocus-git: Smart HTTP Git proxy backed by Cloudflare Artifacts for aifoc.us.
+#
+# Pages Functions cannot hold an `artifacts` binding directly, so this Worker
+# owns the `aifocus` Artifacts repository and the Pages project calls it via
+# the FABRIC_GIT service binding in root wrangler.toml (same pattern as
+# workers/mailer and workers/pds). It has no public URL.
+#
+# Deploy once (and after changes) from this directory before deploying Pages:
+#   npx wrangler deploy
+# Then set the push password secret used by admin pushes and GitHub sync:
+#   npx wrangler secret put GIT_PUSH_PASSWORD
+name = "aifocus-git"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+
+[[artifacts]]
+binding = "ARTIFACTS"
+namespace = "aifocus"
+
+[vars]
+REPO_NAME = "aifocus"
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false

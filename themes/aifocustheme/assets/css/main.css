@@ -1712,3 +1712,13 @@ dialog.fabric-dialog::backdrop {
     display: none !important;
   }
 }
+
+.draft-banner {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-secondary);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--color);
+  font-size: 0.92rem;
+}

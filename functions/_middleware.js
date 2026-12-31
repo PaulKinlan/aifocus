@@ -41,6 +41,7 @@ const RESERVED_ROOTS = new Set([
   "categories",
   "css",
   "data",
+  "drafts",
   "fonts",
   "follow",
   "functions",
@@ -170,7 +171,14 @@ function isValidContentPath(normalizedPath) {
     return /^[a-z0-9][a-z0-9-]*$/i.test(slug);
   }
 
-  // 3. Multi-segment content sections: /training/:slug, /tutorials/:slug, /labs/:slug, /stats/:slug, /browser-changes/:slug
+  // 3. Unlisted drafts section: /drafts/:slug/ (single segment only, never /drafts/)
+  if (segments.length === 2 && segments[0].toLowerCase() === "drafts") {
+    const slug = segments[1];
+    if (slug.startsWith(".") || slug.startsWith("_")) return false;
+    return /^[a-z0-9][a-z0-9-]*$/i.test(slug);
+  }
+
+  // 4. Multi-segment content sections: /training/:slug, /tutorials/:slug, /labs/:slug, /stats/:slug, /browser-changes/:slug
   const section = segments[0].toLowerCase();
   if (
     (section === "training" ||
@@ -196,6 +204,11 @@ function isEssayPath(pathname) {
   return isValidContentPath(pathname) && pathname.split("/").filter(Boolean).length === 1;
 }
 
+// Editable essays include both published essays (/:slug/) and unlisted drafts (/drafts/:slug/).
+function isEditableEssayPath(pathname) {
+  return isEssayPath(pathname) || /^\/drafts\/[a-z0-9][a-z0-9-]*\/?$/i.test(pathname);
+}
+
 function isMarkdownNegotiablePath(normalizedPath) {
   if (isValidContentPath(normalizedPath)) return true;
   const withSlash = normalizedPath.endsWith("/") ? normalizedPath : `${normalizedPath}/`;
@@ -217,7 +230,7 @@ function appendVaryAccept(headers) {
   }
 }
 
-async function decorateMarkdown(response) {
+async function decorateMarkdown(response, { isDraft = false } = {}) {
   if (!response.ok) return response;
   // Read body as text so any transport-level encoding is resolved before we
   // re-serve it; then strip encoding/length headers that no longer apply.
@@ -227,6 +240,10 @@ async function decorateMarkdown(response) {
   headers.delete("content-encoding");
   headers.delete("content-length");
   headers.set("x-markdown-tokens", String(estimateTokens(text)));
+  if (isDraft) {
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    headers.set("Cache-Control", "no-store");
+  }
   appendVaryAccept(headers);
   // The middleware constructs this response in code, so the edge treats it as
   // a Function response and never applies static/_headers to it; the baseline
@@ -289,7 +306,9 @@ const markdownPages = () => async (request, { env, url }, next) => {
   if (url.pathname.endsWith(".md")) {
     const response = await next();
     if (!isUnsafePath(request.url, url.pathname)) {
-      return decorateMarkdown(response);
+      return decorateMarkdown(response, {
+        isDraft: url.pathname.toLowerCase().startsWith("/drafts/"),
+      });
     }
     return response;
   }
@@ -327,7 +346,11 @@ const markdownPages = () => async (request, { env, url }, next) => {
       if (fetcher) {
         try {
           const mdResponse = await fetcher.fetch(assetRequest);
-          if (mdResponse?.ok) return await decorateMarkdown(mdResponse);
+          if (mdResponse?.ok) {
+            return await decorateMarkdown(mdResponse, {
+              isDraft: normalized.toLowerCase().startsWith("/drafts/"),
+            });
+          }
         } catch {
           // Transient binding failure or errored body stream: serve the HTML.
         }
@@ -355,7 +378,7 @@ const pageHeaders = () => async (request, { url }, next) => {
 // In order, outermost first. See _lib/plugins.js for how to write one.
 const plugins = [
   telemetry(),
-  suggestedEdits({ isEssay: isEssayPath }),
+  suggestedEdits({ isEssay: isEditableEssayPath }),
   fabric(),
   latestEssay(),
   markdownPages(),

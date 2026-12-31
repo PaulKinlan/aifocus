@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /drafts/
 
 Sitemap: https://aifoc.us/sitemap.xml

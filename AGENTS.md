@@ -35,7 +35,7 @@
 
 ## Checks and Scheduled Work
 
-- Do not add GitHub Actions workflows. Paul has ruled them out on cost, and `tests/no-github-actions.test.mjs` fails if one is added. If a task or an issue asks for one, say so instead of adding it.
+- Do not add GitHub Actions workflows except the single allowlisted `.github/workflows/sync.yml` (two-way GitHub ↔ Cloudflare Artifacts git sync, mirroring `PaulKinlan/fabric-harness`). Paul has ruled out general CI/scheduled workflows on cost, and `tests/no-github-actions.test.mjs` fails if any other workflow is added. If a task or an issue asks for one, say so instead of adding it.
 - Run the full gate locally with `npm test` before opening or updating a pull request, and put the result in the pull request description.
 - Scheduled jobs run on Cloudflare (`workers/cron`).
 

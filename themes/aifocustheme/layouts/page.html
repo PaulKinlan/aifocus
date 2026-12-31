@@ -1,5 +1,6 @@
 {{ define "main" }}
 {{ $authorKeys := .Page.Params.authors | default (slice .Site.Params.defaultAuthor) }}
+{{- $isDraft := or (eq .Section "drafts") .Params.unlisted }}
 
 <article class="h-entry">
   <h1 class="p-name">{{ .Title }}</h1>
@@ -9,7 +10,7 @@
     {{end}}
     {{ $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
     {{ $dateHuman := .Date | time.Format ":date_long" }}
-    <p>Published by {{ partial "authors.html" . }} on: <time class="dt-published" datetime="{{ $dateMachine }}">{{
+    <p>{{ if $isDraft }}Draft{{ else }}Published{{ end }} by {{ partial "authors.html" . }} on: <time class="dt-published" datetime="{{ $dateMachine }}">{{
         $dateHuman }}; Reading
         time:
         {{ .ReadingTime }}
@@ -39,6 +40,9 @@
   </div>
   {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
 </article>
+{{ if $isDraft }}
+<p class="draft-banner" role="note"><strong>Unlisted draft</strong> — not indexed or listed publicly. Anyone with this link can read, comment, or suggest edits.</p>
+{{ else }}
 <section class="subscribe-callout" aria-labelledby="subscribe-heading-post-bottom">
   <h2 id="subscribe-heading-post-bottom" class="subscribe-callout-badge">AI Focus Newsletter</h2>
   <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
@@ -49,10 +53,13 @@
   {{ end }}
   <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
-{{ if eq .Type "posts" }}{{ partial "reader.html" . }}{{ end }}
+{{ end }}
+{{ if or (eq .Type "posts") (eq .Type "drafts") }}{{ partial "reader.html" . }}{{ end }}
+{{ if not $isDraft }}
 <section>
   {{ partial "share.html" . }}
 </section>
+{{ end }}
 <section>
   {{ range $idx, $page := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
   {{ if ne $page.RelPermalink page.RelPermalink }}

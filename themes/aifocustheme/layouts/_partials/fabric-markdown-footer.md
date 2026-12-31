@@ -15,7 +15,7 @@ Fabric: {{ $fabric }}
 Comment / feedback (no account needed): POST plain text to {{ $fabric }}/inbox (mention this page URL; add "Reply-To: https://example.com/hook" for owner replies).
 {{- if $srcPath }}
 Suggest edits (no account needed): POST plain text or JSON {"note": "...", "base": "live", "changes": [{"path": "{{ $srcPath }}", "old": "...", "new": "..."}]} to {{ $fabric }}/pull-requests.
-{{- if and (eq .Section "posts") $html }}
+{{- if and (in (slice "posts" "drafts") .Section) $html }}
 Suggest new words for this page (no account needed): GET {{ $html.Permalink }}api/suggest for its text and how to send them.
 {{- end }}
 {{- else if not .IsPage }}

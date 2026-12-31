@@ -17,5 +17,6 @@ export const suggestedEdits = ({ isEssay }) => async (request, { env, path, wait
   if (page && isEssay(page)) return handleSuggestRequest({ request, env, waitUntil });
   const response = await next();
   if (!response.ok || !isEssay(path)) return response;
-  return withPageLink(response, `/${path.split("/").filter(Boolean)[0]}/api/suggest`, "suggest");
+  const segs = path.split("/").filter(Boolean);
+  return withPageLink(response, `/${segs.join("/")}/api/suggest`, "suggest");
 };
