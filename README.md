@@ -79,7 +79,7 @@ This repository does not use GitHub Actions, because of the cost. Run the full g
 ```sh
 npm run build
 npx wrangler d1 migrations apply aifocus-reader --local
-npx wrangler pages dev public
+npx wrangler dev
 ```
 
 - Build again after changing content, templates, or client JavaScript. Changes under `functions/` reload without a build.

@@ -14,15 +14,18 @@ file in the same branch.
 
 ## 1. The system
 
-- A Hugo site built into `public/` and served by Cloudflare Pages.
-- Pages Functions in `functions/`, one module per route, plus `functions/_lib/`
-  helpers and `functions/_middleware.js` (which runs on every request).
-- Bindings, from `wrangler.toml`: `AI` (Workers AI), `BROWSER` (Browser Run),
-  `OG_CARDS` (R2 bucket `aifocus-og`), `CORPUS_BUCKET` (R2 bucket
-  `aifocus-corpus`, public documents that ground Fabric inbox replies),
-  `READER_DB` (D1 `aifocus-reader`), `MAILER` (service binding to
-  `aifocus-mailer`), `FABRIC_GIT` (service binding to `aifocus-git`),
-  `ATPROTO_PDS` (Durable Object in `aifocus-pds`) and
+- A Hugo site built into `public/` and served by Cloudflare Workers with Static
+  Assets (`src/worker.js` wrapping `functions/`).
+- Route modules in `functions/`, one module per route (mapped statically in
+  `src/routes.js`), plus `functions/_lib/` helpers and
+  `functions/_middleware.js` (which runs on every request via
+  `run_worker_first = true`).
+- Bindings, from `wrangler.toml`: `ASSETS` (Static Assets `public/`), `AI`
+  (Workers AI), `BROWSER` (Browser Run), `OG_CARDS` (R2 bucket `aifocus-og`),
+  `CORPUS_BUCKET` (R2 bucket `aifocus-corpus`, public documents that ground
+  Fabric inbox replies), `READER_DB` (D1 `aifocus-reader`), `MAILER` (service
+  binding to `aifocus-mailer`), `FABRIC_GIT` (service binding to
+  `aifocus-git`), `ATPROTO_PDS` (Durable Object in `aifocus-pds`) and
   `TELEMETRY` (Analytics Engine dataset `aifocus_events`, written by
   `functions/_lib/telemetry.js`).
 - `[vars]`, all public: `SITE_ORIGIN`, `AI_SEARCH_PUBLIC_URL`,
@@ -31,19 +34,19 @@ file in the same branch.
   `SITE_AUTHOR_IDENTITIES` and `ACTIVITYPUB_USERNAME`. Optional overrides that
   code reads and `wrangler.toml` does not set include `WEBAUTHN_RP_ID`,
   `ATPROTO_DID` and `BLUESKY_PUBLISHER_MODE`.
-- Pages secrets: `GITHUB_CLIENT_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`,
-  `GITHUB_PR_TOKEN` (can open pull requests on this repository),
+- Worker secrets (optional; set with `wrangler secret put`):
+  `GITHUB_CLIENT_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`,
+  `GITHUB_PR_TOKEN` (legacy; to be replaced by direct Artifacts commits),
   `FABRIC_AGENT_TOKEN` (Fabric agent API and event signing),
-  `FABRIC_AGENT_WEBHOOK_URL` and `AUTOPOST_TOKEN` (shared with
-  `aifocus-cron`).
+  `FABRIC_AGENT_WEBHOOK_URL` and `AUTOPOST_TOKEN`.
 - Companion Workers, none with a public URL: `workers/mailer` holds the
   `send_email` binding and the `MODERATION_EMAIL_TO` secret; `workers/pds` holds
   the ATProto repository and its signing keys in Durable Object storage;
   `workers/git` holds the `ARTIFACTS` binding and `GIT_PUSH_PASSWORD` secret
-  serving Smart HTTP Git behind `/_fabric/git/*`;
-  `workers/cron` calls the site every 15 minutes and may hold `AUTOPOST_TOKEN`.
-  They deploy separately from Pages, so a fix under `workers/` is not live until
-  that Worker is deployed.
+  serving Smart HTTP Git behind `/_fabric/git/*`. Scheduled jobs run in-process
+  via `scheduled()` in `src/worker-core.js` (`crons = ["*/15 * * * *"]`);
+  `workers/cron` is retired. Companion Workers deploy separately, so a fix under
+  `workers/` is not live until that Worker is deployed.
 - Schema: every file in `migrations/`. Anything that stores reader data, an IP
   hash or a rate-limit ledger lives there. `tests/threat-model.test.mjs` fails
   when `wrangler.toml` has a binding or variable that this section does not name.

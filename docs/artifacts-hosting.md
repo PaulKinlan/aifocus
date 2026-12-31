@@ -76,18 +76,12 @@ npm run build
 npx wrangler deploy -c wrangler.worker.toml
 ```
 
-### Phase 2B: Production Cutover Checklist
+### Phase 2B: Production Cutover (Live)
 
-1. **Copy the 5 Pages secrets** to the `aifocus` Worker (interactive `secret put`):
-   - `FABRIC_AGENT_TOKEN`
-   - `FABRIC_AGENT_WEBHOOK_URL`
-   - `GITHUB_CLIENT_SECRET`
-   - `GITHUB_PR_TOKEN`
-   - `MODERATION_EMAIL_TO`
-   (Optional: `AUTOPOST_TOKEN` is no longer required once crons run in-process via `scheduled()`.)
-2. **Swap config to production:** move `wrangler.worker.toml` over `wrangler.toml` (setting `workers_dev = false`, adding `routes = [{ pattern = "aifoc.us", custom_domain = true }]`, and uncommenting `[triggers] crons = ["*/15 * * * *"]`), and remove the `aifocus-cron` Worker trigger once verified.
-3. **Move Cloudflare Access applications** (or confirm they remain bound to `aifoc.us/admin/*`, `/api/admin/*`, and `/_fabric/admin/mcp`).
-4. **Move the `aifoc.us` custom domain** from the `aifocus` Pages project to the `aifocus` Worker.
-5. **Connect Cloudflare Workers Builds** to the `aifocus` Artifacts repository (namespace `aifocus`) with `npm run build` as the build command and `npx wrangler deploy` as the deploy command, keeping **Builds for Preview branches** off for untrusted branches.
-6. **Keep `.github/workflows/sync.yml`** mirroring Artifacts `main` ↔ GitHub `main` so GitHub stays up to date and continues to accept PRs.
-7. *(Optional follow-up)* Move `[[artifacts]]` directly onto the root Worker if you want to retire the `FABRIC_GIT` service binding hop.
+`aifoc.us` runs on the `aifocus` Cloudflare Worker with Static Assets ([`wrangler.toml`](../wrangler.toml), `src/worker.js`):
+
+- **Custom domain:** `routes = [{ pattern = "aifoc.us", custom_domain = true }]`, `workers_dev = false`.
+- **In-process crons:** `[triggers] crons = ["*/15 * * * *"]` replaces the retired standalone `aifocus-cron` Worker.
+- **Builds from Artifacts:** Cloudflare Workers Builds watches the `aifocus` Artifacts repository (`main` branch, `npm run build` / `npx wrangler deploy`, preview branch builds disabled). `.github/workflows/sync.yml` continues mirroring Artifacts `main` ↔ GitHub `main`.
+- **Secrets note:** `GITHUB_CLIENT_SECRET` can be re-added anytime via `npx wrangler secret put GITHUB_CLIENT_SECRET` to re-enable "Sign in with GitHub" (Bluesky OAuth, Passkeys, and existing sessions work without it). `GITHUB_PR_TOKEN` is no longer required — edits and drafts save as Fabric pull requests with `.patch` downloads, and direct commits to the Artifacts `aifocus` repo are the planned follow-up.
+- **Optional follow-up:** Move `[[artifacts]]` directly onto the root Worker if you want to retire the `FABRIC_GIT` service binding hop.

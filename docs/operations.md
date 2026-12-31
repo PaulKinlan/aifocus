@@ -21,14 +21,18 @@ check that reference before editing a query.
 
 ## What runs where
 
-- **Pages project `aifocus`** (`wrangler.toml`, `pages_build_output_dir = "public"`):
-  the static Hugo build plus all Pages Functions under `functions/`. Deploys are
-  driven by the Pages git integration on every push to `main`.
+- **Worker `aifocus`** (`wrangler.toml`, `src/worker.js`, static assets from
+  `public/`): the static Hugo build plus all route modules under `functions/`
+  (mapped by `src/routes.js`) and in-process 15-minute cron jobs (`scheduled()`
+  in `src/worker-core.js`). Deploys are driven by Cloudflare Workers Builds from
+  the `aifocus` Cloudflare Artifacts repository (`main` branch), mirrored
+  two-way with GitHub by `.github/workflows/sync.yml`.
 - **Companion Workers**, deployed manually (each has its own `wrangler.toml`):
-  `workers/mailer` (email sends, deploys before Pages can resolve the `MAILER`
-  binding), `workers/cron` (runs every 15 minutes; calls the Bluesky and
-  ActivityPub endpoints), `workers/pds` (the ATProto micro-PDS owning the
-  `ATPROTO_PDS` Durable Object; deploy before or alongside Pages).
+  `workers/mailer` (email sends, deploys before the root Worker can resolve the
+  `MAILER` binding), `workers/git` (Cloudflare Artifacts Smart HTTP Git proxy
+  behind `/_fabric/git/*`), and `workers/pds` (the ATProto micro-PDS owning the
+  `ATPROTO_PDS` Durable Object; deploy before or alongside the root Worker).
+  `workers/cron` is retired — its jobs now run in-process on `aifocus`.
 - **D1 database `aifocus-reader`** (id `75475f47-2f40-4a73-b7bf-34d08ac65158` in
   `wrangler.toml`): reader reactions, highlights, notes, comments, Fabric pull
   requests. Migrations apply manually (see below).
@@ -37,12 +41,14 @@ check that reference before editing a query.
 
 ## Deploys
 
-- **Pages:** push to `main`. The Pages build uses Node from `.nvmrc` (22.24.0) and
-  runs `npm run build` (`hugo --minify && node tools/fabric-build.mjs`). There is
-  no manual Pages deploy step to remember; a deploy IS a merge to `main`.
-- **Workers:** `cd workers/mailer && npx wrangler deploy`,
-  `cd workers/cron && npx wrangler deploy`, `cd workers/pds && npx wrangler deploy`.
-  Deploy `mailer` and `pds` before the next Pages deploy if their bindings changed.
+- **Site Worker (`aifocus`):** push to `main` (GitHub mirrors to Artifacts via
+  `.github/workflows/sync.yml`, which triggers Workers Builds). Workers Builds
+  uses Node from `.nvmrc` (22.24.0) and runs `npm run build` and
+  `npx wrangler deploy`.
+- **Companion Workers:** `cd workers/mailer && npx wrangler deploy`,
+  `cd workers/git && npx wrangler deploy`, `cd workers/pds && npx wrangler deploy`.
+  Deploy `mailer`, `git`, and `pds` before the next root Worker deploy if their
+  bindings changed.
 - **D1 migrations:** not applied by a Pages deploy — and a push to `main`
   deploys Pages immediately, so apply
   `npx wrangler d1 migrations apply aifocus-reader --remote` BEFORE merging the

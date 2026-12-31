@@ -30,7 +30,6 @@ const BLOCKED_WRITE_EXACT = new Set([
   "package.json",
   "package-lock.json",
   "wrangler.toml",
-  "wrangler.worker.toml",
   "static/_headers",
   "tools/fabric-build.mjs",
   "tools/csp-hashes.mjs",

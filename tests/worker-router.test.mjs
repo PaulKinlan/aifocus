@@ -54,26 +54,47 @@ test("src/routes.js registers every Pages Function file under functions/", () =>
   assert.equal(matchRoute("/posts/"), null);
 });
 
-test("wrangler.worker.toml mirrors every binding and var in wrangler.toml and blocks Fabric writes", () => {
-  const stripComments = (src) => src.replace(/^\s*#.*$/gm, "");
-  const pagesCfg = stripComments(fs.readFileSync(path.join(ROOT, "wrangler.toml"), "utf8"));
-  const workerCfg = stripComments(fs.readFileSync(path.join(ROOT, "wrangler.worker.toml"), "utf8"));
+test("wrangler.toml configures Workers with Static Assets, crons, bindings, and blocks Fabric writes", () => {
+  const workerCfg = fs
+    .readFileSync(path.join(ROOT, "wrangler.toml"), "utf8")
+    .replace(/^\s*#.*$/gm, "");
 
-  const bindings = [...pagesCfg.matchAll(/^(?:binding|name)\s*=\s*"([A-Z][A-Z0-9_]*)"/gm)].map((m) => m[1]);
-  const varsSection = pagesCfg.slice(pagesCfg.indexOf("[vars]"));
-  const vars = [...varsSection.matchAll(/^([A-Z][A-Z0-9_]*)\s*=/gm)].map((m) => m[1]);
-
-  for (const name of bindings) {
+  for (const name of [
+    "ASSETS",
+    "AI",
+    "BROWSER",
+    "OG_CARDS",
+    "CORPUS_BUCKET",
+    "READER_DB",
+    "TELEMETRY",
+    "MAILER",
+    "FABRIC_GIT",
+    "ATPROTO_PDS",
+  ]) {
     assert.match(workerCfg, new RegExp(`^(?:binding|name)\\s*=\\s*"${name}"`, "m"), `missing binding ${name}`);
   }
-  for (const key of vars) {
+  for (const key of [
+    "SITE_ORIGIN",
+    "AI_SEARCH_PUBLIC_URL",
+    "CORPUS_AI_SEARCH_INSTANCE",
+    "CORPUS_AI_SEARCH_PUBLIC_URL",
+    "ACCESS_TEAM_DOMAIN",
+    "ACCESS_AUD",
+    "FABRIC_ACCESS_AUD",
+    "GITHUB_CLIENT_ID",
+    "SITE_AUTHOR_IDENTITIES",
+    "ACTIVITYPUB_USERNAME",
+  ]) {
     assert.match(workerCfg, new RegExp(`^${key}\\s*=`, "m"), `missing var ${key}`);
   }
+  assert.match(workerCfg, /^main\s*=\s*"src\/worker\.js"$/m);
   assert.match(workerCfg, /^run_worker_first\s*=\s*true$/m);
+  assert.match(workerCfg, /^workers_dev\s*=\s*false$/m);
+  assert.match(workerCfg, /pattern\s*=\s*"aifoc\.us".*custom_domain\s*=\s*true/);
+  assert.match(workerCfg, /^crons\s*=\s*\["\*\/15 \* \* \* \*"\]$/m);
   assert.match(workerCfg, /^compatibility_flags\s*=\s*\[[^\]]*"global_fetch_strictly_public"[^\]]*\]/m);
-  assert.doesNotMatch(workerCfg, /^\[triggers\]/m, "staging Worker must not enable crons while aifocus-cron is active");
 
-  assert.equal(isWritableRepoFile("wrangler.worker.toml"), false);
+  assert.equal(isWritableRepoFile("wrangler.toml"), false);
   assert.equal(isWritableRepoFile("src/worker.js"), false);
   assert.equal(isWritableRepoFile("src/routes.js"), false);
 });

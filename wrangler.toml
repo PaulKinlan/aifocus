@@ -1,13 +1,41 @@
+# Cloudflare Workers with Static Assets configuration for aifoc.us.
+#
+# Deployed automatically by Cloudflare Workers Builds from the `aifocus`
+# Cloudflare Artifacts repository (`main` branch), mirrored two-way with
+# GitHub via `.github/workflows/sync.yml`.
 name = "aifocus"
-pages_build_output_dir = "public"
-# quickAction() on the Browser Run binding needs 2026-03-24 or later. Set
-# here for the first time on 2026-10-31; before this the project used the
-# date chosen in the Pages dashboard.
+main = "src/worker.js"
 compatibility_date = "2026-10-01"
-# Allow global fetch() from Pages Functions to reach Fabric Reply-To webhooks
-# hosted on other Workers/Custom Domains in the same Cloudflare account
-# (e.g. chaos-relay.com) via public routing instead of failing with Error 1042.
+# Allow global fetch() to reach Fabric Reply-To webhooks hosted on other
+# Workers/Custom Domains in the same Cloudflare account (e.g. chaos-relay.com)
+# via public routing instead of failing with Error 1042.
 compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "aifoc.us", custom_domain = true }
+]
+
+# In-process scheduled jobs (bluesky-autopost, bluesky-check, activitypub-deliver),
+# replacing the retired standalone `aifocus-cron` Worker.
+[triggers]
+crons = ["*/15 * * * *"]
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
 
 # Workers AI binding. Used by functions/api/search.js to query the
 # `aifocus-search` AI Search instance through env.AI.autorag().
@@ -61,7 +89,7 @@ ACCESS_AUD = "ec612dc0cd7268f2a7a54e660cf1d0308cfc64f5b3077f166c9956b3f88dbc99"
 FABRIC_ACCESS_AUD = "51d7a82836d50f97b5f7e3ce00159e5f77cac92e259d1b6a9f3ebb3d1a0e8af8"
 
 # GitHub OAuth app for reader sign-in (functions/_lib/providers/github.js).
-# The client id is public; GITHUB_CLIENT_SECRET is a Pages secret.
+# The client id is public; GITHUB_CLIENT_SECRET is a Worker secret.
 GITHUB_CLIENT_ID = "Ov23liGZGUiFun4eOoDD"
 
 # The site author's sign-in identities, as "<provider>:<provider_id>" pairs
@@ -76,7 +104,6 @@ SITE_AUTHOR_IDENTITIES = "github:45510"
 # ACTIVITYPUB_ALIASES (comma separated) so they keep resolving.
 ACTIVITYPUB_USERNAME = "blog"
 
-
 # What the site's own code records: errors, agent activity and browser reports
 # (functions/_lib/telemetry.js, docs/observability.md). Cloudflare creates the
 # dataset at the first write and keeps rows for three months.
@@ -85,23 +112,20 @@ binding = "TELEMETRY"
 dataset = "aifocus_events"
 
 # New-comment alerts (functions/_lib/notify.js). The aifocus-mailer Worker
-# (workers/mailer) holds the Email Service send_email binding, which Pages
-# Functions cannot use, and the recipient secret. Deploy it before this
-# binding so Pages can resolve it.
+# (workers/mailer) holds the Email Service send_email binding and the recipient
+# secret. Deploy it before this binding so the Worker can resolve it.
 [[services]]
 binding = "MAILER"
 service = "aifocus-mailer"
 
-# Cloudflare Artifacts Git mirror (workers/git). Pages Functions cannot hold
-# an `artifacts` binding directly, so aifocus-git owns the `aifocus` Artifacts
-# repository and serves /_fabric/git/*. Deploy workers/git before deploying Pages.
+# Cloudflare Artifacts Git mirror (workers/git). aifocus-git owns the `aifocus`
+# Artifacts repository and serves /_fabric/git/*.
 [[services]]
 binding = "FABRIC_GIT"
 service = "aifocus-git"
 
-# Self-hosted did:web ATProto micro-PDS (workers/pds). Pages Functions cannot
-# export Durable Object classes directly, so aifocus-pds owns AtprotoPds and
-# Pages binds to it here. Deploy workers/pds first.
+# Self-hosted did:web ATProto micro-PDS (workers/pds). aifocus-pds owns
+# AtprotoPds and the root Worker binds to it here. Deploy workers/pds first.
 [[durable_objects.bindings]]
 name = "ATPROTO_PDS"
 class_name = "AtprotoPds"
