@@ -12,7 +12,7 @@
 // text in it (see renderCounts), so a count never sits inside a word. Those
 // elements are marked data-reader-ui and skipped by the text index.
 
-import { quotePatternFor } from "./quote-pattern.js";
+import { findFallbackSpan, quotePatternFor } from "./quote-pattern.js";
 import { blockQuote, countLabel, mergeRuns, snapToWords } from "./highlight-runs.js";
 import { safeHref, safeImgSrc, safePostPath } from "./safe-href.js";
 import { signInControls, takeSignInResult } from "./signin.js";
@@ -378,6 +378,13 @@ const rangeFor = (index, span) => {
 const findRange = (index, quote) => {
   const span = findSpan(index, quote);
   return span ? rangeFor(index, span) : null;
+};
+
+const findNoteAnchor = (index, quote) => {
+  const exact = findSpan(index, quote);
+  if (exact) return { span: exact, edited: false };
+  const fallback = findFallbackSpan(index.text, quote);
+  return fallback ? { span: fallback, edited: true } : null;
 };
 
 // A Text Fragment link (#:~:text=) that opens the post scrolled to the quote.
@@ -807,7 +814,7 @@ const renderMarginReplyForm = (targetItem, hostMeta, relayout) => {
   return form;
 };
 
-const renderMarginMeta = (item, relayout) => {
+const renderMarginMeta = (item, relayout, edited = false) => {
   const meta = document.createElement("p");
   meta.className = "reader-meta";
   meta.append(renderWho(item, "Anonymous reader"));
@@ -822,6 +829,12 @@ const renderMarginMeta = (item, relayout) => {
     agentBadge.className = "reader-badge";
     agentBadge.textContent = "Agent";
     meta.append(agentBadge);
+  }
+  if (edited) {
+    const editedBadge = document.createElement("span");
+    editedBadge.className = "reader-badge";
+    editedBadge.textContent = "Passage edited";
+    meta.append(editedBadge);
   }
   if (item.mine && STATUS_LABELS[item.status]) {
     const badge = document.createElement("span");
@@ -863,14 +876,14 @@ const renderMarginReply = (reply, relayout) => {
   return li;
 };
 
-const renderMarginNote = (note, relayout) => {
+const renderMarginNote = (note, relayout, edited = false) => {
   const item = document.createElement("li");
   item.className = "reader-margin-note-item";
   const quote = document.createElement("blockquote");
   quote.textContent = shorten(note.quote.exact, 90);
   const body = document.createElement("p");
   renderTextWithMentions(body, note.body);
-  item.append(quote, body, renderMarginMeta(note, relayout));
+  item.append(quote, body, renderMarginMeta(note, relayout, edited));
   if (note.replies?.length) {
     const replies = document.createElement("ol");
     replies.className = "reader-margin-replies";
@@ -896,11 +909,12 @@ const renderMarginNotes = () => {
   const index = buildTextIndex();
   const groups = new Map();
   for (const note of state.notes) {
-    const range = note.quote && findRange(index, note.quote);
+    const anchor = note.quote && findNoteAnchor(index, note.quote);
+    const range = anchor && rangeFor(index, anchor.span);
     const block = range && blockFor(range);
     if (!block) continue;
     if (!groups.has(block)) groups.set(block, []);
-    groups.get(block).push(note);
+    groups.get(block).push({ note, edited: Boolean(anchor.edited) });
   }
   if (groups.size === 0) {
     content.classList.remove("reader-has-margin-notes");
@@ -929,20 +943,20 @@ const renderMarginNotes = () => {
   };
   marginRelayout = relayout;
 
-  for (const [block, notes] of ordered) {
+  for (const [block, noteEntries] of ordered) {
     const aside = document.createElement("aside");
     aside.className = "reader-margin-notes";
     aside.dataset.readerUi = "";
-    aside.setAttribute("aria-label", notes.length === 1 ? "Note on this passage" : `${notes.length} notes on this passage`);
+    aside.setAttribute("aria-label", noteEntries.length === 1 ? "Note on this passage" : `${noteEntries.length} notes on this passage`);
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    const replyCount = notes.reduce((n, note) => n + (note.replies?.length || 0), 0);
+    const replyCount = noteEntries.reduce((n, entry) => n + (entry.note.replies?.length || 0), 0);
     summary.textContent =
-      notes.length === 1
+      noteEntries.length === 1
         ? replyCount ? `1 note (${replyCount} ${replyCount === 1 ? "reply" : "replies"})` : "1 note"
-        : `${notes.length} notes`;
+        : `${noteEntries.length} notes`;
     const list = document.createElement("ul");
-    list.append(...notes.map((n) => renderMarginNote(n, relayout)));
+    list.append(...noteEntries.map((entry) => renderMarginNote(entry.note, relayout, entry.edited)));
     details.append(summary, list);
     aside.append(details);
     if (wide) {

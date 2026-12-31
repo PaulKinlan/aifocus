@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { QUOTE_PATTERN_LIMIT, quotePatternFor } from "../assets/js/quote-pattern.js";
+import { QUOTE_PATTERN_LIMIT, findFallbackSpan, quotePatternFor } from "../assets/js/quote-pattern.js";
 
 const firstWord = (text) => [...text.matchAll(quotePatternFor("one two three"))][0]?.[0] ?? null;
 
@@ -57,4 +57,44 @@ test("the cache is bounded and evicts the oldest entry", () => {
 
 test("patterns match the quote they were built for", () => {
   assert.equal(firstWord("xx one two three yy"), "one two three");
+});
+
+test("findFallbackSpan re-anchors edited quotes via prefix/suffix or partial exact match", () => {
+  const revised =
+    "1. This blog supports Fabric - go to aifoc.us/_fabric and you can see how to pair your agent too. Malleability and authorization are orthogonal: on this site it's my voice so I retain control, while it has Git built directly into the site.";
+  const span = findFallbackSpan(revised, {
+    exact: "not completely malleable",
+    prefix: "ur agent too. While the site is",
+    suffix: "(I retain control after all), i",
+  });
+  assert.ok(span, "expected fallback anchor for edited quote");
+  assert.match(revised.slice(span.start, span.end), /agent too/i);
+
+  // Prefers a nearby prefix+suffix pair over an isolated earlier match.
+  const multi =
+    "intro alpha beta gamma filler far away ".repeat(15) +
+    "real intro alpha beta gamma EDITED omega psi chi end";
+  const pairSpan = findFallbackSpan(multi, {
+    exact: "original phrase",
+    prefix: "alpha beta gamma",
+    suffix: "omega psi chi",
+  });
+  assert.ok(pairSpan);
+  assert.ok(pairSpan.start > 400, "expected anchor near matching suffix, not isolated first match");
+
+  // Falls back to a >=3-word chunk of quote.exact when prefix & suffix are gone.
+  const exactOnly = findFallbackSpan("completely rewritten text with shared long middle words here now", {
+    exact: "changed start shared long middle words changed end",
+    prefix: "nothing matches here",
+    suffix: "nor anything here",
+  });
+  assert.ok(exactOnly);
+  assert.equal(exactOnly && "completely rewritten text with shared long middle words here now".slice(exactOnly.start, exactOnly.end), "shared long middle words");
+
+  // Short words alone do not produce false anchors.
+  assert.equal(findFallbackSpan("some completely unrelated paragraph text", {
+    exact: "no",
+    prefix: "a b c",
+    suffix: "d e",
+  }), null);
 });
