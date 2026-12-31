@@ -197,11 +197,19 @@ test("hugo -D build publishes /fabric/ unlisted while omitting it from public li
   const fabricHtml = fs.readFileSync(path.join(pubDir, "fabric", "index.html"), "utf8");
   assert.match(fabricHtml, /name=robots content="noindex, nofollow"|name="robots" content="noindex, nofollow"/);
   assert.match(fabricHtml, /Unlisted draft/);
+  assert.match(fabricHtml, /not yet public/);
+  assert.match(fabricHtml, /not intended for sharing/);
+  const bannerIdx = fabricHtml.indexOf("draft-banner");
+  const contentIdx = fabricHtml.indexOf("e-content");
+  assert.ok(bannerIdx !== -1 && contentIdx !== -1 && bannerIdx < contentIdx, "draft banner renders above article body");
   assert.match(fabricHtml, /id=reader|id="reader"/);
   assert.doesNotMatch(fabricHtml, /site\.standard\.document/);
   assert.doesNotMatch(fabricHtml, /subscribe-strip/);
 
   const fabricMd = fs.readFileSync(path.join(pubDir, "fabric", "index.md"), "utf8");
+  assert.match(fabricMd, /Unlisted draft/);
+  assert.match(fabricMd, /not yet public/);
+  assert.match(fabricMd, /not intended for sharing/);
   assert.match(fabricMd, /^Source: content\/posts\/fabric\.md \(/m);
 
   for (const rel of [

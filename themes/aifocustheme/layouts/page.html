@@ -28,7 +28,9 @@
     {{- end }}
   </div>
 
-  {{ if and (eq .Type "posts") (not $isDraft) }}
+  {{ if $isDraft }}
+  <p class="draft-banner" role="note"><strong>Unlisted draft</strong> — this post is a work in progress, not yet public, and not intended for sharing.</p>
+  {{ else if eq .Type "posts" }}
   <div class="subscribe-strip" role="region" aria-label="Newsletter signup">
     <p class="subscribe-strip-copy">Get new essays &amp; browser demos by email (1–2×/mo).</p>
     {{ partial "subscribe.html" (dict "id" "post-top" "label" "Subscribe to the AI Focus newsletter (top of essay)" "tag" (printf "post:%s:top" (.Slug | default .File.ContentBaseName)) "compact" true) }}
@@ -40,9 +42,7 @@
   </div>
   {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
 </article>
-{{ if $isDraft }}
-<p class="draft-banner" role="note"><strong>Unlisted draft</strong> — not indexed or listed publicly. Anyone with this link can read, comment, or suggest edits.</p>
-{{ else }}
+{{ if not $isDraft }}
 <section class="subscribe-callout" aria-labelledby="subscribe-heading-post-bottom">
   <h2 id="subscribe-heading-post-bottom" class="subscribe-callout-badge">AI Focus Newsletter</h2>
   <p class="subscribe-callout-copy">Essays and runnable browser experiments on how AI is changing the web, sent 1–2× a month with behind-the-scenes notes.</p>
