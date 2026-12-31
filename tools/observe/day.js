@@ -177,7 +177,7 @@ async () => {
   };
 
   const from = now - DAY;
-  const [messages, pulls, agents, comments, reactions, accounts, adminActions, ogHooks] = await Promise.all([
+  const [messages, pulls, agents, comments, reactions, accounts, adminActions] = await Promise.all([
     sql("inbox", `SELECT m.thread_id, t.scope, t.source_type, t.author_agent_name, t.author_user_id IS NOT NULL AS signed_in,
         m.role, m.created_at, substr(m.body, 1, 700) AS body
       FROM fabric_inbox_messages m JOIN fabric_inbox_threads t ON t.id = m.thread_id
@@ -189,13 +189,9 @@ async () => {
     sql("reactions", "SELECT COUNT(*) AS new FROM reactions WHERE created_at > ?", from),
     sql("accounts", "SELECT COUNT(*) AS new FROM users WHERE created_at > ?", from),
     sql("admin actions", "SELECT action, COUNT(*) AS count FROM admin_actions WHERE created_at > ? GROUP BY action", from),
-    // An OG card asks the model for its hook only when none is stored yet, and
-    // most card requests are served from storage, so the hook rows are the
-    // record of those calls, not the requests.
-    sql("og hooks", "SELECT strftime('%Y-%m-%d %H', updated_at / 1000, 'unixepoch') AS hr, COUNT(*) AS n FROM og_hooks WHERE source = 'ai' AND updated_at > ? GROUP BY hr", from),
   ]);
 
-  const [requests, agentCalls, logged, browser, loggedBefore, browserBefore, modelRoutes] = await Promise.all([
+  const [requests, agentCalls, logged, browser, loggedBefore, browserBefore, modelRoutes, ogHooks] = await Promise.all([
     events("requests", `SELECT blob3 AS route, blob4 AS method, blob5 AS client, blob6 AS name, double1 AS status,
         SUM(_sample_interval) AS count, quantileWeighted(0.95)(double2, _sample_interval) AS p95,
         toUnixTimestamp(MIN(timestamp)) AS first
@@ -216,14 +212,20 @@ async () => {
       FROM aifocus_events WHERE index1 = 'log' AND ${before} GROUP BY name LIMIT 500`),
     events("browser before", `SELECT blob6 AS name, SUM(_sample_interval) AS count
       FROM aifocus_events WHERE index1 = 'browser' AND ${before} GROUP BY name LIMIT 500`),
-    // The requests of this site that can call a model, per hour, to attribute
-    // account-wide model errors: the archive answer (/api/ask, AI Search) and
-    // reader notes (Llama Guard). Inbox replies are the `agent` rows, which
-    // carry the outcome; OG hook generation is in D1 (og_hooks, below).
-    events("model routes", `SELECT toStartOfHour(timestamp) AS hr, blob3 AS route, SUM(_sample_interval) AS count
+    // The requests that can reach a model, per hour, to attribute account-wide
+    // model errors: /api/ask and reader notes call the model on every POST; an
+    // inbox or pull request post and an OG card render reach it only sometimes.
+    // A card served from storage (X-Og-Card "stored") never does. Inbox replies
+    // and screened pull requests are the `agent` rows, written after the call,
+    // and each OG hook generation writes an `event` row named "og hook" with its
+    // outcome (functions/_lib/og.js).
+    events("model routes", `SELECT toStartOfHour(timestamp) AS hr, blob3 AS route, blob6 AS name, SUM(_sample_interval) AS count
       FROM aifocus_events WHERE index1 = 'request' AND ${recent}
-        AND blob3 IN ('/api/ask', '/api/reader/annotations') AND blob4 = 'POST'
-      GROUP BY hr, route ORDER BY count DESC LIMIT 500`),
+        AND (blob3 LIKE '/og/%' OR (blob4 = 'POST' AND (blob3 IN ('/api/ask', '/api/reader/annotations', '/_fabric/pull-requests') OR blob3 LIKE '/_fabric/inbox%')))
+      GROUP BY hr, route, name ORDER BY count DESC LIMIT 500`),
+    events("og hooks", `SELECT toStartOfHour(timestamp) AS hr, blob7 AS outcome, SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 = 'event' AND blob6 = 'og hook' AND ${recent}
+      GROUP BY hr, outcome ORDER BY count DESC LIMIT 200`),
   ]);
 
   // Adds up rows that share a key, largest first.
@@ -269,34 +271,107 @@ async () => {
   for (const line of tally(await workerLogs, (r) => r.text)) look.push(`worker log: ${line}`);
   // Error 0 is success. Workers AI is counted for the whole account, so each
   // error is attributed with what this site did in the hours it was counted
-  // in: inbox replies (the `agent` rows named inbox*, and how many of them did
-  // not get the main model's answer), asks, reader notes and OG hooks. With
-  // nothing, the calls were another site's in the account.
+  // in. Recorded calls: the `agent` rows named inbox* (and how many of them did
+  // not get the main model's answer) or "pull request" with a screened note
+  // (and how many screenings failed), POST /api/ask, POST /api/reader/annotations
+  // and the "og hook" event rows (and how many failed). Requests that reach the
+  // model only sometimes (an OG card, whose hook may be stored; an inbox or
+  // pull request post without its agent row, or without a note to screen)
+  // qualify the line instead of settling it, and a failed source makes it
+  // incomplete: only with no such request and every source answering is the
+  // call another site's.
   const MODEL_ROUTES = [[/^\/api\/ask$/, "asks"], [/^\/api\/reader\/annotations$/, "reader notes"]];
   const hourOf = (time) => String(time).replace("T", " ").slice(0, 13);
-  const siteModelCalls = (hours) => {
+  const siteModelCalls = (hours, failedSources) => {
     const keys = hours.map(hourOf);
     const inHours = (time) => keys.includes(hourOf(time));
-    const counts = { "inbox replies": 0, asks: 0, "reader notes": 0, "og hooks": 0 };
-    let fellBack = 0;
+    const perHour = new Map(keys.map((key) => [key, {}]));
+    const add = (key, field, n = 1) => {
+      const counts = perHour.get(key);
+      counts[field] = (counts[field] ?? 0) + n;
+    };
     for (const row of agentCalls ?? []) {
-      if (!row.name.startsWith("inbox") || row.outcome === "daily limit reached" || !inHours(row.timestamp)) continue;
-      counts["inbox replies"] += row.count ?? 1;
-      if (row.outcome !== "main model") fellBack += row.count ?? 1;
+      if (!inHours(row.timestamp)) continue;
+      const key = hourOf(row.timestamp);
+      if (row.name.startsWith("inbox")) {
+        add(key, "inbox rows", row.count ?? 1);
+        if (row.outcome !== "daily limit reached") add(key, "inbox replies", row.count ?? 1);
+        if (row.outcome !== "main model" && row.outcome !== "daily limit reached") add(key, "fell back", row.count ?? 1);
+      } else if (row.name === "pull request") {
+        add(key, "pull request rows", row.count ?? 1);
+        // The row's detail says whether a note was screened (rows from before
+        // it did are counted as screened: over-attributing is the safe side).
+        let screened = true;
+        try {
+          screened = JSON.parse(row.detail)?.screened !== false;
+        } catch {
+          screened = true;
+        }
+        if (screened) {
+          add(key, "screened pull requests", row.count ?? 1);
+          if (row.outcome === "error") add(key, "failed screenings", row.count ?? 1);
+        } else {
+          add(key, "unscreened pull request posts", row.count ?? 1);
+        }
+      }
+    }
+    for (const row of ogHooks ?? []) {
+      if (!inHours(row.hr)) continue;
+      add(hourOf(row.hr), "og hooks", row.count);
+      if (row.outcome === "error") add(hourOf(row.hr), "failed og hooks", row.count);
     }
     for (const row of modelRoutes ?? []) {
       if (!inHours(row.hr)) continue;
+      const key = hourOf(row.hr);
       const family = MODEL_ROUTES.find(([pattern]) => pattern.test(row.route))?.[1];
-      if (family) counts[family] += row.count;
+      if (family) add(key, family, row.count);
+      else if (row.route.startsWith("/og/") && row.name !== "stored") add(key, "og cards", row.count);
+      else if (row.route.startsWith("/_fabric/inbox")) add(key, "inbox posts", row.count);
+      else if (row.route === "/_fabric/pull-requests") add(key, "pull request posts", row.count);
     }
-    for (const row of ogHooks ?? []) if (inHours(row.hr)) counts["og hooks"] += Number(row.n) || 0;
-    const parts = Object.entries(counts).filter(([, n]) => n > 0)
-      .map(([name, n]) => `${n} ${name}${name === "inbox replies" && fellBack ? ` (${fellBack} fell back)` : ""}`);
-    return parts.length ? `this site in those hours: ${parts.join(", ")}` : "nothing on this site in those hours called a model";
+    const recorded = new Map();
+    const possible = new Map();
+    const bump = (map, field, n) => map.set(field, (map.get(field) ?? 0) + n);
+    for (const counts of perHour.values()) {
+      for (const field of ["inbox replies", "fell back", "screened pull requests", "failed screenings", "asks", "reader notes", "og hooks", "failed og hooks"]) {
+        if (counts[field]) bump(recorded, field, counts[field]);
+      }
+      if (!counts["inbox rows"] && counts["inbox posts"]) bump(possible, "inbox posts without an agent row", counts["inbox posts"]);
+      if (!counts["pull request rows"] && counts["pull request posts"]) bump(possible, "pull request posts without an agent row", counts["pull request posts"]);
+      if (counts["unscreened pull request posts"]) bump(possible, "pull request posts without a screening", counts["unscreened pull request posts"]);
+      if ((counts["og cards"] ?? 0) > (counts["og hooks"] ?? 0)) bump(possible, "og card requests without a hook record", counts["og cards"] - (counts["og hooks"] ?? 0));
+    }
+    // [plural, singular, the failed count's field, how the failed count is worded]
+    const RECORDED = [
+      ["inbox replies", "inbox reply", "fell back", "fell back"],
+      ["screened pull requests", "screened pull request", "failed screenings", "failed"],
+      ["asks", "ask"], ["reader notes", "reader note"],
+      ["og hooks", "og hook", "failed og hooks", "failed"],
+    ];
+    const SINGULAR = {
+      "inbox posts without an agent row": "inbox post without an agent row",
+      "pull request posts without an agent row": "pull request post without an agent row",
+      "pull request posts without a screening": "pull request post without a screening",
+      "og card requests without a hook record": "og card request without a hook record",
+    };
+    const counted = (n, plural, singular = SINGULAR[plural]) => `${n} ${n === 1 ? singular : plural}`;
+    const recordedParts = RECORDED.filter(([field]) => recorded.has(field)).map(([field, singular, failedField, label]) =>
+      `${counted(recorded.get(field), field, singular)}${failedField && recorded.get(failedField) ? ` (${recorded.get(failedField)} ${label})` : ""}`);
+    const possibleParts = [...possible].map(([field, n]) => counted(n, field));
+    let note;
+    if (recordedParts.length) note = `this site in those hours: ${recordedParts.join(", ")}`;
+    else if (possibleParts.length) note = `no recorded model call on this site in those hours (${possibleParts.join(", ")})`;
+    else if (!failedSources.length) note = "nothing on this site in those hours called a model";
+    else note = "no recorded model call on this site in those hours";
+    if (failedSources.length) note = recordedParts.length ? `${note}; incomplete: ${failedSources.join(", ")} failed` : `attribution incomplete, ${failedSources.join(", ")} failed: ${note}`;
+    return note;
   };
   const modelKey = (r) => `${r.errorCode} ${r.modelId}`;
+  // A source that failed answered null (attempt), and is in `problems`.
+  const failedSources = [["events agents", agentCalls], ["events model routes", modelRoutes], ["events og hooks", ogHooks]]
+    .filter(([, rows]) => rows === null).map(([name]) => name);
   for (const row of models) {
-    if (row.errorCode) add("model", `error ${row.errorCode} from ${row.modelId}`, row.count, seen(inferenceBefore, modelKey, modelKey(row)), siteModelCalls(row.hours));
+    if (row.errorCode) add("model", `error ${row.errorCode} from ${row.modelId}`, row.count, seen(inferenceBefore, modelKey, modelKey(row)), siteModelCalls(row.hours, failedSources));
   }
   for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
   // aifocus-cron calls each of these every 15 minutes, 96 times a day. Cloudflare
