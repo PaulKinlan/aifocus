@@ -149,7 +149,10 @@ export const telemetry = () => async (request, { env, url }, next) => {
     const response = await next();
     const markdown = response.headers.has("x-markdown-tokens");
     if (url.pathname !== REPORTS_PATH && (markdown || response.status >= 500 || DYNAMIC.test(url.pathname))) {
-      record(env, "request", { ...base(), status: response.status, name: markdown ? "markdown" : "" });
+      // An OG card's X-Og-Card value says whether it came from storage or was
+      // rendered, which is the only OG path that may call a model (gh#181).
+      const card = url.pathname.startsWith("/og/") ? response.headers.get("X-Og-Card") : null;
+      record(env, "request", { ...base(), status: response.status, name: markdown ? "markdown" : card ?? "" });
     }
     return response;
   } catch (err) {

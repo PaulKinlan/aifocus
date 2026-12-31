@@ -9,7 +9,11 @@
 //   2. Return the PNG from R2 (env.OG_CARDS) when one exists for that version.
 //   3. Otherwise get the hook line: a share_hook front-matter value is already
 //      in the page; else the og_hooks row in D1 (written from /admin/ or by an
-//      earlier render); else ask Workers AI for one and store it.
+//      earlier render); else ask Workers AI for one and store it. Each attempt
+//      writes an `event` row named "og hook" with its outcome (stored, not
+//      stored, empty, error): a failed generation leaves nothing in D1 or R2,
+//      and the daily report reads these rows to tell this site's model calls
+//      from another site's (docs/observability.md, Model errors).
 //   4. Screenshot the filled-in page with Browser Run (env.BROWSER), store the
 //      PNG in R2 and return it.
 //
@@ -19,6 +23,7 @@
 import { hashIp, UNKNOWN_IP_BUCKET } from "./reader.js";
 import { SECURITY_HEADERS, applySecurityHeaders } from "./headers.js";
 import { escapeHtml } from "./html.js";
+import { record, redact } from "./telemetry.js";
 
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
@@ -152,23 +157,33 @@ export async function generateHook(env, title, markdown) {
 // Returns { hook, stored }: the hook to print (the saved row wins over the
 // generated text) and whether it is durable, so the PNG may be kept in R2.
 export async function generateAndSaveHook(env, origin, pagePath, html) {
+  const done = (outcome, detail = "") =>
+    record(env, "event", { route: pagePath, name: "og hook", outcome, detail });
   try {
     const md = await env.ASSETS.fetch(new Request(new URL(`${pagePath}index.md`, origin)));
     const markdown = md.ok ? await md.text() : "";
     const hook = await generateHook(env, cardTitle(html), markdown);
-    if (!hook) return { hook: "", stored: false };
+    if (!hook) {
+      done("empty");
+      return { hook: "", stored: false };
+    }
     // Keep the generated hook for this render even if it cannot be saved; the
     // PNG is only stored once the hook is, so the two never disagree.
     try {
       await writeHook(env.READER_DB, pagePath, hook, "ai", env.OG_HOOK_MODEL || DEFAULT_HOOK_MODEL);
       const row = await env.READER_DB.prepare("SELECT hook FROM og_hooks WHERE path = ?").bind(pagePath).first();
-      if (row?.hook) return { hook: row.hook, stored: true };
+      if (row?.hook) {
+        done("stored");
+        return { hook: row.hook, stored: true };
+      }
     } catch (err) {
       console.error("og hook write", pagePath, err?.message || err);
     }
+    done("not stored");
     return { hook, stored: false };
   } catch (err) {
     console.error("og hook", pagePath, err?.message || err);
+    done("error", redact(err?.message || err));
     return { hook: "", stored: false };
   }
 }
