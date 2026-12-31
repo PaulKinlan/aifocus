@@ -11,8 +11,14 @@ import {
 import { executeInboxTool } from "../functions/_lib/fabric/grounding.js";
 import { isPublishedPage, loadPostText } from "../functions/_lib/reader.js";
 import { onRequestGet as editorGet, onRequestPost as editorPost } from "../functions/api/editor.js";
+import {
+  handleDraftsPost,
+  onRequestGet as adminDraftsGet,
+} from "../functions/api/admin/drafts.js";
+import { resetAccessCache } from "../functions/_lib/access.js";
 import { SESSION_COOKIE, createSession, upsertIdentity } from "../functions/_lib/auth.js";
 import { createD1 } from "./helpers/d1.mjs";
+import { AUD, TEAM, makeSigner } from "./helpers/reader-fixtures.mjs";
 import {
   handleGitRequest,
   parseBasicPassword,
@@ -383,4 +389,175 @@ test("/_fabric advertises git when FABRIC_GIT is bound and proxies /_fabric/git/
     request: new Request("https://aifoc.us/_fabric/git/config"),
   });
   assert.equal(badProxy.status, 404);
+});
+
+test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo drafts, and opens PRs for create/stage/publish", async () => {
+  resetAccessCache();
+  const { sign, fetchImpl: jwksFetch } = await makeSigner();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = jwksFetch;
+  try {
+    const postDraftPath = "content/posts/old-draft.md";
+    const postDraftHash = "e".repeat(64);
+    const postDraftSrc = "---\ntitle: \"old draft\"\ndescription: \"WIP\"\ndate: 2026-12-01\ndraft: true\n---\n\nBody.\n";
+    const pubPostPath = "content/posts/published.md";
+    const pubPostHash = "f".repeat(64);
+    const pubPostSrc = "---\ntitle: \"published\"\ndate: 2026-12-02\ndraft: false\n---\n\nLive.\n";
+
+    const manifest = {
+      version: "abc1234",
+      commit: "c".repeat(40),
+      scopes: {},
+      files: {
+        [DRAFT_PATH]: DRAFT_HASH,
+        [postDraftPath]: postDraftHash,
+        [pubPostPath]: pubPostHash,
+      },
+    };
+    const assetsMap = {
+      "/_fabric-manifest.json": JSON.stringify(manifest),
+      [`/_fabric-src/${DRAFT_HASH}.txt`]: DRAFT_SOURCE,
+      [`/_fabric-src/${postDraftHash}.txt`]: postDraftSrc,
+      [`/_fabric-src/${pubPostHash}.txt`]: pubPostSrc,
+      "/drafts/my-idea/index.md": "# my idea",
+    };
+    const db = createD1([
+      "migrations/0001_reader.sql",
+      "migrations/0009_admin_actions.sql",
+      "migrations/0018_fabric.sql",
+      "migrations/0019_fabric_webhook_secret.sql",
+      "migrations/0020_fabric_pr_followup.sql",
+    ]);
+    const env = {
+      ACCESS_TEAM_DOMAIN: TEAM,
+      ACCESS_AUD: AUD,
+      READER_DB: db,
+      GITHUB_PR_TOKEN: "gh-tok",
+      ASSETS: {
+        async fetch(req) {
+          const p = new URL(req.url).pathname;
+          return Object.hasOwn(assetsMap, p)
+            ? new Response(assetsMap[p], { status: 200 })
+            : new Response("no", { status: 404 });
+        },
+      },
+    };
+    const token = await sign({
+      aud: AUD,
+      iss: `https://${TEAM}`,
+      exp: Math.floor(Date.now() / 1000) + 600,
+      email: "paul@aifoc.us",
+    });
+    const auth = { "Cf-Access-Jwt-Assertion": token };
+
+    // Unauthenticated denied
+    assert.equal(
+      (await adminDraftsGet({ request: new Request("https://aifoc.us/api/admin/drafts"), env })).status,
+      403,
+    );
+    assert.equal(
+      (
+        await handleDraftsPost({
+          request: new Request("https://aifoc.us/api/admin/drafts", {
+            method: "POST",
+            headers: { ...auth, Origin: "https://evil.example", "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "create", title: "Nope" }),
+          }),
+          env,
+        })
+      ).status,
+      403,
+    );
+
+    // GET lists unlisted + draft: true repo posts (and excludes draft: false)
+    const listRes = await adminDraftsGet({
+      request: new Request("https://aifoc.us/api/admin/drafts", { headers: auth }),
+      env,
+    });
+    assert.equal(listRes.status, 200);
+    const listData = await listRes.json();
+    assert.equal(listData.unlisted.length, 1);
+    assert.equal(listData.unlisted[0].pathUrl, "/drafts/my-idea/");
+    assert.equal(listData.unlisted[0].built, true);
+    assert.equal(listData.repoDrafts.length, 1);
+    assert.equal(listData.repoDrafts[0].path, postDraftPath);
+
+    const ghCalls = [];
+    const mockGh = async (url, init = {}) => {
+      ghCalls.push({
+        path: new URL(url).pathname,
+        body: init.body ? JSON.parse(init.body) : null,
+      });
+      return Response.json({
+        sha: "a".repeat(40),
+        tree: { sha: "b".repeat(40) },
+        html_url: "https://github.com/PaulKinlan/aifocus/pull/1001",
+      });
+    };
+
+    // Create new unlisted draft
+    const createRes = await handleDraftsPost({
+      request: new Request("https://aifoc.us/api/admin/drafts", {
+        method: "POST",
+        headers: { ...auth, Origin: "https://aifoc.us", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create",
+          title: "Fresh Draft",
+          description: "Quick summary",
+          body: "Opening sentence.",
+        }),
+      }),
+      env,
+      fetchImpl: mockGh,
+    });
+    assert.equal(createRes.status, 201);
+    const created = await createRes.json();
+    assert.equal(created.targetPath, "content/drafts/fresh-draft.md");
+    assert.equal(created.shareUrl, "https://aifoc.us/drafts/fresh-draft/");
+    assert.equal(created.githubPrUrl, "https://github.com/PaulKinlan/aifocus/pull/1001");
+    const createTree = ghCalls.find((c) => c.path.endsWith("/git/trees")).body.tree;
+    assert.equal(createTree[0].path, "content/drafts/fresh-draft.md");
+    assert.match(createTree[0].content, /unlisted: true/);
+    assert.match(createTree[0].content, /draft: false/);
+
+    // Stage content/posts/old-draft.md -> content/drafts/old-draft.md
+    ghCalls.length = 0;
+    const stageRes = await handleDraftsPost({
+      request: new Request("https://aifoc.us/api/admin/drafts", {
+        method: "POST",
+        headers: { ...auth, Origin: "https://aifoc.us", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "stage", path: postDraftPath }),
+      }),
+      env,
+      fetchImpl: mockGh,
+    });
+    assert.equal(stageRes.status, 201);
+    const staged = await stageRes.json();
+    assert.equal(staged.targetPath, "content/drafts/old-draft.md");
+    const stageTree = ghCalls.find((c) => c.path.endsWith("/git/trees")).body.tree;
+    assert.equal(stageTree.find((t) => t.path === postDraftPath).sha, null);
+    const stagedBody = stageTree.find((t) => t.path === "content/drafts/old-draft.md").content;
+    assert.match(stagedBody, /draft: false/);
+    assert.match(stagedBody, /unlisted: true/);
+
+    // Publish content/drafts/my-idea.md -> content/posts/my-idea.md
+    ghCalls.length = 0;
+    const pubRes = await handleDraftsPost({
+      request: new Request("https://aifoc.us/api/admin/drafts", {
+        method: "POST",
+        headers: { ...auth, Origin: "https://aifoc.us", "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "publish", path: DRAFT_PATH }),
+      }),
+      env,
+      fetchImpl: mockGh,
+    });
+    assert.equal(pubRes.status, 201);
+    const pubTree = ghCalls.find((c) => c.path.endsWith("/git/trees")).body.tree;
+    assert.equal(pubTree.find((t) => t.path === DRAFT_PATH).sha, null);
+    const pubBody = pubTree.find((t) => t.path === "content/posts/my-idea.md").content;
+    assert.match(pubBody, /draft: false/);
+    assert.doesNotMatch(pubBody, /unlisted:/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

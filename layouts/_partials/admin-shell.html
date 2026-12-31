@@ -773,6 +773,7 @@ main:has(> .admin-shell) {
       <a href="/admin/og/"{{ if eq $app "og" }} aria-current="page"{{ end }}>Share cards</a>
       <a href="/admin/bluesky/"{{ if eq $app "bluesky" }} aria-current="page"{{ end }}>Bluesky <span class="mod-count" data-count="bluesky"></span></a>
       <a href="/admin/fabric/"{{ if eq $app "fabric" }} aria-current="page"{{ end }}>Fabric <span class="mod-count" data-count="fabric"></span></a>
+      <a href="/admin/drafts/"{{ if eq $app "drafts" }} aria-current="page"{{ end }}>Drafts <span class="mod-count" data-count="drafts"></span></a>
       <a href="/admin/corpus/"{{ if eq $app "corpus" }} aria-current="page"{{ end }}>Context <span class="mod-count" data-count="corpus"></span></a>
     </nav>
     <p class="mod-status" id="mod-status" role="status" aria-live="polite">Loading…</p>
@@ -815,6 +816,10 @@ main:has(> .admin-shell) {
   </div>
   {{- else if eq $app "fabric" }}
   <div class="fab-app" id="mod-fabric"></div>
+  {{- else if eq $app "drafts" }}
+  <div class="admin-content">
+    <div class="mod-narrow" id="mod-drafts"></div>
+  </div>
   {{- else if eq $app "corpus" }}
   <div class="admin-content">
     <div class="mod-narrow" id="mod-corpus"></div>
@@ -828,6 +833,7 @@ main:has(> .admin-shell) {
   "og" "js/admin-og.js"
   "bluesky" "js/admin-bluesky-page.js"
   "fabric" "js/admin-fabric-page.js"
+  "drafts" "js/admin-drafts-page.js"
   "corpus" "js/admin-corpus-page.js"
 }}
 {{- $src := index $scriptMap $app | default "js/admin-page.js" }}

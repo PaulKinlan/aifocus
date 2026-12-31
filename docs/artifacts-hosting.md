@@ -9,6 +9,7 @@ This document covers two parts of the Fabric workflow on `aifoc.us`:
 Place a Markdown file in `content/drafts/<slug>.md` (or run `hugo new drafts/<slug>.md`).
 
 - **URL:** `https://aifoc.us/drafts/<slug>/` (and Markdown sibling `/drafts/<slug>/index.md` or `Accept: text/markdown`).
+- **Private admin listing:** Browse all unlisted drafts (with copyable share links, Markdown links, **Graduate to `/posts/` (PR)**), create new unlisted drafts, and stage existing `content/posts/*.md` (`draft: true`) posts into `content/drafts/` at **`https://aifoc.us/admin/drafts/`** (behind Cloudflare Access).
 - **No public listing:** `content/drafts/_index.md` sets `build.render: never`, `build.list: never`, `sitemap.disable: true`, and `outputs: []` so `/drafts/` returns `404`. Each draft cascades `sitemap.disable: true`, `build.list: never`, `outputs: [html, markdown]`, and `params.unlisted: true`, keeping drafts out of `sitemap.xml`, RSS feeds, `/index.json`, `/latest-post.txt`, `/posts/`, `/authors/`, `/search/`, `/ask/`, OG cards, Bluesky autopost, ActivityPub delivery, and the public Fabric inbox grounding catalog (`DISALLOWED_SITE_PREFIXES` includes `/drafts/`).
 - **No indexing or shared caching:**
   - HTML emits `<meta name="robots" content="noindex, nofollow">`.

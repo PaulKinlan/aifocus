@@ -457,6 +457,7 @@ test("built /admin/ pages satisfy their own script-src 'self': no inline script,
     "../public/admin/og/index.html",
     "../public/admin/bluesky/index.html",
     "../public/admin/fabric/index.html",
+    "../public/admin/drafts/index.html",
   ];
   const existing = pages.map((rel) => path.resolve(here, rel)).filter((f) => fs.existsSync(f));
   if (existing.length === 0) {
