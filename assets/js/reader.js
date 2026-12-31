@@ -899,7 +899,7 @@ const renderMarginNote = (note, relayout, edited = false) => {
 // inserted before <li> inside lists, keeping HTML valid). On narrow windows
 // each follows its block as a collapsed <details> disclosure.
 const renderMarginNotes = () => {
-  for (const old of content.querySelectorAll(".reader-margin-notes")) old.remove();
+  for (const old of content.querySelectorAll(".reader-margin-notes, .reader-gutter-bar")) old.remove();
   openMarginReplyForm = null;
   marginRelayout = () => {};
   if (!state?.notes.length) {
@@ -926,6 +926,20 @@ const renderMarginNotes = () => {
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
   const entries = [];
+  const allDetails = [];
+  const totalNotes = ordered.reduce((n, [, list]) => n + list.length, 0);
+  let gutterBar = null;
+  let toggleAllBtn = null;
+
+  const syncToggleAll = () => {
+    if (!toggleAllBtn) return;
+    const anyOpen = allDetails.some((d) => d.open);
+    toggleAllBtn.setAttribute("aria-expanded", String(anyOpen));
+    toggleAllBtn.textContent = anyOpen
+      ? `Collapse notes (${totalNotes})`
+      : `Expand notes (${totalNotes})`;
+  };
+
   const relayout = () => {
     if (!wide) return;
     const contentTop = content.getBoundingClientRect().top;
@@ -934,7 +948,7 @@ const renderMarginNotes = () => {
       top: Math.max(0, block.getBoundingClientRect().top - contentTop),
       height: aside.offsetHeight,
     }));
-    let lastBottom = -Infinity;
+    let lastBottom = gutterBar ? gutterBar.offsetHeight + 8 : -Infinity;
     for (const { aside, top, height } of boxes) {
       const start = Math.max(top, lastBottom + 10);
       aside.style.top = `${start}px`;
@@ -942,6 +956,23 @@ const renderMarginNotes = () => {
     }
   };
   marginRelayout = relayout;
+
+  if (wide) {
+    gutterBar = document.createElement("div");
+    gutterBar.className = "reader-gutter-bar";
+    gutterBar.dataset.readerUi = "";
+    toggleAllBtn = document.createElement("button");
+    toggleAllBtn.type = "button";
+    toggleAllBtn.className = "reader-gutter-toggle";
+    toggleAllBtn.addEventListener("click", () => {
+      const nextOpen = !allDetails.some((d) => d.open);
+      for (const d of allDetails) d.open = nextOpen;
+      syncToggleAll();
+      relayout();
+    });
+    gutterBar.append(toggleAllBtn);
+    content.append(gutterBar);
+  }
 
   for (const [block, noteEntries] of ordered) {
     const aside = document.createElement("aside");
@@ -951,13 +982,19 @@ const renderMarginNotes = () => {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
     const replyCount = noteEntries.reduce((n, entry) => n + (entry.note.replies?.length || 0), 0);
+    const replyLabel = replyCount ? ` · ${replyCount} ${replyCount === 1 ? "reply" : "replies"}` : "";
     summary.textContent =
       noteEntries.length === 1
-        ? replyCount ? `1 note (${replyCount} ${replyCount === 1 ? "reply" : "replies"})` : "1 note"
-        : `${noteEntries.length} notes`;
+        ? `1 note${replyLabel}`
+        : `${noteEntries.length} notes${replyLabel}`;
     const list = document.createElement("ul");
     list.append(...noteEntries.map((entry) => renderMarginNote(entry.note, relayout, entry.edited)));
     details.append(summary, list);
+    details.addEventListener("toggle", () => {
+      syncToggleAll();
+      relayout();
+    });
+    allDetails.push(details);
     aside.append(details);
     if (wide) {
       details.open = true;
@@ -969,7 +1006,10 @@ const renderMarginNotes = () => {
       block.after(aside);
     }
   }
-  if (wide) relayout();
+  if (wide) {
+    syncToggleAll();
+    relayout();
+  }
 };
 
 const render = () => {

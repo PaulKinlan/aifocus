@@ -348,18 +348,78 @@ const markdownPages = () => async (request, { env, url }, next) => {
   return next();
 };
 
+async function hasApprovedMarginNotes(env, postKey) {
+  const db = env?.READER_DB;
+  if (!db || typeof db.prepare !== "function") return false;
+  try {
+    const row = await db
+      .prepare("SELECT 1 AS ok FROM annotations WHERE post = ? AND status = 'approved' AND type = 'note' LIMIT 1")
+      .bind(postKey)
+      .first();
+    return Boolean(row);
+  } catch {
+    return false;
+  }
+}
+
+async function markMarginNotesHtml(response, headers) {
+  const base = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  if (typeof HTMLRewriter === "function") {
+    return new HTMLRewriter()
+      .on("div.e-content", {
+        element(el) {
+          const cls = el.getAttribute("class") || "";
+          if (!/\breader-has-margin-notes\b/.test(cls)) {
+            el.setAttribute("class", `${cls} reader-has-margin-notes`.trim());
+          }
+        },
+      })
+      .transform(base);
+  }
+  const html = await base.text();
+  const nextHeaders = new Headers(headers);
+  nextHeaders.delete("content-encoding");
+  nextHeaders.delete("content-length");
+  const updated = html.replace(
+    /<div(\s+[^>]*?)class=(?:"([^"]*\be-content\b[^"]*)"|(e-content))(?=[\s>])/i,
+    (match, attrs, quoted, bare) => {
+      const cls = quoted ?? bare ?? "";
+      if (/\breader-has-margin-notes\b/.test(cls)) return match;
+      return `<div${attrs}class="${cls} reader-has-margin-notes"`;
+    },
+  );
+  return new Response(updated, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: nextHeaders,
+  });
+}
+
 const pageHeaders = () => async (request, { env, url }, next) => {
   const response = await next();
   if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
-  if (response.ok && isEssayPath(normalizePath(url.pathname))) {
+  const normalized = normalizePath(url.pathname);
+  const isEssay = response.ok && isEssayPath(normalized);
+  if (isEssay) {
     if (await isDraftPath(env, url.origin, url.pathname)) {
       headers.set("X-Robots-Tag", "noindex, nofollow");
       headers.set("Cache-Control", "no-store");
     }
   }
   if (isSubscribedReturn(request, url)) headers.append("Set-Cookie", subscribedCookie());
+  const contentType = (headers.get("content-type") || "").toLowerCase();
+  if (isEssay && request.method === "GET" && contentType.includes("text/html")) {
+    const postKey = normalized.endsWith("/") ? normalized : `${normalized}/`;
+    if (await hasApprovedMarginNotes(env, postKey)) {
+      return markMarginNotesHtml(response, headers);
+    }
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

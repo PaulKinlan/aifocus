@@ -278,8 +278,11 @@ a one-click handoff prompt.
    threaded inline replies right inside the gutter. */
 /* Reset the theme's `article aside` float, width and striped background. */
 .reader-margin-notes { float: none; width: auto; padding: 0; background: none; margin: .25rem 0 1rem; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: .85rem; line-height: 1.45; color: var(--color); }
-.reader-margin-notes summary { cursor: pointer; color: var(--muted); }
-.reader-margin-notes > details > ul { list-style: none; margin: .5rem 0 0; padding: 0 0 0 .75rem; border-left: 2px solid var(--link); display: grid; gap: .75rem; }
+.reader-margin-notes > details > summary { cursor: pointer; color: var(--muted); font-size: .78rem; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: .3rem; }
+.reader-margin-notes > details > summary::-webkit-details-marker { display: none; }
+.reader-margin-notes > details > summary::before { content: "▸"; font-size: .7rem; transition: transform 120ms ease; }
+.reader-margin-notes > details[open] > summary::before { transform: rotate(90deg); }
+.reader-margin-notes > details > ul { list-style: none; margin: .4rem 0 0; padding: 0 0 0 .75rem; border-left: 2px solid var(--link); display: grid; gap: .75rem; }
 .reader-margin-note-item { margin: 0; }
 .reader-margin-notes blockquote { margin: 0 0 .25rem; padding: 0; border: 0; color: var(--muted); font-style: italic; font-size: .82rem; }
 .reader-margin-notes p { margin: 0 0 .25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -293,8 +296,9 @@ a one-click handoff prompt.
 .reader-margin-reply-actions button { min-height: 0; padding: .2rem .55rem; font-size: .78rem; }
 .e-content.reader-has-margin-notes { position: relative; }
 .reader-has-margin-notes .reader-margin-notes { position: absolute; left: calc(100% + 1.5rem); width: 17rem; margin: 0; }
-.reader-has-margin-notes .reader-margin-notes summary { display: none; }
-.reader-has-margin-notes .reader-margin-notes > details > ul { margin-top: 0; }
+.reader-gutter-bar { position: absolute; top: 0; left: calc(100% + 1.5rem); width: 17rem; display: flex; align-items: center; justify-content: flex-start; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.reader-gutter-toggle { min-height: 0; padding: .15rem .55rem; font-size: .76rem; line-height: 1.35; border: 1px solid var(--control-line); border-radius: 999px; background: var(--control-bg); color: var(--muted); cursor: pointer; }
+.reader-gutter-toggle:hover, .reader-gutter-toggle:focus-visible { color: var(--color); border-color: var(--link); background: var(--control-bg-hover); }
 @media (min-width: 1040px) {
   main:has(.e-content.reader-has-margin-notes) {
     margin-left: max(1.75rem, calc(50vw - 350px - 9rem));

@@ -813,3 +813,64 @@ test("RESERVED_ROOTS: covers every reserved route across content, static, functi
     }
   }
 });
+
+test("pageHeaders reserves the right margin gutter only for essays with approved notes", async () => {
+  const makeDb = (hasNote) => ({
+    prepare(sql) {
+      assert.match(sql, /FROM annotations WHERE post = \? AND status = 'approved' AND type = 'note' LIMIT 1/);
+      return {
+        bind(postKey) {
+          return {
+            async first() {
+              return hasNote && postKey === "/fabric/" ? { ok: 1 } : null;
+            },
+          };
+        },
+      };
+    },
+  });
+  const makeAssets = () => ({
+    async fetch(req) {
+      if (new URL(req.url).pathname === "/_fabric-drafts.json") {
+        return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      return new Response("not found", { status: 404 });
+    },
+  });
+
+  // Minified unquoted class=e-content with approved note -> gets reader-has-margin-notes
+  const withNoteMin = await onRequest({
+    request: new Request("https://aifoc.us/fabric/"),
+    env: { READER_DB: makeDb(true), ASSETS: makeAssets() },
+    next: async () =>
+      new Response("<article><div class=e-content><p>Hi</p></div></article>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+  });
+  assert.match(await withNoteMin.text(), /class="e-content reader-has-margin-notes"/);
+
+  // Quoted class="e-content" with approved note -> gets reader-has-margin-notes
+  const withNoteQuoted = await onRequest({
+    request: new Request("https://aifoc.us/fabric/"),
+    env: { READER_DB: makeDb(true), ASSETS: makeAssets() },
+    next: async () =>
+      new Response('<article><div class="e-content"><p>Hi</p></div></article>', {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+  });
+  assert.match(await withNoteQuoted.text(), /class="e-content reader-has-margin-notes"/);
+
+  // Essay without approved notes -> untouched
+  const noNotes = await onRequest({
+    request: new Request("https://aifoc.us/other-post/"),
+    env: { READER_DB: makeDb(false), ASSETS: makeAssets() },
+    next: async () =>
+      new Response("<article><div class=e-content><p>Hi</p></div></article>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+  });
+  assert.doesNotMatch(await noNotes.text(), /reader-has-margin-notes/);
+});
