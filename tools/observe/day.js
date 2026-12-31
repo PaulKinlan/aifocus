@@ -256,7 +256,7 @@ async () => {
     }
   }
   for (const row of agentCalls ?? []) {
-    if (!["main model", "ok", "clean"].includes(row.outcome)) look.push(`agent: ${row.name} by ${row.client} ended as "${row.outcome}" ${row.detail}`.trim());
+    if (!["main model", "ok", "safe"].includes(row.outcome)) look.push(`agent: ${row.name} by ${row.client} ended as "${row.outcome}" ${row.detail}`.trim());
   }
   // Styles and scripts have a hash in their name and go away at the next deploy,
   // so a 404 for one is a page that was opened before that deploy.
