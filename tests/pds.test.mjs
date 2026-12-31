@@ -568,3 +568,29 @@ test("AtprotoPds: concurrent publication and profile updates do not overwrite ea
   await assert.rejects(pds.updateProfile(ORIGIN, { avatar: image, banner: { mimeType: "text/html", bytes: image.bytes } }));
   assert.equal(sql.exec("SELECT COUNT(*) AS n FROM blobs").one().n, 0);
 });
+
+test("subscribeRepos lifecycle failures warn so a reconnect loop shows in the daily report", async () => {
+  const { pds } = await makePds();
+  const warns = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warns.push(args.map(String).join(" "));
+  try {
+    // Future cursor: refused with FutureCursor, and the close names the loop.
+    const futRes = await pds.fetch(new Request(`${ORIGIN}/xrpc/com.atproto.sync.subscribeRepos?cursor=999999`, { headers: { Upgrade: "websocket" } }));
+    const futWs = futRes.webSocket;
+    await futWs.waitFor(1);
+    assert.equal(futWs.closeInfo?.code, 1008);
+    assert.ok(warns.some((w) => /FutureCursor/.test(w)), warns.join(" | "));
+
+    // Socket error on a live subscription: closed 1011 with a warn.
+    const wsRes = await pds.fetch(new Request(`${ORIGIN}/xrpc/com.atproto.sync.subscribeRepos`, { headers: { Upgrade: "websocket" } }));
+    const client = wsRes.webSocket;
+    warns.length = 0;
+    pds.webSocketError(client.peer);
+    assert.equal(client.closeInfo?.code, 1011);
+    assert.ok(warns.some((w) => /socket error/i.test(w)), warns.join(" | "));
+    client.close();
+  } finally {
+    console.warn = originalWarn;
+  }
+});
