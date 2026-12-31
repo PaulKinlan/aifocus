@@ -35,7 +35,7 @@ I love it and it feels like a logical extension of [SLICE](https://paul.kinlan.m
 
 With the protocol and the principles described by Steve, I had to experiment. I've created a couple of experiences that touch on different angles of Fabric and Malleable Software:
 
-1. This blog supports Fabric - go to [aifoc.us/_fabric](https://aifoc.us/_fabric) and you can see the instructions that your agent can use to work with my site; it covers how to pair your agent too. Malleability and authorization are orthogonal: on this site it's my voice so I retain control, while it has Git built directly into the site so if you want to fork this and go off and do your own thing independently, you can. One thing I do like is that forks enable you to help me with my posts and fix issues or suggest changes based on your own experiences.
+1. This blog supports Fabric [[source](https://aifoc.us/_fabric/code)] - go to [aifoc.us/_fabric](https://aifoc.us/_fabric) and you can see the instructions that your agent can use to work with my site; it covers how to pair your agent too. Malleability and authorization are orthogonal: on this site it's my voice so I retain control, while it has Git built directly into the site so if you want to fork this and go off and do your own thing independently, you can. One thing I do like is that forks enable you to help me with my posts and fix issues or suggest changes based on your own experiences.
 
 I think it's easier to reason about how to integrate agents and AI into new software than it is to take an existing application and force them in. The following four are all related:
 
@@ -46,11 +46,11 @@ I think it's easier to reason about how to integrate agents and AI into new soft
 
 {{< figure src="/images/fabric/extensibleweb-app.png" alt="Screenshot of extensibleweb.app: the homepage headed “Web apps that the people using them can change.”, with the Guided, Story, X-ray and Docs tabs, a chapter card saying the kernel is small and draws nothing, a learning notes box and a Customize button." caption="extensibleweb.app: an app the people using it can reshape, because the page is made of plugins." >}}
 
-4. [fabric.builders](https://fabric.builders) - An experiment and deployment of the [Fabric starter kit](https://github.com/PaulKinlan/fabric-starter-kit) that I created; it enables you to tie an external agent to this hosting platform and then use your agent to make changes to the site. You get access to a fork of the source and you (the new owner) can then merge the changes through pull requests back onto the live site.
+4. [fabric.builders](https://fabric.builders) [[source](https://fabric.builders/_fabric/try)] - An experiment and deployment of the [Fabric starter kit](https://github.com/PaulKinlan/fabric-starter-kit) that I created; it enables you to tie an external agent to this hosting platform and then use your agent to make changes to the site. You get access to a fork of the source and you (the new owner) can then merge the changes through pull requests back onto the live site.
 
 {{< figure src="/images/fabric/fabric-builders.png" alt="Screenshot of fabric.builders: a blank page headed “This page is blank. Send your agent here to fill it.”, a box for what you want to make, and a panel titled “Give this to your agent” with a Copy button." caption="fabric.builders: the Fabric starter kit. You send your own agent to a blank site and it writes the app." >}}
 
-5. [fabric.codes](https://fabric.codes) [[source](https://github.com/PaulKinlan/fabric-harness)] - I started with a question: What if every app in the future is just a harness and model? This is an answer to that question and it takes fabric.builders one step further. You start with a blank slate and you ask the on-site agent to build what you need.
+5. [fabric.codes](https://fabric.codes) [[source](https://fabric.codes/_fabric/history)] - I started with a question: What if every app in the future is just a harness and model? This is an answer to that question and it takes fabric.builders one step further. You start with a blank slate and you ask the on-site agent to build what you need.
 
 {{< figure src="/images/fabric/fabric-codes.png" alt="Screenshot of fabric.codes: a single box headed “What do you want to make?” with the placeholder “A packing list I can share with friends”, a Make it button and a Change this page button." caption="fabric.codes: a blank page that asks what you want to make, then becomes that app, with an agent inside the page that keeps changing it." >}}
 
