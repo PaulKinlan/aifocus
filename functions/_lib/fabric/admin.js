@@ -7,7 +7,7 @@ import { commitPrToArtifacts } from "./artifacts-git.js";
 import { openGithubPr } from "./github.js";
 import { sendPullOutcome } from "./pulls.js";
 import { hmacSha256Hex, isPublicWebhookUrl, plain, UUID_RE } from "./security.js";
-import { loadManifest, loadSourceText, scopePrefix } from "./source.js";
+import { isSafeGithubPrPath, loadManifest, loadSourceText, scopePrefix } from "./source.js";
 
 export const VALID_PR_ACTIONS = new Set([
   "merged",
@@ -18,10 +18,19 @@ export const VALID_PR_ACTIONS = new Set([
   "unlist",
   "github_pr",
   "merge_git",
+  "comment",
 ]);
 const MAX_ANSWER_CHARS = 4000;
 const DECIDED_PR_STATUSES = ["accepted", "merged"];
 const VALID_REPLY_ROLES = new Set(["owner", "agent"]);
+
+function appendPrAnswer(existing, addition) {
+  const next = String(addition ?? "").trim();
+  const prev = String(existing ?? "").trim();
+  if (!next) return prev || null;
+  if (!prev) return next;
+  return `${prev}\n\n---\n\n${next}`;
+}
 
 // Constant-time string equality over SHA-256 digests so comparison does not
 // leak token length or prefix bytes.
@@ -113,12 +122,14 @@ export async function fetchFabricQueue(db, env) {
     db.prepare("SELECT status, COUNT(*) AS n FROM fabric_pull_requests GROUP BY status"),
     db.prepare(
       `SELECT id, public_id, code, scope, base_version, note,
+              changes_json,
               CASE WHEN changes_json IS NOT NULL AND changes_json != '[]' THEN 1 ELSE 0 END AS has_changes,
               SUBSTR(patch_text, 1, 16000) AS patch_preview,
               LENGTH(patch_text) AS patch_length,
               status, github_pr_url, github_branch, screen, author_name,
               author_user_id, author_agent_id, author_agent_name,
-              answer, listed, reply_to_webhook IS NOT NULL AS has_reply_to,
+              answer, listed,
+              (reply_to_webhook IS NOT NULL AND reply_to_secret IS NOT NULL) AS has_reply_to,
               created_at, updated_at, reviewed_by, reviewed_at
        FROM fabric_pull_requests
        ORDER BY CASE status WHEN 'open' THEN 0 ELSE 1 END, id DESC
@@ -178,15 +189,29 @@ export async function fetchFabricQueue(db, env) {
       closed: counts.closed ?? 0,
       threads: threads.length,
     },
-    pulls: pulls.map((r) => ({
-      ...r,
-      has_changes: Boolean(r.has_changes),
-      note: plain(r.note),
-      author_name: r.author_name ? plain(r.author_name) : r.author_name,
-      verifiedAuthor: attachVerified(r),
-      patch_preview: plain(r.patch_preview),
-      patch_truncated: Number(r.patch_length || 0) > 16000,
-    })),
+    pulls: pulls.map((r) => {
+      const { changes_json: rawChanges, ...rest } = r;
+      let parsedChanges = [];
+      try {
+        const candidate = JSON.parse(rawChanges || "[]");
+        if (Array.isArray(candidate)) parsedChanges = candidate;
+      } catch {
+        parsedChanges = [];
+      }
+      const changedPaths = [...new Set(parsedChanges.map((c) => (typeof c?.path === "string" ? c.path : "")).filter(Boolean))];
+      const canAutoCommit = parsedChanges.length > 0 && parsedChanges.every((c) => isSafeGithubPrPath(c?.path));
+      return {
+        ...rest,
+        has_changes: Boolean(r.has_changes),
+        changed_paths: changedPaths,
+        can_auto_commit: canAutoCommit,
+        note: plain(r.note),
+        author_name: r.author_name ? plain(r.author_name) : r.author_name,
+        verifiedAuthor: attachVerified(r),
+        patch_preview: plain(r.patch_preview),
+        patch_truncated: Number(r.patch_length || 0) > 16000,
+      };
+    }),
     threads: threads.map((t) => ({
       ...t,
       verifiedAuthor: attachVerified(t),
@@ -210,6 +235,7 @@ export async function mutateFabricPr({
   id,
   action,
   answer = "",
+  commitMessage = "",
   byAgent = false,
   fetchImpl = fetch,
 }) {
@@ -235,6 +261,51 @@ export async function mutateFabricPr({
   }
 
   const now = Date.now();
+  if (action === "comment") {
+    if (byAgent) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Action requires human Cloudflare Access approval in /admin/",
+      };
+    }
+    if (!said) {
+      return { ok: false, status: 400, error: "Write a comment before sending" };
+    }
+    const nextAnswer = appendPrAnswer(pr.answer, said);
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE fabric_pull_requests
+           SET answer = ?, updated_at = ?, reviewed_by = ?, reviewed_at = ?
+           WHERE id = ?`,
+        )
+        .bind(nextAnswer, now, actor, now, id),
+      adminActionStmt(db, {
+        actor,
+        action: "fabric_pr_comment",
+        subject: `fabric_pr:${id}`,
+        before: { status: pr.status },
+        after: { status: pr.status, commentLength: said.length },
+        now,
+      }),
+    ]);
+    const webhookDelivered = await sendPullOutcome({
+      origin,
+      pr,
+      status: "comment",
+      answer: said,
+      fetchImpl,
+    });
+    return {
+      ok: true,
+      id,
+      status: pr.status,
+      answer: nextAnswer,
+      webhookDelivered,
+    };
+  }
+
   if (action === "merge_git" || (action === "github_pr" && env?.ARTIFACTS && !env?.GITHUB_PR_TOKEN)) {
     if (byAgent) {
       return {
@@ -244,20 +315,21 @@ export async function mutateFabricPr({
       };
     }
     const manifest = await loadManifest(env, origin, { fetchImpl });
-    const result = await commitPrToArtifacts(env, pr, manifest, { fetchImpl });
+    const result = await commitPrToArtifacts(env, pr, manifest, { commitMessage, fetchImpl });
     if (!result.ok) {
       return { ok: false, status: result.status || 502, error: result.error };
     }
     const refTag = `${result.branch}@${result.shortCommit}`;
+    const nextAnswer = said ? appendPrAnswer(pr.answer, said) : pr.answer || null;
     await db.batch([
       db
         .prepare(
           `UPDATE fabric_pull_requests
-           SET status = 'merged', github_branch = ?, answer = COALESCE(?, answer),
+           SET status = 'merged', github_branch = ?, answer = ?,
                updated_at = ?, reviewed_by = ?, reviewed_at = ?
            WHERE id = ?`,
         )
-        .bind(refTag, said || null, now, actor, now, id),
+        .bind(refTag, nextAnswer, now, actor, now, id),
       adminActionStmt(db, {
         actor,
         action: "fabric_pr_merge_git",
@@ -281,6 +353,7 @@ export async function mutateFabricPr({
       commit: result.commit,
       shortCommit: result.shortCommit,
       branch: result.branch,
+      answer: nextAnswer,
       webhookDelivered,
     };
   }
@@ -347,6 +420,7 @@ export async function mutateFabricPr({
     error: "This pull request is already accepted or merged. Only Paul can change it, in /admin/.",
   };
   if (byAgent && DECIDED_PR_STATUSES.includes(pr.status)) return decided;
+  const nextAnswer = said ? appendPrAnswer(pr.answer, said) : pr.answer || null;
   const undecided = `status NOT IN (${DECIDED_PR_STATUSES.map((s) => `'${s}'`).join(", ")})`;
   const [, updated] = await db.batch([
     adminActionStmt(db, {
@@ -363,10 +437,10 @@ export async function mutateFabricPr({
     db
       .prepare(
         `UPDATE fabric_pull_requests
-         SET status = ?, answer = COALESCE(?, answer), updated_at = ?, reviewed_by = ?, reviewed_at = ?
+         SET status = ?, answer = ?, updated_at = ?, reviewed_by = ?, reviewed_at = ?
          WHERE id = ?${byAgent ? ` AND ${undecided}` : ""}`,
       )
-      .bind(action, said || null, now, actor, now, id),
+      .bind(action, nextAnswer, now, actor, now, id),
   ]);
   if (!(updated?.meta?.changes ?? updated?.changes ?? 0)) return decided;
   const webhookDelivered = await sendPullOutcome({

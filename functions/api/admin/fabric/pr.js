@@ -1,6 +1,7 @@
 // POST /api/admin/fabric/pr
-//   { id, action: "merged" | "accepted" | "closed" | "open" | "list" | "unlist" | "github_pr", answer? }
-// Updates status or optionally opens a real GitHub PR when GITHUB_PR_TOKEN is set.
+//   { id, action: "merged" | "accepted" | "closed" | "open" | "list" | "unlist" | "github_pr" | "merge_git" | "comment", answer?, commitMessage? }
+// Updates status, sends review comments, commits directly to Cloudflare Artifacts
+// `main`, or optionally opens a GitHub PR when GITHUB_PR_TOKEN is set.
 
 import { verifyAccess } from "../../../_lib/access.js";
 import { mutateFabricPr } from "../../../_lib/fabric/admin.js";
@@ -28,6 +29,7 @@ export async function onRequestPost({ request, env }) {
     id: Number.parseInt(body?.id, 10),
     action: String(body?.action || ""),
     answer: body?.answer,
+    commitMessage: typeof body?.commitMessage === "string" ? body.commitMessage : "",
   });
   if (!result.ok) {
     return json({ error: result.error }, result.status || 400);

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { commitPrToArtifacts } from "../functions/_lib/fabric/artifacts-git.js";
+import { mutateFabricPr } from "../functions/_lib/fabric/admin.js";
 
 function git(cwd, args, opts = {}) {
   return execFileSync("git", args, {
@@ -171,10 +172,11 @@ test("commitPrToArtifacts edits, creates nested files, deletes with empty-dir pr
         ]),
       },
       null,
-      { fetchImpl: fx.fetchImpl },
+      { commitMessage: "chore: prune nested item (#9)", fetchImpl: fx.fetchImpl },
     );
     assert.equal(delRes.ok, true, delRes.error);
     git(fx.bare, ["fsck", "--full"]);
+    assert.equal(git(fx.bare, ["log", "-1", "--format=%s", "main"]).trim(), "chore: prune nested item (#9)");
     assert.doesNotMatch(git(fx.bare, ["ls-tree", "-r", "main"]), /data\/nested/);
   } finally {
     fx.cleanup();
@@ -257,6 +259,87 @@ test("commitPrToArtifacts enforces conflict detection, path allowlist, and token
     assert.equal(errPush.ok, false);
     assert.equal(errPush.status, 502);
     assert.equal(fx.revoked.length, 2);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("mutateFabricPr merge_git passes custom commitMessage, appends answer, and notifies Reply-To webhook", async () => {
+  const fx = makeBareFixture();
+  try {
+    const pr = {
+      id: 42,
+      code: "code-42",
+      scope: "/",
+      status: "open",
+      github_branch: null,
+      note: "Fix typo in hello.md",
+      answer: "Thanks, reviewing shortly.",
+      changes_json: JSON.stringify([
+        { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+      ]),
+      reply_to_webhook: "https://chaos-relay.com/hook-42",
+      reply_to_secret: "secret-42",
+    };
+    const db = {
+      prepare(sql) {
+        return {
+          bind(...params) {
+            return {
+              sql,
+              params,
+              async first() {
+                if (sql.includes("SELECT * FROM fabric_pull_requests WHERE id = ?")) return pr;
+                return null;
+              },
+              async run() {
+                return { meta: { changes: 1 } };
+              },
+            };
+          },
+        };
+      },
+      async batch(stmts) {
+        for (const stmt of stmts) {
+          if (stmt.sql.includes("UPDATE fabric_pull_requests")) {
+            const [branch, answer] = stmt.params;
+            pr.status = "merged";
+            pr.github_branch = branch;
+            pr.answer = answer;
+          }
+        }
+        return stmts.map(() => ({ meta: { changes: 1 } }));
+      },
+    };
+
+    const delivered = [];
+    const res = await mutateFabricPr({
+      db,
+      env: fx.env,
+      origin: "https://aifoc.us",
+      actor: "paul@aifoc.us",
+      id: 42,
+      action: "merge_git",
+      answer: "Merged with thanks!",
+      commitMessage: "content: fix typo in hello post (#42)",
+      fetchImpl: async (url, opts) => {
+        if (String(url).startsWith("https://chaos-relay.com/")) {
+          delivered.push({ url, sig: opts.headers["fabric-signature"], body: JSON.parse(opts.body) });
+          return new Response('{"ok":true}', { status: 200 });
+        }
+        return fx.fetchImpl(url, opts);
+      },
+    });
+    assert.equal(res.ok, true, res.error);
+    assert.equal(res.status, "merged");
+    assert.equal(res.answer, "Thanks, reviewing shortly.\n\n---\n\nMerged with thanks!");
+    assert.equal(res.webhookDelivered, true);
+    assert.equal(git(fx.bare, ["log", "-1", "--format=%s", "main"]).trim(), "content: fix typo in hello post (#42)");
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].url, "https://chaos-relay.com/hook-42");
+    assert.match(delivered[0].sig, /^sha256=[0-9a-f]{64}$/);
+    assert.match(delivered[0].body.text, /Pull request #42 was merged\./);
+    assert.match(delivered[0].body.text, /Merged with thanks!/);
   } finally {
     fx.cleanup();
   }

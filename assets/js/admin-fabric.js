@@ -67,20 +67,150 @@ function latestVisitorSnippet(thread) {
   return String(lastVisitor?.body || "(empty message)").trim().replace(/\s+/g, " ");
 }
 
-function renderDiffView(diffText) {
-  const box = el("div", { className: "fab-diff" });
+function parseUnifiedDiff(diffText) {
+  const files = [];
   const lines = String(diffText || "").replace(/\r\n/g, "\n").split("\n");
+  let current = null;
+  const ensure = (path = "patch") => {
+    if (!current) {
+      current = { path, mode: "modify", added: 0, removed: 0, lines: [] };
+      files.push(current);
+    }
+    return current;
+  };
   for (const line of lines) {
-    const cls = line.startsWith("@@")
-      ? "fab-diff-hunk"
-      : line.startsWith("+") && !line.startsWith("+++")
-        ? "fab-diff-add"
-        : line.startsWith("-") && !line.startsWith("---")
-          ? "fab-diff-del"
-          : "";
-    box.append(el("div", { className: cls || undefined, text: line }));
+    const gitHeader = /^diff --git a\/(\S+) b\/(\S+)$/.exec(line);
+    if (gitHeader) {
+      current = { path: gitHeader[2], mode: "modify", added: 0, removed: 0, lines: [] };
+      files.push(current);
+      continue;
+    }
+    if (current && current.lines.length === 0 && line.startsWith("new file mode ")) {
+      current.mode = "new";
+      continue;
+    }
+    if (current && current.lines.length === 0 && line.startsWith("deleted file mode ")) {
+      current.mode = "deleted";
+      continue;
+    }
+    if (line.startsWith("--- ")) {
+      const fromPath = line.slice(4).trim();
+      if (!current || current.lines.length > 0) {
+        current = {
+          path: fromPath === "/dev/null" ? "" : fromPath.replace(/^a\//, ""),
+          mode: fromPath === "/dev/null" ? "new" : "modify",
+          added: 0,
+          removed: 0,
+          lines: [],
+        };
+        files.push(current);
+      } else if (fromPath === "/dev/null") {
+        current.mode = "new";
+      }
+      continue;
+    }
+    if (line.startsWith("+++ ")) {
+      const toPath = line.slice(4).trim();
+      const target = ensure();
+      if (toPath === "/dev/null") {
+        target.mode = "deleted";
+      } else {
+        target.path = toPath.replace(/^b\//, "");
+      }
+      continue;
+    }
+    if (/^(index |similarity index |rename from |rename to |old mode |new mode )/.test(line)) {
+      continue;
+    }
+    if (line === "" && !current) continue;
+    const target = ensure();
+    target.lines.push(line);
+    if (line.startsWith("+") && !line.startsWith("+++")) target.added += 1;
+    else if (line.startsWith("-") && !line.startsWith("---")) target.removed += 1;
   }
-  return box;
+  return files.filter((f) => f.lines.length > 0 || f.mode !== "modify");
+}
+
+function renderDiffView(diffText, pr, data) {
+  const files = parseUnifiedDiff(diffText);
+  const totalAdd = files.reduce((n, f) => n + f.added, 0);
+  const totalDel = files.reduce((n, f) => n + f.removed, 0);
+  const hasChanges = Boolean(pr?.has_changes);
+  const commitTag = /^[^@]+@[0-9a-f]{7,40}$/i.test(String(pr?.github_branch || ""))
+    ? String(pr.github_branch)
+    : "";
+
+  const readiness = commitTag
+    ? el("span", { className: "fab-tag fab-tag-accent", text: `Committed ${commitTag}` })
+    : hasChanges && data?.gitConfigured && pr?.can_auto_commit
+      ? el("span", { className: "fab-tag fab-tag-accent", text: "Ready to commit to main" })
+      : hasChanges && !pr?.can_auto_commit
+        ? el("span", { className: "fab-tag fab-tag-warn", text: "Manual .patch only (protected path)" })
+        : null;
+
+  const fileEls = files.map((file) => {
+    const isDraftPost = /^content\/posts\/[a-zA-Z0-9._-]+\.md$/.test(file.path) && file.mode !== "deleted";
+    const draftHref = isDraftPost ? safePostPath(`/admin/drafts/?path=${encodeURIComponent(file.path)}`) : null;
+    const editLink = draftHref
+      ? el("a", {
+          className: "fab-diff-file-link",
+          text: "Edit in Drafts",
+          onClick: (ev) => ev.stopPropagation(),
+        })
+      : null;
+    if (editLink) editLink.href = safePostPath(`/admin/drafts/?path=${encodeURIComponent(file.path)}`);
+
+    const summary = el(
+      "summary",
+      {},
+      el("span", { className: "fab-diff-file-path", text: file.path || "(unknown file)" }),
+      file.mode === "new" ? el("span", { className: "fab-tag fab-tag-accent", text: "new" }) : null,
+      file.mode === "deleted" ? el("span", { className: "fab-tag fab-tag-warn", text: "deleted" }) : null,
+      el("span", { className: "fab-diff-stat-add", text: `+${file.added}` }),
+      el("span", { className: "fab-diff-stat-del", text: `−${file.removed}` }),
+      editLink,
+    );
+
+    const box = el("div", { className: "fab-diff" });
+    for (const line of file.lines) {
+      const cls = line.startsWith("@@")
+        ? "fab-diff-hunk"
+        : line.startsWith("+")
+          ? "fab-diff-add"
+          : line.startsWith("-")
+            ? "fab-diff-del"
+            : "";
+      box.append(el("div", { className: cls || undefined, text: line }));
+    }
+
+    const details = el("details", { className: "fab-diff-file" }, summary, box);
+    details.open = true;
+    return details;
+  });
+
+  const summaryBar = el(
+    "div",
+    { className: "fab-diff-summary" },
+    el("span", {
+      text: `${files.length} file${files.length === 1 ? "" : "s"} · +${totalAdd} / −${totalDel}`,
+    }),
+    readiness,
+  );
+  if (files.length > 1) {
+    const toggleBtn = el("button", {
+      type: "button",
+      className: "fab-diff-toggle",
+      text: "Collapse all",
+      onClick: () => {
+        const shouldOpen = fileEls.some((d) => !d.open);
+        for (const d of fileEls) d.open = shouldOpen;
+        toggleBtn.textContent = shouldOpen ? "Collapse all" : "Expand all";
+      },
+    });
+    summaryBar.append(toggleBtn);
+  }
+
+  return el("div", { className: "fab-diff-group" }, summaryBar, ...fileEls);
 }
 
 export function mountFabricAdmin({ container, statusEl, countEl }) {
@@ -440,8 +570,12 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     const patchPath = safePostPath(`/api/admin/fabric/patch?id=${encodeURIComponent(String(active.id))}`);
     const ghUrl = safeHref(active.github_pr_url);
     const patchPreview = active.patch_preview ?? active.patch_text ?? "";
-    const hasChanges = Boolean(
-      active.has_changes || (active.changes_json && active.changes_json !== "[]"),
+    const hasChanges = Boolean(active.has_changes);
+    const commitRefTag = /^[^@]+@[0-9a-f]{7,40}$/i.test(String(active.github_branch || ""))
+      ? String(active.github_branch)
+      : "";
+    const canCommitToMain = Boolean(
+      active.status === "open" && hasChanges && data.gitConfigured && active.can_auto_commit,
     );
 
     const headMeta = el(
@@ -500,34 +634,13 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       const ghLink = el("a", { text: "GitHub PR", rel: "noopener noreferrer", target: "_blank" });
       ghLink.href = safeHref(ghUrl);
       headActions.append(ghLink);
-    } else if (/^[^@]+@[0-9a-f]{7,40}$/i.test(String(active.github_branch || ""))) {
-      headActions.append(el("span", { className: "fab-tag fab-tag-accent", text: active.github_branch }));
-    } else if (hasChanges && data.gitConfigured && active.status !== "merged") {
+    } else if (commitRefTag) {
+      headActions.append(el("span", { className: "fab-tag fab-tag-accent", text: commitRefTag }));
+    } else if (hasChanges && !data.gitConfigured && data.githubConfigured) {
       headActions.append(
         el("button", {
           type: "button",
-          text: "Merge to Git (main)",
-          onClick: async () => {
-            feedbackEl.textContent = `Committing Fabric #${active.id} to main…`;
-            try {
-              const out = await api("/api/admin/fabric/pr", {
-                method: "POST",
-                body: JSON.stringify({ id: active.id, action: "merge_git" }),
-              });
-              feedbackEl.textContent = `Merged ${out.shortCommit} to ${out.branch || "main"} — rebuild started.`;
-              await load({ preserveSelection: true });
-            } catch (err) {
-              feedbackEl.textContent = `Could not merge to Git: ${err.message}`;
-            }
-          },
-        }),
-      );
-    } else if (hasChanges) {
-      headActions.append(
-        el("button", {
-          type: "button",
-          text: data.githubConfigured ? "Open GitHub PR" : "Open GitHub PR (no token)",
-          disabled: !data.githubConfigured,
+          text: "Open GitHub PR",
           onClick: async () => {
             feedbackEl.textContent = `Opening GitHub PR for Fabric #${active.id}…`;
             try {
@@ -545,27 +658,183 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       );
     }
 
+    const reviewComments = String(active.answer || "")
+      .split(/\n\n---\n\n/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const commentBubbles = reviewComments.map((comment) =>
+      el(
+        "article",
+        { className: "fab-msg fab-msg-owner" },
+        el(
+          "div",
+          { className: "fab-msg-head" },
+          el("strong", { text: "You" }),
+          el("span", { text: "Review note" }),
+        ),
+        el("p", { className: "fab-msg-body", text: comment }),
+      ),
+    );
+
     const body = el(
       "div",
       { className: "fab-detail-body" },
       el("p", { className: "fab-note", text: active.note || "(no note)" }),
-      active.answer
-        ? el("p", { className: "fab-msg fab-msg-owner", text: `Your answer: ${active.answer}` })
-        : null,
+      ...commentBubbles,
       patchPreview
         ? renderDiffView(
             active.patch_truncated
               ? `${patchPreview}\n... (preview truncated; download .patch for full diff)`
               : patchPreview,
+            active,
+            data,
           )
         : el("p", { className: "fab-composer-hint", text: "Note-only pull request (no file changes)." }),
     );
 
     const answerBox = el("textarea", {
       rows: 2,
-      placeholder: "Optional answer to the sender (shown on the PR status page)…",
-      ariaLabel: `Answer to the sender of pull request #${active.id}`,
+      placeholder: "Write a review comment, request changes, or add a merge note…",
+      ariaLabel: `Review comment for pull request #${active.id}`,
     });
+
+    const deliveryHint = el("p", {
+      className: "fab-composer-hint",
+      text: active.has_reply_to
+        ? "Reply-To webhook verified — comments and merge outcomes are sent back automatically and shown on the status page."
+        : "No Reply-To webhook — comments and outcomes are shown on the PR status page.",
+    });
+
+    let busy = false;
+    const syncCommentBtn = () => {
+      sendCommentBtn.disabled = busy || !answerBox.value.trim();
+    };
+
+    const sendComment = async () => {
+      const text = answerBox.value.trim();
+      if (!text || busy) return;
+      busy = true;
+      syncCommentBtn();
+      feedbackEl.textContent = `Sending comment on PR #${active.id}…`;
+      try {
+        const out = await api("/api/admin/fabric/pr", {
+          method: "POST",
+          body: JSON.stringify({ id: active.id, action: "comment", answer: text }),
+        });
+        answerBox.value = "";
+        feedbackEl.textContent = out.webhookDelivered
+          ? `Comment sent on PR #${active.id} and Reply-To webhook notified.`
+          : `Comment saved on PR #${active.id} (visible on status page).`;
+        await load({ preserveSelection: true });
+      } catch (err) {
+        feedbackEl.textContent = `Could not send comment on PR #${active.id}: ${err.message}`;
+        busy = false;
+        syncCommentBtn();
+      }
+    };
+
+    const sendCommentBtn = el("button", {
+      type: "button",
+      text: "Send comment",
+      disabled: true,
+      onClick: () => sendComment(),
+    });
+
+    answerBox.addEventListener("input", syncCommentBtn);
+    answerBox.addEventListener("keydown", (ev) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === "Enter" && answerBox.value.trim()) {
+        ev.preventDefault();
+        sendComment();
+      }
+    });
+
+    const openCommitDialog = () => {
+      const firstLine = String(active.note || "update")
+        .split(/\r?\n/)[0]
+        .trim()
+        .slice(0, 72);
+      const defaultMsg = `fabric: ${firstLine || "update"} (#${active.id})`;
+      const noteText = answerBox.value.trim();
+      const inputId = `fab-commit-msg-${active.id}`;
+      const titleId = `fab-commit-title-${active.id}`;
+
+      const commitInput = el("input", {
+        type: "text",
+        id: inputId,
+        className: "fab-commit-input",
+        value: defaultMsg,
+      });
+      commitInput.autofocus = true;
+
+      const fileList = Array.isArray(active.changed_paths) && active.changed_paths.length > 0
+        ? el(
+            "ul",
+            { className: "fab-commit-files" },
+            ...active.changed_paths.map((p) => el("li", { text: p })),
+          )
+        : null;
+
+      const webhookSummary = noteText
+        ? active.has_reply_to
+          ? "Your note will be saved on the status page and delivered to the sender's Reply-To webhook."
+          : "Your note will be saved on the PR status page."
+        : active.has_reply_to
+          ? "The merge outcome will be sent to the sender's Reply-To webhook."
+          : "The PR status page will be updated to merged.";
+
+      const dialog = el(
+        "dialog",
+        { className: "draft-dialog fab-commit-dialog", "aria-labelledby": titleId },
+        el("h1", { id: titleId, text: `Commit PR #${active.id} to main` }),
+        el("p", { text: webhookSummary }),
+        fileList,
+        el(
+          "form",
+          { method: "dialog", className: "fab-commit-form" },
+          el(
+            "label",
+            { className: "fab-commit-field", for: inputId },
+            el("span", { text: "Commit message" }),
+            commitInput,
+          ),
+          el(
+            "div",
+            { className: "draft-dialog-actions" },
+            el("button", { type: "submit", value: "cancel", text: "Cancel" }),
+            el("button", { type: "submit", value: "commit", className: "fab-primary", text: "Commit to main" }),
+          ),
+        ),
+      );
+
+      dialog.addEventListener("close", async () => {
+        const choice = dialog.returnValue;
+        dialog.returnValue = "";
+        const commitMessage = commitInput.value.trim();
+        dialog.remove();
+        if (choice !== "commit") return;
+        feedbackEl.textContent = `Committing PR #${active.id} to main…`;
+        try {
+          const out = await api("/api/admin/fabric/pr", {
+            method: "POST",
+            body: JSON.stringify({
+              id: active.id,
+              action: "merge_git",
+              answer: answerBox.value,
+              commitMessage,
+            }),
+          });
+          answerBox.value = "";
+          const suffix = out.webhookDelivered ? " and sender webhook notified." : " — rebuild started.";
+          feedbackEl.textContent = `Merged ${out.shortCommit} to ${out.branch || "main"}${suffix}`;
+          await load({ preserveSelection: true });
+        } catch (err) {
+          feedbackEl.textContent = `Could not merge to Git: ${err.message}`;
+        }
+      });
+
+      document.body.append(dialog);
+      dialog.showModal();
+    };
 
     const transition = async (action) => {
       try {
@@ -573,6 +842,7 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
           method: "POST",
           body: JSON.stringify({ id: active.id, action, answer: answerBox.value }),
         });
+        if (answerBox.value.trim()) answerBox.value = "";
         feedbackEl.textContent = out.webhookDelivered
           ? `PR #${active.id} updated and sender webhook notified.`
           : `PR #${active.id} updated.`;
@@ -583,9 +853,25 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     };
 
     const actionButtons = el("div", { className: "mod-actions" });
+    if (canCommitToMain) {
+      actionButtons.append(
+        el("button", {
+          type: "button",
+          className: "fab-primary",
+          text: "Commit & merge to main",
+          onClick: openCommitDialog,
+        }),
+      );
+    }
+    actionButtons.append(sendCommentBtn);
     if (active.status === "open") {
       actionButtons.append(
-        el("button", { type: "button", className: "fab-primary", text: "Mark merged", onClick: () => transition("merged") }),
+        el("button", {
+          type: "button",
+          className: canCommitToMain ? undefined : "fab-primary",
+          text: canCommitToMain ? "Mark merged (no commit)" : "Mark merged",
+          onClick: () => transition("merged"),
+        }),
         el("button", { type: "button", text: "Accepted another way", onClick: () => transition("accepted") }),
         el("button", { type: "button", text: "Close", onClick: () => transition("closed") }),
       );
@@ -605,7 +891,8 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     const composer = el(
       "div",
       { className: "fab-composer" },
-      active.status === "open" ? answerBox : null,
+      answerBox,
+      deliveryHint,
       el("div", { className: "fab-composer-foot" }, actionButtons),
     );
 
@@ -817,6 +1104,10 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
                 "div",
                 { className: "fab-row-sub" },
                 el("span", { text: pr.scope || "/" }),
+                pr.changed_paths?.length
+                  ? el("span", { text: `${pr.changed_paths.length} file${pr.changed_paths.length === 1 ? "" : "s"}` })
+                  : null,
+                pr.has_reply_to ? el("span", { className: "fab-tag fab-tag-accent", text: "webhook" }) : null,
                 pr.verifiedAuthor ? el("span", { className: "fab-tag fab-tag-accent", text: `✓ ${pr.verifiedAuthor.displayName}` }) : pr.author_name ? el("span", { text: pr.author_name }) : null,
                 pr.screen && pr.screen !== "safe"
                   ? el("span", { className: "fab-tag fab-tag-warn", text: pr.screen })
@@ -879,6 +1170,12 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
     }
     if (view === "prs" && !selectedPrId && data.pulls?.[0]) {
       selectedPrId = data.pulls[0].id;
+    }
+    if (view === "prs" && selectedPrId) {
+      const targetPr = (data.pulls || []).find((p) => p.id === selectedPrId);
+      if (targetPr && prFilter !== "all" && targetPr.status !== prFilter) {
+        prFilter = "all";
+      }
     }
     render();
   };

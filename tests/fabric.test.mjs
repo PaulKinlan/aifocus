@@ -61,6 +61,7 @@ import {
   fetchFabricPatch,
   fetchFabricQueue,
   forwardToAgentWebhook,
+  mutateFabricPr,
   replyToFabricThread,
 } from "../functions/_lib/fabric/admin.js";
 import { handleFabricAdminMcp } from "../functions/_lib/fabric/admin-mcp.js";
@@ -181,6 +182,18 @@ function createFakeDb() {
       const row = prs.find((p) => p.id === params[0]) || null;
       return { first: row ? { id: row.id, patch_text: row.patch_text } : null, results: [], changes: 0 };
     }
+    if (s.startsWith("UPDATE fabric_pull_requests SET status = 'merged'")) {
+      const [github_branch, answer, updated_at, reviewed_by, reviewed_at, id] = params;
+      const row = prs.find((p) => p.id === id);
+      if (row) Object.assign(row, { status: "merged", github_branch, answer, updated_at, reviewed_by, reviewed_at });
+      return { changes: row ? 1 : 0, results: [] };
+    }
+    if (s.startsWith("UPDATE fabric_pull_requests SET answer = ?")) {
+      const [answer, updated_at, reviewed_by, reviewed_at, id] = params;
+      const row = prs.find((p) => p.id === id);
+      if (row) Object.assign(row, { answer, updated_at, reviewed_by, reviewed_at });
+      return { changes: row ? 1 : 0, results: [] };
+    }
     if (s.startsWith("UPDATE fabric_pull_requests SET status = ?")) {
       const [status, answer, updated_at, reviewed_by, reviewed_at, id] = params;
       const row = prs.find((p) => p.id === id);
@@ -212,6 +225,7 @@ function createFakeDb() {
           scope: p.scope,
           base_version: p.base_version,
           note: p.note,
+          changes_json: p.changes_json,
           has_changes: p.changes_json && p.changes_json !== "[]" ? 1 : 0,
           patch_preview: (p.patch_text || "").slice(0, 16000),
           patch_length: (p.patch_text || "").length,
@@ -222,7 +236,7 @@ function createFakeDb() {
           author_name: p.author_name,
           answer: p.answer,
           listed: p.listed,
-          has_reply_to: p.reply_to_webhook ? 1 : 0,
+          has_reply_to: p.reply_to_webhook && p.reply_to_secret ? 1 : 0,
           created_at: p.created_at,
           updated_at: p.updated_at,
           reviewed_by: p.reviewed_by,
@@ -2269,4 +2283,163 @@ test("a scoped fork page lists only that scope's datasets, and every link works"
   assert.match(markdown, /- stats: https:\/\/aifoc\.us\/stats\/_fabric\/data\/live\/stats/);
   assert.doesNotMatch(markdown, /topics/);
   assert.match(await page("/stats", "text/markdown;q=0.5, text/html;q=0.9"), /^<!doctype html>/);
+});
+
+test("PR review comments keep PR open, append history, enforce human-only auth, and notify Reply-To webhook", async () => {
+  const db = createFakeDb();
+  const env = { READER_DB: db };
+  const now = Date.now();
+  await db
+    .prepare(
+      `INSERT INTO fabric_pull_requests (public_id, code, scope, base_version, note, changes_json, patch_text, screen, author_name, author_user_id, author_agent_id, author_agent_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      "pub-pr-1",
+      "code-pr-1",
+      "/",
+      "abc1234",
+      "Fix wording in post",
+      JSON.stringify([{ path: "content/posts/hello.md", old: "old", new: "new" }]),
+      "--- a/content/posts/hello.md\n+++ b/content/posts/hello.md\n@@ -1 +1 @@\n-old\n+new",
+      "safe",
+      "Visitor",
+      null,
+      null,
+      null,
+      "hash1",
+      now,
+      now,
+      "https://chaos-relay.com/pr-hook",
+      "secret-pr-1",
+    )
+    .run();
+
+  await db
+    .prepare(
+      `INSERT INTO fabric_pull_requests (public_id, code, scope, base_version, note, changes_json, patch_text, screen, author_name, author_user_id, author_agent_id, author_agent_name, ip_hash, created_at, updated_at, reply_to_webhook, reply_to_secret)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      "pub-pr-2",
+      "code-pr-2",
+      "/",
+      "abc1234",
+      "Touch protected worker",
+      JSON.stringify([{ path: "src/worker.js", old: "a", new: "b" }]),
+      "--- a/src/worker.js\n+++ b/src/worker.js\n@@ -1 +1 @@\n-a\n+b",
+      "safe",
+      "Visitor",
+      null,
+      null,
+      null,
+      "hash2",
+      now,
+      now,
+      "https://chaos-relay.com/unverified",
+      null,
+    )
+    .run();
+
+  const q = await fetchFabricQueue(db, env);
+  const pr1 = q.pulls.find((p) => p.id === 1);
+  const pr2 = q.pulls.find((p) => p.id === 2);
+  assert.deepEqual(pr1.changed_paths, ["content/posts/hello.md"]);
+  assert.equal(pr1.can_auto_commit, true);
+  assert.equal(pr1.has_reply_to, 1);
+  assert.equal("changes_json" in pr1, false);
+  assert.deepEqual(pr2.changed_paths, ["src/worker.js"]);
+  assert.equal(pr2.can_auto_commit, false);
+  assert.equal(pr2.has_reply_to, 0);
+
+  // Empty comment rejected
+  const empty = await mutateFabricPr({
+    db,
+    env,
+    origin: "https://aifoc.us",
+    actor: "paul@aifoc.us",
+    id: 1,
+    action: "comment",
+    answer: "   ",
+  });
+  assert.equal(empty.ok, false);
+  assert.equal(empty.status, 400);
+
+  // Agents cannot send owner review comments
+  const agentBlocked = await mutateFabricPr({
+    db,
+    env,
+    origin: "https://aifoc.us",
+    actor: "agent:fabric",
+    id: 1,
+    action: "comment",
+    answer: "Looks good",
+    byAgent: true,
+  });
+  assert.equal(agentBlocked.ok, false);
+  assert.equal(agentBlocked.status, 403);
+
+  const delivered = [];
+  const fakeFetch = async (url, opts) => {
+    delivered.push({ url, sig: opts.headers["fabric-signature"], body: JSON.parse(opts.body) });
+    return new Response('{"ok":true}', { status: 200 });
+  };
+
+  // First comment leaves PR open and delivers signed webhook
+  const c1 = await mutateFabricPr({
+    db,
+    env,
+    origin: "https://aifoc.us",
+    actor: "paul@aifoc.us",
+    id: 1,
+    action: "comment",
+    answer: "Could you tighten the intro?",
+    fetchImpl: fakeFetch,
+  });
+  assert.equal(c1.ok, true);
+  assert.equal(c1.status, "open");
+  assert.equal(c1.answer, "Could you tighten the intro?");
+  assert.equal(c1.webhookDelivered, true);
+  assert.equal(delivered.length, 1);
+  assert.equal(delivered[0].url, "https://chaos-relay.com/pr-hook");
+  assert.match(delivered[0].sig, /^sha256=[0-9a-f]{64}$/);
+  assert.match(delivered[0].body.text, /Review comment on pull request #1:/);
+  assert.match(delivered[0].body.text, /Could you tighten the intro\?/);
+
+  // Second comment appends instead of overwriting
+  const c2 = await mutateFabricPr({
+    db,
+    env,
+    origin: "https://aifoc.us",
+    actor: "paul@aifoc.us",
+    id: 1,
+    action: "comment",
+    answer: "Also double-check the link.",
+    fetchImpl: fakeFetch,
+  });
+  assert.equal(c2.ok, true);
+  assert.equal(c2.status, "open");
+  assert.equal(c2.answer, "Could you tighten the intro?\n\n---\n\nAlso double-check the link.");
+  assert.ok(db._data.adminActions.some((a) => a.params.includes("fabric_pr_comment") && a.params.includes("fabric_pr:1")));
+
+  // Closing with a final note appends to previous comments
+  const closed = await mutateFabricPr({
+    db,
+    env,
+    origin: "https://aifoc.us",
+    actor: "paul@aifoc.us",
+    id: 1,
+    action: "closed",
+    answer: "Merged manually instead.",
+    fetchImpl: fakeFetch,
+  });
+  assert.equal(closed.ok, true);
+  assert.equal(closed.status, "closed");
+  const updatedRow = await db.prepare("SELECT * FROM fabric_pull_requests WHERE id = ?").bind(1).first();
+  assert.equal(
+    updatedRow.answer,
+    "Could you tighten the intro?\n\n---\n\nAlso double-check the link.\n\n---\n\nMerged manually instead.",
+  );
+  assert.equal(delivered.length, 3);
+  assert.match(delivered[2].body.text, /Pull request #1 was closed without being merged\./);
 });

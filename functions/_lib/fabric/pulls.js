@@ -74,18 +74,23 @@ const OUTCOMES = {
   closed: "was closed without being merged",
 };
 
-// Tell a verified webhook what came of a pull request. One attempt: the status
-// URL has the same information, and a failure never undoes the decision.
+// Tell a verified webhook what came of a pull request (or a review comment).
+// One attempt: the status URL has the same information, and a failure never
+// undoes the decision.
 export async function sendPullOutcome({ origin, pr, status, answer, fetchImpl = fetch }) {
   const target = pr.reply_to_webhook;
-  if (!OUTCOMES[status] || !pr.reply_to_secret) return false;
+  const isComment = status === "comment";
+  if ((!isComment && !OUTCOMES[status]) || !pr.reply_to_secret) return false;
   if (!isPublicWebhookUrl(target, { forbiddenHosts: forbiddenHosts(origin) })) return false;
+  const text = isComment
+    ? [`Review comment on pull request #${pr.id}:`, answer].filter(Boolean).join("\n\n")
+    : [`Pull request #${pr.id} ${OUTCOMES[status]}.`, answer].filter(Boolean).join("\n\n");
   const body = JSON.stringify({
     type: "message",
     id: crypto.randomUUID(),
     conversation: `${origin}${scopePrefix(pr.scope || "/")}/_fabric/pull-requests/status/${pr.code}`,
     from: `${origin}/`,
-    text: [`Pull request #${pr.id} ${OUTCOMES[status]}.`, answer].filter(Boolean).join("\n\n"),
+    text,
   });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5000);

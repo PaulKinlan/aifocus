@@ -281,7 +281,7 @@ export async function commitPrToArtifacts(
   env,
   pr,
   _manifest,
-  { repoName = DEFAULT_REPO, branch = DEFAULT_BRANCH, fetchImpl = fetch } = {},
+  { repoName = DEFAULT_REPO, branch = DEFAULT_BRANCH, commitMessage = "", fetchImpl = fetch } = {},
 ) {
   if (!env?.ARTIFACTS || typeof env.ARTIFACTS.get !== "function") {
     return {
@@ -361,8 +361,9 @@ export async function commitPrToArtifacts(
   }
 
   const { rootTreeSha, newObjects } = await commitTouchedFiles(repo, headSha, applied.touched);
+  const customMessage = typeof commitMessage === "string" ? commitMessage.trim().slice(0, 2000) : "";
   const title = `fabric: ${firstLineTitle(pr.note, 72)} (#${pr.id})`;
-  const message = pr.note ? `${title}\n\n${pr.note}` : title;
+  const message = customMessage || (pr.note ? `${title}\n\n${pr.note}` : title);
   const commit = await gitCommitObject({
     treeSha: rootTreeSha,
     parentSha: headSha,

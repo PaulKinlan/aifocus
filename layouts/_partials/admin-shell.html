@@ -603,6 +603,80 @@ main:has(> .admin-shell) {
   border-radius: 8px;
   background: var(--adm-surface);
 }
+.fab-diff-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fab-diff-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.admin-shell .fab-diff-toggle {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  background: var(--adm-bg);
+}
+.fab-diff-file {
+  border: 1px solid var(--adm-line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--adm-bg);
+}
+.fab-diff-file > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 7px 12px;
+  background: var(--adm-surface);
+  cursor: pointer;
+  font-size: 12px;
+  list-style: none;
+}
+.fab-diff-file > summary::-webkit-details-marker { display: none; }
+.fab-diff-file > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-size: 11px;
+  transition: transform 120ms ease;
+}
+.fab-diff-file[open] > summary::before { transform: rotate(90deg); }
+.fab-diff-file-path {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-weight: 600;
+  color: var(--adm-text);
+  overflow-wrap: anywhere;
+}
+.fab-diff-stat-add {
+  color: light-dark(#1a6b2b, #7ee787);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.fab-diff-stat-del {
+  color: light-dark(#b3261e, #ffa198);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.fab-diff-file-link {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--adm-accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+.fab-diff-file-link:hover { text-decoration: underline; }
+.fab-diff-file .fab-diff {
+  border: 0;
+  border-top: 1px solid var(--adm-line);
+  border-radius: 0;
+}
 .fab-diff {
   border: 1px solid var(--adm-line);
   border-radius: 8px;
@@ -615,6 +689,36 @@ main:has(> .admin-shell) {
 .fab-diff-add { background: light-dark(#e6f6e8, #173d20); }
 .fab-diff-del { background: light-dark(#fbe9e7, #4a1f1b); }
 .fab-diff-hunk { color: var(--muted); background: var(--adm-surface); }
+.fab-commit-dialog { max-width: 34rem; }
+.fab-commit-files {
+  margin: 0;
+  padding: 8px 12px 8px 26px;
+  border: 1px solid var(--adm-line);
+  border-radius: 6px;
+  background: var(--adm-surface);
+  font: 12px/1.55 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  max-height: 10rem;
+  overflow-y: auto;
+}
+.fab-commit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fab-commit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.admin-shell .fab-commit-input {
+  width: 100%;
+  padding: 7px 10px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  background: var(--adm-bg);
+}
 .fab-empty {
   padding: 20px 14px;
   color: var(--muted);
