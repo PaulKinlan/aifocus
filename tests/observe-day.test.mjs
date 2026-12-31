@@ -70,6 +70,20 @@ test("one failing source is reported and does not lose the rest", async () => {
   assert.deepEqual(result.look, []);
 });
 
+test("only unsafe pull requests and screening errors need a look, not safe verdicts", async () => {
+  const agents = ["safe", "unsafe:S1", "error"].map((outcome) => ({
+    client: "curl", name: "pull request", outcome, detail: "", count: 1,
+  }));
+  const { result } = await run({
+    events: (sql) => sql.includes("index1 = 'agent'") ? agents : [],
+  });
+  assert.deepEqual(result.agents, agents);
+  assert.deepEqual(result.look, [
+    'agent: pull request by curl ended as "unsafe:S1"',
+    'agent: pull request by curl ended as "error"',
+  ]);
+});
+
 test("agent failures and new page errors need a look, extension reports do not", async () => {
   const { result } = await run({
     events: (sql) => {
