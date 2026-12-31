@@ -11,6 +11,7 @@ import { MARKDOWN_TYPES, explicitQuality, parseAccept } from "./_lib/accept.js";
 import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
 import { isDraftPath } from "./_lib/drafts.js";
+import { hasApprovedMarginNotes } from "./_lib/margin-notes-cache.js";
 import { fabric, suggestedEdits } from "./_lib/fabric/plugin.js";
 import { compose } from "./_lib/plugins.js";
 import { record, redact, telemetry } from "./_lib/telemetry.js";
@@ -348,20 +349,6 @@ const markdownPages = () => async (request, { env, url }, next) => {
   return next();
 };
 
-async function hasApprovedMarginNotes(env, postKey) {
-  const db = env?.READER_DB;
-  if (!db || typeof db.prepare !== "function") return false;
-  try {
-    const row = await db
-      .prepare("SELECT 1 AS ok FROM annotations WHERE post = ? AND status = 'approved' AND type = 'note' LIMIT 1")
-      .bind(postKey)
-      .first();
-    return Boolean(row);
-  } catch {
-    return false;
-  }
-}
-
 async function markMarginNotesHtml(response, headers) {
   const base = new Response(response.body, {
     status: response.status,
@@ -399,7 +386,7 @@ async function markMarginNotesHtml(response, headers) {
   });
 }
 
-const pageHeaders = () => async (request, { env, url }, next) => {
+const pageHeaders = () => async (request, { env, url, waitUntil }, next) => {
   const response = await next();
   if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
@@ -416,7 +403,7 @@ const pageHeaders = () => async (request, { env, url }, next) => {
   const contentType = (headers.get("content-type") || "").toLowerCase();
   if (isEssay && request.method === "GET" && contentType.includes("text/html")) {
     const postKey = normalized.endsWith("/") ? normalized : `${normalized}/`;
-    if (await hasApprovedMarginNotes(env, postKey)) {
+    if (await hasApprovedMarginNotes(env, postKey, { origin: url.origin, waitUntil })) {
       return markMarginNotesHtml(response, headers);
     }
   }

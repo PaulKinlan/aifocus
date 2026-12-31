@@ -40,6 +40,7 @@ import {
 } from "../../_lib/reader.js";
 import { getSessionUser } from "../../_lib/auth.js";
 import { isSiteAuthor } from "../../_lib/site-author.js";
+import { invalidateMarginNotesCache } from "../../_lib/margin-notes-cache.js";
 import { notifyAnnotation } from "../../_lib/notify.js";
 import { resolveContributorAgent } from "../../_lib/fabric/agents.js";
 import { parseAgentMentions, syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
@@ -287,6 +288,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
   }
 
+  if (type === "note" && row.status === "approved") {
+    await invalidateMarginNotesCache(post, { origin: url.origin, waitUntil });
+  }
+
   const headers = reader.isNew ? { "Set-Cookie": readerCookieHeader(reader.id) } : {};
   const shaped = publicAnnotation(
     { ...row, user_display_name: pairedAgent ? authorDisplayName : user?.display_name, user_avatar_url: user?.avatar_url, user_profile_url: user?.profile_url, is_site_author: author },
@@ -295,7 +300,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   return json({ annotation: shaped, mentions: mentionInfo.mentions }, 201, headers);
 }
 
-export async function onRequestDelete({ request, env }) {
+export async function onRequestDelete({ request, env, waitUntil }) {
   const db = env?.READER_DB;
   if (!db) return json({ error: "Reader features are not configured" }, 503);
   if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
@@ -319,10 +324,18 @@ export async function onRequestDelete({ request, env }) {
   const reader = cookie.isNew ? null : cookie.id;
   const user = await getSessionUser(request, db);
   if (!reader && !user) return json({ error: "Not found" }, 404);
+  const existing = await db
+    .prepare("SELECT post, type, status FROM annotations WHERE id = ?")
+    .bind(id)
+    .first()
+    .catch(() => null);
   const result = await db
     .prepare("DELETE FROM annotations WHERE id = ? AND (reader = ? OR (user_id IS NOT NULL AND user_id = ?))")
     .bind(id, reader ?? "", user?.id ?? "")
     .run();
   if (!result?.meta?.changes) return json({ error: "Not found" }, 404);
+  if (existing?.type === "note" && existing?.status === "approved") {
+    await invalidateMarginNotesCache(existing.post, { origin: new URL(request.url).origin, waitUntil });
+  }
   return json({ deleted: id });
 }

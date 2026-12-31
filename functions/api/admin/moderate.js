@@ -5,6 +5,7 @@
 
 import { json, isSameOrigin, MODERATION_STATUSES } from "../../_lib/reader.js";
 import { verifyAccess, adminActionStmt } from "../../_lib/access.js";
+import { invalidateMarginNotesCache } from "../../_lib/margin-notes-cache.js";
 import { parseAgentMentions, syncAnnotationToInboxAndWakeAgent } from "../../_lib/fabric/comments.js";
 
 export async function onRequestPost(context) {
@@ -35,6 +36,22 @@ export async function onRequestPost(context) {
   );
   const results = await db.batch(ids.map((id) => stmt.bind(status, now, who.email, id)));
   const updated = results.reduce((n, r) => n + (r?.meta?.changes ?? 0), 0);
+
+  const origin = new URL(request.url).origin;
+  if (updated > 0) {
+    try {
+      const placeholders = ids.map(() => "?").join(", ");
+      const { results: notePosts = [] } = await db
+        .prepare(`SELECT DISTINCT post FROM annotations WHERE id IN (${placeholders}) AND type = 'note'`)
+        .bind(...ids)
+        .all();
+      for (const r of notePosts) {
+        if (r?.post) await invalidateMarginNotesCache(r.post, { origin, waitUntil });
+      }
+    } catch {
+      // Cache invalidation is best-effort and must never fail moderation.
+    }
+  }
 
   // Approving does not trust the writer; accounts are trusted only through
   // /api/admin/trust. Marking a note or comment as spam does remove its
@@ -82,7 +99,6 @@ export async function onRequestPost(context) {
       )
       .bind(...ids)
       .all();
-    const origin = new URL(request.url).origin;
     for (const row of rows) {
       const mentions = parseAgentMentions(row.body || "");
       if (input?.askAgent !== true && !mentions.mentionedSiteAgent) continue;

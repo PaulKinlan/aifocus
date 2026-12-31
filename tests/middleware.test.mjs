@@ -14,6 +14,11 @@ import {
   isValidLatestPostPath,
   RESERVED_ROOTS,
 } from "../functions/_middleware.js";
+import {
+  hasApprovedMarginNotes,
+  invalidateMarginNotesCache,
+  resetMarginNotesCache,
+} from "../functions/_lib/margin-notes-cache.js";
 
 test("isUnsafePath: rejects traversal and backslashes in raw and parsed paths", () => {
   const unsafeCases = [
@@ -814,15 +819,19 @@ test("RESERVED_ROOTS: covers every reserved route across content, static, functi
   }
 });
 
-test("pageHeaders reserves the right margin gutter only for essays with approved notes", async () => {
-  const makeDb = (hasNote) => ({
+test("pageHeaders reserves the right margin gutter only for essays with approved notes and caches lookups", async () => {
+  resetMarginNotesCache();
+  let queries = 0;
+  let dbHasNote = true;
+  const makeDb = () => ({
     prepare(sql) {
       assert.match(sql, /FROM annotations WHERE post = \? AND status = 'approved' AND type = 'note' LIMIT 1/);
       return {
         bind(postKey) {
           return {
             async first() {
-              return hasNote && postKey === "/fabric/" ? { ok: 1 } : null;
+              queries += 1;
+              return dbHasNote && postKey === "/fabric/" ? { ok: 1 } : null;
             },
           };
         },
@@ -841,7 +850,7 @@ test("pageHeaders reserves the right margin gutter only for essays with approved
   // Minified unquoted class=e-content with approved note -> gets reader-has-margin-notes
   const withNoteMin = await onRequest({
     request: new Request("https://aifoc.us/fabric/"),
-    env: { READER_DB: makeDb(true), ASSETS: makeAssets() },
+    env: { READER_DB: makeDb(), ASSETS: makeAssets() },
     next: async () =>
       new Response("<article><div class=e-content><p>Hi</p></div></article>", {
         status: 200,
@@ -849,11 +858,12 @@ test("pageHeaders reserves the right margin gutter only for essays with approved
       }),
   });
   assert.match(await withNoteMin.text(), /class="e-content reader-has-margin-notes"/);
+  assert.equal(queries, 1);
 
-  // Quoted class="e-content" with approved note -> gets reader-has-margin-notes
+  // Repeat request hits in-memory cache (no extra D1 query)
   const withNoteQuoted = await onRequest({
     request: new Request("https://aifoc.us/fabric/"),
-    env: { READER_DB: makeDb(true), ASSETS: makeAssets() },
+    env: { READER_DB: makeDb(), ASSETS: makeAssets() },
     next: async () =>
       new Response('<article><div class="e-content"><p>Hi</p></div></article>', {
         status: 200,
@@ -861,11 +871,27 @@ test("pageHeaders reserves the right margin gutter only for essays with approved
       }),
   });
   assert.match(await withNoteQuoted.text(), /class="e-content reader-has-margin-notes"/);
+  assert.equal(queries, 1);
+
+  // Invalidation evicts the entry and re-reads D1
+  dbHasNote = false;
+  await invalidateMarginNotesCache("/fabric/", { origin: "https://aifoc.us" });
+  const afterInvalidation = await onRequest({
+    request: new Request("https://aifoc.us/fabric/"),
+    env: { READER_DB: makeDb(), ASSETS: makeAssets() },
+    next: async () =>
+      new Response("<article><div class=e-content><p>Hi</p></div></article>", {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      }),
+  });
+  assert.doesNotMatch(await afterInvalidation.text(), /reader-has-margin-notes/);
+  assert.equal(queries, 2);
 
   // Essay without approved notes -> untouched
   const noNotes = await onRequest({
     request: new Request("https://aifoc.us/other-post/"),
-    env: { READER_DB: makeDb(false), ASSETS: makeAssets() },
+    env: { READER_DB: makeDb(), ASSETS: makeAssets() },
     next: async () =>
       new Response("<article><div class=e-content><p>Hi</p></div></article>", {
         status: 200,
@@ -873,4 +899,44 @@ test("pageHeaders reserves the right margin gutter only for essays with approved
       }),
   });
   assert.doesNotMatch(await noNotes.text(), /reader-has-margin-notes/);
+
+  // PoP Cache API tier: clearing in-memory cache still serves from cache.match
+  resetMarginNotesCache();
+  const edgeStore = new Map();
+  const mockCache = {
+    async match(req) {
+      const hit = edgeStore.get(req.url);
+      return hit ? hit.clone() : undefined;
+    },
+    async put(req, res) {
+      edgeStore.set(req.url, res.clone());
+    },
+    async delete(req) {
+      return edgeStore.delete(req.url);
+    },
+  };
+  let edgeQueries = 0;
+  const edgeEnv = {
+    READER_DB: {
+      prepare() {
+        return {
+          bind() {
+            return {
+              async first() {
+                edgeQueries += 1;
+                return { ok: 1 };
+              },
+            };
+          },
+        };
+      },
+    },
+  };
+  assert.equal(await hasApprovedMarginNotes(edgeEnv, "/cached/", { cache: mockCache }), true);
+  assert.equal(edgeQueries, 1);
+  resetMarginNotesCache();
+  assert.equal(await hasApprovedMarginNotes(edgeEnv, "/cached/", { cache: mockCache }), true);
+  assert.equal(edgeQueries, 1);
+  await invalidateMarginNotesCache("/cached/", { cache: mockCache });
+  assert.equal(edgeStore.size, 0);
 });
