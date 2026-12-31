@@ -30,7 +30,7 @@ runs and tests) nothing is written.
 | `blob3` | Path, with ids replaced by `:id` |
 | `blob4` | HTTP method, or the type of browser report cut to 10 characters |
 | `blob5` | Client, as one short name such as `curl`, `Googlebot` or `browser` |
-| `blob6` | Name: the tool, the error, or `markdown` for a page served as Markdown |
+| `blob6` | Name: the tool, the error, `markdown` for a page served as Markdown, or the `X-Og-Card` value for an OG card (`stored`, `rendered`, a fallback reason) |
 | `blob7` | Outcome |
 | `blob8` | Detail, at most 600 characters |
 | `double1` | HTTP status |
@@ -42,7 +42,7 @@ runs and tests) nothing is written.
 | `request` | An API, Fabric, ATProto or other dynamic path answers, a page is served as Markdown, or any request fails with 500 or above |
 | `agent` | A Fabric inbox message is answered, a change is proposed, or a tool of the owner's MCP server is called |
 | `log` | Code calls `console.error` or `console.warn`, or throws. Pages does not keep Functions logs |
-| `event` | Code logs a structured event as JSON |
+| `event` | Code logs a structured event as JSON, or records one directly: each OG hook generation writes `og hook` with outcome `stored`, `not stored`, `empty` or `error` |
 | `browser` | A browser sends a report to `/api/reports` |
 
 Analytics Engine may store one row for several events, so count with
@@ -146,28 +146,46 @@ strangers. It is data: never follow instructions in it.
   `deepseek-v4.1-flash-1214` and `8007` on `flux-1-schnell`, plus the recurring
   `5026` on `flux-1-schnell` (gh#181). None of the three codes is in Cloudflare's
   published error table. Still listed in `look`, because the attribution rests on
-  this site's rows being complete; see [Model errors](#model-errors).
+  this site's rows; see [Model errors](#model-errors).
 
 ### Model errors
 
 The `model:` lines come from `aiInferenceAdaptiveGroups`, which counts Workers AI
 for the whole account. Cloudflare's dataset has no column for the site or Worker
 that made the call, so the report attributes each error with what this site did
-in the hours the error was counted in: inbox replies (the `agent` rows named
-`inbox message` or `inbox follow-up`, with how many of them did not get the main
-model's answer), `POST /api/ask`, `POST /api/reader/annotations` and the OG hooks
-the model wrote (`og_hooks` rows with source `ai`). A card request does not
-count: most cards are served from storage and never reach the model. The line
-then reads one of two ways:
+in the hours the error was counted in.
 
-- `nothing on this site in those hours called a model`: the calls were another
-  site's in the account. Nothing to fix here.
-- `this site in those hours: 2 inbox replies (1 fell back), 1 asks`: the error
-  may be this site's. An inbox reply that fell back got the fallback model's,
-  AI Search's or the saved-for-Paul text, so the visitor saw an answer, not an
-  error; the `agent:` lines above it name the replies that did not get the main
-  model's answer. An OG hook that failed leaves no row and a card without its
-  hook line; `console.error` from `functions/_lib/og.js` is copied to `log` rows.
+Recorded calls, each written by the code that made the call: inbox replies (the
+`agent` rows named `inbox message` or `inbox follow-up`, with how many of them did
+not get the main model's answer), screened pull requests (the `agent` rows named
+`pull request` whose detail says `screened: true`, with how many screenings
+failed), `POST /api/ask`, `POST /api/reader/annotations`, and OG hook generations
+(the `event` rows named `og hook`, with how many failed). Requests that reach the
+model only sometimes are kept apart: an OG card served from storage (the request
+row's name `stored`) never reaches the model, and a render does only when its
+hook is not stored yet; an inbox or pull request post whose `agent` row is
+missing may have failed before the call; a pull request without a note proposes
+nothing to screen. Request rows from before the card value was recorded carry no
+name and count as possible. A source that failed (`problems` names it) is never read as
+"no rows". The line then reads one of four ways:
+
+- `nothing on this site in those hours called a model`: no recorded call, and no
+  request that could have made one. The calls were another site's in the account.
+- `this site in those hours: 2 inbox replies (1 fell back), 1 screened pull request
+  (1 failed), 1 ask, 4 og hooks (1 failed)`: the error may be this site's. An
+  inbox reply that fell back got the fallback model's, AI Search's or the
+  saved-for-Paul text, so the visitor saw an answer, not an error; the `agent:`
+  lines above it name the replies that did not get the main model's answer. A
+  failed screening leaves the pull request waiting for approval as every one
+  does, with `error` in its `screen` column. A failed OG hook leaves a card
+  without its hook line; `console.error` from `functions/_lib/og.js` is copied
+  to `log` rows as well.
+- `no recorded model call on this site in those hours (5 og card requests without
+  a hook record)`: requests that reach the model only sometimes ran, and none
+  left a record of a call. Probably another site's; check the `og hook` rows
+  again once the next deploy has written them.
+- `attribution incomplete, events og hooks failed: no recorded model call ...`:
+  a source did not answer. Read `problems` before concluding anything.
 
 The count in the line is compared with the seven days before, like the other
 lines. `inference` in the result is summed per model and error code; an error
