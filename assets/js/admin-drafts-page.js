@@ -383,7 +383,70 @@ const state = {
   saving: false,
   gitConfigured: false,
   rafId: 0,
+  aiOpen: false,
+  aiModel: "deepseek",
+  aiLoading: false,
+  aiMetaLoading: false,
+  aiMetaSuggestion: null,
+  aiChats: new Map(), // key -> [{ role, content, toolsUsed, suggestions, followUpPrompts }]
+  aiContextFiles: [], // [{ name, content }]
+  selectionCache: { start: 0, end: 0, text: "" },
 };
+
+const MAX_AI_CONTEXT_FILES = 6;
+const MAX_AI_CONTEXT_FILE_CHARS = 12_000;
+
+function currentAiKey() {
+  return state.isNew ? "__new__" : state.selectedPath || "__new__";
+}
+
+function getAiMessages() {
+  const key = currentAiKey();
+  if (!state.aiChats.has(key)) state.aiChats.set(key, []);
+  return state.aiChats.get(key);
+}
+
+// Find a suggestion's originalText inside the textarea value using exact,
+// trimmed, and whitespace-normalized fallbacks.
+function findTextRange(source, needle) {
+  const haystack = String(source ?? "");
+  const raw = String(needle ?? "");
+  if (!raw) return null;
+
+  const exactIdx = haystack.indexOf(raw);
+  if (exactIdx >= 0) return { start: exactIdx, end: exactIdx + raw.length };
+
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const trimIdx = haystack.indexOf(trimmed);
+  if (trimIdx >= 0) return { start: trimIdx, end: trimIdx + trimmed.length };
+
+  // Build normalized haystack + map back to original character offsets.
+  let norm = "";
+  const map = [];
+  let inSpace = false;
+  for (let i = 0; i < haystack.length; i++) {
+    const ch = haystack[i];
+    if (/\s/.test(ch)) {
+      if (!inSpace && norm.length > 0) {
+        norm += " ";
+        map.push(i);
+      }
+      inSpace = true;
+    } else {
+      norm += ch;
+      map.push(i);
+      inSpace = false;
+    }
+  }
+  const normNeedle = trimmed.replace(/\s+/g, " ");
+  const normIdx = norm.indexOf(normNeedle);
+  if (normIdx < 0) return null;
+  const start = map[normIdx];
+  const lastIdx = normIdx + normNeedle.length - 1;
+  const end = map[lastIdx] + 1;
+  return { start, end };
+}
 
 let ui = {};
 
@@ -580,6 +643,8 @@ function populateEditor({ title, slug, description, date, body, isNew, path, met
   state.meta = meta;
   state.slugTouched = !isNew;
   state.baseline = { title, slug, description, date, body };
+  state.aiMetaSuggestion = null;
+  state.selectionCache = { start: 0, end: 0, text: "" };
 
   ui.emptyState.hidden = true;
   ui.editorWrap.hidden = false;
@@ -617,6 +682,10 @@ function populateEditor({ title, slug, description, date, body, isNew, path, met
   }
 
   updateHeaderLinks();
+  renderAiMetaBar();
+  renderAiContextChips();
+  renderAiMessages();
+  updateAiSelectionUi();
   schedulePreview();
   syncUrl();
   renderList();
@@ -808,17 +877,458 @@ async function loadDrafts({ keepSelection = false } = {}) {
   }
 }
 
+function setAiOpen(open) {
+  state.aiOpen = Boolean(open);
+  if (ui.editorGrid) ui.editorGrid.setAttribute("data-ai-open", String(state.aiOpen));
+  if (ui.aiToggleBtn) ui.aiToggleBtn.setAttribute("aria-pressed", String(state.aiOpen));
+  try {
+    localStorage.setItem("aifocus-drafts-ai", state.aiOpen ? "1" : "0");
+  } catch {
+    // Ignore.
+  }
+  if (state.aiOpen) {
+    renderAiContextChips();
+    renderAiMessages();
+    updateAiSelectionUi();
+  }
+}
+
+function captureSelection() {
+  if (!ui.textarea) return;
+  const start = ui.textarea.selectionStart ?? 0;
+  const end = ui.textarea.selectionEnd ?? 0;
+  const text = end > start ? ui.textarea.value.slice(start, end) : "";
+  state.selectionCache = { start, end, text };
+  updateAiSelectionUi();
+}
+
+function clearSelectionCache() {
+  state.selectionCache = { start: 0, end: 0, text: "" };
+  updateAiSelectionUi();
+}
+
+function updateAiSelectionUi() {
+  const len = state.selectionCache.text.trim().length;
+  if (ui.aiSelectionBar) ui.aiSelectionBar.hidden = len === 0;
+  if (ui.aiSelectionText) {
+    ui.aiSelectionText.textContent = len > 0 ? `Selection: ${len} char${len === 1 ? "" : "s"}` : "";
+  }
+  if (ui.aiRewriteSelBtn) ui.aiRewriteSelBtn.disabled = state.aiLoading || len === 0;
+}
+
+function renderAiMetaBar() {
+  if (!ui.aiMetaBar) return;
+  const sug = state.aiMetaSuggestion;
+  if (!sug) {
+    ui.aiMetaBar.hidden = true;
+    ui.aiMetaBar.replaceChildren();
+    return;
+  }
+  const applyMeta = (titleVal, descVal) => {
+    if (titleVal) {
+      ui.titleInput.value = titleVal;
+      if (state.isNew && !state.slugTouched) ui.slugInput.value = toSlug(titleVal);
+    }
+    if (descVal) ui.descInput.value = descVal;
+    schedulePreview();
+    setStatus("Applied suggested metadata.");
+  };
+
+  const primaryRow = el("div", { className: "draft-ai-meta-row" }, [
+    el("div", { className: "draft-ai-meta-copy" }, [
+      sug.title ? el("div", {}, [el("strong", { text: "Title: " }), sug.title]) : null,
+      sug.description ? el("div", {}, [el("strong", { text: "Desc: " }), sug.description]) : null,
+    ]),
+    el("div", { className: "mod-actions" }, [
+      el("button", {
+        type: "button",
+        className: "fab-primary",
+        text: "Apply both",
+        onClick: () => {
+          applyMeta(sug.title, sug.description);
+          state.aiMetaSuggestion = null;
+          renderAiMetaBar();
+        },
+      }),
+      sug.title
+        ? el("button", { type: "button", text: "Title", onClick: () => applyMeta(sug.title, "") })
+        : null,
+      sug.description
+        ? el("button", { type: "button", text: "Desc", onClick: () => applyMeta("", sug.description) })
+        : null,
+      el("button", {
+        type: "button",
+        text: "Dismiss",
+        onClick: () => {
+          state.aiMetaSuggestion = null;
+          renderAiMetaBar();
+        },
+      }),
+    ]),
+  ]);
+
+  const altNodes = Array.isArray(sug.alternatives) && sug.alternatives.length > 0
+    ? [
+        el("div", { className: "draft-ai-meta-alts" }, [
+          el("span", { className: "draft-ai-meta-alt-label", text: "Alternatives:" }),
+          ...sug.alternatives.map((alt) =>
+            el("button", {
+              type: "button",
+              className: "draft-ai-chip",
+              text: alt.title || alt.description,
+              title: alt.description || alt.title,
+              onClick: () => {
+                applyMeta(alt.title, alt.description);
+                state.aiMetaSuggestion = null;
+                renderAiMetaBar();
+              },
+            }),
+          ),
+        ]),
+      ]
+    : [];
+
+  ui.aiMetaBar.hidden = false;
+  ui.aiMetaBar.replaceChildren(primaryRow, ...altNodes);
+}
+
+async function generateMetadataSuggestion() {
+  if (state.aiMetaLoading) return;
+  const cur = currentFormValues();
+  if (cur.body.trim().length < 20) {
+    setStatus("Write a bit more draft content before generating a title and description.", true);
+    return;
+  }
+  state.aiMetaLoading = true;
+  if (ui.aiMetaBtn) {
+    ui.aiMetaBtn.disabled = true;
+    ui.aiMetaBtn.textContent = "Generating…";
+  }
+  setStatus("Generating title and description…");
+  try {
+    const res = await apiJson("/api/admin/drafts/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "metadata",
+        path: state.selectedPath || "",
+        title: cur.title,
+        description: cur.description,
+        body: cur.body,
+        model: state.aiModel,
+      }),
+    });
+    state.aiMetaSuggestion = {
+      title: res.title || "",
+      description: res.description || "",
+      alternatives: Array.isArray(res.alternatives) ? res.alternatives : [],
+    };
+    renderAiMetaBar();
+    setStatus("Generated title & description suggestion.");
+  } catch (err) {
+    setStatus(`Metadata suggestion failed: ${err.message}`, true);
+  } finally {
+    state.aiMetaLoading = false;
+    if (ui.aiMetaBtn) {
+      ui.aiMetaBtn.disabled = false;
+      ui.aiMetaBtn.textContent = "Suggest title & desc";
+    }
+  }
+}
+
+function renderAiContextChips() {
+  if (!ui.aiContextChips) return;
+  if (state.aiContextFiles.length === 0) {
+    ui.aiContextChips.replaceChildren();
+    return;
+  }
+  ui.aiContextChips.replaceChildren(
+    ...state.aiContextFiles.map((file, idx) =>
+      el("span", { className: "draft-ai-ctx-chip" }, [
+        el("span", { text: file.name }),
+        el("button", {
+          type: "button",
+          "aria-label": `Remove ${file.name}`,
+          text: "×",
+          onClick: () => {
+            state.aiContextFiles.splice(idx, 1);
+            renderAiContextChips();
+          },
+        }),
+      ]),
+    ),
+  );
+}
+
+async function handleContextFilesSelected(fileList) {
+  const files = [...(fileList || [])];
+  for (const file of files) {
+    if (state.aiContextFiles.length >= MAX_AI_CONTEXT_FILES) {
+      setStatus(`Limit of ${MAX_AI_CONTEXT_FILES} context files reached.`, true);
+      break;
+    }
+    try {
+      const text = await file.text();
+      state.aiContextFiles.push({
+        name: file.name.slice(0, 120),
+        content: text.slice(0, MAX_AI_CONTEXT_FILE_CHARS),
+      });
+    } catch {
+      setStatus(`Could not read ${file.name}.`, true);
+    }
+  }
+  renderAiContextChips();
+}
+
+function applyAiSuggestion(sug) {
+  if (!ui.textarea) return;
+  const val = ui.textarea.value;
+  if (!sug.originalText) {
+    const pos = ui.textarea.selectionEnd || (val.trim() ? val.length : 0);
+    const before = pos > 0 && val[pos - 1] !== "\n" ? "\n\n" : pos > 1 && val[pos - 2] !== "\n" ? "\n" : "";
+    const after = pos < val.length && val[pos] !== "\n" ? "\n\n" : "\n";
+    const inserted = `${before}${sug.suggestedText}${after}`;
+    ui.textarea.focus();
+    ui.textarea.setRangeText(inserted, pos, pos, "select");
+    sug.applied = { start: pos, end: pos + inserted.length, prev: "", next: inserted };
+    emitInput(ui.textarea);
+    renderAiMessages();
+    setStatus("Inserted suggestion into draft.");
+    return;
+  }
+
+  const range = findTextRange(val, sug.originalText);
+  if (!range) {
+    setStatus("Could not find that exact passage in the draft.", true);
+    return;
+  }
+  const prev = val.slice(range.start, range.end);
+  ui.textarea.focus();
+  ui.textarea.setRangeText(sug.suggestedText, range.start, range.end, "select");
+  sug.applied = {
+    start: range.start,
+    end: range.start + sug.suggestedText.length,
+    prev,
+    next: sug.suggestedText,
+  };
+  emitInput(ui.textarea);
+  renderAiMessages();
+  setStatus("Applied suggestion to draft.");
+}
+
+function undoAiSuggestion(sug) {
+  if (!ui.textarea || !sug.applied) return;
+  const val = ui.textarea.value;
+  const { start, end, prev, next } = sug.applied;
+  if (val.slice(start, end) === next) {
+    ui.textarea.focus();
+    ui.textarea.setRangeText(prev, start, end, "select");
+  } else {
+    const range = findTextRange(val, next);
+    if (!range) {
+      setStatus("Edited text changed since applying; use editor Undo instead.", true);
+      return;
+    }
+    ui.textarea.focus();
+    ui.textarea.setRangeText(prev, range.start, range.end, "select");
+  }
+  sug.applied = null;
+  emitInput(ui.textarea);
+  renderAiMessages();
+  setStatus("Reverted suggestion.");
+}
+
+function renderAiMessages() {
+  if (!ui.aiMessagesEl) return;
+  const msgs = getAiMessages();
+  if (msgs.length === 0 && !state.aiLoading) {
+    ui.aiMessagesEl.replaceChildren(
+      el("div", { className: "draft-ai-empty" }, [
+        el("strong", { text: "Grounded writing & review" }),
+        el("p", {
+          text: "Powered by Cloudflare Workers AI (DeepSeek V4.1 Flash) with read-only access to aifoc.us and your corpus. Ask for a critique, tighter prose, fact/link checks, or highlight text to rewrite just that passage.",
+        }),
+      ]),
+    );
+    return;
+  }
+
+  const nodes = msgs.map((msg) => {
+    if (msg.role === "user") {
+      return el("div", { className: "draft-ai-msg draft-ai-msg-user", text: msg.content });
+    }
+    const sugNodes = Array.isArray(msg.suggestions) && msg.suggestions.length > 0
+      ? [
+          el(
+            "div",
+            { className: "draft-ai-sugs" },
+            msg.suggestions.map((sug) => {
+              const applied = Boolean(sug.applied);
+              return el(
+                "div",
+                { className: applied ? "draft-ai-sug is-applied" : "draft-ai-sug" },
+                [
+                  sug.originalText
+                    ? el("div", { className: "draft-ai-sug-old", text: sug.originalText })
+                    : el("div", { className: "draft-ai-sug-meta", text: "Insert new text" }),
+                  el("div", { className: "draft-ai-sug-new", text: sug.suggestedText }),
+                  sug.rationale
+                    ? el("div", { className: "draft-ai-sug-why", text: sug.rationale })
+                    : null,
+                  el("div", { className: "draft-ai-sug-actions" }, [
+                    applied
+                      ? el("button", {
+                          type: "button",
+                          text: "Undo",
+                          onClick: () => undoAiSuggestion(sug),
+                        })
+                      : el("button", {
+                          type: "button",
+                          className: "fab-primary",
+                          text: sug.originalText ? "Apply" : "Insert at cursor",
+                          onClick: () => applyAiSuggestion(sug),
+                        }),
+                  ]),
+                ],
+              );
+            }),
+          ),
+        ]
+      : [];
+
+    const followUpNodes = Array.isArray(msg.followUpPrompts) && msg.followUpPrompts.length > 0
+      ? [
+          el(
+            "div",
+            { className: "draft-ai-followups" },
+            msg.followUpPrompts.map((prompt) =>
+              el("button", {
+                type: "button",
+                className: "draft-ai-chip",
+                text: prompt,
+                disabled: state.aiLoading,
+                onClick: () => sendAiPrompt(prompt),
+              }),
+            ),
+          ),
+        ]
+      : [];
+
+    return el("div", { className: "draft-ai-msg draft-ai-msg-assistant" }, [
+      el("div", { className: "draft-ai-msg-body", text: msg.content }),
+      Array.isArray(msg.toolsUsed) && msg.toolsUsed.length > 0
+        ? el("div", {
+            className: "draft-ai-tools",
+            text: `Checked: ${msg.toolsUsed.join(", ")}`,
+          })
+        : null,
+      ...sugNodes,
+      ...followUpNodes,
+    ]);
+  });
+
+  if (state.aiLoading) {
+    nodes.push(el("div", { className: "draft-ai-loading", text: "Thinking & checking site context…" }));
+  }
+
+  ui.aiMessagesEl.replaceChildren(...nodes);
+  ui.aiMessagesEl.scrollTop = ui.aiMessagesEl.scrollHeight;
+}
+
+function syncAiControls() {
+  if (ui.aiSendBtn) ui.aiSendBtn.disabled = state.aiLoading || !ui.aiInput?.value.trim();
+  if (ui.aiQuickBtns) {
+    for (const btn of ui.aiQuickBtns) {
+      if (btn === ui.aiRewriteSelBtn) {
+        btn.disabled = state.aiLoading || state.selectionCache.text.trim().length === 0;
+      } else {
+        btn.disabled = state.aiLoading;
+      }
+    }
+  }
+}
+
+async function sendAiPrompt(promptOverride, { useSelection = true } = {}) {
+  if (state.aiLoading) return;
+  const text = String(promptOverride ?? ui.aiInput?.value ?? "").trim();
+  if (!text) return;
+
+  if (!state.aiOpen) setAiOpen(true);
+
+  const msgs = getAiMessages();
+  const history = msgs.map((m) => ({
+    role: m.role,
+    content:
+      m.role === "assistant" && Array.isArray(m.suggestions) && m.suggestions.length > 0
+        ? `${m.content}\n\nPrevious suggestions:\n${m.suggestions
+            .map((s, i) => `${i + 1}. "${s.originalText}" -> "${s.suggestedText}"`)
+            .join("\n")}`
+        : m.content,
+  }));
+
+  msgs.push({ role: "user", content: text });
+  if (ui.aiInput && promptOverride === undefined) ui.aiInput.value = "";
+  state.aiLoading = true;
+  syncAiControls();
+  renderAiMessages();
+
+  const cur = currentFormValues();
+  const selection = useSelection ? state.selectionCache.text : "";
+
+  try {
+    const res = await apiJson("/api/admin/drafts/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "assist",
+        path: state.selectedPath || "",
+        title: cur.title,
+        description: cur.description,
+        body: cur.body,
+        selection,
+        userMessage: text,
+        history,
+        contextFiles: state.aiContextFiles,
+        model: state.aiModel,
+      }),
+    });
+    msgs.push({
+      role: "assistant",
+      content: res.critique || "Done.",
+      toolsUsed: Array.isArray(res.toolsUsed) ? res.toolsUsed : [],
+      suggestions: Array.isArray(res.suggestions) ? res.suggestions : [],
+      followUpPrompts: Array.isArray(res.followUpPrompts) ? res.followUpPrompts : [],
+      model: res.model || "",
+    });
+  } catch (err) {
+    msgs.push({
+      role: "assistant",
+      content: `Request failed: ${err.message}`,
+      toolsUsed: [],
+      suggestions: [],
+      followUpPrompts: [],
+    });
+  } finally {
+    state.aiLoading = false;
+    syncAiControls();
+    renderAiMessages();
+  }
+}
+
 function mountStudio() {
   if (!container) return;
 
   let savedMode = "split";
+  let savedAiOpen = false;
   try {
     const m = localStorage.getItem("aifocus-drafts-mode");
     if (m === "write" || m === "split" || m === "preview") savedMode = m;
+    savedAiOpen = localStorage.getItem("aifocus-drafts-ai") === "1";
   } catch {
     // Ignore.
   }
   state.mode = savedMode;
+  state.aiOpen = savedAiOpen;
 
   const filterInput = el("input", {
     type: "search",
@@ -909,6 +1419,14 @@ function mountStudio() {
   dateInput.addEventListener("input", schedulePreview);
   descInput.addEventListener("input", schedulePreview);
 
+  const aiMetaBtn = el("button", {
+    type: "button",
+    className: "draft-meta-ai-btn",
+    text: "Suggest title & desc",
+    onClick: () => generateMetadataSuggestion(),
+  });
+  const aiMetaBar = el("div", { className: "draft-ai-meta-bar", hidden: true });
+
   const metaBar = el("div", { className: "draft-meta-bar" }, [
     el("div", { className: "draft-field" }, [
       el("label", { for: "draft-meta-title", text: "Title" }),
@@ -923,7 +1441,10 @@ function mountStudio() {
       dateInput,
     ]),
     el("div", { className: "draft-field draft-meta-desc" }, [
-      el("label", { for: "draft-meta-desc", text: "Description" }),
+      el("div", { className: "draft-field-head" }, [
+        el("label", { for: "draft-meta-desc", text: "Description" }),
+        aiMetaBtn,
+      ]),
       descInput,
     ]),
   ]);
@@ -958,7 +1479,15 @@ function mountStudio() {
     spellcheck: "true",
   });
   textarea.addEventListener("input", schedulePreview);
+  textarea.addEventListener("select", captureSelection);
+  textarea.addEventListener("keyup", captureSelection);
+  textarea.addEventListener("mouseup", captureSelection);
   textarea.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      setAiOpen(!state.aiOpen);
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && !event.altKey) {
       const k = event.key.toLowerCase();
       if (k === "s") {
@@ -1010,6 +1539,14 @@ function mountStudio() {
     preview: el("button", { type: "button", text: "Preview", "aria-pressed": "false", onClick: () => setMode("preview") }),
   };
   const metricsEl = el("span", { className: "draft-metrics", text: "0w · ~1 min" });
+  const aiToggleBtn = el("button", {
+    type: "button",
+    className: "draft-tool-btn draft-ai-toggle",
+    text: "AI Assistant",
+    title: "Toggle AI Assistant (Ctrl/Cmd+Shift+A)",
+    "aria-pressed": String(state.aiOpen),
+    onClick: () => setAiOpen(!state.aiOpen),
+  });
 
   const toolbar = el("div", { className: "draft-toolbar", role: "toolbar", "aria-label": "Markdown formatting" }, [
     el("div", { className: "draft-tool-group" }, [
@@ -1036,14 +1573,155 @@ function mountStudio() {
         modeBtns.split,
         modeBtns.preview,
       ]),
+      aiToggleBtn,
+    ]),
+  ]);
+
+  // AI writing & review sidebar
+  const aiModelSelect = el("select", { className: "fab-select", "aria-label": "AI model" }, [
+    el("option", { value: "deepseek", text: "DeepSeek V4.1" }),
+    el("option", { value: "llama", text: "Llama 3.3 70B" }),
+  ]);
+  aiModelSelect.value = state.aiModel;
+  aiModelSelect.addEventListener("change", () => {
+    state.aiModel = aiModelSelect.value;
+  });
+
+  const aiQuickBtn = (label, prompt, opts = {}) =>
+    el("button", {
+      type: "button",
+      className: "draft-ai-chip",
+      text: label,
+      onClick: () => sendAiPrompt(prompt, opts),
+    });
+
+  const aiRewriteSelBtn = aiQuickBtn(
+    "Rewrite selection",
+    "Rewrite the selected passage to be sharper, clearer, and more direct while keeping my voice and meaning.",
+    { useSelection: true },
+  );
+  const aiQuickBtns = [
+    aiQuickBtn(
+      "Review draft",
+      "Review this draft for structure, clarity, weak arguments, and concrete edits. Give specific replacement suggestions.",
+      { useSelection: false },
+    ),
+    aiQuickBtn(
+      "Tighten prose",
+      "Tighten the prose across this draft: cut filler, shorten long sentences, and keep every claim intact.",
+      { useSelection: false },
+    ),
+    aiQuickBtn(
+      "Links & facts",
+      "Search aifoc.us and my corpus to check claims, find related past essays or labs, and suggest exact Markdown internal links to weave into the draft.",
+      { useSelection: false },
+    ),
+    aiRewriteSelBtn,
+    aiQuickBtn(
+      "Next section",
+      "Propose a strong closing or next section in my voice based on the current draft. Return it as an insertion suggestion with an empty originalText.",
+      { useSelection: false },
+    ),
+  ];
+
+  const aiFileInput = el("input", {
+    type: "file",
+    className: "visually-hidden",
+    multiple: true,
+    accept: ".md,.txt,.json,.js,.ts,.html,.css",
+    "aria-label": "Add context files",
+  });
+  aiFileInput.addEventListener("change", () => {
+    handleContextFilesSelected(aiFileInput.files);
+    aiFileInput.value = "";
+  });
+  const aiContextChips = el("div", { className: "draft-ai-ctx-chips" });
+
+  const aiMessagesEl = el("div", { className: "draft-ai-messages", role: "log", "aria-live": "polite" });
+
+  const aiSelectionText = el("span", { text: "" });
+  const aiSelectionBar = el("div", { className: "draft-ai-selection", hidden: true }, [
+    aiSelectionText,
+    el("button", { type: "button", text: "Clear", onClick: () => clearSelectionCache() }),
+  ]);
+
+  const aiInput = el("textarea", {
+    id: "draft-ai-input",
+    rows: 2,
+    placeholder: "Ask to review, rewrite, verify facts, or find links…",
+    "aria-label": "Ask AI assistant",
+  });
+  const aiSendBtn = el("button", {
+    type: "button",
+    className: "fab-primary",
+    text: "Send",
+    disabled: true,
+    onClick: () => sendAiPrompt(),
+  });
+  aiInput.addEventListener("input", syncAiControls);
+  aiInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      // TODO(baseline/api.KeyboardEvent.isComposing): Remove keyCode === 229 Safari IME fallback.
+      if (event.isComposing || event.keyCode === 229) return;
+      sendAiPrompt();
+    }
+  });
+
+  const aiPane = el("aside", { className: "draft-ai-pane", "aria-label": "AI writing assistant" }, [
+    el("div", { className: "draft-ai-head" }, [
+      el("strong", { text: "AI Assistant" }),
+      aiModelSelect,
+      el("div", { className: "draft-ai-head-actions" }, [
+        el("button", {
+          type: "button",
+          text: "Clear",
+          onClick: () => {
+            state.aiChats.set(currentAiKey(), []);
+            renderAiMessages();
+          },
+        }),
+        el("button", {
+          type: "button",
+          text: "Close",
+          onClick: () => setAiOpen(false),
+        }),
+      ]),
+    ]),
+    el("div", { className: "draft-ai-quick" }, aiQuickBtns),
+    el("div", { className: "draft-ai-context" }, [
+      el("div", { className: "draft-ai-context-row" }, [
+        el("button", {
+          type: "button",
+          className: "draft-ai-chip",
+          text: "+ Context file",
+          onClick: () => aiFileInput.click(),
+        }),
+        aiFileInput,
+      ]),
+      aiContextChips,
+    ]),
+    aiMessagesEl,
+    el("div", { className: "draft-ai-composer" }, [
+      aiSelectionBar,
+      aiInput,
+      el("div", { className: "draft-ai-composer-foot" }, [
+        el("span", { className: "fab-composer-hint", text: "Enter to send · Shift+Enter newline" }),
+        aiSendBtn,
+      ]),
     ]),
   ]);
 
   const previewEl = el("article", { className: "draft-preview" });
-  const editorGrid = el("div", { className: "draft-editor-grid", "data-mode": state.mode }, [
-    el("div", { className: "draft-write-pane" }, [textarea]),
-    el("div", { className: "draft-preview-pane", "aria-label": "Live preview" }, [previewEl]),
-  ]);
+  const editorGrid = el(
+    "div",
+    { className: "draft-editor-grid", "data-mode": state.mode, "data-ai-open": String(state.aiOpen) },
+    [
+      el("div", { className: "draft-write-pane" }, [textarea]),
+      el("div", { className: "draft-preview-pane", "aria-label": "Live preview" }, [previewEl]),
+      aiPane,
+    ],
+  );
 
   const emptyState = el("div", { className: "fab-empty-state" }, [
     el("strong", { text: "Drafts Markdown Studio" }),
@@ -1058,6 +1736,7 @@ function mountStudio() {
       headActions,
     ]),
     metaBar,
+    aiMetaBar,
     recoveryBar,
     toolbar,
     editorGrid,
@@ -1115,9 +1794,22 @@ function mountStudio() {
     saveBtn: null,
     publishDialog,
     publishDialogBody,
+    aiToggleBtn,
+    aiMetaBtn,
+    aiMetaBar,
+    aiContextChips,
+    aiMessagesEl,
+    aiSelectionBar,
+    aiSelectionText,
+    aiRewriteSelBtn,
+    aiQuickBtns,
+    aiInput,
+    aiSendBtn,
   };
 
   setMode(state.mode);
+  setAiOpen(state.aiOpen);
+  syncAiControls();
   window.addEventListener("beforeunload", (event) => {
     if (isDirty()) {
       event.preventDefault();

@@ -30,6 +30,7 @@ import * as apiAdminBlueskyStats from "../functions/api/admin/bluesky/stats.js";
 import * as apiAdminBlueskySyncDocs from "../functions/api/admin/bluesky/sync-docs.js";
 import * as apiAdminCorpusIndex from "../functions/api/admin/corpus/index.js";
 import * as apiAdminCorpusSync from "../functions/api/admin/corpus/sync.js";
+import * as apiAdminDraftsAi from "../functions/api/admin/drafts/ai.js";
 import * as apiAdminDrafts from "../functions/api/admin/drafts.js";
 import * as apiAdminFabricComment from "../functions/api/admin/fabric/comment.js";
 import * as apiAdminFabricPatch from "../functions/api/admin/fabric/patch.js";
@@ -90,6 +91,7 @@ const EXACT_ENTRIES = [
   ["/api/admin/bluesky/sync-docs", "functions/api/admin/bluesky/sync-docs.js", apiAdminBlueskySyncDocs],
   ["/api/admin/corpus", "functions/api/admin/corpus/index.js", apiAdminCorpusIndex],
   ["/api/admin/corpus/sync", "functions/api/admin/corpus/sync.js", apiAdminCorpusSync],
+  ["/api/admin/drafts/ai", "functions/api/admin/drafts/ai.js", apiAdminDraftsAi],
   ["/api/admin/drafts", "functions/api/admin/drafts.js", apiAdminDrafts],
   ["/api/admin/fabric/comment", "functions/api/admin/fabric/comment.js", apiAdminFabricComment],
   ["/api/admin/fabric/patch", "functions/api/admin/fabric/patch.js", apiAdminFabricPatch],
