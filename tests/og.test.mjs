@@ -57,9 +57,11 @@ function makeEnv({ card = CARD, ai, browser } = {}) {
   _recentRenders?.clear();
   _inFlightRenders?.clear();
   _inFlightReservations?.clear();
-  const calls = { ai: 0, screenshots: [] };
+  const calls = { ai: 0, screenshots: [], events: [] };
   const env = {
     READER_DB: createD1(MIGRATIONS),
+    // Workers Analytics Engine: the `event` rows that record each hook generation (gh#181).
+    TELEMETRY: { writeDataPoint: (row) => calls.events.push(row) },
     OG_CARDS: makeBucket(),
     ASSETS: {
       fetch: async (req) => {
@@ -210,6 +212,46 @@ test("a Workers AI failure still renders, but the card is not stored", async () 
   assert.equal(res.headers.get("Cache-Control"), "public, max-age=300");
   assert.equal(env.OG_CARDS.store.size, 0);
   assert.equal(calls.screenshots.length, 1);
+});
+
+// gh#181: the daily report attributes account-wide Workers AI errors with this
+// site's rows by hour, so every hook generation, the only OG path that calls
+// the model, writes one `event` row naming its outcome. A failed generation
+// leaves nothing in D1 or R2, so without this row it would be invisible.
+const hookEvents = (calls) => calls.events.map((row) => ({ kind: row.indexes[0], route: row.blobs[2], name: row.blobs[5], outcome: row.blobs[6], detail: row.blobs[7] }));
+
+test("each hook generation writes one event row with its outcome, and a failed one is visible", async () => {
+  let { env, calls } = makeEnv();
+  await run(env);
+  assert.deepEqual(hookEvents(calls), [{ kind: "event", route: PAGE, name: "og hook", outcome: "stored", detail: "" }]);
+  // The stored card is served from R2: no generation, no new row.
+  await run(env);
+  assert.equal(calls.events.length, 1);
+
+  ({ env, calls } = makeEnv({ ai: () => { throw new Error("model unavailable for token sk-live-abcdef0123456789"); } }));
+  await run(env);
+  assert.equal(calls.events.length, 1);
+  const [failed] = hookEvents(calls);
+  assert.deepEqual({ ...failed, detail: failed.detail.replace(/token\s+sk-live-\S+/, "token …") },
+    { kind: "event", route: PAGE, name: "og hook", outcome: "error", detail: "model unavailable for token …" });
+  assert.doesNotMatch(failed.detail, /sk-live-abcdef/);
+
+  ({ env, calls } = makeEnv({ ai: async () => ({ response: "   " }) }));
+  await run(env);
+  assert.deepEqual(hookEvents(calls), [{ kind: "event", route: PAGE, name: "og hook", outcome: "empty", detail: "" }]);
+
+  ({ env, calls } = makeEnv());
+  env.READER_DB = createD1(["0007_search_log.sql"].map((f) => fileURLToPath(new URL(`../migrations/${f}`, import.meta.url))));
+  await run(env);
+  assert.deepEqual(hookEvents(calls), [{ kind: "event", route: PAGE, name: "og hook", outcome: "not stored", detail: "" }]);
+});
+
+test("without the TELEMETRY binding no event row is written and rendering is unchanged", async () => {
+  const { env, calls } = makeEnv();
+  delete env.TELEMETRY;
+  const res = await run(env);
+  assert.equal(res.headers.get("X-Og-Card"), "rendered");
+  assert.equal(calls.events.length, 0);
 });
 
 test("a generated hook is still printed when D1 cannot save it, and the card is not stored", async () => {

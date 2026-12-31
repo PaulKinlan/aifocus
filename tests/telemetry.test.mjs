@@ -64,6 +64,22 @@ test("the plugin records dynamic requests, Markdown pages and failures, and leav
   assert.equal(rows[0].client, "curl");
 });
 
+// gh#181: the daily report attributes account-wide model errors by what this
+// site did in an hour. Most OG card requests are served from storage and never
+// reach the model, so the request row carries the card's X-Og-Card value to
+// tell them from the renders that might have.
+test("an OG card request records how the card was served", async () => {
+  const { rows, env } = dataset();
+  const card = (value) => async () => new Response("png", { headers: { "X-Og-Card": value } });
+  await run(env, "/og/latency.png", card("stored"));
+  await run(env, "/og/latency.png", async () => new Response(null, { status: 302, headers: { "X-Og-Card": "fallback: rate limited" } }));
+  await run(env, "/og/other.png", async () => new Response("png"));
+  assert.deepEqual(
+    rows.map((r) => [r.route, r.name, r.status]),
+    [["/og/latency.png", "stored", 200], ["/og/latency.png", "fallback: rate limited", 302], ["/og/other.png", "", 200]],
+  );
+});
+
 test("an exception is recorded with where it was thrown, and still reaches the caller", async () => {
   const { rows, env } = dataset();
   await assert.rejects(run(env, "/api/ask", async () => { throw new TypeError("boom"); }), /boom/);

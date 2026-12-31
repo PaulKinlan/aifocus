@@ -7,15 +7,16 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../tools/observe/day.js", import.meta.url), "utf8");
 
-// `http` answers a zone query, `events` an aifocus_events query, `d1` a D1 query.
-async function run({ http = () => [], events = () => [], d1 = () => [], logs = [] } = {}) {
+// `http` answers a zone query, `account` an account query, `events` an
+// aifocus_events query, `d1` a D1 query.
+async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [] } = {}) {
   const calls = [];
   const cloudflare = {
     async request({ method, path, body }) {
       calls.push({ method, path, body });
       if (path === "/graphql") {
-        const rows = body.query.includes("zones(") ? http(body.query) : [];
-        return { data: { viewer: { zones: [{ rows }], accounts: [{ rows: [] }] } } };
+        const rows = body.query.includes("zones(") ? http(body.query) : account(body.query);
+        return { data: { viewer: { zones: [{ rows: body.query.includes("zones(") ? rows : [] }], accounts: [{ rows: body.query.includes("zones(") ? [] : rows }] } } };
       }
       if (path.endsWith("/analytics_engine/sql")) return { data: events(body) };
       if (path.endsWith("/telemetry/query")) return { result: { events: { events: logs } } };
@@ -68,6 +69,20 @@ test("one failing source is reported and does not lose the rest", async () => {
   assert.equal(result.problems.length, 7);
   assert.equal(result.inbox, undefined);
   assert.deepEqual(result.look, []);
+});
+
+test("only unsafe pull requests and screening errors need a look, not safe verdicts", async () => {
+  const agents = ["safe", "unsafe:S1", "error"].map((outcome) => ({
+    client: "curl", name: "pull request", outcome, detail: "", count: 1,
+  }));
+  const { result } = await run({
+    events: (sql) => sql.includes("index1 = 'agent'") ? agents : [],
+  });
+  assert.deepEqual(result.agents, agents);
+  assert.deepEqual(result.look, [
+    'agent: pull request by curl ended as "unsafe:S1"',
+    'agent: pull request by curl ended as "error"',
+  ]);
 });
 
 test("agent failures and new page errors need a look, extension reports do not", async () => {
@@ -136,4 +151,176 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
     'worker log: 1 aifocus-pds {"src":"pds","event":"fetch-error","path":"/xrpc/x"}',
   ]);
   assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);
+});
+
+const inferenceRow = (hour, modelId, errorCode, count) => ({ count, dimensions: { datetimeHour: hour, modelId, errorCode } });
+const agentRow = (timestamp, name, outcome) => ({ client: "curl", name, outcome, detail: "", ms: 0, timestamp, count: "1" });
+const routeRow = (hr, route, method, count, name = "") => ({ hr, route, method, count: String(count), name });
+const hookRow = (hr, outcome, count) => ({ hr, outcome, count: String(count) });
+
+// Rows for the three aifocus_events queries the attribution reads: `agents`
+// (index1 = 'agent'), `routes` (index1 = 'request', per hour) and `hooks`
+// (index1 = 'event', name "og hook"). A source may throw instead.
+const sources = ({ agents = [], routes = [], hooks = [], fail = [] } = {}) => (sql) => {
+  if (sql.includes("index1 = 'agent'")) {
+    if (fail.includes("events agents")) throw new Error("no such dataset");
+    return agents;
+  }
+  if (sql.includes("index1 = 'event'") && sql.includes("'og hook'")) {
+    if (fail.includes("events og hooks")) throw new Error("no such dataset");
+    return hooks;
+  }
+  if (sql.includes("index1 = 'request'") && sql.includes("toStartOfHour")) {
+    if (fail.includes("events model routes")) throw new Error("no such dataset");
+    return routes;
+  }
+  return [];
+};
+
+// gh#181: Workers AI is counted per account, and the dataset has no column for
+// the Worker or site that made the call, so the report attributes an error to
+// this site with its own rows for the hours the error was counted in.
+test("an account-wide model error in an hour when nothing on this site called a model says so", async () => {
+  const { result, calls } = await run({
+    account: (query) =>
+      query.includes("datetimeHour")
+        ? [inferenceRow("2026-12-30T19:00:00Z", "@cf/black-forest-labs/flux-1-schnell", 8007, 1), inferenceRow("2026-12-30T19:00:00Z", "@cf/black-forest-labs/flux-1-schnell", 0, 27)]
+        : [],
+    // Site traffic in other hours does not count, whatever its route.
+    events: sources({
+      agents: [agentRow("2026-12-30 20:10:00", "inbox message", "main model")],
+      routes: [routeRow("2026-12-30 18:00:00", "/og/x.png", "GET", 4), routeRow("2026-12-30 18:00:00", "/_fabric/inbox", "POST", 1)],
+      hooks: [hookRow("2026-12-30 14:00:00", "stored", 1)],
+    }),
+  });
+  assert.deepEqual(result.look, [
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; nothing on this site in those hours called a model)",
+  ]);
+  // The erroring hour came from the hourly dimension, which only the inference query selects.
+  const inference = calls.find(({ path, body }) => path === "/graphql" && body.query.includes("aiInferenceAdaptiveGroups") && body.query.includes("datetimeHour"));
+  assert.ok(inference, "the inference query selects datetimeHour");
+  assert.deepEqual(result.inference, [
+    { count: 27, modelId: "@cf/black-forest-labs/flux-1-schnell", errorCode: 0, totalNeurons: 0, totalInputTokens: 0, totalOutputTokens: 0 },
+    { count: 1, modelId: "@cf/black-forest-labs/flux-1-schnell", errorCode: 8007, totalNeurons: 0, totalInputTokens: 0, totalOutputTokens: 0, hours: ["2026-12-30T19:00:00Z"] },
+  ]);
+});
+
+test("a model error in an hour when this site called a model is attributed with the site's own rows, and counted against the 7 days before", async () => {
+  const { result } = await run({
+    account: (query) => {
+      if (!query.includes("aiInferenceAdaptiveGroups")) return [];
+      // The 7 days before: queried without datetimeHour, and a datetime_lt before the report's window.
+      if (!query.includes("datetimeHour")) return [inferenceRow(null, "@cf/deepseek-ai/deepseek-v4.1-flash-1214", 8006, 3)];
+      return [
+        inferenceRow("2026-12-30T15:00:00Z", "@cf/deepseek-ai/deepseek-v4.1-flash-1214", 8006, 3),
+        inferenceRow("2026-12-30T16:00:00Z", "@cf/deepseek-ai/deepseek-v4.1-flash-1214", 8006, 2),
+        inferenceRow("2026-12-30T15:00:00Z", "@cf/deepseek-ai/deepseek-v4.1-flash-1214", 0, 13),
+      ];
+    },
+    events: sources({
+      agents: [
+        agentRow("2026-12-30 15:02:00", "inbox message", "main model"),
+        agentRow("2026-12-30 16:05:00", "inbox follow-up", "fallback model"),
+        agentRow("2026-12-30 16:30:00", "pull request", "safe"),
+        agentRow("2026-12-30 17:00:00", "inbox message", "no answer"),
+      ],
+      routes: [
+        routeRow("2026-12-30 16:00:00", "/api/ask", "POST", 1),
+        routeRow("2026-12-30 16:00:00", "/api/reader/annotations", "POST", 2),
+        routeRow("2026-12-30 18:00:00", "/api/ask", "POST", 9),
+        routeRow("2026-12-30 16:00:00", "/api/search", "GET", 5),
+        routeRow("2026-12-30 15:00:00", "/_fabric/inbox", "POST", 1),
+        routeRow("2026-12-30 15:00:00", "/og/latency.png", "GET", 10),
+      ],
+      // Each OG hook generation writes an event row with its outcome (gh#181 review).
+      hooks: [hookRow("2026-12-30 15:00:00", "stored", 3), hookRow("2026-12-30 15:00:00", "error", 1)],
+    }),
+  });
+  assert.deepEqual(result.look, [
+    'agent: inbox follow-up by curl ended as "fallback model"',
+    'agent: inbox message by curl ended as "no answer"',
+    "model: 5x error 8006 from @cf/deepseek-ai/deepseek-v4.1-flash-1214 (3 in the 7 days before; this site in those hours: 2 inbox replies (1 fell back), 1 screened pull request, 1 ask, 2 reader notes, 4 og hooks (1 failed))",
+  ]);
+});
+
+// gh#181 review: a screened pull request calls Llama Guard, so a Llama Guard
+// error in an hour with only that activity is this site's, not another site's.
+test("a screening model error in an hour with only a screened pull request is this site's, and a failed screening is named", async () => {
+  const account = (query) =>
+    query.includes("datetimeHour")
+      ? [inferenceRow("2026-12-30T15:00:00Z", "@cf/meta/llama-guard-3-8b", 7703, 2), inferenceRow("2026-12-30T16:00:00Z", "@cf/meta/llama-guard-3-8b", 7703, 1)]
+      : [];
+  assert.deepEqual((await run({
+    account,
+    events: sources({ agents: [agentRow("2026-12-30 15:20:00", "pull request", "safe")] }),
+  })).result.look, [
+    "model: 3x error 7703 from @cf/meta/llama-guard-3-8b (new; this site in those hours: 1 screened pull request)",
+  ]);
+  assert.deepEqual((await run({
+    account,
+    events: sources({ agents: [agentRow("2026-12-30 15:20:00", "pull request", "safe"), agentRow("2026-12-30 16:20:00", "pull request", "error")] }),
+  })).result.look, [
+    'agent: pull request by curl ended as "error"',
+    "model: 3x error 7703 from @cf/meta/llama-guard-3-8b (new; this site in those hours: 2 screened pull requests (1 failed))",
+  ]);
+});
+
+// gh#181 review: an OG card reaches the model only when its hook is not stored,
+// and an inbox or pull request post without its agent row may or may not have
+// called the model. Neither proves the error was another site's, so the line
+// is qualified rather than definitive.
+test("requests that only sometimes reach a model qualify the attribution instead of settling it", async () => {
+  const account = (query) => (query.includes("datetimeHour") ? [inferenceRow("2026-12-30T19:00:00Z", "@cf/black-forest-labs/flux-1-schnell", 8007, 1)] : []);
+  assert.deepEqual((await run({
+    account,
+    events: sources({ routes: [routeRow("2026-12-30 19:00:00", "/og/x.png", "GET", 5), routeRow("2026-12-30 19:00:00", "/_fabric/inbox", "POST", 2), routeRow("2026-12-30 19:00:00", "/_fabric/pull-requests", "POST", 1)] }),
+  })).result.look, [
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; no recorded model call on this site in those hours (2 inbox posts without an agent row, 1 pull request post without an agent row, 5 og card requests without a hook record))",
+  ]);
+  // Cards served from storage (X-Og-Card "stored") never reach the model; rows
+  // from before the value was recorded carry no name and stay possible.
+  assert.deepEqual((await run({
+    account,
+    events: sources({ routes: [routeRow("2026-12-30 19:00:00", "/og/x.png", "GET", 5, "stored"), routeRow("2026-12-30 19:00:00", "/og/y.png", "GET", 1, "fallback: rate limited")] }),
+  })).result.look, [
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; no recorded model call on this site in those hours (1 og card request without a hook record))",
+  ]);
+  // A pull request whose row says no note was screened reaches no model either.
+  assert.deepEqual((await run({
+    account,
+    events: sources({ agents: [{ ...agentRow("2026-12-30 19:10:00", "pull request", "safe"), detail: JSON.stringify({ scope: "/", id: 3, screened: false }) }] }),
+  })).result.look, [
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; no recorded model call on this site in those hours (1 pull request post without a screening))",
+  ]);
+  // The same posts with their agent rows, and cards with a hook record, are recorded calls.
+  assert.deepEqual((await run({
+    account,
+    events: sources({
+      agents: [agentRow("2026-12-30 19:05:00", "inbox message", "daily limit reached")],
+      routes: [routeRow("2026-12-30 19:00:00", "/og/x.png", "GET", 3), routeRow("2026-12-30 19:00:00", "/_fabric/inbox", "POST", 2)],
+      hooks: [hookRow("2026-12-30 19:00:00", "stored", 3)],
+    }),
+  })).result.look, [
+    'agent: inbox message by curl ended as "daily limit reached"',
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; this site in those hours: 3 og hooks)",
+  ]);
+});
+
+// gh#181 review: a failed source is reported as such, not read as "no rows".
+test("a failed attribution source makes the line incomplete instead of another site's", async () => {
+  const { result } = await run({
+    account: (query) => (query.includes("datetimeHour") ? [inferenceRow("2026-12-30T19:00:00Z", "@cf/black-forest-labs/flux-1-schnell", 8007, 1)] : []),
+    events: sources({ fail: ["events og hooks"] }),
+  });
+  assert.equal(result.problems.length, 1);
+  assert.match(result.problems[0], /^events og hooks: no such dataset$/);
+  assert.deepEqual(result.look, [
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; attribution incomplete, events og hooks failed: no recorded model call on this site in those hours)",
+  ]);
+  assert.deepEqual((await run({
+    account: (query) => (query.includes("datetimeHour") ? [inferenceRow("2026-12-30T19:00:00Z", "@cf/black-forest-labs/flux-1-schnell", 8007, 1)] : []),
+    events: sources({ fail: ["events agents"], routes: [routeRow("2026-12-30 19:00:00", "/api/ask", "POST", 1)] }),
+  })).result.look, [
+    "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; this site in those hours: 1 ask; incomplete: events agents failed)",
+  ]);
 });

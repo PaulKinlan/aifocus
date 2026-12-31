@@ -458,7 +458,9 @@ async function handlePullRequestPost({ request, env, scope, manifest, waitUntil 
   recordAgent(env, request, {
     name: "pull request",
     outcome: screen,
-    detail: JSON.stringify({ scope, id, signedIn: Boolean(agent), hasPatch: Boolean(patchText) }),
+    // `screened` says whether Llama Guard ran (a note was proposed); the daily
+    // report attributes this site's model calls by it (docs/observability.md).
+    detail: JSON.stringify({ scope, id, signedIn: Boolean(agent), hasPatch: Boolean(patchText), screened: Boolean(note) }),
   });
   const statusUrl = `${origin}${prefix}/_fabric/pull-requests/status/${code}`;
 
