@@ -20,7 +20,11 @@ const WS = { headers: { Upgrade: "websocket" } };
 const dyingPds = () => ({
   getByName: () => ({
     fetch: async () => {
-      throw new Error("Durable Object instance is no longer active.");
+      // Runtime error text can quote the failing request, query string and
+      // caller address included; a record row must keep none of it.
+      throw new Error(
+        "Durable Object instance is no longer active. fetch to https://aifoc.us/xrpc/com.atproto.sync.subscribeRepos?token=samplevalue from relay@example.org failed",
+      );
     },
   }),
 });
@@ -59,6 +63,12 @@ test("xrpc fallback records exactly one telemetry row for a WebSocket upgrade, w
   assert.equal(blobs[2], "/xrpc/com.atproto.sync.subscribeRepos");
   assert.equal(blobs[3], "GET");
   assert.equal(t.points[0].doubles[0], 503);
+  // The detail is redacted, not clipped: no query value, no address.
+  const detail = blobs[7];
+  assert.ok(!detail.includes("samplevalue"), "query value survived in the record row");
+  assert.ok(!detail.includes("relay@example.org"), "address survived in the record row");
+  assert.match(detail, /\?…/);
+  assert.match(detail, /…@…/);
 });
 
 test("xrpc fallback records no telemetry row for a plain request, which the middleware plugin already records", async () => {

@@ -372,9 +372,11 @@ export async function onRequest(pages) {
   const { request, env } = pages;
   if ((request.headers.get("upgrade") || "").toLowerCase() === "websocket") {
     // WebSocket upgrades skip the plugin chain, so nothing below wraps them.
-    // A failure here must still end as a response: an escaped rejection on an
-    // upgrade is a Pages run with no answer at all, which Cloudflare records
-    // as internalError with no 5xx row and no telemetry row (gh#180).
+    // A rejection here must still end as a response — while it escapes, the
+    // Pages run has no answer at all, which Cloudflare records as internalError
+    // with no 5xx row and no telemetry row (the suspected shape of gh#180).
+    // The safety net covers only failures before next() answers: once the 101
+    // leaves, an established tunnel ending later is out of this code's hands.
     try {
       return await pages.next();
     } catch (err) {

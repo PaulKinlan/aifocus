@@ -1,20 +1,22 @@
 import { applySecurityHeaders } from "../_lib/headers.js";
 import { pdsStub } from "../_lib/bluesky.js";
-import { record, routeOf } from "../_lib/telemetry.js";
+import { record, redact, routeOf } from "../_lib/telemetry.js";
 
 const isUpgrade = (request) => (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
 
-// The PDS Durable Object failed before it could answer: a restart or eviction,
-// or the "instance is no longer active" race a reconnecting relay keeps losing.
-// Letting the rejection escape is what Cloudflare records as a Pages
-// internalError run with no HTTP response and no 5xx row (gh#180). Refuse
-// cleanly instead, so the client sees the status and honours it, Cloudflare
-// counts a normal 503 invocation, and a sustained restart loop shows up in the
-// daily report's server-error rows instead of nowhere.
+// The PDS Durable Object rejected the fetch instead of answering: a restart or
+// eviction, or the "instance is no longer active" race a reconnecting relay
+// keeps losing. If this rejection escaped, Cloudflare would record the run as
+// a Pages internalError with no HTTP response and no telemetry row; refusing
+// cleanly turns it into a normal 503 invocation the daily report can see. This
+// is the suspected shape of the gh#180 burst, whose evidence is aggregate
+// counts only — it does not tie a single run to this path.
 function pdsUnavailable(request, url, env, err) {
   const upgrade = isUpgrade(request);
   // WebSocket upgrades skip the middleware, so the telemetry plugin never sees
   // them; record the failure here. Plain requests are recorded by the plugin.
+  // redact, not clip: runtime error text can quote the request URL, and a
+  // record row must not keep a query string (docs/observability.md).
   if (upgrade) {
     record(env, "request", {
       host: url.host,
@@ -22,7 +24,7 @@ function pdsUnavailable(request, url, env, err) {
       method: request.method,
       status: 503,
       name: "pds-unavailable",
-      detail: String(err?.message ?? err).slice(0, 600),
+      detail: redact(String(err?.message ?? err), 600),
     });
     return applySecurityHeaders(new Response(null, {
       status: 503,
