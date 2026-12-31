@@ -15,3 +15,6 @@ experiments/spec-runtime/.cache/
 
 # Staged external corpus files synced to R2
 .corpus-stage/
+
+# Generated static/_headers rules bundled into the Workers entrypoint
+src/headers-rules.generated.js

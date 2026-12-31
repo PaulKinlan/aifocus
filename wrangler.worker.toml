@@ -1,0 +1,98 @@
+# Side-by-side Cloudflare Workers with Static Assets config for Phase 2A.
+#
+# Root `wrangler.toml` stays on Cloudflare Pages until Phase 2B cutover so
+# existing Pages auto-deploys from `main` remain unaffected.
+#
+# Phase 2A staging deploy (no custom domain, no crons):
+#   npm run build
+#   npx wrangler deploy -c wrangler.worker.toml
+#
+# Phase 2B cutover checklist (see docs/artifacts-hosting.md):
+#   1. Copy the 5 Pages secrets to the Worker:
+#        FABRIC_AGENT_TOKEN, FABRIC_AGENT_WEBHOOK_URL, GITHUB_CLIENT_SECRET,
+#        GITHUB_PR_TOKEN, MODERATION_EMAIL_TO
+#   2. Set workers_dev = false, uncomment custom_domain route + [triggers] crons
+#   3. Disable aifocus-cron and connect Workers Builds to the `aifocus` Artifacts repo
+
+name = "aifocus"
+main = "src/worker.js"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true
+preview_urls = false
+
+# Phase 2B cutover:
+# workers_dev = false
+# routes = [{ pattern = "aifoc.us", custom_domain = true }]
+#
+# [triggers]
+# crons = ["*/15 * * * *"]
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "auto-trailing-slash"
+not_found_handling = "404-page"
+
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+# Workers AI binding.
+[ai]
+binding = "AI"
+
+# Browser Run binding (functions/og/[[path]].js).
+[browser]
+binding = "BROWSER"
+
+# Rendered share cards, keyed cards/<page path>/<card version>.png.
+[[r2_buckets]]
+binding = "OG_CARDS"
+bucket_name = "aifocus-og"
+
+# External grounding corpus (indexed by `aifocus-corpus` AI Search).
+[[r2_buckets]]
+binding = "CORPUS_BUCKET"
+bucket_name = "aifocus-corpus"
+
+# Reader responses (reactions, highlights, notes, comments).
+[[d1_databases]]
+binding = "READER_DB"
+database_name = "aifocus-reader"
+database_id = "75475f47-2f40-4a73-b7bf-34d08ac65158"
+migrations_dir = "migrations"
+
+[vars]
+SITE_ORIGIN = "https://aifoc.us"
+AI_SEARCH_PUBLIC_URL = "https://df045af1-424e-4281-ab4d-e516437dc465.search.ai.cloudflare.com"
+CORPUS_AI_SEARCH_INSTANCE = "aifocus-corpus"
+CORPUS_AI_SEARCH_PUBLIC_URL = "https://8a844886-8dcc-4d1c-a06a-733f87e32255.search.ai.cloudflare.com"
+ACCESS_TEAM_DOMAIN = "aifocus-team.cloudflareaccess.com"
+ACCESS_AUD = "ec612dc0cd7268f2a7a54e660cf1d0308cfc64f5b3077f166c9956b3f88dbc99"
+FABRIC_ACCESS_AUD = "51d7a82836d50f97b5f7e3ce00159e5f77cac92e259d1b6a9f3ebb3d1a0e8af8"
+GITHUB_CLIENT_ID = "Ov23liGZGUiFun4eOoDD"
+SITE_AUTHOR_IDENTITIES = "github:45510"
+ACTIVITYPUB_USERNAME = "blog"
+
+[[analytics_engine_datasets]]
+binding = "TELEMETRY"
+dataset = "aifocus_events"
+
+[[services]]
+binding = "MAILER"
+service = "aifocus-mailer"
+
+[[services]]
+binding = "FABRIC_GIT"
+service = "aifocus-git"
+
+[[durable_objects.bindings]]
+name = "ATPROTO_PDS"
+class_name = "AtprotoPds"
+script_name = "aifocus-pds"

@@ -56,10 +56,38 @@ Cloudflare Pages Functions cannot bind `[[artifacts]]` directly. Following the s
 
 ## Phase 2: Migrate Pages → Workers with Static Assets + Workers Builds from Artifacts
 
-When ready to run `aifoc.us` directly from Cloudflare Artifacts like `fabric.codes` (`PaulKinlan/fabric-harness`):
+Phase 2 is split into two steps so the existing `aifoc.us` Pages site stays live with zero downtime:
 
-1. **Switch root config to a Worker with Static Assets** (`assets = { directory = "public", binding = "ASSETS" }`, `main` adapter replacing Pages Functions routing/middleware).
-2. **Move `[[artifacts]]` directly onto the root Worker** (retiring the `FABRIC_GIT` service binding hop if desired, or keeping `workers/git` isolated).
-3. **Fold `workers/cron` triggers** directly into the Worker's `[triggers] crons = ["*/15 * * * *"]` if you want one deployment unit.
-4. **Reconnect Cloudflare Workers Builds** to the `aifocus` Artifacts repository (namespace `aifocus`) with `npm run build` as the build command and `npx wrangler deploy` as the deploy command, keeping **Builds for Preview branches** off for untrusted branches (or limiting previews to trusted branches).
-5. **Keep `.github/workflows/sync.yml`** mirroring Artifacts `main` ↔ GitHub `main` so GitHub stays up to date and continues to accept PRs.
+### Phase 2A: Side-by-side Worker (`src/worker.js` + `wrangler.worker.toml`)
+
+Implemented in this repository without changing root `wrangler.toml`:
+
+- **`src/static-headers.js`**: parses `static/_headers` and applies matching rules idempotently (skipping if `Strict-Transport-Security` is already present, appending `Content-Security-Policy` and `Permissions-Policy` to match Pages semantics, and overriding `Cache-Control` / other headers).
+- **`tools/fabric-build.mjs`**: compiles `static/_headers` into the gitignored `src/headers-rules.generated.js` during `npm run build`.
+- **`src/routes.js`**: statically imports and maps all 59 Pages Function modules under `functions/` (52 exact, 3 `[param]`, 4 `[[path]]` catch-all). Verified by `tests/worker-router.test.mjs`.
+- **`src/worker-core.js` & `src/worker.js`**: runs `functions/_middleware.js`, dispatches routes or falls back to `env.ASSETS.fetch()` with static headers applied, and exposes an in-process `scheduled()` handler for `bluesky-autopost`, `bluesky-check`, and `activitypub-deliver`.
+- **`wrangler.worker.toml`**: mirrors every binding and `[vars]` key from `wrangler.toml` with `run_worker_first = true`, `html_handling = "auto-trailing-slash"`, `not_found_handling = "404-page"`, `workers_dev = true`, and crons disabled during staging.
+- **`functions/_lib/fabric/source.js`**: blocks untrusted Fabric PR writes to `src/` and `wrangler.worker.toml`.
+
+Build and deploy the staging Worker:
+
+```bash
+npm run build
+npx wrangler deploy -c wrangler.worker.toml
+```
+
+### Phase 2B: Production Cutover Checklist
+
+1. **Copy the 5 Pages secrets** to the `aifocus` Worker (interactive `secret put`):
+   - `FABRIC_AGENT_TOKEN`
+   - `FABRIC_AGENT_WEBHOOK_URL`
+   - `GITHUB_CLIENT_SECRET`
+   - `GITHUB_PR_TOKEN`
+   - `MODERATION_EMAIL_TO`
+   (Optional: `AUTOPOST_TOKEN` is no longer required once crons run in-process via `scheduled()`.)
+2. **Swap config to production:** move `wrangler.worker.toml` over `wrangler.toml` (setting `workers_dev = false`, adding `routes = [{ pattern = "aifoc.us", custom_domain = true }]`, and uncommenting `[triggers] crons = ["*/15 * * * *"]`), and remove the `aifocus-cron` Worker trigger once verified.
+3. **Move Cloudflare Access applications** (or confirm they remain bound to `aifoc.us/admin/*`, `/api/admin/*`, and `/_fabric/admin/mcp`).
+4. **Move the `aifoc.us` custom domain** from the `aifocus` Pages project to the `aifocus` Worker.
+5. **Connect Cloudflare Workers Builds** to the `aifocus` Artifacts repository (namespace `aifocus`) with `npm run build` as the build command and `npx wrangler deploy` as the deploy command, keeping **Builds for Preview branches** off for untrusted branches.
+6. **Keep `.github/workflows/sync.yml`** mirroring Artifacts `main` ↔ GitHub `main` so GitHub stays up to date and continues to accept PRs.
+7. *(Optional follow-up)* Move `[[artifacts]]` directly onto the root Worker if you want to retire the `FABRIC_GIT` service binding hop.
