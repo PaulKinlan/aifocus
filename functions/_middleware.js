@@ -12,7 +12,7 @@ import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
 import { fabric, suggestedEdits } from "./_lib/fabric/plugin.js";
 import { compose } from "./_lib/plugins.js";
-import { telemetry } from "./_lib/telemetry.js";
+import { record, redact, telemetry } from "./_lib/telemetry.js";
 
 // Top-level paths that are not post or tutorial content roots and must never
 // trigger markdown negotiation.
@@ -371,7 +371,22 @@ const handle = compose([...plugins, site]);
 export async function onRequest(pages) {
   const { request, env } = pages;
   if ((request.headers.get("upgrade") || "").toLowerCase() === "websocket") {
-    return pages.next();
+    // WebSocket upgrades skip the plugin chain, so nothing below wraps them.
+    // A rejection here must still end as a response — while it escapes, the
+    // Pages run has no answer at all, which Cloudflare records as internalError
+    // with no 5xx row and no telemetry row (the suspected shape of gh#180).
+    // The safety net covers only failures before next() answers: once the 101
+    // leaves, an established tunnel ending later is out of this code's hands.
+    try {
+      return await pages.next();
+    } catch (err) {
+      record(env, "log", {
+        name: String(err?.name || "Error").slice(0, 60),
+        outcome: "exception",
+        detail: redact(String(err?.message ?? err), 600),
+      });
+      return new Response(null, { status: 503, headers: { "retry-after": "30", "cache-control": "no-store" } });
+    }
   }
   const url = new URL(request.url);
   return handle(request, {

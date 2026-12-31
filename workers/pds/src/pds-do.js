@@ -29,6 +29,10 @@ import {
 import { buildMst, getMstProofBlocks, buildCommitDiffBlocks, verifyCommitInductive } from './atproto-mst.js';
 
 export const FIREHOSE_KEEP = 5000;
+// A replay at or above this frame count warns, so a client that reconnects
+// with a stale cursor every few minutes shows up in Workers Logs (and then in
+// the daily report) instead of only as a Pages internalError count (gh#180).
+const REPLAY_WARN_FRAMES = 4000;
 export const DEFAULT_RELAY = 'https://bsky.network';
 export const PROFILE_PATH = 'app.bsky.actor.profile/self';
 export const PUBLICATION_COLLECTION = 'site.standard.publication';
@@ -900,6 +904,9 @@ export class AtprotoPds extends DurableObject {
     this.ctx.acceptWebSocket(server);
     const head = this.#maxSeq();
     if (cursor !== null && cursor > head) {
+      // A client that reconnects with the same future cursor cycles: refused,
+      // reconnect, refused. The warn makes the loop countable in Workers Logs.
+      console.warn('subscribeRepos closed with FutureCursor: client cursor ahead of stream head');
       try {
         server.send(encodeFrame({ op: -1 }, { error: 'FutureCursor', message: 'Cursor is ahead of stream head' }));
         server.close(1008, 'FutureCursor');
@@ -914,10 +921,21 @@ export class AtprotoPds extends DurableObject {
           server.send(encodeFrame({ op: 1, t: '#info' }, { name: 'OutdatedCursor', message: 'Requested cursor exceeded limit. Possibly missing events' }));
         } catch {}
       }
-      for (const r of this.#sql.exec('SELECT frame FROM firehose_events WHERE seq > ? ORDER BY seq', cursor).toArray()) {
+      // Iterate the cursor lazily instead of .toArray(): every relay
+      // reconnecting after a restart replays at once, and materialising up to
+      // FIREHOSE_KEEP frames per subscription in one array stacks their memory
+      // on the same object that just restarted (gh#180).
+      let replayed = 0;
+      for (const r of this.#sql.exec('SELECT frame FROM firehose_events WHERE seq > ? ORDER BY seq', cursor)) {
         try {
           server.send(toBytes(r.frame));
-        } catch {}
+        } catch {
+          break; // The client is gone; stop paying for the rest of the replay.
+        }
+        replayed++;
+      }
+      if (replayed >= REPLAY_WARN_FRAMES) {
+        console.warn(`subscribeRepos replayed ${replayed} frames to one client from an old cursor`);
       }
     }
     return new Response(null, { status: 101, webSocket: client });
@@ -932,6 +950,7 @@ export class AtprotoPds extends DurableObject {
     } catch {}
   }
   webSocketError(ws) {
+    console.warn('subscribeRepos socket error: closing the subscription with 1011');
     try {
       ws.close(1011, 'error');
     } catch {}
