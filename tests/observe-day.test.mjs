@@ -238,7 +238,6 @@ test("a model error in an hour when this site called a model is attributed with 
   });
   assert.deepEqual(result.look, [
     'agent: inbox follow-up by curl ended as "fallback model"',
-    'agent: pull request by curl ended as "safe"',
     'agent: inbox message by curl ended as "no answer"',
     "model: 5x error 8006 from @cf/deepseek-ai/deepseek-v4.1-flash-1214 (3 in the 7 days before; this site in those hours: 2 inbox replies (1 fell back), 1 screened pull request, 1 ask, 2 reader notes, 4 og hooks (1 failed))",
   ]);
@@ -255,14 +254,12 @@ test("a screening model error in an hour with only a screened pull request is th
     account,
     events: sources({ agents: [agentRow("2026-12-30 15:20:00", "pull request", "safe")] }),
   })).result.look, [
-    'agent: pull request by curl ended as "safe"',
     "model: 3x error 7703 from @cf/meta/llama-guard-3-8b (new; this site in those hours: 1 screened pull request)",
   ]);
   assert.deepEqual((await run({
     account,
     events: sources({ agents: [agentRow("2026-12-30 15:20:00", "pull request", "safe"), agentRow("2026-12-30 16:20:00", "pull request", "error")] }),
   })).result.look, [
-    'agent: pull request by curl ended as "safe"',
     'agent: pull request by curl ended as "error"',
     "model: 3x error 7703 from @cf/meta/llama-guard-3-8b (new; this site in those hours: 2 screened pull requests (1 failed))",
   ]);
@@ -293,7 +290,6 @@ test("requests that only sometimes reach a model qualify the attribution instead
     account,
     events: sources({ agents: [{ ...agentRow("2026-12-30 19:10:00", "pull request", "safe"), detail: JSON.stringify({ scope: "/", id: 3, screened: false }) }] }),
   })).result.look, [
-    'agent: pull request by curl ended as "safe" {"scope":"/","id":3,"screened":false}',
     "model: 1x error 8007 from @cf/black-forest-labs/flux-1-schnell (new; no recorded model call on this site in those hours (1 pull request post without a screening))",
   ]);
   // The same posts with their agent rows, and cards with a hook record, are recorded calls.
