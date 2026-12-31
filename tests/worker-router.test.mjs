@@ -69,6 +69,7 @@ test("wrangler.toml configures Workers with Static Assets, crons, bindings, and 
     "TELEMETRY",
     "MAILER",
     "FABRIC_GIT",
+    "ARTIFACTS",
     "ATPROTO_PDS",
   ]) {
     assert.match(workerCfg, new RegExp(`^(?:binding|name)\\s*=\\s*"${name}"`, "m"), `missing binding ${name}`);

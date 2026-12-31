@@ -132,18 +132,22 @@ async function createAndOpenPr({ db, env, origin, actor, manifest, changes, note
     )
     .run();
   const id = inserted?.meta?.last_row_id;
+  const action = env?.ARTIFACTS ? "merge_git" : "github_pr";
   const opened = await mutateFabricPr({
     db,
     env,
     origin,
     actor,
     id,
-    action: "github_pr",
+    action,
     fetchImpl,
   });
   return {
     id,
-    githubPrUrl: opened.ok ? opened.githubPrUrl : null,
+    commit: opened.ok ? opened.commit || null : null,
+    shortCommit: opened.ok ? opened.shortCommit || null : null,
+    branch: opened.ok ? opened.branch || null : null,
+    githubPrUrl: opened.ok ? opened.githubPrUrl || null : null,
     error: opened.ok ? null : opened.error,
   };
 }

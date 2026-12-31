@@ -3,6 +3,7 @@
 
 import { adminActionStmt } from "../access.js";
 import { loadVerifiedAuthorsMap } from "./agents.js";
+import { commitPrToArtifacts } from "./artifacts-git.js";
 import { openGithubPr } from "./github.js";
 import { sendPullOutcome } from "./pulls.js";
 import { hmacSha256Hex, isPublicWebhookUrl, plain, UUID_RE } from "./security.js";
@@ -16,6 +17,7 @@ export const VALID_PR_ACTIONS = new Set([
   "list",
   "unlist",
   "github_pr",
+  "merge_git",
 ]);
 const MAX_ANSWER_CHARS = 4000;
 const DECIDED_PR_STATUSES = ["accepted", "merged"];
@@ -167,7 +169,8 @@ export async function fetchFabricQueue(db, env) {
   );
 
   return {
-    githubConfigured: Boolean(env?.GITHUB_PR_TOKEN),
+    gitConfigured: Boolean(env?.ARTIFACTS),
+    githubConfigured: Boolean(env?.ARTIFACTS || env?.GITHUB_PR_TOKEN),
     counts: {
       open: counts.open ?? 0,
       merged: counts.merged ?? 0,
@@ -232,6 +235,56 @@ export async function mutateFabricPr({
   }
 
   const now = Date.now();
+  if (action === "merge_git" || (action === "github_pr" && env?.ARTIFACTS && !env?.GITHUB_PR_TOKEN)) {
+    if (byAgent) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Action requires human Cloudflare Access approval in /admin/",
+      };
+    }
+    const manifest = await loadManifest(env, origin, { fetchImpl });
+    const result = await commitPrToArtifacts(env, pr, manifest, { fetchImpl });
+    if (!result.ok) {
+      return { ok: false, status: result.status || 502, error: result.error };
+    }
+    const refTag = `${result.branch}@${result.shortCommit}`;
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE fabric_pull_requests
+           SET status = 'merged', github_branch = ?, answer = COALESCE(?, answer),
+               updated_at = ?, reviewed_by = ?, reviewed_at = ?
+           WHERE id = ?`,
+        )
+        .bind(refTag, said || null, now, actor, now, id),
+      adminActionStmt(db, {
+        actor,
+        action: "fabric_pr_merge_git",
+        subject: `fabric_pr:${id}`,
+        before: { status: pr.status, github_branch: pr.github_branch },
+        after: { status: "merged", commit: result.commit, branch: refTag },
+        now,
+      }),
+    ]);
+    const webhookDelivered = await sendPullOutcome({
+      origin,
+      pr,
+      status: "merged",
+      answer: said,
+      fetchImpl,
+    });
+    return {
+      ok: true,
+      id,
+      status: "merged",
+      commit: result.commit,
+      shortCommit: result.shortCommit,
+      branch: result.branch,
+      webhookDelivered,
+    };
+  }
+
   if (action === "github_pr") {
     const manifest = await loadManifest(env, origin, { fetchImpl });
     if (!manifest) {

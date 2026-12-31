@@ -57,7 +57,10 @@ async function apiJson(url, options = {}) {
 }
 
 function showPrOutcome(prefix, res) {
-  if (res.githubPrUrl) {
+  if (res.commit) {
+    const ref = res.shortCommit || String(res.commit).slice(0, 7);
+    setStatus(`${prefix} Committed ${ref} to ${res.branch || "main"} — rebuild started.`, false);
+  } else if (res.githubPrUrl) {
     setStatus(`${prefix} Opened GitHub PR.`, false, res.githubPrUrl, "View PR");
   } else {
     setStatus(
@@ -79,7 +82,7 @@ function renderDraftItem(item) {
     }
   });
 
-  const publishBtn = el("button", { type: "button", text: "Publish (draft: false PR)" });
+  const publishBtn = el("button", { type: "button", text: "Publish (draft: false)" });
   publishBtn.addEventListener("click", async () => {
     publishBtn.disabled = true;
     try {
@@ -159,7 +162,7 @@ function mountShell() {
   const createBtn = el("button", {
     type: "submit",
     className: "bsky-primary",
-    text: "Create draft (PR)",
+    text: "Create draft",
   });
   const createForm = el("form", { className: "bsky-col" }, [
     el("label", { for: "draft-new-title", text: "Title" }),

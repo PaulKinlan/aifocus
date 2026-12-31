@@ -500,6 +500,28 @@ export function mountFabricAdmin({ container, statusEl, countEl }) {
       const ghLink = el("a", { text: "GitHub PR", rel: "noopener noreferrer", target: "_blank" });
       ghLink.href = safeHref(ghUrl);
       headActions.append(ghLink);
+    } else if (/^[^@]+@[0-9a-f]{7,40}$/i.test(String(active.github_branch || ""))) {
+      headActions.append(el("span", { className: "fab-tag fab-tag-accent", text: active.github_branch }));
+    } else if (hasChanges && data.gitConfigured && active.status !== "merged") {
+      headActions.append(
+        el("button", {
+          type: "button",
+          text: "Merge to Git (main)",
+          onClick: async () => {
+            feedbackEl.textContent = `Committing Fabric #${active.id} to main…`;
+            try {
+              const out = await api("/api/admin/fabric/pr", {
+                method: "POST",
+                body: JSON.stringify({ id: active.id, action: "merge_git" }),
+              });
+              feedbackEl.textContent = `Merged ${out.shortCommit} to ${out.branch || "main"} — rebuild started.`;
+              await load({ preserveSelection: true });
+            } catch (err) {
+              feedbackEl.textContent = `Could not merge to Git: ${err.message}`;
+            }
+          },
+        }),
+      );
     } else if (hasChanges) {
       headActions.append(
         el("button", {

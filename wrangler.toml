@@ -124,6 +124,12 @@ service = "aifocus-mailer"
 binding = "FABRIC_GIT"
 service = "aifocus-git"
 
+# Direct Cloudflare Artifacts binding so /api/editor, /admin/drafts/, and
+# /admin/#fabric commit approved edits straight to `main` without GITHUB_PR_TOKEN.
+[[artifacts]]
+binding = "ARTIFACTS"
+namespace = "aifocus"
+
 # Self-hosted did:web ATProto micro-PDS (workers/pds). aifocus-pds owns
 # AtprotoPds and the root Worker binds to it here. Deploy workers/pds first.
 [[durable_objects.bindings]]

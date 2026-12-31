@@ -25,7 +25,8 @@ file in the same branch.
   `CORPUS_BUCKET` (R2 bucket `aifocus-corpus`, public documents that ground
   Fabric inbox replies), `READER_DB` (D1 `aifocus-reader`), `MAILER` (service
   binding to `aifocus-mailer`), `FABRIC_GIT` (service binding to
-  `aifocus-git`), `ATPROTO_PDS` (Durable Object in `aifocus-pds`) and
+  `aifocus-git`), `ARTIFACTS` (direct Cloudflare Artifacts binding for namespace
+  `aifocus`), `ATPROTO_PDS` (Durable Object in `aifocus-pds`) and
   `TELEMETRY` (Analytics Engine dataset `aifocus_events`, written by
   `functions/_lib/telemetry.js`).
 - `[vars]`, all public: `SITE_ORIGIN`, `AI_SEARCH_PUBLIC_URL`,
@@ -36,7 +37,8 @@ file in the same branch.
   `ATPROTO_DID` and `BLUESKY_PUBLISHER_MODE`.
 - Worker secrets (optional; set with `wrangler secret put`):
   `GITHUB_CLIENT_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`,
-  `GITHUB_PR_TOKEN` (legacy; to be replaced by direct Artifacts commits),
+  `GITHUB_PR_TOKEN` (optional legacy fallback; replaced by owner-only direct
+  `ARTIFACTS` commits restricted by `isSafeGithubPrPath`),
   `FABRIC_AGENT_TOKEN` (Fabric agent API and event signing),
   `FABRIC_AGENT_WEBHOOK_URL` and `AUTOPOST_TOKEN`.
 - Companion Workers, none with a public URL: `workers/mailer` holds the

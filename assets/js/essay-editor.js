@@ -423,7 +423,7 @@ export function mountEssayEditor({ content, post, api }) {
 
   const save = async () => {
     sendButton.disabled = true;
-    result.textContent = "Opening a pull request…";
+    result.textContent = "Saving to Git…";
     try {
       const saved = await api("/api/editor", {
         method: "POST",
@@ -435,12 +435,15 @@ export function mountEssayEditor({ content, post, api }) {
       sendButton.hidden = true;
       note.value = "";
       const url = safeHref(saved.githubPrUrl);
-      if (url) {
+      if (saved.commit) {
+        const ref = saved.shortCommit || String(saved.commit).slice(0, 7);
+        result.textContent = `Saved (${ref}) to ${saved.branch || "main"}. The site will rebuild and deploy shortly.`;
+      } else if (url) {
         const link = el("a", { text: "Open it on GitHub", target: "_blank", rel: "noopener" });
         link.href = safeHref(url);
         result.replaceChildren("Saved. The essay changes when you merge the pull request. ", link);
       } else {
-        result.textContent = `Saved as Fabric pull request #${saved.id}, but GitHub didn't open it: ${saved.error} You can open it from /admin/#fabric.`;
+        result.textContent = `Saved as Fabric pull request #${saved.id}, but Git didn't accept it yet: ${saved.error} You can merge it from /admin/#fabric.`;
       }
     } catch (err) {
       result.textContent = `Not saved: ${err.message}`;

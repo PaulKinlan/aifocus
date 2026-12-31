@@ -98,17 +98,24 @@ export async function saveEssayEdits({ env, origin, page, essay, user, edits, no
     .run();
   const id = inserted?.meta?.last_row_id;
 
+  const action = env?.ARTIFACTS ? "merge_git" : "github_pr";
   const opened = await mutateFabricPr({
     db,
     env,
     origin,
     actor: `author:${user.id}`,
     id,
-    action: "github_pr",
+    action,
     fetchImpl,
   });
-  // The edit is stored either way, and /admin/#fabric can open it later.
+  // The edit is stored either way, and /admin/#fabric can merge it later.
   return opened.ok
-    ? { id, githubPrUrl: opened.githubPrUrl }
-    : { id, githubPrUrl: null, error: opened.error };
+    ? {
+        id,
+        commit: opened.commit || null,
+        shortCommit: opened.shortCommit || null,
+        branch: opened.branch || null,
+        githubPrUrl: opened.githubPrUrl || null,
+      }
+    : { id, commit: null, githubPrUrl: null, error: opened.error };
 }

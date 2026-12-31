@@ -1,0 +1,263 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { commitPrToArtifacts } from "../functions/_lib/fabric/artifacts-git.js";
+
+function git(cwd, args, opts = {}) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: opts.buffer ? undefined : "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.com",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.com",
+    },
+    ...opts,
+  });
+}
+
+function makeBareFixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aifocus-art-commit-"));
+  const bare = path.join(dir, "repo.git");
+  const work = path.join(dir, "work");
+  fs.mkdirSync(bare);
+  fs.mkdirSync(work);
+  git(bare, ["init", "--bare", "--initial-branch=main"]);
+  git(work, ["init", "--initial-branch=main"]);
+  git(work, ["remote", "add", "origin", bare]);
+
+  // Seed files including a tricky directory/file sort edge case (`a-file.md` vs `a/`)
+  // and a binary file under static/images/.
+  fs.mkdirSync(path.join(work, "content", "posts"), { recursive: true });
+  fs.mkdirSync(path.join(work, "content", "a"), { recursive: true });
+  fs.mkdirSync(path.join(work, "static", "images"), { recursive: true });
+  fs.writeFileSync(path.join(work, "content", "posts", "hello.md"), "# Hello\n\nThis has a teh typo.\n");
+  fs.writeFileSync(path.join(work, "content", "posts", "keep.md"), "# Keep\n\nUntouched.\n");
+  fs.writeFileSync(path.join(work, "content", "a-file.md"), "dash comes before slash in git trees\n");
+  fs.writeFileSync(path.join(work, "content", "a", "inside.md"), "inside dir a\n");
+  fs.writeFileSync(path.join(work, "static", "images", "pixel.bin"), Buffer.from([0, 1, 2, 255, 137, 80, 78, 71]));
+
+  git(work, ["add", "-A"]);
+  git(work, ["commit", "-m", "seed"]);
+  git(work, ["push", "-u", "origin", "main"]);
+
+  const revoked = [];
+  let tokenSeq = 0;
+
+  const repo = {
+    async info() {
+      return { remote: "https://artifacts.local/git/aifocus/aifocus.git" };
+    },
+    async log({ ref = "main", limit = 1 } = {}) {
+      const out = git(bare, ["log", ref, `-n`, String(limit), "--format=%H"]).trim();
+      return out ? out.split("\n").map((hash) => ({ hash })) : [];
+    },
+    async readFile({ ref = "main", path: relPath }) {
+      try {
+        const bytes = git(bare, ["show", `${ref}:${relPath}`], { buffer: true });
+        return new Blob([bytes]);
+      } catch {
+        return null;
+      }
+    },
+    async readTree(hash) {
+      const out = git(bare, ["ls-tree", hash]).trim();
+      if (!out) return [];
+      return out.split("\n").map((line) => {
+        const [meta, name] = line.split("\t");
+        const [mode, type, objHash] = meta.split(" ");
+        return { mode, type, hash: objHash, name };
+      });
+    },
+    async createToken(scope, ttl) {
+      assert.equal(scope, "write");
+      assert.ok(ttl >= 60);
+      const id = `tok-${++tokenSeq}`;
+      return { id, plaintext: `secret-${id}?expires=999` };
+    },
+    async revokeToken(id) {
+      revoked.push(id);
+      return true;
+    },
+  };
+
+  const receivePackFetch = async (url, init = {}) => {
+    assert.match(String(url), /\/git-receive-pack$/);
+    const bodyBuf = Buffer.from(init.body);
+    const out = execFileSync("git", ["receive-pack", "--stateless-rpc", bare], {
+      input: bodyBuf,
+      env: process.env,
+    });
+    return new Response(out, {
+      status: 200,
+      headers: { "Content-Type": "application/x-git-receive-pack-result" },
+    });
+  };
+
+  return {
+    dir,
+    bare,
+    revoked,
+    env: { ARTIFACTS: { async get(name) { assert.equal(name, "aifocus"); return repo; } } },
+    fetchImpl: receivePackFetch,
+    cleanup: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+test("commitPrToArtifacts edits, creates nested files, deletes with empty-dir pruning, and passes git fsck --full", async () => {
+  const fx = makeBareFixture();
+  try {
+    // 1. Edit existing file while preserving siblings and binary blob
+    const editRes = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 7,
+        note: "Fix typo in hello\n\nTiny wording fix.",
+        changes_json: JSON.stringify([
+          { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+        ]),
+      },
+      null,
+      { fetchImpl: fx.fetchImpl },
+    );
+    assert.equal(editRes.ok, true, editRes.error);
+    assert.match(editRes.commit, /^[0-9a-f]{40}$/);
+    assert.equal(editRes.branch, "main");
+    assert.equal(fx.revoked.length, 1);
+
+    git(fx.bare, ["fsck", "--full"]);
+    assert.equal(git(fx.bare, ["show", "main:content/posts/hello.md"]), "# Hello\n\nThis has a the typo.\n");
+    assert.equal(git(fx.bare, ["show", "main:content/posts/keep.md"]), "# Keep\n\nUntouched.\n");
+    assert.deepEqual(
+      git(fx.bare, ["show", "main:static/images/pixel.bin"], { buffer: true }),
+      Buffer.from([0, 1, 2, 255, 137, 80, 78, 71]),
+    );
+
+    // 2. Create nested files (including directory sorting edge case `a/` vs `a-file.md`)
+    const createRes = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 8,
+        note: "Add new draft and nested data",
+        changes_json: JSON.stringify([
+          { path: "content/posts/new-draft.md", old: null, new: "---\ntitle: new\ndraft: true\n---\n\nHi.\n" },
+          { path: "data/nested/item.json", old: null, new: '{"ok":true}\n' },
+          { path: "content/a/second.md", old: null, new: "second\n" },
+        ]),
+      },
+      null,
+      { fetchImpl: fx.fetchImpl },
+    );
+    assert.equal(createRes.ok, true, createRes.error);
+    git(fx.bare, ["fsck", "--full"]);
+    assert.equal(git(fx.bare, ["show", "main:data/nested/item.json"]), '{"ok":true}\n');
+    assert.equal(git(fx.bare, ["show", "main:content/a-file.md"]), "dash comes before slash in git trees\n");
+    assert.equal(git(fx.bare, ["show", "main:content/a/second.md"]), "second\n");
+
+    // 3. Delete all files inside `data/nested/` and verify empty ancestor dirs are pruned
+    const delRes = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 9,
+        note: "Remove nested item",
+        changes_json: JSON.stringify([
+          { path: "data/nested/item.json", old: null, new: null },
+        ]),
+      },
+      null,
+      { fetchImpl: fx.fetchImpl },
+    );
+    assert.equal(delRes.ok, true, delRes.error);
+    git(fx.bare, ["fsck", "--full"]);
+    assert.doesNotMatch(git(fx.bare, ["ls-tree", "-r", "main"]), /data\/nested/);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("commitPrToArtifacts enforces conflict detection, path allowlist, and token revocation on failure", async () => {
+  const fx = makeBareFixture();
+  try {
+    // Disallowed paths rejected before touching Artifacts
+    for (const badPath of [
+      "src/worker.js",
+      "wrangler.toml",
+      "functions/api/editor.js",
+      ".github/workflows/sync.yml",
+    ]) {
+      const res = await commitPrToArtifacts(
+        fx.env,
+        {
+          id: 10,
+          note: "Blocked path",
+          changes_json: JSON.stringify([{ path: badPath, old: null, new: "x" }]),
+        },
+        null,
+        { fetchImpl: fx.fetchImpl },
+      );
+      assert.equal(res.ok, false);
+      assert.equal(res.status, 403, `expected 403 for ${badPath}`);
+    }
+
+    // Conflict against live main returns 422 without minting a token
+    const conflict = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 11,
+        note: "Stale edit",
+        changes_json: JSON.stringify([
+          { path: "content/posts/hello.md", old: "does not exist on main", new: "new" },
+        ]),
+      },
+      null,
+      { fetchImpl: fx.fetchImpl },
+    );
+    assert.equal(conflict.ok, false);
+    assert.equal(conflict.status, 422);
+    assert.equal(fx.revoked.length, 0);
+
+    // Non-fast-forward / failed push still revokes the write token
+    const failPush = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 12,
+        note: "Push rejected",
+        changes_json: JSON.stringify([
+          { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+        ]),
+      },
+      null,
+      {
+        fetchImpl: async () =>
+          new Response("0030unpack ok\n002eng refs/heads/main non-fast-forward\n0000", { status: 200 }),
+      },
+    );
+    assert.equal(failPush.ok, false);
+    assert.equal(failPush.status, 409);
+    assert.equal(fx.revoked.length, 1);
+
+    const errPush = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 13,
+        note: "Push 500",
+        changes_json: JSON.stringify([
+          { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+        ]),
+      },
+      null,
+      { fetchImpl: async () => new Response("boom", { status: 500 }) },
+    );
+    assert.equal(errPush.ok, false);
+    assert.equal(errPush.status, 502);
+    assert.equal(fx.revoked.length, 2);
+  } finally {
+    fx.cleanup();
+  }
+});

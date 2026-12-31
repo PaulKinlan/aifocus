@@ -640,6 +640,47 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     assert.equal(pubTree[0].path, DRAFT_PATH);
     assert.match(pubTree[0].content, /draft: false/);
     assert.doesNotMatch(pubTree[0].content, /draft: true/);
+
+    // When env.ARTIFACTS is bound (no GITHUB_PR_TOKEN), create/publish commit straight to Artifacts.
+    const artEnv = { ...env, GITHUB_PR_TOKEN: undefined };
+    const headSha = "1".repeat(40);
+    const revokedTokens = [];
+    artEnv.ARTIFACTS = {
+      async get() {
+        return {
+          async info() { return { remote: "https://artifacts.local/git/aifocus/aifocus.git" }; },
+          async log() { return [{ hash: headSha }]; },
+          async readFile({ path: relPath }) {
+            return relPath === DRAFT_PATH ? new Blob([DRAFT_SOURCE]) : null;
+          },
+          async readTree() { return []; },
+          async createToken() { return { id: "t-draft", plaintext: "secret?expires=1" }; },
+          async revokeToken(id) { revokedTokens.push(id); return true; },
+        };
+      },
+    };
+    const artRes = await handleDraftsPost({
+      request: new Request("https://aifoc.us/api/admin/drafts", {
+        method: "POST",
+        headers: { ...auth, Origin: "https://aifoc.us", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create",
+          title: "Direct Artifact Draft",
+          body: "Committed without a GitHub token.",
+        }),
+      }),
+      env: artEnv,
+      fetchImpl: async (url) => {
+        assert.match(String(url), /\/git-receive-pack$/);
+        return new Response("000eunpack ok\n0017ok refs/heads/main\n0000", { status: 200 });
+      },
+    });
+    assert.equal(artRes.status, 201);
+    const artData = await artRes.json();
+    assert.match(artData.commit || "", /^[0-9a-f]{40}$/);
+    assert.equal(artData.branch, "main");
+    assert.equal(artData.githubPrUrl, null);
+    assert.deepEqual(revokedTokens, ["t-draft"]);
   } finally {
     globalThis.fetch = realFetch;
   }

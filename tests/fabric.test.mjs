@@ -1186,7 +1186,7 @@ test("security: agent bearer token cannot invoke github_pr or merged", async () 
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind("11111111-1111-1111-1111-111111111111", "/", "abc1234", "note", "[]", "", "safe", null, "ip1", Date.now(), Date.now()).run();
 
-  for (const forbiddenAction of ["github_pr", "merged"]) {
+  for (const forbiddenAction of ["github_pr", "merge_git", "merged"]) {
     const res = await handleFabricRequest({
       request: new Request("https://aifoc.us/_fabric/admin/pr", {
         method: "POST",
