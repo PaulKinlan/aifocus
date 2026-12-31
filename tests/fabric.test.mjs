@@ -642,6 +642,40 @@ test("applyChanges handles exact-once, multi-edit, full write, delete, and unifi
   assert.match(delDiff, /\+\+\+ \/dev\/null/);
 });
 
+// gh#181: the daily report tells this site's model calls from another site's by
+// the `agent` rows, so a pull request's row says whether Llama Guard screened it
+// (a note was proposed); without a note no model is called.
+test("a pull request's agent row records whether its note was screened", async () => {
+  const rows = [];
+  const env = {
+    READER_DB: createFakeDb(),
+    ASSETS: createFakeAssets(SAMPLE_MANIFEST, SAMPLE_FILES),
+    TELEMETRY: { writeDataPoint: (row) => rows.push(row) },
+  };
+  const submit = (body) =>
+    handleFabricRequest({
+      request: new Request("https://aifoc.us/_fabric/pull-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "CF-Connecting-IP": "1.2.3.4" },
+        body: JSON.stringify(body),
+      }),
+      env,
+    });
+  const change = { path: "README.md", old: "Line two", new: "Line TWO" };
+  assert.equal((await submit({ note: "Fix the capitalisation", base: "abc1234", changes: [change] })).status, 201);
+  // No AI binding here, so the screening itself fails closed; the row still says it ran.
+  assert.deepEqual(
+    rows.filter((row) => row.indexes[0] === "agent").map((row) => ({ name: row.blobs[5], outcome: row.blobs[6], detail: JSON.parse(row.blobs[7]) })),
+    [{ name: "pull request", outcome: "error", detail: { scope: "/", id: 1, signedIn: false, hasPatch: true, screened: true } }],
+  );
+  rows.length = 0;
+  assert.equal((await submit({ base: "abc1234", changes: [change] })).status, 201);
+  assert.deepEqual(
+    rows.filter((row) => row.indexes[0] === "agent").map((row) => ({ name: row.blobs[5], outcome: row.blobs[6], detail: JSON.parse(row.blobs[7]) })),
+    [{ name: "pull request", outcome: "safe", detail: { scope: "/", id: 2, signedIn: false, hasPatch: true, screened: false } }],
+  );
+});
+
 test("PR submission, capability statusUrl JSON vs hardened HTML, and bidi escaping", async () => {
   const db = createFakeDb();
   const env = {

@@ -48,10 +48,10 @@ async () => {
           count dimensions { ${dimensions} } } } } }`);
       return zones[0].rows.map(({ count, dimensions: d }) => ({ count, ...d }));
     });
-  const account = (name, dataset, filter, fields, limit = 100) =>
+  const account = (name, dataset, filter, fields, limit = 100, when = range) =>
     attempt(name, async () => {
       const { accounts } = await gql(`{ viewer { accounts(filter: { accountTag: "${accountId}" }) {
-        rows: ${dataset}(limit: ${limit}, filter: { ${range} ${filter} }) { ${fields} } } } }`);
+        rows: ${dataset}(limit: ${limit}, filter: { ${when} ${filter} }) { ${fields} } } } }`);
       return accounts[0].rows.map(({ dimensions, sum, ...rest }) => ({ ...rest, ...dimensions, ...sum }));
     });
   const sql = (name, statement, ...params) =>
@@ -103,6 +103,9 @@ async () => {
 
   const before = "timestamp <= NOW() - INTERVAL '1' DAY AND timestamp > NOW() - INTERVAL '8' DAY AND blob2 IN ('aifoc.us', '')";
 
+  // The seven days before the window, for the account datasets (GraphQL).
+  const beforeRange = `datetime_geq: "${new Date(now - 8 * DAY).toISOString()}", datetime_lt: "${since}"`;
+
   const path = "clientRequestPath edgeResponseStatus clientRequestHTTPMethodName";
   const failed = `clientRequestHTTPHost ${path}`;
   const day = (back) => `datetime_geq: "${new Date(now - (back + 1) * DAY).toISOString()}", datetime_lt: "${new Date(now - back * DAY).toISOString()}"`;
@@ -125,7 +128,7 @@ async () => {
     ...[1, 2, 3, 4, 5, 6, 7].map((back) => http(`failures ${back} days ago`, failed, ", edgeResponseStatus_geq: 500", 200, day(back))),
   ]);
 
-  const [functions, workers, loads, vitals, inference, email] = await Promise.all([
+  const [functions, workers, loads, vitals, inference, inferenceBefore, email] = await Promise.all([
     account("functions", "pagesFunctionsInvocationsAdaptiveGroups", `, scriptName: "${PAGES_SCRIPT}"`,
       "dimensions { status } sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 }"),
     account("workers", "workersInvocationsAdaptive", `, scriptName_in: ${JSON.stringify(WORKERS)}`,
@@ -134,11 +137,31 @@ async () => {
       "count dimensions { requestPath refererHost } sum { visits }", 500),
     account("vitals", "rumWebVitalsEventsAdaptive", ', requestHost: "aifoc.us", bot: 0',
       "requestPath largestContentfulPaint interactionToNextPaint cumulativeLayoutShift", 5000),
-    // Workers AI is counted for the whole account, not only this site.
+    // Workers AI is counted for the whole account, and the dataset has no column
+    // for the Worker or site that made the call. The hour is kept so that each
+    // error can be attributed to this site, below, with its own rows.
     account("inference", "aiInferenceAdaptiveGroups", "",
-      "count dimensions { modelId errorCode } sum { totalNeurons totalInputTokens totalOutputTokens }"),
+      "count dimensions { datetimeHour modelId errorCode } sum { totalNeurons totalInputTokens totalOutputTokens }", 1000),
+    account("inference before", "aiInferenceAdaptiveGroups", "", "count dimensions { modelId errorCode }", 1000, beforeRange),
     account("email", "emailSendingAdaptiveGroups", ', sendingDomain: "aifoc.us"', "count dimensions { status errorCause }"),
   ]);
+
+  // Hourly inference rows, summed per model and error code. An error keeps the
+  // hours it was counted in.
+  const inferenceByModel = new Map();
+  for (const row of inference ?? []) {
+    const key = `${row.errorCode} ${row.modelId}`;
+    const total = inferenceByModel.get(key) ?? {
+      count: 0, modelId: row.modelId, errorCode: row.errorCode, totalNeurons: 0, totalInputTokens: 0, totalOutputTokens: 0,
+    };
+    total.count += row.count;
+    total.totalNeurons += Number(row.totalNeurons) || 0;
+    total.totalInputTokens += Number(row.totalInputTokens) || 0;
+    total.totalOutputTokens += Number(row.totalOutputTokens) || 0;
+    if (row.errorCode) (total.hours ??= []).push(row.datetimeHour);
+    inferenceByModel.set(key, total);
+  }
+  const models = [...inferenceByModel.values()].sort((a, b) => a.modelId.localeCompare(b.modelId) || a.errorCode - b.errorCode);
 
   // Speed is judged on loads where somebody interacted; see docs/performance.md.
   const p75 = (values) => {
@@ -168,7 +191,7 @@ async () => {
     sql("admin actions", "SELECT action, COUNT(*) AS count FROM admin_actions WHERE created_at > ? GROUP BY action", from),
   ]);
 
-  const [requests, agentCalls, logged, browser, loggedBefore, browserBefore] = await Promise.all([
+  const [requests, agentCalls, logged, browser, loggedBefore, browserBefore, modelRoutes, ogHooks] = await Promise.all([
     events("requests", `SELECT blob3 AS route, blob4 AS method, blob5 AS client, blob6 AS name, double1 AS status,
         SUM(_sample_interval) AS count, quantileWeighted(0.95)(double2, _sample_interval) AS p95,
         toUnixTimestamp(MIN(timestamp)) AS first
@@ -189,6 +212,20 @@ async () => {
       FROM aifocus_events WHERE index1 = 'log' AND ${before} GROUP BY name LIMIT 500`),
     events("browser before", `SELECT blob6 AS name, SUM(_sample_interval) AS count
       FROM aifocus_events WHERE index1 = 'browser' AND ${before} GROUP BY name LIMIT 500`),
+    // The requests that can reach a model, per hour, to attribute account-wide
+    // model errors: /api/ask and reader notes call the model on every POST; an
+    // inbox or pull request post and an OG card render reach it only sometimes.
+    // A card served from storage (X-Og-Card "stored") never does. Inbox replies
+    // and screened pull requests are the `agent` rows, written after the call,
+    // and each OG hook generation writes an `event` row named "og hook" with its
+    // outcome (functions/_lib/og.js).
+    events("model routes", `SELECT toStartOfHour(timestamp) AS hr, blob3 AS route, blob6 AS name, SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 = 'request' AND ${recent}
+        AND (blob3 LIKE '/og/%' OR (blob4 = 'POST' AND (blob3 IN ('/api/ask', '/api/reader/annotations', '/_fabric/pull-requests') OR blob3 LIKE '/_fabric/inbox%')))
+      GROUP BY hr, route, name ORDER BY count DESC LIMIT 500`),
+    events("og hooks", `SELECT toStartOfHour(timestamp) AS hr, blob7 AS outcome, SUM(_sample_interval) AS count
+      FROM aifocus_events WHERE index1 = 'event' AND blob6 = 'og hook' AND ${recent}
+      GROUP BY hr, outcome ORDER BY count DESC LIMIT 200`),
   ]);
 
   // Adds up rows that share a key, largest first.
@@ -206,8 +243,8 @@ async () => {
   const expected = (r) =>
     (r.edgeResponseStatus === 501 && r.clientRequestPath.startsWith("/xrpc/")) || r.clientRequestHTTPHost === "www.aifoc.us";
   const look = [];
-  const add = (kind, what, count, earlierCount) =>
-    look.push(`${kind}: ${count}x ${what} (${earlierCount ? `${earlierCount} in the 7 days before` : "new"})`);
+  const add = (kind, what, count, earlierCount, note = "") =>
+    look.push(`${kind}: ${count}x ${what} (${earlierCount ? `${earlierCount} in the 7 days before` : "new"}${note ? `; ${note}` : ""})`);
 
   for (const row of failures ?? []) if (!expected(row)) add("server error", failure(row), row.count, seen(earlier.flat(), failure, failure(row)));
   for (const row of logged ?? []) {
@@ -232,8 +269,110 @@ async () => {
   }
   for (const row of workers ?? []) if (row.errors) look.push(`worker: ${row.scriptName} ${row.status} ${row.errors}x`);
   for (const line of tally(await workerLogs, (r) => r.text)) look.push(`worker log: ${line}`);
-  // Error 0 is success.
-  for (const row of inference ?? []) if (row.errorCode) look.push(`model: ${row.count}x error ${row.errorCode} from ${row.modelId} (whole account)`);
+  // Error 0 is success. Workers AI is counted for the whole account, so each
+  // error is attributed with what this site did in the hours it was counted
+  // in. Recorded calls: the `agent` rows named inbox* (and how many of them did
+  // not get the main model's answer) or "pull request" with a screened note
+  // (and how many screenings failed), POST /api/ask, POST /api/reader/annotations
+  // and the "og hook" event rows (and how many failed). Requests that reach the
+  // model only sometimes (an OG card, whose hook may be stored; an inbox or
+  // pull request post without its agent row, or without a note to screen)
+  // qualify the line instead of settling it, and a failed source makes it
+  // incomplete: only with no such request and every source answering is the
+  // call another site's.
+  const MODEL_ROUTES = [[/^\/api\/ask$/, "asks"], [/^\/api\/reader\/annotations$/, "reader notes"]];
+  const hourOf = (time) => String(time).replace("T", " ").slice(0, 13);
+  const siteModelCalls = (hours, failedSources) => {
+    const keys = hours.map(hourOf);
+    const inHours = (time) => keys.includes(hourOf(time));
+    const perHour = new Map(keys.map((key) => [key, {}]));
+    const add = (key, field, n = 1) => {
+      const counts = perHour.get(key);
+      counts[field] = (counts[field] ?? 0) + n;
+    };
+    for (const row of agentCalls ?? []) {
+      if (!inHours(row.timestamp)) continue;
+      const key = hourOf(row.timestamp);
+      if (row.name.startsWith("inbox")) {
+        add(key, "inbox rows", row.count ?? 1);
+        if (row.outcome !== "daily limit reached") add(key, "inbox replies", row.count ?? 1);
+        if (row.outcome !== "main model" && row.outcome !== "daily limit reached") add(key, "fell back", row.count ?? 1);
+      } else if (row.name === "pull request") {
+        add(key, "pull request rows", row.count ?? 1);
+        // The row's detail says whether a note was screened (rows from before
+        // it did are counted as screened: over-attributing is the safe side).
+        let screened = true;
+        try {
+          screened = JSON.parse(row.detail)?.screened !== false;
+        } catch {
+          screened = true;
+        }
+        if (screened) {
+          add(key, "screened pull requests", row.count ?? 1);
+          if (row.outcome === "error") add(key, "failed screenings", row.count ?? 1);
+        } else {
+          add(key, "unscreened pull request posts", row.count ?? 1);
+        }
+      }
+    }
+    for (const row of ogHooks ?? []) {
+      if (!inHours(row.hr)) continue;
+      add(hourOf(row.hr), "og hooks", row.count);
+      if (row.outcome === "error") add(hourOf(row.hr), "failed og hooks", row.count);
+    }
+    for (const row of modelRoutes ?? []) {
+      if (!inHours(row.hr)) continue;
+      const key = hourOf(row.hr);
+      const family = MODEL_ROUTES.find(([pattern]) => pattern.test(row.route))?.[1];
+      if (family) add(key, family, row.count);
+      else if (row.route.startsWith("/og/") && row.name !== "stored") add(key, "og cards", row.count);
+      else if (row.route.startsWith("/_fabric/inbox")) add(key, "inbox posts", row.count);
+      else if (row.route === "/_fabric/pull-requests") add(key, "pull request posts", row.count);
+    }
+    const recorded = new Map();
+    const possible = new Map();
+    const bump = (map, field, n) => map.set(field, (map.get(field) ?? 0) + n);
+    for (const counts of perHour.values()) {
+      for (const field of ["inbox replies", "fell back", "screened pull requests", "failed screenings", "asks", "reader notes", "og hooks", "failed og hooks"]) {
+        if (counts[field]) bump(recorded, field, counts[field]);
+      }
+      if (!counts["inbox rows"] && counts["inbox posts"]) bump(possible, "inbox posts without an agent row", counts["inbox posts"]);
+      if (!counts["pull request rows"] && counts["pull request posts"]) bump(possible, "pull request posts without an agent row", counts["pull request posts"]);
+      if (counts["unscreened pull request posts"]) bump(possible, "pull request posts without a screening", counts["unscreened pull request posts"]);
+      if ((counts["og cards"] ?? 0) > (counts["og hooks"] ?? 0)) bump(possible, "og card requests without a hook record", counts["og cards"] - (counts["og hooks"] ?? 0));
+    }
+    // [plural, singular, the failed count's field, how the failed count is worded]
+    const RECORDED = [
+      ["inbox replies", "inbox reply", "fell back", "fell back"],
+      ["screened pull requests", "screened pull request", "failed screenings", "failed"],
+      ["asks", "ask"], ["reader notes", "reader note"],
+      ["og hooks", "og hook", "failed og hooks", "failed"],
+    ];
+    const SINGULAR = {
+      "inbox posts without an agent row": "inbox post without an agent row",
+      "pull request posts without an agent row": "pull request post without an agent row",
+      "pull request posts without a screening": "pull request post without a screening",
+      "og card requests without a hook record": "og card request without a hook record",
+    };
+    const counted = (n, plural, singular = SINGULAR[plural]) => `${n} ${n === 1 ? singular : plural}`;
+    const recordedParts = RECORDED.filter(([field]) => recorded.has(field)).map(([field, singular, failedField, label]) =>
+      `${counted(recorded.get(field), field, singular)}${failedField && recorded.get(failedField) ? ` (${recorded.get(failedField)} ${label})` : ""}`);
+    const possibleParts = [...possible].map(([field, n]) => counted(n, field));
+    let note;
+    if (recordedParts.length) note = `this site in those hours: ${recordedParts.join(", ")}`;
+    else if (possibleParts.length) note = `no recorded model call on this site in those hours (${possibleParts.join(", ")})`;
+    else if (!failedSources.length) note = "nothing on this site in those hours called a model";
+    else note = "no recorded model call on this site in those hours";
+    if (failedSources.length) note = recordedParts.length ? `${note}; incomplete: ${failedSources.join(", ")} failed` : `attribution incomplete, ${failedSources.join(", ")} failed: ${note}`;
+    return note;
+  };
+  const modelKey = (r) => `${r.errorCode} ${r.modelId}`;
+  // A source that failed answered null (attempt), and is in `problems`.
+  const failedSources = [["events agents", agentCalls], ["events model routes", modelRoutes], ["events og hooks", ogHooks]]
+    .filter(([, rows]) => rows === null).map(([name]) => name);
+  for (const row of models) {
+    if (row.errorCode) add("model", `error ${row.errorCode} from ${row.modelId}`, row.count, seen(inferenceBefore, modelKey, modelKey(row)), siteModelCalls(row.hours, failedSources));
+  }
   for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
   // aifocus-cron calls each of these every 15 minutes, 96 times a day. Cloudflare
   // samples calls from a Worker too heavily to count, so this uses the site's own
@@ -266,7 +405,7 @@ async () => {
     extensionReports: tally((browser ?? []).filter((r) => r.outcome === "extension"), (r) => r.name, 5),
     edgeReports: tally((browser ?? []).filter((r) => r.outcome === "edge"), (r) => r.name, 5),
     siteEvents: tally((logged ?? []).filter((r) => r.kind === "event"), (r) => `${r.name} ${r.outcome}`),
-    functions, workers, inference, email,
+    functions, workers, inference: models, email,
     firewall: tally(firewall, (r) => `${r.action} ${r.source} ${r.clientRequestPath}`, 8),
     inbox: messages?.map((m) => ({ ...m, body: m.body.replace(/^Reply-To:.*$/gim, "Reply-To: …") })),
     pulls, pairedAgents: agents, responses: comments, reactions, accounts, adminActions,
