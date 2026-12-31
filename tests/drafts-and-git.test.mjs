@@ -271,16 +271,21 @@ test("workers/git serves public clones, protects pushes, auto-creates repo, and 
   assert.deepEqual(events[2], ["revoke", "tok-read"]);
   assert.equal(fetched[0].auth, `Basic ${btoa("x:plain-read")}`);
 
-  // Public git-upload-pack
+  // Public git-upload-pack streams body and revokes read token after stream ends
+  const waitUntilPromises = [];
+  const ctx = { waitUntil: (p) => waitUntilPromises.push(p) };
   const uploadPack = await handleGitRequest(
     new Request("https://aifoc.us/_fabric/git/git-upload-pack", {
       method: "POST",
       body: "pack",
     }),
     env,
-    { fetchImpl },
+    { fetchImpl, ctx },
   );
   assert.equal(uploadPack.status, 200);
+  assert.equal(await uploadPack.text(), "git-ok");
+  await Promise.all(waitUntilPromises);
+  assert.equal(events.filter(([kind, id]) => kind === "revoke" && id === "tok-read").length, 2);
 
   // Disallowed git paths
   assert.equal(

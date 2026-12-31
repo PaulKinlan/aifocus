@@ -7,7 +7,7 @@
 const GIT_PREFIX = "/_fabric/git/";
 const DEFAULT_REPO_NAME = "aifocus";
 const DEFAULT_BRANCH = "main";
-const MAX_PUSH_BYTES = 50 * 1024 * 1024;
+const MAX_PUSH_BYTES = 95 * 1024 * 1024;
 const OPEN_TIMEOUT_MS = 15_000;
 const TOKEN_TTL_SECONDS = 300;
 const FORWARD_HEADERS = [
@@ -100,7 +100,11 @@ export async function openOrCreateRepo(env, repoName = DEFAULT_REPO_NAME, { slee
   }
 }
 
-export async function handleGitRequest(request, env, { fetchImpl = fetch, sleepImpl = sleep } = {}) {
+export async function handleGitRequest(
+  request,
+  env,
+  { fetchImpl = fetch, sleepImpl = sleep, ctx } = {},
+) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(GIT_PREFIX)) {
     return plain("Not found", 404);
@@ -126,7 +130,7 @@ export async function handleGitRequest(request, env, { fetchImpl = fetch, sleepI
   if (isWrite) {
     const contentLength = Number(request.headers.get("content-length"));
     if (Number.isFinite(contentLength) && contentLength > MAX_PUSH_BYTES) {
-      return plain("Push exceeds the 50 MiB limit", 413);
+      return plain("Push exceeds the 95 MiB limit", 413);
     }
   }
 
@@ -149,6 +153,9 @@ export async function handleGitRequest(request, env, { fetchImpl = fetch, sleepI
   const repo = await openOrCreateRepo(env, repoName, { sleepImpl });
   const { remote } = await repo.info();
   const token = await repo.createToken(isWrite ? "write" : "read", TOKEN_TTL_SECONDS);
+  const revokeToken = () =>
+    Promise.resolve(repo.revokeToken?.(token.id ?? token.plaintext)).catch(() => {});
+  let tokenRevokeDeferred = false;
 
   try {
     const password = String(token.plaintext || "").split("?expires=")[0];
@@ -165,23 +172,32 @@ export async function handleGitRequest(request, env, { fetchImpl = fetch, sleepI
       body: method === "POST" ? request.body : undefined,
     });
 
-    const body = await response.arrayBuffer();
     const outHeaders = new Headers({
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow",
     });
     const contentType = response.headers.get("content-type");
     if (contentType) outHeaders.set("Content-Type", contentType);
+
+    if (!isWrite && gitPath === "git-upload-pack" && response.body) {
+      const { readable, writable } = new TransformStream();
+      const pipeDone = response.body.pipeTo(writable).finally(revokeToken);
+      tokenRevokeDeferred = true;
+      ctx?.waitUntil?.(pipeDone);
+      return new Response(readable, { status: response.status, headers: outHeaders });
+    }
+
+    const body = await response.arrayBuffer();
     return new Response(body, { status: response.status, headers: outHeaders });
   } finally {
-    await repo.revokeToken?.(token.id ?? token.plaintext)?.catch?.(() => {});
+    if (!tokenRevokeDeferred) await revokeToken();
   }
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await handleGitRequest(request, env);
+      return await handleGitRequest(request, env, { ctx });
     } catch (err) {
       console.error("aifocus-git error:", err?.code ?? "", err?.message ?? err);
       return plain("Git mirror unavailable", 502);

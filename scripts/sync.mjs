@@ -37,6 +37,29 @@ const pushToSite = (commit) =>
     { stdio: "inherit" },
   );
 
+// Push large catch-ups or initial bootstraps in small first-parent commit
+// batches so individual HTTP packs stay well under edge request limits.
+const pushInChunks = (fromCommit, toCommit, step = 50) => {
+  const range = fromCommit ? `${fromCommit}..${toCommit}` : toCommit;
+  const commits = git("rev-list", "--first-parent", "--reverse", range)
+    .split("\n")
+    .filter(Boolean);
+  if (commits.length <= step) {
+    pushToSite(toCommit);
+    return;
+  }
+  const checkpoints = [];
+  for (let i = step - 1; i < commits.length; i += step) {
+    checkpoints.push(commits[i]);
+  }
+  if (checkpoints.at(-1) !== toCommit) checkpoints.push(toCommit);
+  for (let i = 0; i < checkpoints.length; i++) {
+    const target = checkpoints[i];
+    console.log(`Pushing chunk ${i + 1}/${checkpoints.length} (${target.slice(0, 7)})`);
+    pushToSite(target);
+  }
+};
+
 const remoteRefs = git("ls-remote", "--heads", site, "main");
 const ours = git("rev-parse", "HEAD");
 
@@ -44,7 +67,7 @@ if (!remoteRefs) {
   if (!password) {
     console.log("The Artifacts repository is empty. Set AIFOCUS_GIT_PASSWORD to bootstrap main.");
   } else {
-    pushToSite(ours);
+    pushInChunks(null, ours);
     console.log(`Bootstrapped empty Artifacts repo with ${ours}`);
   }
   process.exit(0);
@@ -63,7 +86,7 @@ if (ours === theirs) {
     "This has commits that the site doesn't have. Set AIFOCUS_GIT_PASSWORD to push them.",
   );
 } else if (isAncestor(theirs, ours)) {
-  pushToSite(ours);
+  pushInChunks(theirs, ours);
   console.log(`Sent ${ours} to the site`);
 } else {
   const { status } = spawnSync(
