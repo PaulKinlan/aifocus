@@ -72,7 +72,7 @@ test("one failing source is reported and does not lose the rest", async () => {
 
 test("only unsafe pull requests and screening errors need a look, not safe verdicts", async () => {
   const agents = ["safe", "unsafe:S1", "error"].map((outcome) => ({
-    client: "curl", name: "pull request", outcome, detail: "",
+    client: "curl", name: "pull request", outcome, detail: "", count: 1,
   }));
   const { result } = await run({
     events: (sql) => sql.includes("index1 = 'agent'") ? agents : [],
