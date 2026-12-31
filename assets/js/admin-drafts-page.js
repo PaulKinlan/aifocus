@@ -1,13 +1,14 @@
-// /admin/drafts/: private index of draft: true posts in content/posts/,
-// built unlisted at /<slug>/ (noindex, no-store), with share links and
-// one-click GitHub PR creation/publishing in place.
-// Pure DOM construction, zero inline handlers — strict CSP 'self' compatible.
+// /admin/drafts/: full-viewport 2-pane rich Markdown writing studio backed by
+// /api/admin/drafts and direct Cloudflare Artifacts Git commits on `main`.
+// Pure DOM construction, zero markup sinks, zero inline handlers (CSP 'self').
 
+import { splitBlocks } from "./essay-blocks.js";
 import { safeHref, safePostPath } from "./safe-href.js";
 
 const container = document.querySelector("#mod-drafts");
 const statusEl = document.querySelector("#mod-status");
 const countEl = document.querySelector('[data-count="drafts"]');
+const STORAGE_PREFIX = "aifocus-admin-draft:";
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -17,6 +18,8 @@ function el(tag, attrs = {}, children = []) {
     else if (k === "className") node.className = String(v);
     else if (k === "disabled") node.disabled = Boolean(v);
     else if (k === "required") node.required = Boolean(v);
+    else if (k === "autofocus") node.autofocus = Boolean(v);
+    else if (k === "onClick") node.addEventListener("click", v);
     else node.setAttribute(k, v === true ? "" : String(v));
   }
   for (const child of children) {
@@ -26,19 +29,328 @@ function el(tag, attrs = {}, children = []) {
   return node;
 }
 
-function setStatus(msg, isError = false, linkUrl = null, linkLabel = null) {
-  if (statusEl) statusEl.textContent = msg;
-  const feedback = container?.querySelector("#drafts-feedback");
-  if (!feedback) return;
-  feedback.className = isError ? "bsky-error" : "bsky-note";
-  if (linkUrl && safeHref(linkUrl) && linkLabel) {
-    const a = el("a", { text: linkLabel, target: "_blank", rel: "noopener" });
-    a.href = safeHref(linkUrl);
-    feedback.replaceChildren(msg, " ", a);
+function toSlug(text) {
+  return String(text ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+}
+
+function wordStats(body) {
+  const cleaned = String(body ?? "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[#>*_~`\[\]()!-]/g, " ")
+    .trim();
+  const words = cleaned ? cleaned.split(/\s+/).filter(Boolean).length : 0;
+  const minutes = Math.max(1, Math.ceil(words / 220));
+  return { words, minutes };
+}
+
+function safeImageUrl(raw) {
+  const url = String(raw ?? "").trim();
+  if (safeHref(url)) return { kind: "abs", value: safeHref(url) };
+  if (safePostPath(url)) return { kind: "rel", value: safePostPath(url) };
+  return null;
+}
+
+function isRelativeAssetPath(raw) {
+  const s = String(raw ?? "").trim();
+  return /^\/(?!\/)[a-zA-Z0-9._\-/]+$/.test(s) && !s.includes("..");
+}
+
+function applySafeImgSrc(img, raw) {
+  const abs = safeHref(raw);
+  if (abs) {
+    img.src = safeHref(raw);
+    return true;
+  }
+  if (isRelativeAssetPath(raw)) {
+    img.setAttribute("src", String(raw).trim());
+    return true;
+  }
+  return false;
+}
+
+// --- Safe DOM Markdown renderer ---------------------------------------------
+
+const INLINE_RE =
+  /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)|!\[([^\]]*)\]\(([^()\s]*(?:\([^()]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)|\[([^\]]+)\]\(([^()\s]*(?:\([^()]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)|\*\*([\s\S]+?)\*\*|~~([\s\S]+?)~~|(?<![\w*])[*_]([^*_\s](?:[^*_]*[^*_\s])?)[*_](?![\w*])/;
+
+function renderInline(markdown) {
+  const frag = document.createDocumentFragment();
+  let rest = String(markdown ?? "");
+  let match;
+  while ((match = INLINE_RE.exec(rest)) !== null) {
+    if (match.index > 0) frag.append(rest.slice(0, match.index));
+    const [all, , code, imgAlt, imgSrc, linkLabel, linkHref, strong, strike, em] = match;
+    if (code !== undefined) {
+      frag.append(el("code", { text: code }));
+    } else if (imgSrc !== undefined) {
+      const img = el("img", { alt: imgAlt || "", loading: "lazy" });
+      if (applySafeImgSrc(img, imgSrc)) {
+        frag.append(img);
+      } else {
+        frag.append(all);
+      }
+    } else if (linkHref !== undefined) {
+      const a = el("a", { target: "_blank", rel: "noopener noreferrer" }, [renderInline(linkLabel)]);
+      if (safeHref(linkHref)) a.href = safeHref(linkHref);
+      else if (safePostPath(linkHref)) a.href = safePostPath(linkHref);
+      frag.append(a);
+    } else if (strong !== undefined) {
+      frag.append(el("strong", {}, [renderInline(strong)]));
+    } else if (strike !== undefined) {
+      frag.append(el("del", {}, [renderInline(strike)]));
+    } else if (em !== undefined) {
+      frag.append(el("em", {}, [renderInline(em)]));
+    }
+    rest = rest.slice(match.index + all.length);
+  }
+  if (rest) frag.append(rest);
+  return frag;
+}
+
+function renderMarkdownBlocks(markdown) {
+  const text = String(markdown ?? "").replace(/\r\n?/g, "\n");
+  if (!text.trim()) return [el("p", { className: "draft-preview-deck", text: "Start typing Markdown on the left to see a live preview." })];
+
+  const blocks = splitBlocks(text);
+  const nodes = [];
+  for (const { start, end } of blocks) {
+    const block = text.slice(start, end);
+    if (/^ {0,3}(?:---+|===+|\*\*\*+|___+)\s*$/.test(block)) {
+      nodes.push(el("hr"));
+      continue;
+    }
+    const fence = /^ {0,3}(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)(?:\n {0,3}\1\s*)?$/.exec(block);
+    if (fence) {
+      const lang = fence[2].trim();
+      const pre = el("pre", lang ? { "data-lang": lang } : {}, [el("code", { text: fence[3] })]);
+      nodes.push(pre);
+      continue;
+    }
+    const heading = /^(#{1,6}) +(.*?)(?:\s*\{#[^}]*\})?$/.exec(block);
+    if (heading) {
+      const level = Math.min(6, Math.max(1, heading[1].length));
+      nodes.push(el(`h${level}`, {}, [renderInline(heading[2])]));
+      continue;
+    }
+    const figureMatch = /^!\[([^\]]*)\]\(([^()\s]*(?:\([^()]*\)[^()\s]*)*)(?:\s+"([^"]*)")?\)\s*$/.exec(block);
+    if (figureMatch) {
+      const [, alt, src, caption] = figureMatch;
+      const img = el("img", { alt: alt || "", loading: "lazy" });
+      if (applySafeImgSrc(img, src)) {
+        const cap = caption || alt;
+        nodes.push(el("figure", {}, [img, cap ? el("figcaption", { text: cap }) : null]));
+        continue;
+      }
+    }
+    if (/^ {0,3}>/.test(block)) {
+      const inner = block.replace(/^ {0,3}> ?/gm, "");
+      nodes.push(el("blockquote", {}, renderMarkdownBlocks(inner)));
+      continue;
+    }
+    const listMatch = /^ {0,3}(?:([-*+])|\d+[.)]) +/.exec(block);
+    if (listMatch) {
+      const isUl = Boolean(listMatch[1]);
+      const items = block.split(/\n(?= {0,3}(?:[-*+]|\d+[.)]) +)/);
+      nodes.push(
+        el(
+          isUl ? "ul" : "ol",
+          {},
+          items.map((item) =>
+            el("li", {}, [renderInline(item.replace(/^ {0,3}(?:[-*+]|\d+[.)]) +/, ""))]),
+          ),
+        ),
+      );
+      continue;
+    }
+    nodes.push(el("p", {}, [renderInline(block)]));
+  }
+  return nodes;
+}
+
+function renderMarkdownPreview(target, { title, description, date, body, isDraft }) {
+  const { words, minutes } = wordStats(body);
+  const dateLabel = String(date || "").slice(0, 10) || "Draft";
+  const banner = isDraft
+    ? el("p", {
+        className: "draft-preview-banner",
+        text: "Unlisted draft — this post is a work in progress, not yet public, and not intended for sharing.",
+      })
+    : null;
+  target.replaceChildren(
+    banner,
+    el("h1", { text: title || "Untitled draft" }),
+    description ? el("p", { className: "draft-preview-deck", text: description }) : null,
+    el("p", {
+      className: "draft-preview-meta",
+      text: `${dateLabel} · ${words} word${words === 1 ? "" : "s"} · ~${minutes} min read`,
+    }),
+    ...renderMarkdownBlocks(body),
+  );
+}
+
+// --- Textarea formatting helpers -------------------------------------------
+
+function emitInput(box) {
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function wrapSelection(box, before, after, placeholder = "") {
+  const start = box.selectionStart;
+  const end = box.selectionEnd;
+  const selected = box.value.slice(start, end);
+  const inner = selected || placeholder;
+  box.focus();
+  box.setRangeText(before + inner + after, start, end, "select");
+  if (!selected && placeholder) {
+    box.selectionStart = start + before.length;
+    box.selectionEnd = start + before.length + placeholder.length;
+  } else if (!selected) {
+    box.selectionStart = box.selectionEnd = start + before.length;
   } else {
-    feedback.textContent = msg;
+    box.selectionStart = start + before.length;
+    box.selectionEnd = start + before.length + inner.length;
+  }
+  emitInput(box);
+}
+
+function prefixLines(box, prefix, numbered = false) {
+  const val = box.value;
+  const start = box.selectionStart;
+  const end = box.selectionEnd;
+  const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const nextNl = val.indexOf("\n", end);
+  const lineEnd = nextNl === -1 ? val.length : nextNl;
+  const block = val.slice(lineStart, lineEnd);
+  const lines = block.split("\n");
+  const allPrefixed = numbered
+    ? lines.every((l) => /^\d+\.\s/.test(l))
+    : lines.every((l) => l.startsWith(prefix));
+  const updated = lines
+    .map((line, i) => {
+      if (allPrefixed) {
+        return numbered ? line.replace(/^\d+\.\s/, "") : line.slice(prefix.length);
+      }
+      return numbered ? `${i + 1}. ${line}` : `${prefix}${line}`;
+    })
+    .join("\n");
+  box.focus();
+  box.setRangeText(updated, lineStart, lineEnd, "select");
+  emitInput(box);
+}
+
+function insertBlock(box, snippet) {
+  const val = box.value;
+  const start = box.selectionStart;
+  const end = box.selectionEnd;
+  const before = start > 0 && val[start - 1] !== "\n" ? "\n\n" : start > 1 && val[start - 2] !== "\n" ? "\n" : "";
+  const after = end < val.length && val[end] !== "\n" ? "\n\n" : "\n";
+  box.focus();
+  box.setRangeText(before + snippet + after, start, end, "end");
+  emitInput(box);
+}
+
+function handleTabIndent(box, shift) {
+  const val = box.value;
+  const start = box.selectionStart;
+  const end = box.selectionEnd;
+  const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const nextNl = val.indexOf("\n", end);
+  const lineEnd = nextNl === -1 ? val.length : nextNl;
+  const lines = val.slice(lineStart, lineEnd).split("\n");
+  const next = lines
+    .map((line) => {
+      if (shift) return line.replace(/^ {1,2}|\t/, "");
+      return `  ${line}`;
+    })
+    .join("\n");
+  box.focus();
+  box.setRangeText(next, lineStart, lineEnd, "select");
+  emitInput(box);
+}
+
+function handleSmartEnter(box) {
+  const val = box.value;
+  const start = box.selectionStart;
+  const end = box.selectionEnd;
+  if (start !== end) return false;
+  const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const line = val.slice(lineStart, start);
+  const ulMatch = /^( *)([-*+]) (.*)$/.exec(line);
+  if (ulMatch) {
+    const [, indent, bullet, rest] = ulMatch;
+    if (!rest.trim()) {
+      box.setRangeText("", lineStart, start, "end");
+    } else {
+      box.setRangeText(`\n${indent}${bullet} `, start, end, "end");
+    }
+    emitInput(box);
+    return true;
+  }
+  const olMatch = /^( *)(\d+)([.)]) (.*)$/.exec(line);
+  if (olMatch) {
+    const [, indent, num, punct, rest] = olMatch;
+    if (!rest.trim()) {
+      box.setRangeText("", lineStart, start, "end");
+    } else {
+      box.setRangeText(`\n${indent}${Number(num) + 1}${punct} `, start, end, "end");
+    }
+    emitInput(box);
+    return true;
+  }
+  const quoteMatch = /^( *> ?)(.*)$/.exec(line);
+  if (quoteMatch) {
+    const [, prefix, rest] = quoteMatch;
+    if (!rest.trim()) {
+      box.setRangeText("", lineStart, start, "end");
+    } else {
+      box.setRangeText(`\n${prefix}`, start, end, "end");
+    }
+    emitInput(box);
+    return true;
+  }
+  return false;
+}
+
+// --- Local storage backup helpers ------------------------------------------
+
+function storageKeyFor(draftPath) {
+  return `${STORAGE_PREFIX}${draftPath || "__new__"}`;
+}
+
+function readLocalBackup(draftPath) {
+  try {
+    const raw = localStorage.getItem(storageKeyFor(draftPath));
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
 }
+
+function writeLocalBackup(draftPath, data) {
+  try {
+    localStorage.setItem(storageKeyFor(draftPath), JSON.stringify(data));
+  } catch {
+    // Ignore quota / blocked storage.
+  }
+}
+
+function clearLocalBackup(draftPath) {
+  try {
+    localStorage.removeItem(storageKeyFor(draftPath));
+  } catch {
+    // Ignore.
+  }
+}
+
+function hasLocalBackup(draftPath) {
+  return Boolean(readLocalBackup(draftPath));
+}
+
+// --- API helper ------------------------------------------------------------
 
 async function apiJson(url, options = {}) {
   const res = await fetch(url, { credentials: "same-origin", ...options });
@@ -56,219 +368,763 @@ async function apiJson(url, options = {}) {
   return data;
 }
 
-function showPrOutcome(prefix, res) {
-  if (res.commit) {
-    const ref = res.shortCommit || String(res.commit).slice(0, 7);
-    setStatus(`${prefix} Committed ${ref} to ${res.branch || "main"} — rebuild started.`, false);
-  } else if (res.githubPrUrl) {
-    setStatus(`${prefix} Opened GitHub PR.`, false, res.githubPrUrl, "View PR");
-  } else {
-    setStatus(
-      `${prefix} Stored as Fabric PR #${res.id}${res.error ? ` (${res.error})` : ""}.`,
-      false,
-    );
+// --- Main Studio Controller ------------------------------------------------
+
+const state = {
+  drafts: [],
+  filter: "",
+  mode: "split", // write | split | preview
+  mobilePane: "list",
+  selectedPath: null, // null when creating a new draft or empty
+  isNew: false,
+  slugTouched: false,
+  baseline: { title: "", slug: "", description: "", date: "", body: "" },
+  meta: null, // { pathUrl, url, markdownUrl, built, isDraft }
+  saving: false,
+  gitConfigured: false,
+  rafId: 0,
+};
+
+let ui = {};
+
+function setStatus(msg, isError = false) {
+  if (statusEl) statusEl.textContent = msg;
+  if (ui.feedbackEl) {
+    ui.feedbackEl.textContent = msg;
+    ui.feedbackEl.className = isError ? "fab-feedback bsky-error" : "fab-feedback";
   }
 }
 
-function renderDraftItem(item) {
-  const openPath = safePostPath(item.pathUrl);
-  const copyBtn = el("button", { type: "button", text: "Copy share link" });
-  copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(item.url);
-      setStatus(`Copied ${item.url}`);
-    } catch {
-      setStatus(`Share URL: ${item.url}`);
-    }
-  });
-
-  const publishBtn = el("button", { type: "button", text: "Publish (draft: false)" });
-  publishBtn.addEventListener("click", async () => {
-    publishBtn.disabled = true;
-    try {
-      const res = await apiJson("/api/admin/drafts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "publish", path: item.path }),
-      });
-      showPrOutcome(`Publishing ${item.path} (draft: false).`, res);
-    } catch (err) {
-      setStatus(`Could not publish draft: ${err.message}`, true);
-    } finally {
-      publishBtn.disabled = false;
-    }
-  });
-
-  const openLink = openPath ? el("a", { text: "Open draft" }) : null;
-  if (openLink && openPath) openLink.href = safePostPath(item.pathUrl);
-  const mdPath = safePostPath(item.markdownUrl);
-  const mdLink = mdPath ? el("a", { text: "Markdown" }) : null;
-  if (mdLink && mdPath) mdLink.href = safePostPath(item.markdownUrl);
-
-  return el("li", { className: "mod-item" }, [
-    el("div", { className: "mod-meta" }, [
-      el("strong", { text: item.title }),
-      item.date ? el("span", { text: item.date }) : null,
-      el("span", { className: "bsky-badge", text: item.built ? "Live unlisted" : "Pending build" }),
-      el("code", { text: item.path }),
-    ]),
-    item.description ? el("p", { className: "bsky-note", text: item.description }) : null,
-    el("div", { className: "mod-actions" }, [
-      openLink,
-      copyBtn,
-      mdLink,
-      publishBtn,
-    ]),
-  ]);
+function currentFormValues() {
+  return {
+    title: ui.titleInput?.value ?? "",
+    slug: ui.slugInput?.value ?? "",
+    description: ui.descInput?.value ?? "",
+    date: ui.dateInput?.value ?? "",
+    body: ui.textarea?.value ?? "",
+  };
 }
 
-function mountShell() {
-  if (!container) return;
+function isDirty() {
+  const cur = currentFormValues();
+  return (
+    cur.title !== state.baseline.title ||
+    cur.slug !== state.baseline.slug ||
+    cur.description !== state.baseline.description ||
+    cur.date !== state.baseline.date ||
+    cur.body !== state.baseline.body
+  );
+}
 
-  const feedback = el("p", {
-    id: "drafts-feedback",
-    className: "bsky-note",
-    role: "status",
-    "aria-live": "polite",
-  });
-  const stats = el("div", { className: "bsky-grid", id: "drafts-stats" });
-  const list = el("ul", { className: "mod-list", id: "drafts-list" });
+function updateMetricsAndBackup() {
+  const cur = currentFormValues();
+  const dirty = isDirty();
+  const { words, minutes } = wordStats(cur.body);
+  if (ui.metricsEl) {
+    ui.metricsEl.textContent = `${words}w · ~${minutes} min${dirty ? " · Unsaved" : ""}`;
+  }
+  if (ui.saveBtn) {
+    ui.saveBtn.textContent = state.isNew ? "Create & save" : dirty ? "Save draft*" : "Save draft";
+  }
+  if (state.isNew || state.selectedPath) {
+    if (dirty) {
+      writeLocalBackup(state.isNew ? null : state.selectedPath, {
+        ...cur,
+        savedAt: Date.now(),
+      });
+    } else {
+      clearLocalBackup(state.isNew ? null : state.selectedPath);
+    }
+  }
+}
 
-  const titleInput = el("input", {
-    id: "draft-new-title",
-    type: "text",
-    className: "bsky-input",
-    placeholder: "lowercase, specific draft title",
-    required: true,
+function schedulePreview() {
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  state.rafId = requestAnimationFrame(() => {
+    state.rafId = 0;
+    const cur = currentFormValues();
+    if (ui.previewEl) {
+      renderMarkdownPreview(ui.previewEl, {
+        ...cur,
+        isDraft: state.isNew ? true : Boolean(state.meta?.isDraft ?? true),
+      });
+    }
+    updateMetricsAndBackup();
   });
-  const slugInput = el("input", {
-    id: "draft-new-slug",
-    type: "text",
-    className: "bsky-input",
-    placeholder: "optional-url-slug",
+}
+
+function syncUrl() {
+  const url = new URL(location.href);
+  if (state.selectedPath && !state.isNew) {
+    url.searchParams.set("path", state.selectedPath);
+  } else {
+    url.searchParams.delete("path");
+  }
+  history.replaceState(null, "", url.toString());
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  if (ui.editorGrid) ui.editorGrid.setAttribute("data-mode", mode);
+  for (const [m, btn] of Object.entries(ui.modeBtns || {})) {
+    btn.setAttribute("aria-pressed", String(m === mode));
+  }
+  try {
+    localStorage.setItem("aifocus-drafts-mode", mode);
+  } catch {
+    // Ignore.
+  }
+}
+
+function setMobilePane(pane) {
+  state.mobilePane = pane;
+  if (ui.splitEl) ui.splitEl.setAttribute("data-mobile-pane", pane);
+}
+
+function renderList() {
+  if (!ui.listEl) return;
+  const q = state.filter.trim().toLowerCase();
+  const visible = q
+    ? state.drafts.filter((d) => `${d.title} ${d.slug} ${d.path}`.toLowerCase().includes(q))
+    : state.drafts;
+
+  if (countEl) countEl.textContent = state.drafts.length > 0 ? String(state.drafts.length) : "";
+
+  if (visible.length === 0) {
+    ui.listEl.replaceChildren(
+      el("p", {
+        className: "fab-empty",
+        text: q ? "No drafts match your filter." : "No draft: true posts yet. Click + New draft to start writing.",
+      }),
+    );
+    return;
+  }
+
+  ui.listEl.replaceChildren(
+    ...visible.map((item) => {
+      const selected = !state.isNew && state.selectedPath === item.path;
+      const localDirty = hasLocalBackup(item.path);
+      return el(
+        "button",
+        {
+          type: "button",
+          className: "fab-row",
+          "aria-current": selected ? "true" : "false",
+          onClick: () => openDraft(item.path),
+        },
+        [
+          el("div", { className: "fab-row-top" }, [
+            localDirty ? el("span", { className: "fab-dot", title: "Unsaved browser edits" }) : null,
+            el("span", {
+              className: item.built ? "fab-tag fab-tag-accent" : "fab-tag",
+              text: item.built ? "Live unlisted" : "Pending build",
+            }),
+            item.date ? el("span", { className: "fab-row-time", text: item.date }) : null,
+          ]),
+          el("span", { className: "fab-row-title", text: item.title }),
+          el("span", { className: "fab-row-sub" }, [el("span", { text: item.pathUrl })]),
+        ],
+      );
+    }),
+  );
+}
+
+function updateHeaderLinks() {
+  if (!ui.headActions) return;
+  const nodes = [];
+  if (!state.isNew && state.meta?.pathUrl) {
+    const openLink = el("a", { text: "Open", target: "_blank", rel: "noopener" });
+    if (safePostPath(state.meta.pathUrl)) openLink.href = safePostPath(state.meta.pathUrl);
+    nodes.push(openLink);
+
+    const copyBtn = el("button", {
+      type: "button",
+      text: "Copy link",
+      onClick: async () => {
+        try {
+          await navigator.clipboard.writeText(state.meta.url);
+          setStatus(`Copied ${state.meta.url}`);
+        } catch {
+          setStatus(`Share URL: ${state.meta.url}`);
+        }
+      },
+    });
+    nodes.push(copyBtn);
+
+    const mdLink = el("a", { text: "MD", target: "_blank", rel: "noopener" });
+    if (safePostPath(state.meta.markdownUrl)) mdLink.href = safePostPath(state.meta.markdownUrl);
+    nodes.push(mdLink);
+  }
+  if (!state.isNew && state.selectedPath) {
+    nodes.push(
+      el("button", {
+        type: "button",
+        text: "Publish…",
+        onClick: () => openPublishDialog(),
+      }),
+    );
+  }
+  ui.saveBtn = el("button", {
+    type: "button",
+    className: "fab-primary",
+    text: state.isNew ? "Create & save" : "Save draft",
+    onClick: () => saveCurrentDraft({ publish: false }),
   });
-  const descInput = el("input", {
-    id: "draft-new-desc",
-    type: "text",
-    className: "bsky-input",
-    placeholder: "One-line summary",
+  nodes.push(ui.saveBtn);
+  ui.headActions.replaceChildren(...nodes);
+}
+
+function populateEditor({ title, slug, description, date, body, isNew, path, meta }) {
+  state.isNew = isNew;
+  state.selectedPath = path;
+  state.meta = meta;
+  state.slugTouched = !isNew;
+  state.baseline = { title, slug, description, date, body };
+
+  ui.emptyState.hidden = true;
+  ui.editorWrap.hidden = false;
+
+  ui.headTitle.textContent = isNew ? "New draft" : path.replace(/^content\/posts\//, "");
+  ui.headBadge.textContent = isNew
+    ? "draft: true"
+    : meta?.built
+      ? "Live unlisted"
+      : "Pending build";
+
+  ui.titleInput.value = title;
+  ui.slugInput.value = slug;
+  ui.slugInput.disabled = !isNew;
+  ui.descInput.value = description;
+  ui.dateInput.value = date;
+  ui.textarea.value = body;
+
+  const backup = readLocalBackup(isNew ? null : path);
+  if (
+    backup &&
+    (backup.title !== title ||
+      backup.description !== description ||
+      backup.date !== date ||
+      backup.body !== body)
+  ) {
+    ui.titleInput.value = backup.title ?? title;
+    if (isNew && backup.slug !== undefined) ui.slugInput.value = backup.slug;
+    ui.descInput.value = backup.description ?? description;
+    ui.dateInput.value = backup.date ?? date;
+    ui.textarea.value = backup.body ?? body;
+    ui.recoveryBar.hidden = false;
+  } else {
+    ui.recoveryBar.hidden = true;
+  }
+
+  updateHeaderLinks();
+  schedulePreview();
+  syncUrl();
+  renderList();
+  setMobilePane("detail");
+}
+
+function startNewDraft() {
+  const todayIso = new Date().toISOString();
+  populateEditor({
+    title: "",
+    slug: "",
+    description: "",
+    date: todayIso,
+    body: "",
+    isNew: true,
+    path: null,
+    meta: { isDraft: true },
   });
-  const bodyInput = el("textarea", {
-    id: "draft-new-body",
-    rows: "6",
-    className: "bsky-textarea",
-    placeholder: "Write the opening Markdown paragraphs…",
-  });
-  const createBtn = el("button", {
-    type: "submit",
-    className: "bsky-primary",
-    text: "Create draft",
-  });
-  const createForm = el("form", { className: "bsky-col" }, [
-    el("label", { for: "draft-new-title", text: "Title" }),
-    titleInput,
-    el("label", { for: "draft-new-slug", text: "Slug (optional)" }),
-    slugInput,
-    el("label", { for: "draft-new-desc", text: "Description (optional)" }),
-    descInput,
-    el("label", { for: "draft-new-body", text: "Opening Markdown (optional)" }),
-    bodyInput,
-    el("div", { className: "bsky-row" }, [createBtn]),
-  ]);
-  createForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    createBtn.disabled = true;
-    try {
-      const res = await apiJson("/api/admin/drafts", {
+  setStatus("Composing new draft");
+  ui.titleInput.focus();
+}
+
+async function openDraft(repoPath) {
+  setStatus(`Loading ${repoPath}…`);
+  try {
+    const data = await apiJson(`/api/admin/drafts?path=${encodeURIComponent(repoPath)}`);
+    populateEditor({
+      title: data.frontmatter.title || "",
+      slug: data.frontmatter.slug || data.slug || "",
+      description: data.frontmatter.description || "",
+      date: data.frontmatter.date || "",
+      body: data.body || "",
+      isNew: false,
+      path: data.path,
+      meta: {
+        pathUrl: data.pathUrl,
+        url: data.url,
+        markdownUrl: data.markdownUrl,
+        built: data.built,
+        isDraft: data.frontmatter.draft || data.frontmatter.unlisted,
+      },
+    });
+    setStatus(`Editing ${data.path}`);
+  } catch (err) {
+    setStatus(`Could not open draft: ${err.message}`, true);
+  }
+}
+
+async function saveCurrentDraft({ publish = false } = {}) {
+  if (state.saving) return;
+  const cur = currentFormValues();
+  if (!cur.title.trim()) {
+    setStatus("Title is required before saving.", true);
+    ui.titleInput.focus();
+    return;
+  }
+
+  state.saving = true;
+  if (ui.saveBtn) ui.saveBtn.disabled = true;
+  setStatus(publish ? "Publishing to main…" : state.isNew ? "Creating draft on main…" : "Saving to main…");
+
+  try {
+    let res;
+    if (state.isNew) {
+      res = await apiJson("/api/admin/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "create",
-          title: titleInput.value,
-          slug: slugInput.value,
-          description: descInput.value,
-          body: bodyInput.value,
+          title: cur.title,
+          slug: cur.slug,
+          description: cur.description,
+          date: cur.date,
+          body: cur.body,
         }),
       });
-      titleInput.value = "";
-      slugInput.value = "";
-      descInput.value = "";
-      bodyInput.value = "";
-      showPrOutcome(`Created draft PR for ${res.targetPath}.`, res);
-    } catch (err) {
-      setStatus(`Create failed: ${err.message}`, true);
-    } finally {
-      createBtn.disabled = false;
-    }
-  });
-
-  container.replaceChildren(
-    el("p", {
-      className: "bsky-note",
-      text: "Every draft: true post in content/posts/ is built unlisted at /<slug>/ (noindex, no-store, editable in place and via /<slug>/api/suggest) and excluded from sitemap, RSS, homepage, search, OG cards, and public inbox grounding. Publish flips draft: true to draft: false in place.",
-    }),
-    feedback,
-    stats,
-    el("div", { className: "bsky-section" }, [
-      el("h2", { text: "Draft posts (content/posts/ with draft: true)" }),
-      list,
-    ]),
-    el("div", { className: "bsky-section" }, [
-      el("h2", { text: "New draft (content/posts/<slug>.md)" }),
-      el("div", { className: "bsky-card" }, [createForm]),
-    ]),
-  );
-}
-
-function renderData(data) {
-  const drafts = Array.isArray(data?.drafts) ? data.drafts : [];
-  const builtCount = drafts.filter((d) => d.built).length;
-  if (countEl) {
-    countEl.textContent = drafts.length > 0 ? String(drafts.length) : "";
-  }
-  const stats = container?.querySelector("#drafts-stats");
-  if (stats) {
-    stats.replaceChildren(
-      el("div", { className: "bsky-stat" }, [
-        el("strong", { text: "Total drafts" }),
-        el("span", { text: String(drafts.length) }),
-      ]),
-      el("div", { className: "bsky-stat" }, [
-        el("strong", { text: "Built unlisted" }),
-        el("span", { text: String(builtCount) }),
-      ]),
-      el("div", { className: "bsky-stat" }, [
-        el("strong", { text: "Indexing" }),
-        el("span", { text: "noindex, no-store" }),
-      ]),
-    );
-  }
-  const list = container?.querySelector("#drafts-list");
-  if (list) {
-    if (drafts.length === 0) {
-      list.replaceChildren(
-        el("li", {
-          className: "mod-item bsky-note",
-          text: "No draft: true files in content/posts/.",
-        }),
-      );
+      clearLocalBackup(null);
+      state.baseline = {
+        title: cur.title.trim(),
+        slug: res.slug || toSlug(cur.slug || cur.title),
+        description: cur.description.trim(),
+        date: cur.date.trim(),
+        body: (res.body ?? cur.body).replace(/^\r?\n/, ""),
+      };
+      state.isNew = false;
+      state.selectedPath = res.targetPath;
+      state.meta = {
+        pathUrl: `/${state.baseline.slug}/`,
+        url: res.shareUrl,
+        markdownUrl: `/${state.baseline.slug}/index.md`,
+        built: false,
+        isDraft: true,
+      };
+      ui.slugInput.value = state.baseline.slug;
+      ui.slugInput.disabled = true;
+      ui.headTitle.textContent = state.selectedPath.replace(/^content\/posts\//, "");
+      ui.recoveryBar.hidden = true;
+      updateHeaderLinks();
+      syncUrl();
+      await loadDrafts({ keepSelection: true });
     } else {
-      list.replaceChildren(...drafts.map(renderDraftItem));
+      res = await apiJson("/api/admin/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          path: state.selectedPath,
+          title: cur.title,
+          description: cur.description,
+          date: cur.date,
+          body: cur.body,
+          publish,
+        }),
+      });
+      clearLocalBackup(state.selectedPath);
+      state.baseline = {
+        title: cur.title.trim(),
+        slug: state.baseline.slug,
+        description: cur.description.trim(),
+        date: cur.date.trim(),
+        body: typeof res.body === "string" ? res.body : cur.body,
+      };
+      ui.textarea.value = state.baseline.body;
+      ui.recoveryBar.hidden = true;
+      if (publish) {
+        state.meta = { ...state.meta, isDraft: false };
+        ui.headBadge.textContent = "Published";
+        await loadDrafts({ keepSelection: true });
+      } else {
+        renderList();
+      }
     }
-  }
-  if (statusEl) {
-    statusEl.textContent = `${drafts.length} draft(s), ${builtCount} live unlisted`;
+
+    schedulePreview();
+    if (res.unchanged) {
+      setStatus("No changes to save.");
+    } else if (res.commit) {
+      const ref = res.shortCommit || String(res.commit).slice(0, 7);
+      setStatus(
+        publish
+          ? `Published (${ref}) to main — rebuild started.`
+          : `Saved (${ref}) to main — rebuild started.`,
+      );
+    } else if (res.githubPrUrl) {
+      setStatus(publish ? "Published via GitHub PR." : "Saved via GitHub PR.");
+    } else {
+      setStatus(
+        `Stored as Fabric PR #${res.id}${res.error ? ` (${res.error})` : ""}.`,
+      );
+    }
+  } catch (err) {
+    setStatus(`Save failed: ${err.message}`, true);
+  } finally {
+    state.saving = false;
+    if (ui.saveBtn) ui.saveBtn.disabled = false;
   }
 }
 
-mountShell();
-apiJson("/api/admin/drafts")
-  .then(renderData)
-  .catch((err) => {
+function openPublishDialog() {
+  if (!ui.publishDialog || state.isNew || !state.selectedPath) return;
+  const title = ui.titleInput.value.trim() || state.selectedPath;
+  ui.publishDialogBody.textContent = `This will save your current edits to "${title}" and flip draft: true to draft: false on main, listing it on the homepage, RSS, sitemap, and search after rebuild.`;
+  ui.publishDialog.showModal();
+}
+
+async function loadDrafts({ keepSelection = false } = {}) {
+  try {
+    const data = await apiJson("/api/admin/drafts");
+    state.drafts = Array.isArray(data?.drafts) ? data.drafts : [];
+    state.gitConfigured = Boolean(data?.gitConfigured);
+    renderList();
+    if (!keepSelection) {
+      const requested = new URL(location.href).searchParams.get("path");
+      if (requested) {
+        await openDraft(requested);
+      } else if (state.drafts.length > 0 && !state.isNew && !state.selectedPath) {
+        setStatus(`${state.drafts.length} draft(s) ready`);
+      } else {
+        setStatus(`${state.drafts.length} draft(s)`);
+      }
+    }
+  } catch (err) {
     setStatus(
       err.status === 403
         ? "Not authorized. /admin/ and /api/admin/ must be behind Cloudflare Access."
         : `Could not load drafts: ${err.message}`,
       true,
     );
+  }
+}
+
+function mountStudio() {
+  if (!container) return;
+
+  let savedMode = "split";
+  try {
+    const m = localStorage.getItem("aifocus-drafts-mode");
+    if (m === "write" || m === "split" || m === "preview") savedMode = m;
+  } catch {
+    // Ignore.
+  }
+  state.mode = savedMode;
+
+  const filterInput = el("input", {
+    type: "search",
+    className: "fab-search",
+    placeholder: "Filter drafts…",
+    "aria-label": "Filter drafts",
   });
+  filterInput.addEventListener("input", () => {
+    state.filter = filterInput.value;
+    renderList();
+  });
+
+  const newBtn = el("button", {
+    type: "button",
+    className: "fab-primary",
+    text: "+ New draft",
+    onClick: () => startNewDraft(),
+  });
+  const refreshBtn = el("button", {
+    type: "button",
+    className: "fab-refresh",
+    text: "Refresh",
+    onClick: () => loadDrafts({ keepSelection: true }),
+  });
+  const feedbackEl = el("p", {
+    className: "fab-feedback",
+    role: "status",
+    "aria-live": "polite",
+  });
+  const listEl = el("div", { className: "fab-list-scroll" });
+
+  const listPane = el("aside", { className: "fab-list-pane", "aria-label": "Draft posts" }, [
+    el("div", { className: "fab-rail-controls" }, [
+      el("div", { className: "fab-rail-row" }, [newBtn, refreshBtn]),
+      filterInput,
+      feedbackEl,
+    ]),
+    listEl,
+  ]);
+
+  // Detail pane header
+  const backBtn = el("button", {
+    type: "button",
+    className: "fab-back",
+    text: "Back",
+    onClick: () => setMobilePane("list"),
+  });
+  const headTitle = el("strong", { text: "Draft" });
+  const headBadge = el("span", { className: "fab-tag", text: "draft: true" });
+  const headActions = el("div", { className: "mod-actions" });
+
+  // Frontmatter metadata bar
+  const titleInput = el("input", {
+    id: "draft-meta-title",
+    type: "text",
+    placeholder: "Essay title",
+    autocomplete: "off",
+  });
+  const slugInput = el("input", {
+    id: "draft-meta-slug",
+    type: "text",
+    placeholder: "url-slug",
+    autocomplete: "off",
+  });
+  const dateInput = el("input", {
+    id: "draft-meta-date",
+    type: "text",
+    placeholder: "2026-12-31T00:00:00Z",
+    autocomplete: "off",
+  });
+  const descInput = el("input", {
+    id: "draft-meta-desc",
+    type: "text",
+    placeholder: "One-line summary shown in social cards and RSS",
+    autocomplete: "off",
+  });
+
+  titleInput.addEventListener("input", () => {
+    if (state.isNew && !state.slugTouched) {
+      slugInput.value = toSlug(titleInput.value);
+    }
+    schedulePreview();
+  });
+  slugInput.addEventListener("input", () => {
+    state.slugTouched = true;
+    schedulePreview();
+  });
+  dateInput.addEventListener("input", schedulePreview);
+  descInput.addEventListener("input", schedulePreview);
+
+  const metaBar = el("div", { className: "draft-meta-bar" }, [
+    el("div", { className: "draft-field" }, [
+      el("label", { for: "draft-meta-title", text: "Title" }),
+      titleInput,
+    ]),
+    el("div", { className: "draft-field" }, [
+      el("label", { for: "draft-meta-slug", text: "Slug" }),
+      slugInput,
+    ]),
+    el("div", { className: "draft-field" }, [
+      el("label", { for: "draft-meta-date", text: "Date" }),
+      dateInput,
+    ]),
+    el("div", { className: "draft-field draft-meta-desc" }, [
+      el("label", { for: "draft-meta-desc", text: "Description" }),
+      descInput,
+    ]),
+  ]);
+
+  const revertBtn = el("button", {
+    type: "button",
+    text: "Revert to repo",
+    onClick: () => {
+      clearLocalBackup(state.isNew ? null : state.selectedPath);
+      ui.titleInput.value = state.baseline.title;
+      ui.slugInput.value = state.baseline.slug;
+      ui.descInput.value = state.baseline.description;
+      ui.dateInput.value = state.baseline.date;
+      ui.textarea.value = state.baseline.body;
+      ui.recoveryBar.hidden = true;
+      schedulePreview();
+      renderList();
+      setStatus("Reverted to repository version.");
+    },
+  });
+  const recoveryBar = el("div", { className: "draft-recovery", hidden: true }, [
+    el("span", { text: "Restored unsaved edits from this browser." }),
+    revertBtn,
+  ]);
+
+  // Editor textarea & live preview
+  const textarea = el("textarea", {
+    id: "draft-body-editor",
+    className: "draft-textarea",
+    placeholder: "Write your essay in Markdown…",
+    "aria-label": "Markdown body",
+    spellcheck: "true",
+  });
+  textarea.addEventListener("input", schedulePreview);
+  textarea.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && !event.altKey) {
+      const k = event.key.toLowerCase();
+      if (k === "s") {
+        event.preventDefault();
+        saveCurrentDraft({ publish: false });
+        return;
+      }
+      if (k === "b") {
+        event.preventDefault();
+        wrapSelection(textarea, "**", "**", "bold text");
+        return;
+      }
+      if (k === "i") {
+        event.preventDefault();
+        wrapSelection(textarea, "_", "_", "italic text");
+        return;
+      }
+      if (k === "k") {
+        event.preventDefault();
+        wrapSelection(textarea, "[", "](https://)", "link text");
+        return;
+      }
+      if (k === "e") {
+        event.preventDefault();
+        wrapSelection(textarea, "`", "`", "code");
+        return;
+      }
+    }
+    if (event.key === "Tab") {
+      event.preventDefault();
+      handleTabIndent(textarea, event.shiftKey);
+      return;
+    }
+    if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      // TODO(baseline/api.KeyboardEvent.isComposing): Remove keyCode === 229 Safari IME fallback.
+      if (event.isComposing || event.keyCode === 229) return;
+      if (handleSmartEnter(textarea)) {
+        event.preventDefault();
+      }
+    }
+  });
+
+  const toolBtn = (label, title, onClick) =>
+    el("button", { type: "button", className: "draft-tool-btn", text: label, title, onClick });
+
+  const modeBtns = {
+    write: el("button", { type: "button", text: "Write", "aria-pressed": "false", onClick: () => setMode("write") }),
+    split: el("button", { type: "button", text: "Split", "aria-pressed": "true", onClick: () => setMode("split") }),
+    preview: el("button", { type: "button", text: "Preview", "aria-pressed": "false", onClick: () => setMode("preview") }),
+  };
+  const metricsEl = el("span", { className: "draft-metrics", text: "0w · ~1 min" });
+
+  const toolbar = el("div", { className: "draft-toolbar", role: "toolbar", "aria-label": "Markdown formatting" }, [
+    el("div", { className: "draft-tool-group" }, [
+      toolBtn("H2", "Heading 2", () => prefixLines(textarea, "## ")),
+      toolBtn("H3", "Heading 3", () => prefixLines(textarea, "### ")),
+      el("span", { className: "draft-tool-sep", "aria-hidden": "true" }),
+      toolBtn("B", "Bold (Ctrl/Cmd+B)", () => wrapSelection(textarea, "**", "**", "bold text")),
+      toolBtn("I", "Italic (Ctrl/Cmd+I)", () => wrapSelection(textarea, "_", "_", "italic text")),
+      toolBtn("`", "Inline code (Ctrl/Cmd+E)", () => wrapSelection(textarea, "`", "`", "code")),
+      toolBtn("~~", "Strikethrough", () => wrapSelection(textarea, "~~", "~~", "text")),
+      el("span", { className: "draft-tool-sep", "aria-hidden": "true" }),
+      toolBtn("Link", "Insert link (Ctrl/Cmd+K)", () => wrapSelection(textarea, "[", "](https://)", "link text")),
+      toolBtn("Img", "Insert image", () => wrapSelection(textarea, "![", "](/images/)", "alt text")),
+      toolBtn("Quote", "Blockquote", () => prefixLines(textarea, "> ")),
+      toolBtn("UL", "Bullet list", () => prefixLines(textarea, "- ")),
+      toolBtn("OL", "Numbered list", () => prefixLines(textarea, "1. ", true)),
+      toolBtn("Code", "Code block", () => insertBlock(textarea, "```js\n\n```")),
+      toolBtn("HR", "Horizontal rule", () => insertBlock(textarea, "---")),
+    ]),
+    el("div", { className: "draft-toolbar-right" }, [
+      metricsEl,
+      el("div", { className: "fab-seg", role: "group", "aria-label": "Editor view mode" }, [
+        modeBtns.write,
+        modeBtns.split,
+        modeBtns.preview,
+      ]),
+    ]),
+  ]);
+
+  const previewEl = el("article", { className: "draft-preview" });
+  const editorGrid = el("div", { className: "draft-editor-grid", "data-mode": state.mode }, [
+    el("div", { className: "draft-write-pane" }, [textarea]),
+    el("div", { className: "draft-preview-pane", "aria-label": "Live preview" }, [previewEl]),
+  ]);
+
+  const emptyState = el("div", { className: "fab-empty-state" }, [
+    el("strong", { text: "Drafts Markdown Studio" }),
+    el("p", {
+      text: "Select a draft on the left to edit it with live preview and direct Git commits to main, or click + New draft to start writing.",
+    }),
+  ]);
+
+  const editorWrap = el("div", { className: "fab-detail-pane", hidden: true }, [
+    el("div", { className: "fab-detail-head" }, [
+      el("div", { className: "fab-detail-head-meta" }, [backBtn, headTitle, headBadge]),
+      headActions,
+    ]),
+    metaBar,
+    recoveryBar,
+    toolbar,
+    editorGrid,
+  ]);
+
+  const detailPane = el("section", { className: "fab-detail-pane", "aria-label": "Draft editor" }, [
+    emptyState,
+    editorWrap,
+  ]);
+
+  // Native <dialog> confirmation for Publish
+  const publishDialogBody = el("p", { text: "" });
+  const publishDialog = el("dialog", { className: "draft-dialog", "aria-labelledby": "draft-publish-title" }, [
+    el("h1", { id: "draft-publish-title", text: "Publish this draft?" }),
+    publishDialogBody,
+    el("form", { method: "dialog", className: "draft-dialog-actions" }, [
+      el("button", { type: "submit", value: "cancel", autofocus: true, text: "Cancel" }),
+      el("button", { type: "submit", value: "publish", className: "fab-primary", text: "Publish now" }),
+    ]),
+  ]);
+  publishDialog.addEventListener("close", () => {
+    const choice = publishDialog.returnValue;
+    publishDialog.returnValue = "";
+    if (choice === "publish") {
+      saveCurrentDraft({ publish: true });
+    }
+  });
+
+  const splitEl = el("div", { className: "fab-split", "data-mobile-pane": state.mobilePane }, [
+    listPane,
+    detailPane,
+  ]);
+
+  container.replaceChildren(splitEl, publishDialog);
+
+  ui = {
+    splitEl,
+    listEl,
+    feedbackEl,
+    emptyState,
+    editorWrap,
+    headTitle,
+    headBadge,
+    headActions,
+    titleInput,
+    slugInput,
+    dateInput,
+    descInput,
+    recoveryBar,
+    textarea,
+    previewEl,
+    editorGrid,
+    modeBtns,
+    metricsEl,
+    saveBtn: null,
+    publishDialog,
+    publishDialogBody,
+  };
+
+  setMode(state.mode);
+  window.addEventListener("beforeunload", (event) => {
+    if (isDirty()) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+}
+
+mountStudio();
+loadDrafts();

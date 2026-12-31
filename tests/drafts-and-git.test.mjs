@@ -681,6 +681,67 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     assert.equal(artData.branch, "main");
     assert.equal(artData.githubPrUrl, null);
     assert.deepEqual(revokedTokens, ["t-draft"]);
+
+    // GET ?path=... rejects invalid paths and prefers live env.ARTIFACTS HEAD
+    const badPathRes = await adminDraftsGet({
+      request: new Request("https://aifoc.us/api/admin/drafts?path=../secret.md", { headers: auth }),
+      env: artEnv,
+    });
+    assert.equal(badPathRes.status, 400);
+
+    const liveDraftSrc = "---\ntitle: \"live my idea\"\nslug: \"my-idea\"\ndescription: \"Live desc\"\ndate: 2026-12-30\ndraft: true\nauthors: [\"paulkinlan\"]\ntags: [\"ai\"]\n---\n\nLive body text.\n";
+    artEnv.ARTIFACTS = {
+      async get() {
+        return {
+          async info() { return { remote: "https://artifacts.local/git/aifocus/aifocus.git" }; },
+          async log() { return [{ hash: headSha }]; },
+          async readFile({ path: relPath }) {
+            return relPath === DRAFT_PATH ? new Blob([liveDraftSrc]) : null;
+          },
+          async readTree() { return []; },
+          async createToken() { return { id: "t-save", plaintext: "secret?expires=1" }; },
+          async revokeToken(id) { revokedTokens.push(id); return true; },
+        };
+      },
+    };
+    const singleRes = await adminDraftsGet({
+      request: new Request(`https://aifoc.us/api/admin/drafts?path=${encodeURIComponent(DRAFT_PATH)}`, { headers: auth }),
+      env: artEnv,
+    });
+    assert.equal(singleRes.status, 200);
+    const singleData = await singleRes.json();
+    assert.equal(singleData.frontmatter.title, "live my idea");
+    assert.equal(singleData.frontmatter.description, "Live desc");
+    assert.equal(singleData.frontmatter.draft, true);
+    assert.equal(singleData.body, "Live body text.\n");
+
+    // POST action: "save" updates title/description/body while preserving authors & tags
+    const saveRes = await handleDraftsPost({
+      request: new Request("https://aifoc.us/api/admin/drafts", {
+        method: "POST",
+        headers: { ...auth, Origin: "https://aifoc.us", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          path: DRAFT_PATH,
+          title: "Updated Title",
+          description: "Updated desc",
+          body: "## Heading\n\nUpdated paragraph.",
+          publish: true,
+        }),
+      }),
+      env: artEnv,
+      fetchImpl: async () => new Response("000eunpack ok\n0017ok refs/heads/main\n0000", { status: 200 }),
+    });
+    assert.equal(saveRes.status, 201);
+    const saveData = await saveRes.json();
+    assert.equal(saveData.published, true);
+    assert.match(saveData.commit || "", /^[0-9a-f]{40}$/);
+    assert.match(saveData.source, /title: "Updated Title"/);
+    assert.match(saveData.source, /description: "Updated desc"/);
+    assert.match(saveData.source, /draft: false/);
+    assert.match(saveData.source, /authors: \["paulkinlan"\]/);
+    assert.match(saveData.source, /tags: \["ai"\]/);
+    assert.match(saveData.source, /## Heading\n\nUpdated paragraph\./);
   } finally {
     globalThis.fetch = realFetch;
   }

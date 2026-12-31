@@ -27,7 +27,8 @@ main:has(> .admin-shell) {
   min-height: 0;
 }
 @media (min-width: 52.0625rem) {
-  body:has(.admin-shell[data-admin-app="fabric"]) {
+  body:has(.admin-shell[data-admin-app="fabric"]),
+  body:has(.admin-shell[data-admin-app="drafts"]) {
     height: 100dvh;
     overflow: hidden;
   }
@@ -759,6 +760,308 @@ main:has(> .admin-shell) {
   .bsky-actions button { width: 100%; }
   .bsky-details { padding: 10px; }
 }
+
+/* Drafts Rich Markdown Studio */
+.draft-studio .fab-split {
+  grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+}
+.draft-meta-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.9fr);
+  gap: 8px 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--adm-line);
+  background: var(--adm-bg);
+}
+.draft-meta-desc {
+  grid-column: 1 / -1;
+}
+.draft-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.draft-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.admin-shell .draft-field input {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 13px;
+  background: var(--adm-surface);
+}
+.draft-recovery {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--adm-line);
+  background: var(--adm-accent-soft);
+  font-size: 12.5px;
+}
+.draft-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--adm-line);
+  background: var(--adm-surface);
+}
+.draft-tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.admin-shell .draft-tool-btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  min-width: 28px;
+  background: var(--adm-bg);
+  border-color: var(--adm-line);
+}
+.draft-tool-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--adm-line-strong);
+  margin: 0 3px;
+}
+.draft-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.draft-metrics {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.draft-editor-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  overflow: hidden;
+  background: var(--adm-bg);
+}
+.draft-editor-grid[data-mode="write"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.draft-editor-grid[data-mode="write"] .draft-preview-pane {
+  display: none;
+}
+.draft-editor-grid[data-mode="preview"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.draft-editor-grid[data-mode="preview"] .draft-write-pane {
+  display: none;
+}
+.draft-write-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--adm-line);
+  overflow: hidden;
+}
+.draft-editor-grid[data-mode="write"] .draft-write-pane {
+  border-right: 0;
+}
+.admin-shell .draft-textarea {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+  padding: 20px 24px;
+  font: 14.5px/1.68 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  tab-size: 2;
+  outline: none;
+}
+.admin-shell .draft-textarea:focus-visible {
+  outline: none;
+  box-shadow: inset 2px 0 0 var(--adm-accent);
+}
+.draft-preview-pane {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 32px 64px;
+  background: var(--adm-surface);
+}
+.draft-preview {
+  max-width: 68ch;
+  margin: 0 auto;
+  color: var(--adm-text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.draft-preview-banner {
+  margin: 0 0 18px;
+  padding: 9px 12px;
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 6px;
+  background: var(--adm-bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.draft-preview h1 {
+  font-size: 2rem;
+  line-height: 1.18;
+  margin: 0 0 0.45em;
+  letter-spacing: -0.02em;
+}
+.draft-preview-deck {
+  margin: 0 0 0.7em;
+  color: var(--muted);
+  font-size: 1.05em;
+  line-height: 1.5;
+}
+.draft-preview-meta {
+  margin: 0 0 1.4em;
+  padding-bottom: 0.9em;
+  border-bottom: 1px solid var(--adm-line);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.draft-preview h2 { font-size: 1.42em; line-height: 1.28; margin: 1.4em 0 0.5em; }
+.draft-preview h3 { font-size: 1.18em; line-height: 1.32; margin: 1.25em 0 0.45em; }
+.draft-preview h4, .draft-preview h5, .draft-preview h6 { font-size: 1.02em; margin: 1.1em 0 0.4em; }
+.draft-preview p { margin: 0 0 1em; font-family: inherit; }
+.draft-preview ul, .draft-preview ol { margin: 0 0 1em 1.4em; padding: 0; }
+.draft-preview li { margin: 0.25em 0; }
+.draft-preview blockquote {
+  margin: 1em 0;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--adm-line-strong);
+  color: var(--muted);
+}
+.draft-preview pre {
+  margin: 1em 0;
+  padding: 12px 14px;
+  border: 1px solid var(--adm-line);
+  border-radius: 6px;
+  background: var(--adm-bg);
+  overflow-x: auto;
+  font: 13px/1.55 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+.draft-preview code {
+  font: 0.88em var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  background: var(--adm-bg);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.draft-preview pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+.draft-preview figure {
+  margin: 1.2em 0;
+}
+.draft-preview figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid var(--adm-line);
+}
+.draft-preview figcaption {
+  margin-top: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.draft-preview hr {
+  border: 0;
+  border-top: 1px solid var(--adm-line-strong);
+  margin: 1.8em 0;
+}
+.draft-preview del { color: var(--muted); }
+.draft-dialog {
+  max-width: 28rem;
+  width: calc(100% - 32px);
+  padding: 20px 22px;
+  border: 1px solid var(--adm-line-strong);
+  border-radius: 10px;
+  background: var(--adm-bg);
+  color: var(--adm-text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+.draft-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.draft-dialog:modal {
+  overscroll-behavior: contain;
+}
+.draft-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.45);
+}
+.draft-dialog h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.draft-dialog p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.draft-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+@media (max-width: 52rem) {
+  .draft-studio .fab-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .draft-meta-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .draft-editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 28rem;
+  }
+  .draft-write-pane {
+    border-right: 0;
+  }
+  .draft-preview-pane {
+    padding: 18px 16px 40px;
+  }
+  .admin-shell .draft-textarea {
+    padding: 14px 14px;
+    min-height: 24rem;
+  }
+}
 </style>
 <section class="admin-shell" data-admin-app="{{ $app }}">
   <header class="admin-topbar">
@@ -817,9 +1120,7 @@ main:has(> .admin-shell) {
   {{- else if eq $app "fabric" }}
   <div class="fab-app" id="mod-fabric"></div>
   {{- else if eq $app "drafts" }}
-  <div class="admin-content">
-    <div class="mod-narrow" id="mod-drafts"></div>
-  </div>
+  <div class="fab-app draft-studio" id="mod-drafts"></div>
   {{- else if eq $app "corpus" }}
   <div class="admin-content">
     <div class="mod-narrow" id="mod-corpus"></div>
