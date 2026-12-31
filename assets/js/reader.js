@@ -1197,7 +1197,8 @@ const mountParagraphTriggers = () => {
     trigger.className = "reader-inline-trigger";
     trigger.dataset.readerUi = "";
     trigger.setAttribute("aria-label", "Comment inline on this passage");
-    trigger.textContent = "+ Comment";
+    trigger.title = "Comment inline";
+    trigger.textContent = "+";
     trigger.addEventListener("click", (event) => {
       event.stopPropagation();
       const quote = quoteFromBlock(block);
