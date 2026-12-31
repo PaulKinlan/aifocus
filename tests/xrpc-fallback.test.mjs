@@ -90,15 +90,22 @@ test("xrpc 101 passthrough is untouched and a healthy PDS still answers plain re
 });
 
 test("middleware WebSocket bypass survives a thrown next() with a clean 503", async () => {
+  const points = [];
   const res = await onMiddleware({
     request: new Request(SUBSCRIBE, WS),
     next: async () => {
       throw new Error("Durable Object instance is no longer active.");
     },
-    env: {},
+    env: { TELEMETRY: { writeDataPoint: (p) => points.push(p) } },
   });
   assert.equal(res.status, 503);
   assert.ok(Number(res.headers.get("retry-after")) >= 1);
+  // The failure is recorded, not swallowed: upgrades never reach the telemetry
+  // plugin, so this is the only trace of the run.
+  assert.equal(points.length, 1);
+  assert.equal(points[0].blobs[0], "log");
+  assert.equal(points[0].blobs[6], "exception");
+  assert.match(points[0].blobs[7], /no longer active/);
 });
 
 test("middleware WebSocket bypass still returns a healthy upgrade response untouched", async () => {
