@@ -129,10 +129,13 @@ export async function onRequestGet({ request, env }) {
     if (row.type === "comment") commentRows.push(publicAnnotation(row, { mine: isMine }));
   }
 
-  // Build the comment tree. A reply whose parent is not in this payload
-  // (hidden by moderation, or deleted) is never reachable from a top-level
-  // comment, so it and everything under it drop out.
-  const byId = new Map(commentRows.map((c) => [c.id, Object.assign(c, { replies: [] })]));
+  // Build the reply tree across both inline notes and top-level comments. A
+  // reply whose parent is not in this payload (hidden by moderation, or
+  // deleted) is never reachable from a note or top-level comment, so it and
+  // everything under it drop out.
+  const byId = new Map(
+    [...notes, ...commentRows].map((item) => [item.id, Object.assign(item, { replies: [] })]),
+  );
   const comments = [];
   for (const comment of commentRows) {
     if (!comment.parentId) comments.push(comment);

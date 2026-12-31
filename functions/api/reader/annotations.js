@@ -11,10 +11,10 @@
 // them. Each body is screened by a Workers AI
 // safety model; the verdict is shown to the moderator.
 //
-// A comment with a parentId is a reply. Replies nest to any depth. The parent
-// must be a comment on the same post that the replier can see: it and every
-// comment above it must be approved or written by the replier. Replies are
-// moderated exactly like comments.
+// A comment with a parentId is a reply to either a comment or an inline note.
+// Replies nest to any depth. The parent must be on the same post and visible
+// to the replier: it and every item above it must be approved or written by
+// the replier. Replies are moderated exactly like comments.
 //
 // Comments and replies from the site author's account (functions/_lib/
 // site-author.js) are published straight away and labelled "Author".
@@ -64,7 +64,7 @@ async function visibleParent(db, parentId, post, readerId, userId) {
   if (results.length === 0) return null;
   const visible = (row) =>
     row.post === post &&
-    row.type === "comment" &&
+    (row.type === "comment" || row.type === "note") &&
     (row.status === "approved" || row.reader === readerId || (row.user_id !== null && row.user_id === userId));
   // A missing ancestor (deleted) leaves the chain short of a top-level row.
   const top = results[results.length - 1];

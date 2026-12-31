@@ -99,7 +99,69 @@ test("a hidden or deleted comment hides the replies under it", async () => {
   assert.deepEqual((await state(env)).comments, []);
 });
 
-test("cannot reply to a comment the replier cannot see, a note, another post or a missing id", async () => {
+test("replies work on inline notes, nest, and hide when the note is rejected or deleted", async () => {
+  const env = makeEnv({ SITE_AUTHOR_IDENTITIES: AUTHOR });
+  const ana = await signIn(env, "ana");
+  const bo = await signIn(env, "bo");
+  const paul = await signIn(env, "paul", { providerId: "45510" });
+
+  const note = await postAnnotation({
+    request: req("/api/reader/annotations", {
+      method: "POST",
+      body: { post: POST, type: "note", quote: { exact: "reverse engineering" }, body: "A note" },
+      reader: READER_A,
+      session: ana.session,
+    }),
+    env,
+  });
+  assert.equal(note.status, 201);
+  const noteId = (await note.json()).annotation.id;
+
+  // Another reader cannot reply to a pending note.
+  let r = await comment(env, bo.session, READER_B, "Too early", noteId);
+  assert.equal(r.status, 404, "someone else's pending note");
+
+  await approve(env, noteId);
+
+  // Replying to an approved note attaches under state.notes[0].replies, not state.comments.
+  r = await comment(env, bo.session, READER_B, "Reply to a note", noteId);
+  assert.equal(r.status, 201);
+  assert.equal(r.json.annotation.parentId, noteId);
+  await approve(env, r.json.annotation.id);
+
+  // Author replies to note replies auto-approve and nest cleanly.
+  const authorReply = await comment(env, paul.session, READER_A, "Author follow-up", r.json.annotation.id);
+  assert.equal(authorReply.status, 201);
+  assert.equal(authorReply.json.annotation.status, "approved");
+
+  let s = await state(env);
+  assert.equal(s.comments.length, 0, "replies to notes stay under notes");
+  assert.equal(s.notes.length, 1);
+  assert.equal(s.notes[0].replies.length, 1);
+  assert.equal(s.notes[0].replies[0].body, "Reply to a note");
+  assert.equal(s.notes[0].replies[0].replies.length, 1);
+  assert.equal(s.notes[0].replies[0].replies[0].body, "Author follow-up");
+  assert.equal(s.notes[0].replies[0].replies[0].isAuthor, true);
+
+  // Rejecting the parent note hides it and its replies.
+  await env.READER_DB.prepare("UPDATE annotations SET status = 'rejected' WHERE id = ?").bind(noteId).run();
+  s = await state(env);
+  assert.equal(s.notes.length, 0);
+  assert.equal(s.comments.length, 0);
+
+  // Re-approve then delete the parent note: replies vanish too.
+  await approve(env, noteId);
+  const del = await deleteAnnotation({
+    request: req(`/api/reader/annotations?id=${noteId}`, { method: "DELETE", reader: READER_A, session: ana.session }),
+    env,
+  });
+  assert.equal(del.status, 200);
+  s = await state(env);
+  assert.equal(s.notes.length, 0);
+  assert.equal(s.comments.length, 0);
+});
+
+test("cannot reply to a comment the replier cannot see, another post or a missing id", async () => {
   const env = makeEnv();
   const ana = await signIn(env, "ana");
   const bo = await signIn(env, "bo");
@@ -127,8 +189,6 @@ test("cannot reply to a comment the replier cannot see, a note, another post or 
   });
   const noteId = (await note.json()).annotation.id;
   await approve(env, noteId);
-  r = await comment(env, bo.session, READER_B, "Reply to a note", noteId);
-  assert.equal(r.status, 404, "notes are not replied to");
 
   r = await comment(env, bo.session, READER_B, "Ghost", "f".repeat(32));
   assert.equal(r.status, 404);

@@ -630,16 +630,21 @@ const renderReplyForm = (item, li) => {
   return form;
 };
 
-const renderItem = (item, depth = 0) => {
+const renderItem = (item, depth = 0, textIndex = null) => {
   const li = document.createElement("li");
   li.className = "reader-item";
   li.dataset.id = item.id;
+  const isEditedNote = Boolean(item.type === "note" && item.quote && textIndex && !findSpan(textIndex, item.quote));
   if (item.quote) {
     const quote = document.createElement("blockquote");
-    const link = document.createElement("a");
-    link.href = fragmentLink(item.quote);
-    link.textContent = item.quote.exact;
-    quote.append(link);
+    if (isEditedNote) {
+      quote.textContent = item.quote.exact;
+    } else {
+      const link = document.createElement("a");
+      link.href = fragmentLink(item.quote);
+      link.textContent = item.quote.exact;
+      quote.append(link);
+    }
     li.append(quote);
   }
   if (item.body) {
@@ -667,15 +672,21 @@ const renderItem = (item, depth = 0) => {
     meta.append(agentBadge);
   }
   meta.append(when);
+  if (isEditedNote) {
+    const edited = document.createElement("span");
+    edited.className = "reader-badge";
+    edited.textContent = "Passage edited";
+    meta.append(edited);
+  }
   if (item.mine && STATUS_LABELS[item.status]) {
     const badge = document.createElement("span");
     badge.className = "reader-badge";
     badge.textContent = STATUS_LABELS[item.status];
     meta.append(badge);
   }
-  // Comments (not notes) can be replied to by any signed-in reader, at any
-  // depth. Replies are moderated like comments.
-  if (item.type === "comment" && state.viewer) {
+  // Comments and inline notes can be replied to by any signed-in reader, at
+  // any depth. Replies are moderated like comments.
+  if ((item.type === "comment" || item.type === "note") && state.viewer) {
     const reply = document.createElement("button");
     reply.type = "button";
     reply.dataset.reply = "";
@@ -715,7 +726,7 @@ const renderItem = (item, depth = 0) => {
     // on narrow screens; the tree itself has no depth limit.
     if (depth >= 3) list.classList.add("reader-replies-flat");
     list.setAttribute("aria-label", item.replies.length === 1 ? "1 reply" : `${item.replies.length} replies`);
-    list.append(...item.replies.map((reply) => renderItem(reply, depth + 1)));
+    list.append(...item.replies.map((reply) => renderItem(reply, depth + 1, textIndex)));
     li.append(list);
   }
   return li;
@@ -723,11 +734,9 @@ const renderItem = (item, depth = 0) => {
 
 // --- Notes beside the passage they quote ---------------------------------------
 
-// Margin notes need this much room to the right of the article column.
-const MARGIN_NOTE_SPACE = 17 * 16;
-
-const wideEnough = () =>
-  content.getBoundingClientRect().right + MARGIN_NOTE_SPACE <= document.documentElement.clientWidth;
+// Switch to the right-hand gutter on laptops/desktops so notes stay visible
+// alongside the essay instead of collapsing below paragraphs.
+const wideEnough = () => document.documentElement.clientWidth >= 1040;
 
 const blockFor = (range) => {
   const start = range.startContainer.nodeType === Node.TEXT_NODE ? range.startContainer.parentElement : range.startContainer;
@@ -737,33 +746,153 @@ const blockFor = (range) => {
 
 const shorten = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 
-const renderMarginNote = (note) => {
+let openMarginReplyForm = null;
+let marginRelayout = () => {};
+
+const closeMarginReplyForm = () => {
+  if (!openMarginReplyForm) return;
+  openMarginReplyForm.remove();
+  openMarginReplyForm = null;
+  marginRelayout();
+};
+
+const renderMarginReplyForm = (targetItem, hostMeta, relayout) => {
+  const form = document.createElement("form");
+  form.className = "reader-margin-reply-form";
+  const replyId = `reader-margin-reply-${targetItem.id.slice(0, 8)}`;
+  const label = document.createElement("label");
+  label.className = "visually-hidden";
+  label.setAttribute("for", replyId);
+  label.textContent = `Reply to ${targetItem.name || "this note"}`;
+  const textarea = document.createElement("textarea");
+  textarea.id = replyId;
+  textarea.name = "body";
+  textarea.rows = 2;
+  textarea.maxLength = 2000;
+  textarea.required = true;
+  textarea.placeholder = "Write a reply…";
+  const actions = document.createElement("div");
+  actions.className = "reader-margin-reply-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => {
+    closeMarginReplyForm();
+    hostMeta.querySelector("[data-margin-reply]")?.focus();
+  });
+  const submit = document.createElement("button");
+  submit.type = "submit";
+  submit.textContent = "Post";
+  actions.append(cancel, submit);
+  form.append(label, textarea, actions);
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      const replyBody = textarea.value;
+      const res = await createAnnotation({ type: "comment", parentId: targetItem.id, body: replyBody });
+      closeMarginReplyForm();
+      reportSubmissionOutcome(res, {
+        baseMessage: res?.annotation?.status === "approved"
+          ? "Reply posted."
+          : "Reply saved. Other readers will see it once it is approved.",
+        body: replyBody,
+      });
+    } catch (err) {
+      submit.disabled = false;
+      setStatus(err.message);
+    }
+  });
+  textarea.addEventListener("input", () => relayout());
+  return form;
+};
+
+const renderMarginMeta = (item, relayout) => {
+  const meta = document.createElement("p");
+  meta.className = "reader-meta";
+  meta.append(renderWho(item, "Anonymous reader"));
+  if (item.isAuthor) {
+    const author = document.createElement("span");
+    author.className = "reader-badge reader-badge-author";
+    author.textContent = "Author";
+    meta.append(author);
+  }
+  if (item.isAgent) {
+    const agentBadge = document.createElement("span");
+    agentBadge.className = "reader-badge";
+    agentBadge.textContent = "Agent";
+    meta.append(agentBadge);
+  }
+  if (item.mine && STATUS_LABELS[item.status]) {
+    const badge = document.createElement("span");
+    badge.className = "reader-badge";
+    badge.textContent = STATUS_LABELS[item.status];
+    meta.append(badge);
+  }
+  if (state.viewer) {
+    const reply = document.createElement("button");
+    reply.type = "button";
+    reply.dataset.marginReply = "";
+    reply.textContent = "Reply";
+    reply.addEventListener("click", () => {
+      const existing = openMarginReplyForm?.previousElementSibling === meta;
+      closeMarginReplyForm();
+      if (existing) return;
+      openMarginReplyForm = renderMarginReplyForm(item, meta, relayout);
+      meta.after(openMarginReplyForm);
+      relayout();
+      openMarginReplyForm.querySelector("textarea").focus();
+    });
+    meta.append(reply);
+  }
+  return meta;
+};
+
+const renderMarginReply = (reply, relayout) => {
+  const li = document.createElement("li");
+  li.className = "reader-margin-reply";
+  const body = document.createElement("p");
+  renderTextWithMentions(body, reply.body);
+  li.append(body, renderMarginMeta(reply, relayout));
+  if (reply.replies?.length) {
+    const nested = document.createElement("ol");
+    nested.className = "reader-margin-replies";
+    nested.append(...reply.replies.map((r) => renderMarginReply(r, relayout)));
+    li.append(nested);
+  }
+  return li;
+};
+
+const renderMarginNote = (note, relayout) => {
   const item = document.createElement("li");
+  item.className = "reader-margin-note-item";
   const quote = document.createElement("blockquote");
   quote.textContent = shorten(note.quote.exact, 90);
   const body = document.createElement("p");
   renderTextWithMentions(body, note.body);
-  const meta = document.createElement("p");
-  meta.className = "reader-meta";
-  meta.append(renderWho(note, "Anonymous reader"));
-  if (STATUS_LABELS[note.status]) {
-    const badge = document.createElement("span");
-    badge.className = "reader-badge";
-    badge.textContent = STATUS_LABELS[note.status];
-    meta.append(badge);
+  item.append(quote, body, renderMarginMeta(note, relayout));
+  if (note.replies?.length) {
+    const replies = document.createElement("ol");
+    replies.className = "reader-margin-replies";
+    replies.append(...note.replies.map((r) => renderMarginReply(r, relayout)));
+    item.append(replies);
   }
-  item.append(quote, body, meta);
   return item;
 };
 
-// Each block with notes gets one <aside>. On a wide window it sits in the
-// right margin level with the block (inserted before the block and
-// absolutely positioned); otherwise it follows the block as a collapsed
-// disclosure. The asides are outside the text index, so they do not affect
-// quote matching.
+// Each block with notes gets one <aside>. On a wide window (>= 1040px) the
+// asides are appended as direct children of .e-content and absolutely
+// positioned in the right-hand gutter level with their anchor block (never
+// inserted before <li> inside lists, keeping HTML valid). On narrow windows
+// each follows its block as a collapsed <details> disclosure.
 const renderMarginNotes = () => {
   for (const old of content.querySelectorAll(".reader-margin-notes")) old.remove();
-  if (!state?.notes.length) return;
+  openMarginReplyForm = null;
+  marginRelayout = () => {};
+  if (!state?.notes.length) {
+    content.classList.remove("reader-has-margin-notes");
+    return;
+  }
   const index = buildTextIndex();
   const groups = new Map();
   for (const note of state.notes) {
@@ -773,15 +902,33 @@ const renderMarginNotes = () => {
     if (!groups.has(block)) groups.set(block, []);
     groups.get(block).push(note);
   }
-  // Read the available space before the class write below: measuring after it
-  // would make the toggle itself force a layout.
+  if (groups.size === 0) {
+    content.classList.remove("reader-has-margin-notes");
+    return;
+  }
   const wide = wideEnough();
   content.classList.toggle("reader-has-margin-notes", wide);
-  // Notes arrive in creation order; lay them out top to bottom so the overlap
-  // adjustment only ever pushes an aside down past the one above it.
   const ordered = [...groups].sort(([a], [b]) =>
     a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
-  const asides = [];
+
+  const entries = [];
+  const relayout = () => {
+    if (!wide) return;
+    const contentTop = content.getBoundingClientRect().top;
+    const boxes = entries.map(({ aside, block }) => ({
+      aside,
+      top: Math.max(0, block.getBoundingClientRect().top - contentTop),
+      height: aside.offsetHeight,
+    }));
+    let lastBottom = -Infinity;
+    for (const { aside, top, height } of boxes) {
+      const start = Math.max(top, lastBottom + 10);
+      aside.style.top = `${start}px`;
+      lastBottom = start + height;
+    }
+  };
+  marginRelayout = relayout;
+
   for (const [block, notes] of ordered) {
     const aside = document.createElement("aside");
     aside.className = "reader-margin-notes";
@@ -789,36 +936,26 @@ const renderMarginNotes = () => {
     aside.setAttribute("aria-label", notes.length === 1 ? "Note on this passage" : `${notes.length} notes on this passage`);
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    summary.textContent = notes.length === 1 ? "1 note" : `${notes.length} notes`;
+    const replyCount = notes.reduce((n, note) => n + (note.replies?.length || 0), 0);
+    summary.textContent =
+      notes.length === 1
+        ? replyCount ? `1 note (${replyCount} ${replyCount === 1 ? "reply" : "replies"})` : "1 note"
+        : `${notes.length} notes`;
     const list = document.createElement("ul");
-    list.append(...notes.map(renderMarginNote));
+    list.append(...notes.map((n) => renderMarginNote(n, relayout)));
     details.append(summary, list);
     aside.append(details);
     if (wide) {
       details.open = true;
-      block.before(aside);
-      asides.push(aside);
+      content.append(aside);
+      entries.push({ aside, block });
+    } else if (block.matches("li")) {
+      block.append(aside);
     } else {
       block.after(aside);
     }
   }
-  if (!wide) return;
-  // Keep stacked notes on neighbouring blocks from overlapping. Reading each
-  // aside's position as it is inserted made every note force its own layout;
-  // the inserts are writes, so all the geometry is read in one pass (the first
-  // read flushes layout once and the rest are cached) before the offsets are
-  // written back. Each aside is absolutely positioned, so moving one does not
-  // move the next, and the offsets stay the same as when they were interleaved.
-  const boxes = asides.map((aside) => ({ aside, top: aside.offsetTop, height: aside.offsetHeight }));
-  let lastBottom = -Infinity;
-  for (const { aside, top, height } of boxes) {
-    let start = top;
-    if (top < lastBottom + 8) {
-      aside.style.marginTop = `${lastBottom + 8 - top}px`;
-      start = lastBottom + 8;
-    }
-    lastBottom = start + height;
-  }
+  if (wide) relayout();
 };
 
 const render = () => {
@@ -827,12 +964,13 @@ const render = () => {
     button.querySelector(".reader-count").textContent = String(state.reactions[kind] ?? 0);
     button.setAttribute("aria-pressed", String(state.myReactions.includes(kind)));
   }
+  const textIndex = buildTextIndex();
   const notesWrap = section.querySelector(".reader-notes");
   notesWrap.hidden = state.notes.length === 0;
-  section.querySelector('[data-list="notes"]').replaceChildren(...state.notes.map((n) => renderItem(n)));
+  section.querySelector('[data-list="notes"]').replaceChildren(...state.notes.map((n) => renderItem(n, 0, textIndex)));
   // A refresh rebuilds the list; an open reply form is dropped with it.
   openReplyForm = null;
-  section.querySelector('[data-list="comments"]').replaceChildren(...state.comments.map((c) => renderItem(c)));
+  section.querySelector('[data-list="comments"]').replaceChildren(...state.comments.map((c) => renderItem(c, 0, textIndex)));
   renderAccount();
   applyHighlights();
   renderMarginNotes();
