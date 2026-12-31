@@ -1,6 +1,6 @@
 {{ define "main" }}
 {{ $authorKeys := .Page.Params.authors | default (slice .Site.Params.defaultAuthor) }}
-{{- $isDraft := or (eq .Section "drafts") .Params.unlisted }}
+{{- $isDraft := or .Draft .Params.unlisted }}
 
 <article class="h-entry">
   <h1 class="p-name">{{ .Title }}</h1>
@@ -28,7 +28,7 @@
     {{- end }}
   </div>
 
-  {{ if eq .Type "posts" }}
+  {{ if and (eq .Type "posts") (not $isDraft) }}
   <div class="subscribe-strip" role="region" aria-label="Newsletter signup">
     <p class="subscribe-strip-copy">Get new essays &amp; browser demos by email (1–2×/mo).</p>
     {{ partial "subscribe.html" (dict "id" "post-top" "label" "Subscribe to the AI Focus newsletter (top of essay)" "tag" (printf "post:%s:top" (.Slug | default .File.ContentBaseName)) "compact" true) }}
@@ -54,14 +54,14 @@
   <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
 {{ end }}
-{{ if or (eq .Type "posts") (eq .Type "drafts") }}{{ partial "reader.html" . }}{{ end }}
+{{ if eq .Type "posts" }}{{ partial "reader.html" . }}{{ end }}
 {{ if not $isDraft }}
 <section>
   {{ partial "share.html" . }}
 </section>
 {{ end }}
 <section>
-  {{ range $idx, $page := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
+  {{ range $idx, $page := (where (where site.RegularPages "Type" "posts") "Draft" false).ByDate.Reverse }}
   {{ if ne $page.RelPermalink page.RelPermalink }}
   {{ if eq $idx 0 }}
   <h2>More essays</h2>

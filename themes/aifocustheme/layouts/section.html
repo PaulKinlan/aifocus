@@ -10,7 +10,7 @@
        treatment rather than a second set of rules for the same thing. The wrapper
        scopes the archive's row spacing in main.css. */}}
   <div class="archive-list">
-  {{ range .Pages }}
+  {{ range where .Pages "Draft" false }}
     <article class="h-entry summary">
       <h2 class="p-name"><a class="u-url" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
       <div class="metadata">

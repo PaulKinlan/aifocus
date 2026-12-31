@@ -12,6 +12,7 @@
 // Never reads other threads, private D1 tables, or arbitrary external URLs.
 
 import { searchChunks } from "../ai-search.js";
+import { isDraftPath } from "../drafts.js";
 
 const MAX_CONTEXT_CHARS = 24_000;
 const MAX_STATIC_DOCS_CHARS = 16_000;
@@ -56,7 +57,6 @@ const DISALLOWED_SITE_PREFIXES = [
   "/api/",
   "/admin/",
   "/account/",
-  "/drafts/",
   "/images/",
   "/assets/",
   "/css/",
@@ -396,6 +396,7 @@ export async function loadReferencedMarkdown(
   const targets = paths.slice(0, maxPages);
   const results = await Promise.all(
     targets.map(async (sitePath) => {
+      if (await isDraftPath(env, origin, sitePath)) return null;
       try {
         const res = await assets.fetch(new Request(new URL(`${sitePath}index.md`, origin)));
         if (!res.ok) return null;
@@ -718,7 +719,7 @@ export async function executeInboxTool(
 
   if (name === "read_page") {
     const normalized = normalizeCandidateSitePath(args?.path || args?.url);
-    if (!normalized) {
+    if (!normalized || (await isDraftPath(env, origin, normalized))) {
       return { error: "Invalid or disallowed site path. Pass a public essay or lab path." };
     }
     const assets = env?.ASSETS;

@@ -12,8 +12,8 @@ import { handleFabricRequest } from "./router.js";
 import { corsHeaders } from "./security.js";
 import { loadManifest, loadSourceText } from "./source.js";
 
-const SUGGEST_ROUTE_RE = /^\/((?:drafts\/)?[a-z0-9][a-z0-9-]*)\/api\/suggest\/?$/i;
-const SOURCE_LINE_RE = /^Source: (content\/(?:posts|drafts)\/[a-zA-Z0-9._-]+\.md) \(/gm;
+const SUGGEST_ROUTE_RE = /^\/([a-z0-9][a-z0-9-]*)\/api\/suggest\/?$/i;
+const SOURCE_LINE_RE = /^Source: (content\/posts\/[a-zA-Z0-9._-]+\.md) \(/gm;
 const MAX_BODY_BYTES = 50 * 1024;
 const MAX_NOTE_CHARS = 500;
 

@@ -26,7 +26,7 @@
 <br>
 {{ .Content }}
 <br>
-{{ range where .Pages "Type" "ne" "labs" }}
+{{ range where (where .Pages "Type" "ne" "labs") "Draft" false }}
 <h2><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
 {{ end }}
 {{ end }}

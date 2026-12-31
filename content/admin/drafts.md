@@ -1,6 +1,6 @@
 ---
 title: "Drafts"
-description: "Browse, share, create, and graduate unlisted /drafts/ posts."
+description: "Browse, share, create, and publish draft: true posts in content/posts/."
 type: admin
 admin_app: drafts
 outputs:

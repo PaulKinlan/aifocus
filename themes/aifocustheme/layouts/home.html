@@ -33,7 +33,7 @@
   <p class="subscribe-callout-meta">No spam. Unsubscribe anytime · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Read past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>
 </section>
 
-{{ range $idx, $page := (where site.RegularPages "Type" "posts").ByDate.Reverse }}
+{{ range $idx, $page := (where (where site.RegularPages "Type" "posts") "Draft" false).ByDate.Reverse }}
 {{ if eq $idx 0 }}
 <article class="featured-post h-entry">
   {{/* h2 (not h1): on the home page the site branding in the header is the single h1. */}}

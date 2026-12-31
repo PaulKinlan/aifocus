@@ -11,7 +11,7 @@ import { bodyOffset, essaySource } from "../_lib/fabric/suggest.js";
 import { isSameOrigin, json } from "../_lib/reader.js";
 import { isSiteAuthor } from "../_lib/site-author.js";
 
-const PAGE_RE = /^\/(?:drafts\/)?[a-z0-9][a-z0-9-]*\/$/i;
+const PAGE_RE = /^\/[a-z0-9][a-z0-9-]*\/$/i;
 const MAX_BODY_BYTES = 512 * 1024;
 
 async function author(request, env) {

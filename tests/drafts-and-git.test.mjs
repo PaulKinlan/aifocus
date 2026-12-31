@@ -3,13 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import os from "node:os";
 import {
   RESERVED_ROOTS,
   isValidContentPath,
   onRequest,
 } from "../functions/_middleware.js";
-import { executeInboxTool } from "../functions/_lib/fabric/grounding.js";
+import {
+  executeInboxTool,
+  loadReferencedMarkdown,
+} from "../functions/_lib/fabric/grounding.js";
 import { isPublishedPage, loadPostText } from "../functions/_lib/reader.js";
+import { buildFabricDrafts } from "../tools/fabric-build.mjs";
 import { onRequestGet as editorGet, onRequestPost as editorPost } from "../functions/api/editor.js";
 import {
   handleDraftsPost,
@@ -26,10 +31,10 @@ import {
 } from "../workers/git/src/index.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DRAFT_PATH = "content/drafts/my-idea.md";
+const DRAFT_PATH = "content/posts/my-idea.md";
 const DRAFT_HASH = "d".repeat(64);
 const DRAFT_BODY = "\nDraft paragraph with teh typo.\n";
-const DRAFT_SOURCE = `---\ntitle: "my idea"\nunlisted: true\n---\n${DRAFT_BODY}`;
+const DRAFT_SOURCE = `---\ntitle: "my idea"\nslug: "my-idea"\ndraft: true\n---\n${DRAFT_BODY}`;
 const MANIFEST = {
   version: "abc1234",
   commit: "c".repeat(40),
@@ -42,10 +47,13 @@ const MANIFEST = {
 function makeDraftAssets() {
   const map = {
     "/_fabric-manifest.json": JSON.stringify(MANIFEST),
+    "/_fabric-drafts.json": JSON.stringify(["/my-idea/"]),
     [`/_fabric-src/${DRAFT_HASH}.txt`]: DRAFT_SOURCE,
-    "/drafts/my-idea/index.md": `# my idea\n\n---\n\nSource: ${DRAFT_PATH} (https://aifoc.us/_fabric/source/live/${DRAFT_PATH})\n`,
-    "/drafts/my-idea/": `<html><body><article><div class="e-content"><p>Draft paragraph with teh typo.</p></div></article></body></html>`,
-    "/index.json": JSON.stringify({ articles: [] }),
+    "/my-idea/index.md": `# my idea\n\n---\n\nSource: ${DRAFT_PATH} (https://aifoc.us/_fabric/source/live/${DRAFT_PATH})\n`,
+    "/my-idea/": `<html><body><article><div class="e-content"><p>Draft paragraph with teh typo.</p></div></article></body></html>`,
+    "/published-post/index.md": `# published post\n\nLive.\n`,
+    "/published-post/": `<html><body><article><div class="e-content"><p>Live.</p></div></article></body></html>`,
+    "/index.json": JSON.stringify({ articles: [{ url: "https://aifoc.us/published-post/" }] }),
     "/labs/index.json": JSON.stringify({ labs: [] }),
   };
   return {
@@ -68,19 +76,48 @@ function makeDraftAssets() {
   };
 }
 
-test("drafts are reserved, unlisted, noindex, no-store, and blocked from public inbox grounding", async () => {
-  assert.equal(RESERVED_ROOTS.has("drafts"), true);
-  assert.equal(isValidContentPath("/drafts/"), false);
-  assert.equal(isValidContentPath("/drafts"), false);
-  assert.equal(isValidContentPath("/drafts/my-idea/"), true);
-  assert.equal(isValidContentPath("/drafts/my-idea"), true);
-  assert.equal(isValidContentPath("/drafts/nested/path/"), false);
-  assert.equal(isValidContentPath("/drafts/_index/"), false);
+test("buildFabricDrafts scans CRLF/LF draft: true posts and matches built index.md", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aifocus-drafts-"));
+  try {
+    const postsDir = path.join(tmp, "content", "posts");
+    const pubDir = path.join(tmp, "public");
+    fs.mkdirSync(postsDir, { recursive: true });
+    fs.mkdirSync(path.join(pubDir, "my-custom-slug"), { recursive: true });
+    fs.mkdirSync(path.join(pubDir, "live-post"), { recursive: true });
 
-  const headersFile = fs.readFileSync(path.join(ROOT, "static/_headers"), "utf8");
-  assert.match(headersFile, /\/drafts\/\*\n\s+X-Robots-Tag:\s*noindex, nofollow\n\s+Cache-Control:\s*no-store/);
-  const robots = fs.readFileSync(path.join(ROOT, "static/robots.txt"), "utf8");
-  assert.match(robots, /^Disallow:\s*\/drafts\/$/m);
+    fs.writeFileSync(
+      path.join(postsDir, "crlf-draft.md"),
+      "---\r\ntitle: \"CRLF Draft\"\r\nslug: \"my-custom-slug\"\r\ndraft: true\r\n---\r\nBody\r\n",
+    );
+    fs.writeFileSync(
+      path.join(postsDir, "unbuilt-draft.md"),
+      "---\ntitle: \"Unbuilt\"\ndraft: true\n---\nBody\n",
+    );
+    fs.writeFileSync(
+      path.join(postsDir, "live-post.md"),
+      "---\ntitle: \"Live\"\ndraft: false\n---\nBody\n",
+    );
+    fs.writeFileSync(
+      path.join(pubDir, "my-custom-slug", "index.md"),
+      "# CRLF Draft\n\n---\n\nSource: content/posts/crlf-draft.md (https://aifoc.us/_fabric/source/live/content/posts/crlf-draft.md)\n",
+    );
+    fs.writeFileSync(
+      path.join(pubDir, "live-post", "index.md"),
+      "# Live\n\n---\n\nSource: content/posts/live-post.md (https://aifoc.us/_fabric/source/live/content/posts/live-post.md)\n",
+    );
+
+    const drafts = buildFabricDrafts(tmp, pubDir);
+    assert.deepEqual(drafts, ["/my-custom-slug/"]);
+    const disk = JSON.parse(fs.readFileSync(path.join(pubDir, "_fabric-drafts.json"), "utf8"));
+    assert.deepEqual(disk, ["/my-custom-slug/"]);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("drafts are built unlisted with noindex, no-store, and blocked from public inbox grounding", async () => {
+  assert.equal(RESERVED_ROOTS.has("drafts"), false);
+  assert.equal(isValidContentPath("/my-idea/"), true);
 
   const assets = makeDraftAssets();
   const env = { ASSETS: assets };
@@ -89,7 +126,7 @@ test("drafts are reserved, unlisted, noindex, no-store, and blocked from public 
   const mdRes = await onRequest({
     env,
     next: async () => new Response("<html>draft</html>"),
-    request: new Request("https://aifoc.us/drafts/my-idea/", {
+    request: new Request("https://aifoc.us/my-idea/", {
       headers: { Accept: "text/markdown" },
     }),
   });
@@ -98,30 +135,91 @@ test("drafts are reserved, unlisted, noindex, no-store, and blocked from public 
   assert.equal(mdRes.headers.get("X-Robots-Tag"), "noindex, nofollow");
   assert.equal(mdRes.headers.get("Cache-Control"), "no-store");
 
-  // HTML page advertises Link: </drafts/my-idea/api/suggest>; rel="suggest"
+  // Direct /my-idea/index.md also gets noindex + no-store
+  const directMdRes = await onRequest({
+    env,
+    next: async () =>
+      new Response("# my idea", { status: 200, headers: { "Content-Type": "text/markdown" } }),
+    request: new Request("https://aifoc.us/my-idea/index.md"),
+  });
+  assert.equal(directMdRes.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  assert.equal(directMdRes.headers.get("Cache-Control"), "no-store");
+
+  // HTML draft page gets noindex + no-store + Link: rel="suggest"
   const htmlRes = await onRequest({
     env,
     next: async () => new Response("<html>draft</html>", { headers: { "Content-Type": "text/html" } }),
-    request: new Request("https://aifoc.us/drafts/my-idea/"),
+    request: new Request("https://aifoc.us/my-idea/"),
   });
-  assert.match(htmlRes.headers.get("Link") || "", /<\/drafts\/my-idea\/api\/suggest>; rel="suggest"/);
+  assert.equal(htmlRes.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  assert.equal(htmlRes.headers.get("Cache-Control"), "no-store");
+  assert.match(htmlRes.headers.get("Link") || "", /<\/my-idea\/api\/suggest>; rel="suggest"/);
 
-  // Reader helpers accept built drafts and reject missing drafts
-  assert.equal(await isPublishedPage(env, "https://aifoc.us", "/drafts/my-idea/"), true);
-  assert.equal(await isPublishedPage(env, "https://aifoc.us", "/drafts/missing/"), false);
-  assert.match((await loadPostText(env, "https://aifoc.us", "/drafts/my-idea/")) || "", /Draft paragraph/);
-  assert.equal(await loadPostText(env, "https://aifoc.us", "/drafts/missing/"), null);
+  // Published HTML page does NOT get X-Robots-Tag or Cache-Control: no-store
+  const pubHtmlRes = await onRequest({
+    env,
+    next: async () =>
+      new Response("<html>live</html>", { headers: { "Content-Type": "text/html" } }),
+    request: new Request("https://aifoc.us/published-post/"),
+  });
+  assert.equal(pubHtmlRes.headers.get("X-Robots-Tag"), null);
+  assert.equal(pubHtmlRes.headers.get("Cache-Control"), null);
+
+  // Reader helpers accept built drafts and reject missing paths
+  assert.equal(await isPublishedPage(env, "https://aifoc.us", "/my-idea/"), true);
+  assert.equal(await isPublishedPage(env, "https://aifoc.us", "/missing/"), false);
+  assert.match((await loadPostText(env, "https://aifoc.us", "/my-idea/")) || "", /Draft paragraph/);
+  assert.equal(await loadPostText(env, "https://aifoc.us", "/missing/"), null);
 
   // Public Fabric inbox bot refuses to read unlisted drafts
   const toolOut = await executeInboxTool(
     "read_page",
-    { path: "/drafts/my-idea/" },
+    { path: "/my-idea/" },
     { env, origin: "https://aifoc.us", manifest: MANIFEST },
   );
   assert.match(toolOut.error || "", /Invalid or disallowed site path/);
+  const refs = await loadReferencedMarkdown(env, "https://aifoc.us", ["/my-idea/", "/published-post/"]);
+  assert.deepEqual(
+    refs.map((r) => r.path),
+    ["/published-post/"],
+  );
 });
 
-test("drafts support /drafts/<slug>/api/suggest and author in-page /api/editor", async (t) => {
+test("hugo -D build publishes /fabric/ unlisted while omitting it from public listings", () => {
+  const pubDir = path.join(ROOT, "public");
+  if (!fs.existsSync(path.join(pubDir, "_fabric-drafts.json"))) {
+    // Allow running this single test before a build exists.
+    return;
+  }
+  const drafts = JSON.parse(fs.readFileSync(path.join(pubDir, "_fabric-drafts.json"), "utf8"));
+  assert.ok(drafts.includes("/fabric/"), "_fabric-drafts.json includes /fabric/");
+
+  const fabricHtml = fs.readFileSync(path.join(pubDir, "fabric", "index.html"), "utf8");
+  assert.match(fabricHtml, /name=robots content="noindex, nofollow"|name="robots" content="noindex, nofollow"/);
+  assert.match(fabricHtml, /Unlisted draft/);
+  assert.match(fabricHtml, /id=reader|id="reader"/);
+  assert.doesNotMatch(fabricHtml, /site\.standard\.document/);
+  assert.doesNotMatch(fabricHtml, /subscribe-strip/);
+
+  const fabricMd = fs.readFileSync(path.join(pubDir, "fabric", "index.md"), "utf8");
+  assert.match(fabricMd, /^Source: content\/posts\/fabric\.md \(/m);
+
+  for (const rel of [
+    "sitemap.xml",
+    "index.json",
+    "index.xml",
+    "latest-post.txt",
+    "posts/index.html",
+    "authors/paulkinlan/index.html",
+  ]) {
+    const file = path.join(pubDir, rel);
+    if (!fs.existsSync(file)) continue;
+    const content = fs.readFileSync(file, "utf8");
+    assert.ok(!content.includes("/fabric/"), `${rel} must not list draft /fabric/`);
+  }
+});
+
+test("drafts support /<slug>/api/suggest and author in-page /api/editor", async (t) => {
   const db = createD1([
     "migrations/0001_reader.sql",
     "migrations/0003_auth.sql",
@@ -143,17 +241,16 @@ test("drafts support /drafts/<slug>/api/suggest and author in-page /api/editor",
   const suggestGet = await onRequest({
     env,
     next: async () => new Response("no", { status: 404 }),
-    request: new Request("https://aifoc.us/drafts/my-idea/api/suggest"),
+    request: new Request("https://aifoc.us/my-idea/api/suggest"),
   });
   assert.equal(suggestGet.status, 200);
-  assert.equal(suggestGet.headers.get("X-Robots-Tag"), "noindex, nofollow");
   const info = await suggestGet.json();
   assert.equal(info.source, DRAFT_PATH);
 
   const suggestPost = await onRequest({
     env,
     next: async () => new Response("no", { status: 404 }),
-    request: new Request("https://aifoc.us/drafts/my-idea/api/suggest", {
+    request: new Request("https://aifoc.us/my-idea/api/suggest", {
       method: "POST",
       headers: { "CF-Connecting-IP": "1.2.3.4", "Content-Type": "application/json" },
       body: JSON.stringify({ old: "teh typo", new: "the typo", note: "typo" }),
@@ -173,7 +270,7 @@ test("drafts support /drafts/<slug>/api/suggest and author in-page /api/editor",
 
   const getRes = await editorGet({
     env,
-    request: new Request("https://aifoc.us/api/editor?page=/drafts/my-idea/", {
+    request: new Request("https://aifoc.us/api/editor?page=/my-idea/", {
       headers: { Cookie: `${SESSION_COOKIE}=${cookie}` },
     }),
   });
@@ -197,7 +294,7 @@ test("drafts support /drafts/<slug>/api/suggest and author in-page /api/editor",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        page: "/drafts/my-idea/",
+        page: "/my-idea/",
         edits: [{ start: DRAFT_BODY.indexOf("teh typo"), old: "teh typo", new: "the typo" }],
         note: "Fix draft typo",
       }),
@@ -391,15 +488,12 @@ test("/_fabric advertises git when FABRIC_GIT is bound and proxies /_fabric/git/
   assert.equal(badProxy.status, 404);
 });
 
-test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo drafts, and opens PRs for create/stage/publish", async () => {
+test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, and opens PRs for create/publish in place", async () => {
   resetAccessCache();
   const { sign, fetchImpl: jwksFetch } = await makeSigner();
   const realFetch = globalThis.fetch;
   globalThis.fetch = jwksFetch;
   try {
-    const postDraftPath = "content/posts/old-draft.md";
-    const postDraftHash = "e".repeat(64);
-    const postDraftSrc = "---\ntitle: \"old draft\"\ndescription: \"WIP\"\ndate: 2026-12-01\ndraft: true\n---\n\nBody.\n";
     const pubPostPath = "content/posts/published.md";
     const pubPostHash = "f".repeat(64);
     const pubPostSrc = "---\ntitle: \"published\"\ndate: 2026-12-02\ndraft: false\n---\n\nLive.\n";
@@ -410,16 +504,15 @@ test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo draft
       scopes: {},
       files: {
         [DRAFT_PATH]: DRAFT_HASH,
-        [postDraftPath]: postDraftHash,
         [pubPostPath]: pubPostHash,
       },
     };
     const assetsMap = {
       "/_fabric-manifest.json": JSON.stringify(manifest),
+      "/_fabric-drafts.json": JSON.stringify(["/my-idea/"]),
       [`/_fabric-src/${DRAFT_HASH}.txt`]: DRAFT_SOURCE,
-      [`/_fabric-src/${postDraftHash}.txt`]: postDraftSrc,
       [`/_fabric-src/${pubPostHash}.txt`]: pubPostSrc,
-      "/drafts/my-idea/index.md": "# my idea",
+      "/my-idea/index.md": "# my idea",
     };
     const db = createD1([
       "migrations/0001_reader.sql",
@@ -469,18 +562,17 @@ test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo draft
       403,
     );
 
-    // GET lists unlisted + draft: true repo posts (and excludes draft: false)
+    // GET lists draft: true posts (and excludes draft: false)
     const listRes = await adminDraftsGet({
       request: new Request("https://aifoc.us/api/admin/drafts", { headers: auth }),
       env,
     });
     assert.equal(listRes.status, 200);
     const listData = await listRes.json();
-    assert.equal(listData.unlisted.length, 1);
-    assert.equal(listData.unlisted[0].pathUrl, "/drafts/my-idea/");
-    assert.equal(listData.unlisted[0].built, true);
-    assert.equal(listData.repoDrafts.length, 1);
-    assert.equal(listData.repoDrafts[0].path, postDraftPath);
+    assert.equal(listData.drafts.length, 1);
+    assert.equal(listData.drafts[0].path, DRAFT_PATH);
+    assert.equal(listData.drafts[0].pathUrl, "/my-idea/");
+    assert.equal(listData.drafts[0].built, true);
 
     const ghCalls = [];
     const mockGh = async (url, init = {}) => {
@@ -495,7 +587,7 @@ test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo draft
       });
     };
 
-    // Create new unlisted draft
+    // Create new draft: true post inside content/posts/
     const createRes = await handleDraftsPost({
       request: new Request("https://aifoc.us/api/admin/drafts", {
         method: "POST",
@@ -512,35 +604,15 @@ test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo draft
     });
     assert.equal(createRes.status, 201);
     const created = await createRes.json();
-    assert.equal(created.targetPath, "content/drafts/fresh-draft.md");
-    assert.equal(created.shareUrl, "https://aifoc.us/drafts/fresh-draft/");
+    assert.equal(created.targetPath, "content/posts/fresh-draft.md");
+    assert.equal(created.shareUrl, "https://aifoc.us/fresh-draft/");
     assert.equal(created.githubPrUrl, "https://github.com/PaulKinlan/aifocus/pull/1001");
     const createTree = ghCalls.find((c) => c.path.endsWith("/git/trees")).body.tree;
-    assert.equal(createTree[0].path, "content/drafts/fresh-draft.md");
-    assert.match(createTree[0].content, /unlisted: true/);
-    assert.match(createTree[0].content, /draft: false/);
+    assert.equal(createTree[0].path, "content/posts/fresh-draft.md");
+    assert.match(createTree[0].content, /draft: true/);
+    assert.doesNotMatch(createTree[0].content, /unlisted:/);
 
-    // Stage content/posts/old-draft.md -> content/drafts/old-draft.md
-    ghCalls.length = 0;
-    const stageRes = await handleDraftsPost({
-      request: new Request("https://aifoc.us/api/admin/drafts", {
-        method: "POST",
-        headers: { ...auth, Origin: "https://aifoc.us", "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "stage", path: postDraftPath }),
-      }),
-      env,
-      fetchImpl: mockGh,
-    });
-    assert.equal(stageRes.status, 201);
-    const staged = await stageRes.json();
-    assert.equal(staged.targetPath, "content/drafts/old-draft.md");
-    const stageTree = ghCalls.find((c) => c.path.endsWith("/git/trees")).body.tree;
-    assert.equal(stageTree.find((t) => t.path === postDraftPath).sha, null);
-    const stagedBody = stageTree.find((t) => t.path === "content/drafts/old-draft.md").content;
-    assert.match(stagedBody, /draft: false/);
-    assert.match(stagedBody, /unlisted: true/);
-
-    // Publish content/drafts/my-idea.md -> content/posts/my-idea.md
+    // Publish content/posts/my-idea.md in place (draft: true -> draft: false)
     ghCalls.length = 0;
     const pubRes = await handleDraftsPost({
       request: new Request("https://aifoc.us/api/admin/drafts", {
@@ -552,11 +624,14 @@ test("/api/admin/drafts enforces Access + same-origin, lists unlisted/repo draft
       fetchImpl: mockGh,
     });
     assert.equal(pubRes.status, 201);
+    const pubData = await pubRes.json();
+    assert.equal(pubData.targetPath, DRAFT_PATH);
+    assert.equal(pubData.shareUrl, "https://aifoc.us/my-idea/");
     const pubTree = ghCalls.find((c) => c.path.endsWith("/git/trees")).body.tree;
-    assert.equal(pubTree.find((t) => t.path === DRAFT_PATH).sha, null);
-    const pubBody = pubTree.find((t) => t.path === "content/posts/my-idea.md").content;
-    assert.match(pubBody, /draft: false/);
-    assert.doesNotMatch(pubBody, /unlisted:/);
+    assert.equal(pubTree.length, 1);
+    assert.equal(pubTree[0].path, DRAFT_PATH);
+    assert.match(pubTree[0].content, /draft: false/);
+    assert.doesNotMatch(pubTree[0].content, /draft: true/);
   } finally {
     globalThis.fetch = realFetch;
   }

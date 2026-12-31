@@ -157,7 +157,11 @@ test("onRequest: serves markdown variant for valid post with Accept: text/markdo
   const fakeEnv = {
     ASSETS: {
       fetch: async (req) => {
-        assetFetches.push(new URL(req.url).pathname);
+        const p = new URL(req.url).pathname;
+        if (p === "/_fabric-drafts.json") {
+          return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        assetFetches.push(p);
         return new Response("# Model Half-Life\nSome markdown text", {
           status: 200,
           headers: { "Content-Type": "text/markdown" },
@@ -200,7 +204,11 @@ test("onRequest: normalizes slashes for valid post request", async () => {
   const fakeEnv = {
     ASSETS: {
       fetch: async (req) => {
-        assetFetches.push(new URL(req.url).pathname);
+        const p = new URL(req.url).pathname;
+        if (p === "/_fabric-drafts.json") {
+          return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        assetFetches.push(p);
         return new Response("# Normalized", {
           status: 200,
           headers: { "Content-Type": "text/markdown" },
@@ -241,7 +249,11 @@ test("onRequest: real Request canonicalizes dot-segments and stays confined to c
   const fakeEnv = {
     ASSETS: {
       fetch: async (assetReq) => {
-        assetFetches.push(new URL(assetReq.url).pathname);
+        const p = new URL(assetReq.url).pathname;
+        if (p === "/_fabric-drafts.json") {
+          return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+        assetFetches.push(p);
         return new Response("# Model Half-Life\nContent", { status: 200 });
       },
     },
@@ -590,7 +602,17 @@ test("onRequest: leaves other methods and routes, including feed, JSON, archive 
     let assetCalled = false;
     const response = await onRequest({
       request: new Request(`https://preview.pages.dev${path}`, { method }),
-      env: { ASSETS: { fetch: async () => { assetCalled = true; return new Response("/latest-essay/"); } } },
+      env: {
+        ASSETS: {
+          fetch: async (req) => {
+            if (new URL(req.url).pathname === "/_fabric-drafts.json") {
+              return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+            }
+            assetCalled = true;
+            return new Response("/latest-essay/");
+          },
+        },
+      },
       next: async () => new Response("existing route"),
     });
     assert.equal(response.status, 200, `${method} ${path}`);
@@ -627,8 +649,12 @@ test("onRequest: negotiation drives reserved behavior for /account and /ask whil
     const fakeEnv = {
       ASSETS: {
         fetch: async (req) => {
+          const p = new URL(req.url).pathname;
+          if (p === "/_fabric-drafts.json") {
+            return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+          }
           assetFetchCalled = true;
-          fetchedPath = new URL(req.url).pathname;
+          fetchedPath = p;
           if (c.markdownBody) {
             return new Response(c.markdownBody, {
               status: 200,
@@ -694,7 +720,11 @@ test("onRequest: negotiation drives reserved behavior for /account and /ask whil
       env: {
         ASSETS: {
           fetch: async (req) => {
-            fetched = new URL(req.url).pathname;
+            const p = new URL(req.url).pathname;
+            if (p === "/_fabric-drafts.json") {
+              return new Response("[]", { status: 200, headers: { "Content-Type": "application/json" } });
+            }
+            fetched = p;
             return new Response(`# ${sectionPath}\n`, {
               status: 200,
               headers: { "Content-Type": "text/markdown" },

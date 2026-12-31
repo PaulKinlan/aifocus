@@ -865,7 +865,7 @@ main:has(> .stats-page) { max-width: 68rem; }
     <p class="stats-updated">Compiled {{ $stats.generated }} · {{ len $all }} tracked series · <a href="#updates">Monthly reports</a> · <a href="/stats/index.xml">RSS</a></p>
   </div>
   <div class="e-content stats-intro">{{ .Content }}</div>
-  {{- with index (first 1 .Pages.ByDate.Reverse) 0 }}
+  {{- with index (first 1 (where .Pages "Draft" false).ByDate.Reverse) 0 }}
   <p class="stats-latest">Latest report, {{ .Date.Format "2 January 2006" }}: <a href="{{ .RelPermalink }}">{{ .Title }}</a></p>
   {{- end }}
 
@@ -1099,7 +1099,7 @@ main:has(> .stats-page) { max-width: 68rem; }
       <h2 id="heading-group-updates">Monthly reports <a class="stat-link" href="#updates" aria-label="Link to Monthly reports" title="Link to this section">#</a></h2>
       <p class="stats-group-lead">What changed each month, with the charts that show it. Also in the <a href="/stats/index.xml">RSS feed</a>.</p>
     </div>
-    {{- with .Pages.ByDate.Reverse }}
+    {{- with (where .Pages "Draft" false).ByDate.Reverse }}
     <ul class="stats-updates-list">
       {{- range . }}
       <li class="stats-updates-item">

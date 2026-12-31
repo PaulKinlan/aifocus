@@ -17,7 +17,7 @@
            inline SVG on the page, and becomes its PNG here, because feed readers
            and email clients do not show SVG. Buttondown builds the newsletter
            from content:encoded. */ -}}
-    {{ range .Pages.ByDate.Reverse }}
+    {{ range (where .Pages "Draft" false).ByDate.Reverse }}
     {{- $page := . -}}
     {{- $content := .Content -}}
     {{- with index site.Data.statsreports (.Params.run_date | default "") }}

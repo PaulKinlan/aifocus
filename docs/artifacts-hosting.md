@@ -1,26 +1,32 @@
 # Unlisted Drafts & Cloudflare Artifacts Hosting
 
 This document covers two parts of the Fabric workflow on `aifoc.us`:
-1. **Unlisted, editable drafts** at `/drafts/<slug>/` (Phase 1, implemented here).
+1. **Unlisted, editable `draft: true` posts** built in place at `/<slug>/`.
 2. **Cloudflare Artifacts Git mirror & self-hosting** at `https://aifoc.us/_fabric/git` (Phase 1 companion Worker here; Phase 2 Workers migration outlined below).
 
-## Unlisted Drafts (`/drafts/<slug>/`)
+## Unlisted Drafts (`draft: true` in `content/posts/`)
 
-Place a Markdown file in `content/drafts/<slug>.md` (or run `hugo new drafts/<slug>.md`).
+Keep drafts right where they belong in `content/posts/<slug>.md` with `draft: true`. `npm run build` runs `hugo -D --minify --cleanDestinationDir && node tools/fabric-build.mjs`.
 
-- **URL:** `https://aifoc.us/drafts/<slug>/` (and Markdown sibling `/drafts/<slug>/index.md` or `Accept: text/markdown`).
-- **Private admin listing:** Browse all unlisted drafts (with copyable share links, Markdown links, **Graduate to `/posts/` (PR)**), create new unlisted drafts, and stage existing `content/posts/*.md` (`draft: true`) posts into `content/drafts/` at **`https://aifoc.us/admin/drafts/`** (behind Cloudflare Access).
-- **No public listing:** `content/drafts/_index.md` sets `build.render: never`, `build.list: never`, `sitemap.disable: true`, and `outputs: []` so `/drafts/` returns `404`. Each draft cascades `sitemap.disable: true`, `build.list: never`, `outputs: [html, markdown]`, and `params.unlisted: true`, keeping drafts out of `sitemap.xml`, RSS feeds, `/index.json`, `/latest-post.txt`, `/posts/`, `/authors/`, `/search/`, `/ask/`, OG cards, Bluesky autopost, ActivityPub delivery, and the public Fabric inbox grounding catalog (`DISALLOWED_SITE_PREFIXES` includes `/drafts/`).
+- **URL:** `https://aifoc.us/<slug>/` (and Markdown sibling `/<slug>/index.md` or `Accept: text/markdown`) — the final permalink, no file move needed when publishing.
+- **Private admin listing:** Browse all `draft: true` posts (with copyable share links, Markdown links, and one-click **Publish (`draft: false` PR)**), or create new drafts at **`https://aifoc.us/admin/drafts/`** (behind Cloudflare Access).
+- **No public listing:** Every public enumeration filters out `.Draft` (and `sitemap.xml` also skips `.Params.unlisted` and `.Sitemap.Disable`), keeping drafts out of:
+  - `sitemap.xml` (`layouts/sitemap.xml`)
+  - Homepage, `/posts/`, `/index.json`, `/latest-post.txt`, RSS feeds
+  - `/authors/`, `/authors/<name>/`, taxonomies/terms
+  - Essay `#NNN` numbering (`header.html` shows `DRAFT` instead of shifting published numbers)
+  - OG cards (`og-card-info.html`) and `rel="site.standard.document"` links
+  - Bluesky autopost, ActivityPub delivery, `/search/`, `/ask/`
+  - Public Fabric inbox grounding (`_fabric-grounding.json`, `loadReferencedMarkdown`, and `executeInboxTool("read_page")`)
 - **No indexing or shared caching:**
-  - HTML emits `<meta name="robots" content="noindex, nofollow">`.
-  - `static/_headers` sends `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store` on `/drafts/*`.
-  - `functions/_middleware.js` sets the same headers on decorated Markdown responses for `/drafts/*`.
-  - `static/robots.txt` includes `Disallow: /drafts/`.
+  - HTML emits `<meta name="robots" content="noindex, nofollow">` and omits the subscribe strip/callout and share strip.
+  - `tools/fabric-build.mjs` emits `public/_fabric-drafts.json` listing every built draft route.
+  - `functions/_middleware.js` reads `/_fabric-drafts.json` (via `functions/_lib/drafts.js`) and sets `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store` on both HTML and Markdown responses for draft routes.
 - **Editing & feedback:**
-  - Author in-page editing works via `GET`/`POST /api/editor?page=/drafts/<slug>/` and opens a Fabric/GitHub PR touching `content/drafts/<slug>.md`.
-  - External agents and collaborators with the URL can propose word edits via `GET`/`POST /drafts/<slug>/api/suggest` (advertised by `<link rel="suggest">`).
-  - Reader highlights, inline notes, comments, and `@aifocus` mentions work on drafts through `reader.html`.
-- **Publishing a draft:** Move `content/drafts/<slug>.md` to `content/posts/<slug>.md`, remove `unlisted: true` (if present), and merge to `main`.
+  - Author in-page editing works via `GET`/`POST /api/editor?page=/<slug>/` and opens a Fabric/GitHub PR touching `content/posts/<file>.md`.
+  - External agents and collaborators with the URL can propose word edits via `GET`/`POST /<slug>/api/suggest` (advertised by `<link rel="suggest">`).
+  - Reader highlights, inline notes, comments, and `@aifocus` mentions work on built drafts (`functions/_lib/reader.js` checks `/_fabric-drafts.json` + `${post}index.md`).
+- **Publishing a draft:** Flip `draft: true` to `draft: false` in `content/posts/<file>.md` (or click **Publish (`draft: false` PR)** in `/admin/drafts/`) and merge to `main`.
 
 > **Visibility note:** Drafts are unlisted, not access-controlled. Once the site is mirrored to a public `/_fabric/git` repository, any draft committed to `main` is readable to anyone who clones the repository.
 

@@ -12,6 +12,7 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 * 2;
 import { SECURITY_HEADERS } from "./headers.js";
 import { codePointToText } from "./html.js";
 import { safeAvatarUrl, safeProfileUrl } from "./auth.js";
+import { isDraftPath } from "./drafts.js";
 
 export const REACTION_KINDS = ["useful", "new-to-me", "not-convinced"];
 
@@ -141,22 +142,20 @@ export function htmlToText(html) {
     .trim();
 }
 
-const DRAFT_POST_RE = /^\/drafts\/[a-z0-9][a-z0-9-]*\/$/i;
-
 // Whether `post` (already normalized) is an essay or lab in the built indexes,
-// or an unlisted draft whose Hugo-built index.md exists in ASSETS.
+// or an unlisted draft listed in /_fabric-drafts.json whose index.md exists in ASSETS.
 export async function isPublishedPage(env, origin, post) {
   const fetcher = env?.ASSETS;
   if (!fetcher) return false;
-  if (DRAFT_POST_RE.test(post)) {
-    const res = await fetcher.fetch(new Request(new URL(`${post}index.md`, origin)));
-    return Boolean(res?.ok);
-  }
   for (const [path, key] of [["/index.json", "articles"], ["/labs/index.json", "labs"]]) {
     const res = await fetcher.fetch(new Request(new URL(path, origin)));
     if (!res.ok) continue;
     const items = (await res.json().catch(() => null))?.[key];
     if (Array.isArray(items) && items.some((item) => normalizePostPath(item?.url) === post)) return true;
+  }
+  if (await isDraftPath(env, origin, post)) {
+    const res = await fetcher.fetch(new Request(new URL(`${post}index.md`, origin)));
+    return Boolean(res?.ok);
   }
   return false;
 }
@@ -166,16 +165,17 @@ export async function isPublishedPage(env, origin, post) {
 export async function loadPostText(env, origin, post) {
   const fetcher = env?.ASSETS;
   if (!fetcher) return null;
-  if (DRAFT_POST_RE.test(post)) {
-    const md = await fetcher.fetch(new Request(new URL(`${post}index.md`, origin)));
-    if (!md?.ok) return null;
-  } else {
-    const index = await fetcher.fetch(new Request(new URL("/index.json", origin)));
-    if (!index.ok) return null;
+  let known = false;
+  const index = await fetcher.fetch(new Request(new URL("/index.json", origin)));
+  if (index.ok) {
     const { articles = [] } = await index.json();
-    const known = articles.some((a) => normalizePostPath(a.url) === post);
-    if (!known) return null;
+    known = articles.some((a) => normalizePostPath(a.url) === post);
   }
+  if (!known && await isDraftPath(env, origin, post)) {
+    const md = await fetcher.fetch(new Request(new URL(`${post}index.md`, origin)));
+    known = Boolean(md?.ok);
+  }
+  if (!known) return null;
   const page = await fetcher.fetch(new Request(new URL(post, origin)));
   if (!page.ok) return null;
   const html = await page.text();

@@ -10,6 +10,7 @@
 import { MARKDOWN_TYPES, explicitQuality, parseAccept } from "./_lib/accept.js";
 import { applySecurityHeaders } from "./_lib/headers.js";
 import { subscribedCookie } from "./_lib/auth.js";
+import { isDraftPath } from "./_lib/drafts.js";
 import { fabric, suggestedEdits } from "./_lib/fabric/plugin.js";
 import { compose } from "./_lib/plugins.js";
 import { record, redact, telemetry } from "./_lib/telemetry.js";
@@ -41,7 +42,6 @@ const RESERVED_ROOTS = new Set([
   "categories",
   "css",
   "data",
-  "drafts",
   "fonts",
   "follow",
   "functions",
@@ -171,14 +171,7 @@ function isValidContentPath(normalizedPath) {
     return /^[a-z0-9][a-z0-9-]*$/i.test(slug);
   }
 
-  // 3. Unlisted drafts section: /drafts/:slug/ (single segment only, never /drafts/)
-  if (segments.length === 2 && segments[0].toLowerCase() === "drafts") {
-    const slug = segments[1];
-    if (slug.startsWith(".") || slug.startsWith("_")) return false;
-    return /^[a-z0-9][a-z0-9-]*$/i.test(slug);
-  }
-
-  // 4. Multi-segment content sections: /training/:slug, /tutorials/:slug, /labs/:slug, /stats/:slug, /browser-changes/:slug
+  // 3. Multi-segment content sections: /training/:slug, /tutorials/:slug, /labs/:slug, /stats/:slug, /browser-changes/:slug
   const section = segments[0].toLowerCase();
   if (
     (section === "training" ||
@@ -199,14 +192,9 @@ function isValidContentPath(normalizedPath) {
   return false;
 }
 
-// Essays are the only published pages one segment deep that aren't reserved.
+// Essays are the only published (or built draft) pages one segment deep that aren't reserved.
 function isEssayPath(pathname) {
   return isValidContentPath(pathname) && pathname.split("/").filter(Boolean).length === 1;
-}
-
-// Editable essays include both published essays (/:slug/) and unlisted drafts (/drafts/:slug/).
-function isEditableEssayPath(pathname) {
-  return isEssayPath(pathname) || /^\/drafts\/[a-z0-9][a-z0-9-]*\/?$/i.test(pathname);
 }
 
 function isMarkdownNegotiablePath(normalizedPath) {
@@ -306,9 +294,8 @@ const markdownPages = () => async (request, { env, url }, next) => {
   if (url.pathname.endsWith(".md")) {
     const response = await next();
     if (!isUnsafePath(request.url, url.pathname)) {
-      return decorateMarkdown(response, {
-        isDraft: url.pathname.toLowerCase().startsWith("/drafts/"),
-      });
+      const isDraft = response.ok ? await isDraftPath(env, url.origin, url.pathname) : false;
+      return decorateMarkdown(response, { isDraft });
     }
     return response;
   }
@@ -347,9 +334,8 @@ const markdownPages = () => async (request, { env, url }, next) => {
         try {
           const mdResponse = await fetcher.fetch(assetRequest);
           if (mdResponse?.ok) {
-            return await decorateMarkdown(mdResponse, {
-              isDraft: normalized.toLowerCase().startsWith("/drafts/"),
-            });
+            const isDraft = await isDraftPath(env, url.origin, normalized);
+            return await decorateMarkdown(mdResponse, { isDraft });
           }
         } catch {
           // Transient binding failure or errored body stream: serve the HTML.
@@ -362,11 +348,17 @@ const markdownPages = () => async (request, { env, url }, next) => {
   return next();
 };
 
-const pageHeaders = () => async (request, { url }, next) => {
+const pageHeaders = () => async (request, { env, url }, next) => {
   const response = await next();
   if (response.status === 101 || response.webSocket) return response;
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
+  if (response.ok && isEssayPath(normalizePath(url.pathname))) {
+    if (await isDraftPath(env, url.origin, url.pathname)) {
+      headers.set("X-Robots-Tag", "noindex, nofollow");
+      headers.set("Cache-Control", "no-store");
+    }
+  }
   if (isSubscribedReturn(request, url)) headers.append("Set-Cookie", subscribedCookie());
   return new Response(response.body, {
     status: response.status,
@@ -378,7 +370,7 @@ const pageHeaders = () => async (request, { url }, next) => {
 // In order, outermost first. See _lib/plugins.js for how to write one.
 const plugins = [
   telemetry(),
-  suggestedEdits({ isEssay: isEditableEssayPath }),
+  suggestedEdits({ isEssay: isEssayPath }),
   fabric(),
   latestEssay(),
   markdownPages(),

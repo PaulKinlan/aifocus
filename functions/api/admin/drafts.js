@@ -1,11 +1,12 @@
-// GET  /api/admin/drafts        list unlisted /drafts/ pages and draft: true posts
-// POST /api/admin/drafts        create, stage (posts -> drafts), or publish (drafts -> posts) via PR
+// GET  /api/admin/drafts        list draft: true / unlisted posts in content/posts/
+// POST /api/admin/drafts        create a draft: true post or publish one in place (draft: false) via PR
 //
 // Protected by Cloudflare Access (verifyAccess) + same-origin check on writes.
-// Keeps public https://aifoc.us/drafts/ as 404 while giving the owner a private
-// index, share links, and one-click PR actions.
+// `hugo -D` builds draft: true posts in place at /<slug>/ (noindex, no-store,
+// unlisted from sitemap/RSS/indexes/grounding); Publish flips draft: false in place.
 
 import { verifyAccess } from "../../_lib/access.js";
+import { loadDraftPaths } from "../../_lib/drafts.js";
 import { mutateFabricPr } from "../../_lib/fabric/admin.js";
 import { applyChanges, loadManifest, loadSourceText } from "../../_lib/fabric/source.js";
 import { readBoundedBytes } from "../../_lib/read-bounded.js";
@@ -13,7 +14,6 @@ import { isSameOrigin, json } from "../../_lib/reader.js";
 
 const MAX_BODY_BYTES = 256 * 1024;
 const POST_DRAFT_RE = /^content\/posts\/[a-zA-Z0-9._-]+\.md$/;
-const UNLISTED_DRAFT_RE = /^content\/drafts\/[a-zA-Z0-9._-]+\.md$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,120}$/;
 
 function toSlug(text, fallback = "draft") {
@@ -59,37 +59,41 @@ function parseFrontmatter(source) {
   return out;
 }
 
-function setFrontmatterFlags(source, { draft, unlisted }) {
+function setFrontmatterPublished(source) {
   const { fm, body, eol } = splitFrontmatter(source);
   const lines = fm ? fm.split(/\r?\n/) : [];
   const nextLines = [];
   let sawDraft = false;
-  let sawUnlisted = false;
 
   for (const line of lines) {
     if (/^draft\s*:/i.test(line)) {
-      if (draft !== undefined) {
-        nextLines.push(`draft: ${draft ? "true" : "false"}`);
-        sawDraft = true;
-      }
+      nextLines.push("draft: false");
+      sawDraft = true;
       continue;
     }
     if (/^unlisted\s*:/i.test(line)) {
-      if (unlisted === true) {
-        nextLines.push("unlisted: true");
-        sawUnlisted = true;
-      }
       continue;
     }
     nextLines.push(line);
   }
-  if (draft !== undefined && !sawDraft) {
-    nextLines.push(`draft: ${draft ? "true" : "false"}`);
-  }
-  if (unlisted === true && !sawUnlisted) {
-    nextLines.push("unlisted: true");
+  if (!sawDraft) {
+    nextLines.push("draft: false");
   }
   return `---${eol}${nextLines.join(eol)}${eol}---${eol}${body}`;
+}
+
+function buildPublishChange(targetPath, source) {
+  const updated = setFrontmatterPublished(source);
+  if (updated === source) return null;
+
+  // Prefer a single-line targeted edit when only flipping `draft: true` -> `draft: false`.
+  const { fm } = splitFrontmatter(source);
+  const hasUnlisted = /^unlisted\s*:/im.test(fm);
+  const draftLineMatch = /^(draft\s*:\s*true[ \t]*)$/im.exec(fm);
+  if (!hasUnlisted && draftLineMatch && source.split(draftLineMatch[1]).length === 2) {
+    return { path: targetPath, old: draftLineMatch[1], new: "draft: false" };
+  }
+  return { path: targetPath, old: null, new: updated };
 }
 
 function yamlString(text) {
@@ -152,24 +156,25 @@ export async function onRequestGet({ request, env }) {
   const manifest = await loadManifest(env, origin);
   if (!manifest) return json({ error: "Fabric manifest unavailable" }, 503);
 
-  const filePaths = Object.keys(manifest.files || {});
-  const draftPaths = filePaths
-    .filter((p) => UNLISTED_DRAFT_RE.test(p) && !p.endsWith("/_index.md"))
-    .sort();
-  const postPaths = filePaths
+  const builtDrafts = await loadDraftPaths(env, origin);
+  const postPaths = Object.keys(manifest.files || {})
     .filter((p) => POST_DRAFT_RE.test(p) && !p.endsWith("/_index.md"))
     .sort();
 
-  const unlisted = [];
-  for (const repoPath of draftPaths) {
+  const drafts = [];
+  for (const repoPath of postPaths) {
     const source = await loadSourceText(env, origin, manifest, repoPath);
     if (source === null) continue;
     const fm = parseFrontmatter(source);
+    const isDraft = String(fm.draft || "").toLowerCase() === "true";
+    const isUnlisted = String(fm.unlisted || "").toLowerCase() === "true";
+    if (!isDraft && !isUnlisted) continue;
+
     const filename = repoPath.split("/").at(-1);
     const slug = draftSlugFrom(fm, filename);
-    const pathUrl = `/drafts/${slug}/`;
-    let built = false;
-    if (env?.ASSETS?.fetch) {
+    const pathUrl = `/${slug}/`;
+    let built = builtDrafts.has(pathUrl.toLowerCase());
+    if (!built && env?.ASSETS?.fetch) {
       try {
         const res = await env.ASSETS.fetch(new Request(new URL(`${pathUrl}index.md`, origin)));
         built = Boolean(res?.ok);
@@ -177,7 +182,7 @@ export async function onRequestGet({ request, env }) {
         built = false;
       }
     }
-    unlisted.push({
+    drafts.push({
       path: repoPath,
       filename,
       slug,
@@ -192,27 +197,9 @@ export async function onRequestGet({ request, env }) {
     });
   }
 
-  const repoDrafts = [];
-  for (const repoPath of postPaths) {
-    const source = await loadSourceText(env, origin, manifest, repoPath);
-    if (source === null) continue;
-    const fm = parseFrontmatter(source);
-    if (String(fm.draft || "").toLowerCase() !== "true") continue;
-    const filename = repoPath.split("/").at(-1);
-    repoDrafts.push({
-      path: repoPath,
-      filename,
-      slug: draftSlugFrom(fm, filename),
-      title: fm.title || filename.replace(/\.md$/i, ""),
-      description: fm.description || "",
-      date: String(fm.date || "").slice(0, 10),
-    });
-  }
+  drafts.sort(sortNewest);
 
-  unlisted.sort(sortNewest);
-  repoDrafts.sort(sortNewest);
-
-  return json({ moderator: who.email, unlisted, repoDrafts });
+  return json({ moderator: who.email, drafts });
 }
 
 export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
@@ -245,9 +232,9 @@ export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
     const rawSlug = String(input?.slug ?? "").trim();
     const slug = rawSlug ? toSlug(rawSlug, "") : toSlug(title, "");
     if (!SLUG_RE.test(slug)) return json({ error: "Invalid slug" }, 400);
-    const targetPath = `content/drafts/${slug}.md`;
+    const targetPath = `content/posts/${slug}.md`;
     if (Object.hasOwn(manifest.files || {}, targetPath)) {
-      return json({ error: `Draft already exists at ${targetPath}` }, 409);
+      return json({ error: `Post already exists at ${targetPath}` }, 409);
     }
     const description = String(input?.description ?? "").trim();
     const body = String(input?.body ?? "").trim();
@@ -258,8 +245,7 @@ export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
       `slug: ${yamlString(slug)}`,
       `description: ${yamlString(description)}`,
       `date: ${nowIso}`,
-      "draft: false",
-      "unlisted: true",
+      "draft: true",
       'authors: ["paulkinlan"]',
       "---",
       "",
@@ -274,7 +260,7 @@ export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
       actor: who.email,
       manifest,
       changes: [{ path: targetPath, old: null, new: content }],
-      note: `Create unlisted draft /drafts/${slug}/\n\nCreated from /admin/drafts/.`,
+      note: `Create unlisted draft /${slug}/\n\nCreated from /admin/drafts/.`,
       fetchImpl,
     });
     return json(
@@ -282,47 +268,7 @@ export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
         ok: true,
         action: "create",
         targetPath,
-        shareUrl: `${origin}/drafts/${slug}/`,
-        ...pr,
-      },
-      201,
-    );
-  }
-
-  if (action === "stage") {
-    const srcPath = String(input?.path ?? "").trim();
-    if (!POST_DRAFT_RE.test(srcPath) || srcPath.endsWith("/_index.md")) {
-      return json({ error: "Invalid post draft path" }, 400);
-    }
-    const source = await loadSourceText(env, origin, manifest, srcPath);
-    if (source === null) return json({ error: "Draft file not found" }, 404);
-    const filename = srcPath.split("/").at(-1);
-    const targetPath = `content/drafts/${filename}`;
-    if (Object.hasOwn(manifest.files || {}, targetPath)) {
-      return json({ error: `Destination already exists at ${targetPath}` }, 409);
-    }
-    const fm = parseFrontmatter(source);
-    const slug = draftSlugFrom(fm, filename);
-    const updated = setFrontmatterFlags(source, { draft: false, unlisted: true });
-    const pr = await createAndOpenPr({
-      db,
-      env,
-      origin,
-      actor: who.email,
-      manifest,
-      changes: [
-        { path: srcPath, old: null, new: null },
-        { path: targetPath, old: null, new: updated },
-      ],
-      note: `Stage ${srcPath} as unlisted draft /drafts/${slug}/\n\nMoved from /admin/drafts/.`,
-      fetchImpl,
-    });
-    return json(
-      {
-        ok: true,
-        action: "stage",
-        targetPath,
-        shareUrl: `${origin}/drafts/${slug}/`,
+        shareUrl: `${origin}/${slug}/`,
         ...pr,
       },
       201,
@@ -331,42 +277,39 @@ export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
 
   if (action === "publish") {
     const srcPath = String(input?.path ?? "").trim();
-    if (!UNLISTED_DRAFT_RE.test(srcPath) || srcPath.endsWith("/_index.md")) {
-      return json({ error: "Invalid unlisted draft path" }, 400);
+    if (!POST_DRAFT_RE.test(srcPath) || srcPath.endsWith("/_index.md")) {
+      return json({ error: "Invalid draft path" }, 400);
     }
     const source = await loadSourceText(env, origin, manifest, srcPath);
-    if (source === null) return json({ error: "Unlisted draft not found" }, 404);
+    if (source === null) return json({ error: "Draft not found" }, 404);
+    const change = buildPublishChange(srcPath, source);
+    if (!change) return json({ error: "File is already published" }, 400);
     const filename = srcPath.split("/").at(-1);
-    const targetPath = `content/posts/${filename}`;
-    if (Object.hasOwn(manifest.files || {}, targetPath)) {
-      return json({ error: `Post already exists at ${targetPath}` }, 409);
-    }
-    const updated = setFrontmatterFlags(source, { draft: false, unlisted: false });
+    const fm = parseFrontmatter(source);
+    const slug = draftSlugFrom(fm, filename);
     const pr = await createAndOpenPr({
       db,
       env,
       origin,
       actor: who.email,
       manifest,
-      changes: [
-        { path: srcPath, old: null, new: null },
-        { path: targetPath, old: null, new: updated },
-      ],
-      note: `Publish unlisted draft ${srcPath} to ${targetPath}\n\nGraduated from /admin/drafts/.`,
+      changes: [change],
+      note: `Publish draft ${srcPath} (draft: false)\n\nPublished from /admin/drafts/.`,
       fetchImpl,
     });
     return json(
       {
         ok: true,
         action: "publish",
-        targetPath,
+        targetPath: srcPath,
+        shareUrl: `${origin}/${slug}/`,
         ...pr,
       },
       201,
     );
   }
 
-  return json({ error: "Unsupported action (create, stage, publish)" }, 400);
+  return json({ error: "Unsupported action (create, publish)" }, 400);
 }
 
 export async function onRequestPost({ request, env }) {

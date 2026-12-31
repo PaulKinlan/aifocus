@@ -1,5 +1,6 @@
-// /admin/drafts/: private index of unlisted /drafts/ pages and draft: true
-// repo posts, with share links and one-click GitHub PR creation/promotion.
+// /admin/drafts/: private index of draft: true posts in content/posts/,
+// built unlisted at /<slug>/ (noindex, no-store), with share links and
+// one-click GitHub PR creation/publishing in place.
 // Pure DOM construction, zero inline handlers — strict CSP 'self' compatible.
 
 import { safeHref, safePostPath } from "./safe-href.js";
@@ -66,7 +67,7 @@ function showPrOutcome(prefix, res) {
   }
 }
 
-function renderUnlistedItem(item) {
+function renderDraftItem(item) {
   const openPath = safePostPath(item.pathUrl);
   const copyBtn = el("button", { type: "button", text: "Copy share link" });
   copyBtn.addEventListener("click", async () => {
@@ -78,7 +79,7 @@ function renderUnlistedItem(item) {
     }
   });
 
-  const publishBtn = el("button", { type: "button", text: "Graduate to /posts/ (PR)" });
+  const publishBtn = el("button", { type: "button", text: "Publish (draft: false PR)" });
   publishBtn.addEventListener("click", async () => {
     publishBtn.disabled = true;
     try {
@@ -87,16 +88,16 @@ function renderUnlistedItem(item) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "publish", path: item.path }),
       });
-      showPrOutcome(`Graduating ${item.slug} to ${res.targetPath}.`, res);
+      showPrOutcome(`Publishing ${item.path} (draft: false).`, res);
     } catch (err) {
-      setStatus(`Could not graduate draft: ${err.message}`, true);
+      setStatus(`Could not publish draft: ${err.message}`, true);
     } finally {
       publishBtn.disabled = false;
     }
   });
 
   const openLink = openPath ? el("a", { text: "Open draft" }) : null;
-  if (openLink && openPath) openLink.href = openPath;
+  if (openLink && openPath) openLink.href = safePostPath(item.pathUrl);
   const mdPath = safePostPath(item.markdownUrl);
   const mdLink = mdPath ? el("a", { text: "Markdown" }) : null;
   if (mdLink && mdPath) mdLink.href = safePostPath(item.markdownUrl);
@@ -118,40 +119,6 @@ function renderUnlistedItem(item) {
   ]);
 }
 
-function renderRepoDraftItem(item) {
-  const stageBtn = el("button", {
-    type: "button",
-    className: "bsky-primary",
-    text: "Share as unlisted draft (PR)",
-  });
-  stageBtn.addEventListener("click", async () => {
-    stageBtn.disabled = true;
-    try {
-      const res = await apiJson("/api/admin/drafts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "stage", path: item.path }),
-      });
-      showPrOutcome(`Staging ${item.path} -> ${res.targetPath}.`, res);
-    } catch (err) {
-      setStatus(`Could not stage draft: ${err.message}`, true);
-    } finally {
-      stageBtn.disabled = false;
-    }
-  });
-
-  return el("li", { className: "mod-item" }, [
-    el("div", { className: "mod-meta" }, [
-      el("strong", { text: item.title }),
-      item.date ? el("span", { text: item.date }) : null,
-      el("span", { className: "bsky-badge", text: "draft: true" }),
-      el("code", { text: item.path }),
-    ]),
-    item.description ? el("p", { className: "bsky-note", text: item.description }) : null,
-    el("div", { className: "mod-actions" }, [stageBtn]),
-  ]);
-}
-
 function mountShell() {
   if (!container) return;
 
@@ -162,8 +129,7 @@ function mountShell() {
     "aria-live": "polite",
   });
   const stats = el("div", { className: "bsky-grid", id: "drafts-stats" });
-  const unlistedList = el("ul", { className: "mod-list", id: "drafts-unlisted-list" });
-  const repoList = el("ul", { className: "mod-list", id: "drafts-repo-list" });
+  const list = el("ul", { className: "mod-list", id: "drafts-list" });
 
   const titleInput = el("input", {
     id: "draft-new-title",
@@ -236,76 +202,59 @@ function mountShell() {
   container.replaceChildren(
     el("p", {
       className: "bsky-note",
-      text: "Private index of unlisted shareable drafts (/drafts/<slug>/). Public /drafts/ stays 404, and unlisted drafts are noindex and excluded from sitemap, RSS, search, and public inbox grounding.",
+      text: "Every draft: true post in content/posts/ is built unlisted at /<slug>/ (noindex, no-store, editable in place and via /<slug>/api/suggest) and excluded from sitemap, RSS, homepage, search, OG cards, and public inbox grounding. Publish flips draft: true to draft: false in place.",
     }),
     feedback,
     stats,
     el("div", { className: "bsky-section" }, [
-      el("h2", { text: "Unlisted shareable drafts (content/drafts/)" }),
-      unlistedList,
+      el("h2", { text: "Draft posts (content/posts/ with draft: true)" }),
+      list,
     ]),
     el("div", { className: "bsky-section" }, [
-      el("h2", { text: "New unlisted draft" }),
+      el("h2", { text: "New draft (content/posts/<slug>.md)" }),
       el("div", { className: "bsky-card" }, [createForm]),
-    ]),
-    el("div", { className: "bsky-section" }, [
-      el("h2", { text: "Unbuilt repo drafts (content/posts/ with draft: true)" }),
-      repoList,
     ]),
   );
 }
 
 function renderData(data) {
-  const unlisted = Array.isArray(data?.unlisted) ? data.unlisted : [];
-  const repoDrafts = Array.isArray(data?.repoDrafts) ? data.repoDrafts : [];
+  const drafts = Array.isArray(data?.drafts) ? data.drafts : [];
+  const builtCount = drafts.filter((d) => d.built).length;
   if (countEl) {
-    countEl.textContent = unlisted.length > 0 ? String(unlisted.length) : "";
+    countEl.textContent = drafts.length > 0 ? String(drafts.length) : "";
   }
   const stats = container?.querySelector("#drafts-stats");
   if (stats) {
     stats.replaceChildren(
       el("div", { className: "bsky-stat" }, [
-        el("strong", { text: "Unlisted drafts" }),
-        el("span", { text: String(unlisted.length) }),
+        el("strong", { text: "Total drafts" }),
+        el("span", { text: String(drafts.length) }),
       ]),
       el("div", { className: "bsky-stat" }, [
-        el("strong", { text: "Repo drafts (draft: true)" }),
-        el("span", { text: String(repoDrafts.length) }),
+        el("strong", { text: "Built unlisted" }),
+        el("span", { text: String(builtCount) }),
       ]),
       el("div", { className: "bsky-stat" }, [
-        el("strong", { text: "Public /drafts/" }),
-        el("span", { text: "404 (unlisted)" }),
+        el("strong", { text: "Indexing" }),
+        el("span", { text: "noindex, no-store" }),
       ]),
     );
   }
-  const unlistedList = container?.querySelector("#drafts-unlisted-list");
-  if (unlistedList) {
-    if (unlisted.length === 0) {
-      unlistedList.replaceChildren(
-        el("li", {
-          className: "mod-item bsky-note",
-          text: "No unlisted drafts in content/drafts/ yet. Create one below or stage a draft: true post.",
-        }),
-      );
-    } else {
-      unlistedList.replaceChildren(...unlisted.map(renderUnlistedItem));
-    }
-  }
-  const repoList = container?.querySelector("#drafts-repo-list");
-  if (repoList) {
-    if (repoDrafts.length === 0) {
-      repoList.replaceChildren(
+  const list = container?.querySelector("#drafts-list");
+  if (list) {
+    if (drafts.length === 0) {
+      list.replaceChildren(
         el("li", {
           className: "mod-item bsky-note",
           text: "No draft: true files in content/posts/.",
         }),
       );
     } else {
-      repoList.replaceChildren(...repoDrafts.map(renderRepoDraftItem));
+      list.replaceChildren(...drafts.map(renderDraftItem));
     }
   }
   if (statusEl) {
-    statusEl.textContent = `${unlisted.length} unlisted, ${repoDrafts.length} repo draft(s)`;
+    statusEl.textContent = `${drafts.length} draft(s), ${builtCount} live unlisted`;
   }
 }
 

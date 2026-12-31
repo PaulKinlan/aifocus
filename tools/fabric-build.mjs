@@ -284,6 +284,9 @@ function parseSimpleFrontmatter(raw) {
     "week",
     "window_start",
     "window_end",
+    "slug",
+    "draft",
+    "unlisted",
   ]);
   const out = {};
   for (const line of match[1].split(/\r?\n/)) {
@@ -325,6 +328,7 @@ function readSectionEntries(rootDir, sectionDir, basePath, { maxItems = 60, kind
       continue;
     }
     const fm = parseSimpleFrontmatter(raw);
+    if (String(fm.draft || "").toLowerCase() === "true") continue;
     const url = `https://aifoc.us${basePath}${stem}/`;
     const title = cleanSummary(fm.title || stem, 160);
     const summary = cleanSummary(fm.description, 220);
@@ -463,6 +467,88 @@ export function buildFabricGrounding(rootDir, publicDir, manifest) {
   return grounding;
 }
 
+const DRAFT_SOURCE_LINE_RE = /^Source: (content\/posts\/[a-zA-Z0-9._-]+\.md) \(/gm;
+
+function toDraftSlug(text, fallback = "draft") {
+  const s = String(text ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return s || fallback;
+}
+
+export function buildFabricDrafts(rootDir, publicDir) {
+  const postsDir = path.join(rootDir, "content", "posts");
+  const draftSources = new Set();
+  const fallbackSlugs = new Set();
+
+  let postEntries = [];
+  try {
+    postEntries = fs.readdirSync(postsDir, { withFileTypes: true });
+  } catch {
+    postEntries = [];
+  }
+
+  for (const entry of postEntries) {
+    if (!entry.isFile()) continue;
+    const name = entry.name;
+    if (name.startsWith(".") || name === "_index.md" || !name.endsWith(".md")) continue;
+    let raw;
+    try {
+      raw = fs.readFileSync(path.join(postsDir, name), "utf8");
+    } catch {
+      continue;
+    }
+    const fm = parseSimpleFrontmatter(raw);
+    const isDraft = String(fm.draft || "").toLowerCase() === "true";
+    const isUnlisted = String(fm.unlisted || "").toLowerCase() === "true";
+    if (!isDraft && !isUnlisted) continue;
+
+    draftSources.add(`content/posts/${name}`);
+    const stem = name.slice(0, -3);
+    const slug = (fm.slug || toDraftSlug(fm.title || stem, stem)).toLowerCase();
+    fallbackSlugs.add(slug);
+  }
+
+  const builtPaths = new Set();
+  const claimedSources = new Set();
+  let pubEntries = [];
+  try {
+    pubEntries = fs.readdirSync(publicDir, { withFileTypes: true });
+  } catch {
+    pubEntries = [];
+  }
+
+  for (const entry of pubEntries) {
+    if (!entry.isDirectory()) continue;
+    const slug = entry.name;
+    if (slug.startsWith(".") || slug.startsWith("_")) continue;
+    const mdPath = path.join(publicDir, slug, "index.md");
+    if (!fs.existsSync(mdPath)) continue;
+    let mdText = "";
+    try {
+      mdText = fs.readFileSync(mdPath, "utf8");
+    } catch {
+      continue;
+    }
+    const sourceMatch = [...mdText.matchAll(DRAFT_SOURCE_LINE_RE)].at(-1)?.[1];
+    if (sourceMatch) {
+      if (draftSources.has(sourceMatch)) {
+        builtPaths.add(`/${slug}/`);
+        claimedSources.add(sourceMatch);
+      }
+    } else if (fallbackSlugs.has(slug.toLowerCase())) {
+      builtPaths.add(`/${slug}/`);
+    }
+  }
+
+  const sorted = [...builtPaths].sort((a, b) => a.localeCompare(b));
+  fs.mkdirSync(publicDir, { recursive: true });
+  fs.writeFileSync(path.join(publicDir, "_fabric-drafts.json"), JSON.stringify(sorted));
+  return sorted;
+}
+
 export function buildFabricManifest(rootDir, publicDir) {
   const srcDir = path.join(publicDir, "_fabric-src");
   fs.rmSync(srcDir, { recursive: true, force: true });
@@ -561,12 +647,14 @@ export function buildFabricManifest(rootDir, publicDir) {
     JSON.stringify(manifest),
   );
   const grounding = buildFabricGrounding(rootDir, publicDir, manifest);
+  const drafts = buildFabricDrafts(rootDir, publicDir);
   manifest._groundingStats = {
     docs: grounding.docs.length,
     essays: grounding.essays.length,
     labs: grounding.labs.length,
     statsReports: grounding.statsReports.length,
     browserChanges: grounding.browserChanges.length,
+    drafts: drafts.length,
   };
 
   return manifest;
@@ -588,8 +676,9 @@ if (isMain) {
     labs: 0,
     statsReports: 0,
     browserChanges: 0,
+    drafts: 0,
   };
   console.log(
-    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, ${g.docs} grounding docs, ${g.essays} essays, ${g.labs} labs, ${g.statsReports} stats reports, ${g.browserChanges} browser-changes, version ${manifest.version})`,
+    `fabric-build: wrote ${manifest.fileCount} files (${manifest.uniqueBlobs} unique blobs, ${manifest.tools.length} tools, ${g.docs} grounding docs, ${g.essays} essays, ${g.labs} labs, ${g.statsReports} stats reports, ${g.browserChanges} browser-changes, ${g.drafts} drafts, version ${manifest.version})`,
   );
 }

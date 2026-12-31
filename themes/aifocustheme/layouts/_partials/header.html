@@ -5,7 +5,7 @@
     {{/* Logic for automatic post numbering */}}
     {{ $currentPermalink := .Permalink }}
     {{/* .Site.RegularPages.ByDate sorts by date, oldest first by default */}}
-    {{ $allPostsSorted := where .Site.RegularPages.ByDate "Type" "posts" }}
+    {{ $allPostsSorted := where (where .Site.RegularPages.ByDate "Type" "posts") "Draft" false }}
     {{ $postNumber := 0 }}
     {{ range $index, $post := $allPostsSorted }}
     {{ if eq $post.Permalink $currentPermalink }}
@@ -15,6 +15,8 @@
     {{ end }}
     {{ if gt $postNumber 0 }}
     <span class="post-number">#{{ $postNumber | printf "%03d" }}</span>
+    {{ else if or .Draft .Params.unlisted }}
+    <span class="post-number">DRAFT</span>
     {{ end }}
   </div>
   {{ end }}

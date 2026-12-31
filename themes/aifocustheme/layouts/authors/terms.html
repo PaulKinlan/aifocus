@@ -31,7 +31,7 @@
         {{ end }}
         {{ $authorTermPage := $.Site.Taxonomies.authors.Get $key }}
         {{ if $authorTermPage }}
-        {{ $authorPosts := where $authorTermPage.Pages "Type" "ne" "labs" }}
+        {{ $authorPosts := where (where $authorTermPage.Pages "Type" "ne" "labs") "Draft" false }}
         {{ if gt (len $authorPosts) 0 }}
         <h3>Articles:</h3>
         <ul style="list-style-type: disc; margin-left: 20px;">

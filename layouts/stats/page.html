@@ -59,7 +59,7 @@
     {{ partial "stats-provenance.html" . }}
   </p>
   <div class="e-content">{{ .Content }}</div>
-  {{- with .Parent.RegularPages.ByDate }}
+  {{- with (where .Parent.RegularPages "Draft" false).ByDate }}
   {{- $older := index (where . "Date" "lt" $.Date | last 1) 0 }}
   {{- $newer := index (where . "Date" "gt" $.Date | first 1) 0 }}
   {{- if or $older $newer }}

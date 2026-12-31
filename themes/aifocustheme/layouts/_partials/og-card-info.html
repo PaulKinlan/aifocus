@@ -15,13 +15,13 @@
 */}}
 {{- $page := . }}
 {{- $title := $page.Title | plainify | strings.TrimSpace | default site.Title }}
-{{- $card := and $page.IsPage (in (slice "posts" "tutorials" "labs") $page.Section) }}
+{{- $card := and $page.IsPage (not $page.Draft) (not $page.Params.unlisted) (in (slice "posts" "tutorials" "labs") $page.Section) }}
 {{- $authors := $page.Params.authors | default (slice site.Params.defaultAuthor) }}
 {{- $info := dict "card" false "title" $title }}
 {{- if $card }}
   {{- $postNumber := 0 }}
   {{- if eq $page.Type "posts" }}
-    {{- range $i, $p := where site.RegularPages.ByDate "Type" "posts" }}
+    {{- range $i, $p := where (where site.RegularPages.ByDate "Type" "posts") "Draft" false }}
       {{- if eq $p.Permalink $page.Permalink }}{{ $postNumber = add $i 1 }}{{ break }}{{ end }}
     {{- end }}
   {{- end }}

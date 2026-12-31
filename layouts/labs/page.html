@@ -192,7 +192,7 @@
 
 <section class="lab-more" aria-labelledby="lab-more-heading">
   {{- $siblings := slice -}}
-  {{- range .CurrentSection.RegularPages.ByDate.Reverse -}}
+  {{- range (where .CurrentSection.RegularPages "Draft" false).ByDate.Reverse -}}
     {{- if ne .RelPermalink $.RelPermalink -}}
       {{- $siblings = $siblings | append . -}}
     {{- end -}}

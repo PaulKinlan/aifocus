@@ -35,7 +35,6 @@ theme = 'aifocustheme'
 
 [permalinks.page]
     posts = '/:slug/'
-    drafts = '/drafts/:slug/'
     tutorials = '/training/:slug/'
 
 [mediaTypes]

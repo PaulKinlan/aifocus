@@ -7,7 +7,7 @@
 
 {{ end -}}
 {{- $sections := .Sections -}}
-{{- $pages := .RegularPages.ByDate.Reverse -}}
+{{- $pages := (where .RegularPages "Draft" false).ByDate.Reverse -}}
 {{- if gt (len $sections) 0 -}}
 ## Sections
 

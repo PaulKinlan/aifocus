@@ -6,7 +6,7 @@
   {{- $weeks := site.Data.browserchanges.weeks | default dict }}
   {{- $notes := site.Data.browserchanges.notes | default dict }}
   <ul class="bc-list bc-weeks">
-    {{- range .Pages.ByDate.Reverse }}
+    {{- range (where .Pages "Draft" false).ByDate.Reverse }}
       {{- $w := index $weeks .Params.week }}
       {{- $titles := (index $notes .Params.week | default dict).title | default dict }}
     <li class="bc-entry">

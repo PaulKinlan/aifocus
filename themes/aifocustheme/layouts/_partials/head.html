@@ -36,11 +36,11 @@
 {{- with .Description }}{{ $desc = . }}
 {{- else }}{{ if and .IsPage .Summary }}{{ $desc = .Summary }}{{ else }}{{ $desc = $siteDesc }}{{ end }}{{ end }}
 <meta name="description" content="{{ $desc }}">
-{{- $isUnlisted := or (eq .Section "drafts") .Params.unlisted }}
+{{- $isUnlisted := or .Draft .Params.unlisted }}
 <meta name="robots" content="{{ if $isUnlisted }}noindex, nofollow{{ else }}index, follow{{ end }}">
 <link rel="canonical" href="{{ .Permalink }}">
 <link rel="me" href="https://bsky.app/profile/aifoc.us">
-{{- if or (eq .Type "posts") (and .IsPage (eq .Section "labs")) }}
+{{- if and (not $isUnlisted) (or (eq .Type "posts") (and .IsPage (eq .Section "labs"))) }}
 <link rel="site.standard.document" href="at://did:web:aifoc.us/site.standard.document/{{ partial "standard-doc-tid.html" . }}">
 {{- end }}
 {{ partialCached "head/css.html" . }}
@@ -88,7 +88,7 @@
 {{- $fabricHref := "/_fabric" }}
 {{- if eq .Section "stats" }}{{ $fabricHref = "/stats/_fabric" }}{{- else if eq .Section "browser-changes" }}{{ $fabricHref = "/browser-changes/_fabric" }}{{- end }}
 <link rel="fabric" href="{{ $fabricHref }}">
-{{- if and .IsPage (in (slice "posts" "drafts") .Section) }}
+{{- if and .IsPage (eq .Section "posts") }}
 <link rel="suggest" href="{{ .RelPermalink }}api/suggest">
 {{- end }}
 {{- with .File }}
