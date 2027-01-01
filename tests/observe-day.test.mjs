@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../tools/observe/day.js", import.meta.url),
 
 // `http` answers a zone query, `account` an account query, `events` an
 // aifocus_events query, `d1` a D1 query.
-async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [] } = {}) {
+async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = wholeDay } = {}) {
   const calls = [];
   const cloudflare = {
     async request({ method, path, body }) {
@@ -19,7 +19,10 @@ async function run({ http = () => [], account = () => [], events = () => [], d1 
         return { data: { viewer: { zones: [{ rows: body.query.includes("zones(") ? rows : [] }], accounts: [{ rows: body.query.includes("zones(") ? [] : rows }] } } };
       }
       if (path.endsWith("/analytics_engine/sql")) return { data: events(body) };
-      if (path.endsWith("/telemetry/query")) return { result: { events: { events: logs } } };
+      if (path.endsWith("/telemetry/query")) {
+        if (!logs) throw new Error("no access");
+        return { result: { events: { events: logs } } };
+      }
       return { result: [{ results: d1(body.sql) }] };
     },
   };
@@ -113,17 +116,25 @@ test("agent failures and new page errors need a look, extension reports do not",
   assert.deepEqual(result.edgeReports, ["6 csp-violation script-src-elem"]);
 });
 
-test("missed scheduled jobs are reported only after a whole day of recording", async () => {
-  const rows = (hoursAgo) => (sql) =>
-    sql.includes("index1 = 'request'")
-      ? ["/api/bluesky/autopost", "/api/bluesky/check"].map((route) => ({
-        route, status: 200, count: "96", p95: 10, client: "aifocus-cron", name: "", first: Date.now() / 1000 - hoursAgo * 3600,
-      }))
-      : [];
-  assert.deepEqual((await run({ events: rows(5) })).result.look, []);
-  assert.deepEqual((await run({ events: rows(23.9) })).result.look, [
-    "scheduled job: /api/activitypub/deliver succeeded 0 times, expected 96",
-  ]);
+// One Workers Logs line, as scheduled() in src/worker-core.js writes it.
+const jobRun = (job, status = 200) => ({ $metadata: { service: "aifocus" }, source: { at: "aifocus-scheduled", job, status, body: "{}" } });
+const wholeDay = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"].flatMap((job) => Array(96).fill(jobRun(job)));
+
+test("scheduled jobs are counted from the Worker's logs", async () => {
+  const missed = wholeDay.filter((r, i) => r.source.job !== "activitypub-deliver" || i % 2);
+  assert.deepEqual((await run({ logs: missed })).result.look, ["scheduled job: activitypub-deliver succeeded 48 times, expected 96"]);
+  assert.deepEqual((await run({ logs: [] })).result.look.length, 3);
+});
+
+test("logs that could not be read say nothing about scheduled jobs", async () => {
+  const { result } = await run({ logs: null });
+  assert.deepEqual(result.look, []);
+  assert.match(result.problems[0], /^worker logs: /);
+});
+
+test("more log lines than one query returns is reported", async () => {
+  const { result } = await run({ logs: [...wholeDay, ...Array(1800).fill({ $metadata: { service: "aifocus-pds", level: "info", message: "x" } })] });
+  assert.match(result.problems[0], /^worker logs: more than 2000 lines/);
 });
 
 test("Worker errors are grouped, without the caller's address, and www timeouts are left out", async () => {
@@ -133,10 +144,10 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
   };
   const { result } = await run({
     logs: [
+      ...wholeDay,
       event,
       event,
-      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-check", status: 500 } },
-      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-autopost", status: 200 } },
+      jobRun("bluesky-check", 500),
       { $metadata: { service: "aifocus-pds" }, source: { src: "pds", event: "fetch-error", path: "/xrpc/x" } },
     ],
     http: (query) => {
@@ -147,10 +158,31 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
   });
   assert.deepEqual(result.look, [
     "worker log: 2 aifocus-mailer send failed",
-    'worker log: 1 aifocus-cron {"at":"aifocus-cron","job":"bluesky-check","status":500}',
+    'worker log: 1 aifocus {"at":"aifocus-scheduled","job":"bluesky-check","status":500,"body":"{}"}',
     'worker log: 1 aifocus-pds {"src":"pds","event":"fetch-error","path":"/xrpc/x"}',
   ]);
   assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);
+});
+
+test("an error the site's code logged is listed once, and one only the Worker logged is kept", async () => {
+  const log = (service, message) => ({ $metadata: { service, level: "error", message } });
+  const { result } = await run({
+    logs: [...wholeDay, log("aifocus", "ask failed: timeout"), log("aifocus", "Worker exceeded CPU time limit."), log("aifocus-pds", "ask failed: timeout")],
+    events: (sql) => (sql.includes("IN ('log', 'event')") ? [{ kind: "log", route: "/api/ask", name: "ask failed", outcome: "error", detail: "ask failed: timeout", count: "1" }] : []),
+  });
+  assert.deepEqual(result.look, [
+    "error: 1x /api/ask ask failed: timeout (new)",
+    "worker log: 1 aifocus Worker exceeded CPU time limit.",
+    "worker log: 1 aifocus-pds ask failed: timeout",
+  ]);
+});
+
+test("speed without any rows is unknown, not 0 ms, and is a problem when pages were loaded", async () => {
+  assert.deepEqual((await run()).result.speed, { loads: 0, lcpMs: null, inpMs: null, cls: null });
+  const { result } = await run({
+    account: (query) => (query.includes("rumPageloadEventsAdaptiveGroups") ? [{ count: 3, dimensions: { requestPath: "/", refererHost: "" }, sum: { visits: 1 } }] : []),
+  });
+  assert.match(result.problems.join(), /^vitals: no rows/);
 });
 
 const inferenceRow = (hour, modelId, errorCode, count) => ({ count, dimensions: { datetimeHour: hour, modelId, errorCode } });

@@ -13,7 +13,7 @@
   - `public/_fabric-src/<sha256>.txt` — content-addressed allowlisted public source blobs (`.txt` extension to avoid HTML scanner collisions).
   - `public/_fabric-manifest.json` — SHA-256 manifest, scopes, datasets, and standalone tools index.
   - `public/_fabric-grounding.json` — public grounding pack combining `docs/fabric-grounding/*.md|*.txt`, essay/lab catalogs, datasets, and tools metadata.
-- **Hosting**: Cloudflare Pages serves static assets (`env.ASSETS`) and runs server-side routes via Pages Functions (`functions/`).
+- **Hosting**: One Cloudflare Worker (`aifocus`, `src/worker.js`) serves static assets (`env.ASSETS`) and runs the server-side routes in `functions/`. It moved from Cloudflare Pages on 2026-12-31.
 
 ## Storage, AI & Companion Workers
 
@@ -24,7 +24,7 @@
 - **Cloudflare Workers AI**: Powers automated Fabric inbox replies using `@cf/deepseek-ai/deepseek-v4.1-flash-1214` (falling back to `@cf/meta/llama-3.3-70b-instruct-fp8-fast` if unavailable).
 - **`aifocus-mailer` (Companion Worker)**: Holds the Cloudflare Email Service `send_email` binding (reached via service binding) to deliver moderator notifications; recipients are never caller-controlled.
 - **`aifocus-pds` (Companion Worker)**: Self-hosted `did:web` ATProto micro-PDS backed by a Durable Object.
-- **`aifocus-cron` (Companion Worker)**: Runs every 15 minutes and calls the site to post new essays to Bluesky, check Bluesky replies and like counts, and deliver new essays to fediverse followers.
+- **Scheduled jobs**: The site's Worker runs every 15 minutes to post new essays to Bluesky, check Bluesky replies and like counts, and deliver new essays to fediverse followers.
 
 ## Security & Isolation Boundaries
 
