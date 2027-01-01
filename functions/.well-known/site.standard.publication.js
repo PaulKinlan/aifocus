@@ -1,5 +1,5 @@
 import { applySecurityHeaders } from "../_lib/headers.js";
-import { pdsStub } from "../_lib/bluesky.js";
+import { disposePdsStub, disposePdsStubWhenResponseEnds, pdsStub } from "../_lib/bluesky.js";
 
 export async function onRequest({ request, env }) {
   const stub = pdsStub(env);
@@ -15,5 +15,12 @@ export async function onRequest({ request, env }) {
       }),
     );
   }
-  return applySecurityHeaders(await stub.fetch(request));
+  let res;
+  try {
+    res = await stub.fetch(request);
+  } catch (err) {
+    disposePdsStub(stub);
+    throw err;
+  }
+  return disposePdsStubWhenResponseEnds(stub, applySecurityHeaders(res));
 }

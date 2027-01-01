@@ -28,6 +28,7 @@ import { decodeTid, deterministicDocTid, isValidTid, nextTid } from "./atproto-t
 import { decodeEntities } from "./html.js";
 import { serveCard } from "./og.js";
 import { normalizePostPath } from "./reader.js";
+import { disposeRpcStub } from "./rpc-dispose.js";
 
 export const SELF_HOSTED = "self-hosted-pds";
 export const PDS_OBJECT_NAME = "primary";
@@ -269,6 +270,93 @@ export function hasPdsBinding(env = {}) {
     (typeof binding.idFromName === "function" && typeof binding.get === "function");
 }
 
+// Release an ATProto PDS RPC stub. disposeRpcStub prefers Symbol.dispose()
+// (the documented Workers RPC lifecycle hook that `using` compiles to) and
+// falls back to a named dispose() for plain test mocks.
+export function disposePdsStub(stub) {
+  disposeRpcStub(stub);
+}
+
+// Keep a PDS stub alive until a passthrough response has been fully consumed
+// (or the WebSocket closes). Disposing right after stub.fetch() would cut off
+// a response body that streams through the Durable Object RPC handle.
+export function disposePdsStubWhenResponseEnds(stub, response) {
+  if (!response) {
+    disposePdsStub(stub);
+    return response;
+  }
+  const ws = response.webSocket;
+  if (ws) {
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      disposePdsStub(stub);
+    };
+    if (typeof ws.addEventListener === "function") {
+      ws.addEventListener("close", release, { once: true });
+      ws.addEventListener("error", release, { once: true });
+    } else if (typeof ws === "object") {
+      const previousClose = ws.onclose;
+      ws.onclose = (...args) => {
+        release();
+        if (typeof previousClose === "function") return previousClose.apply(ws, args);
+        return undefined;
+      };
+      const previousError = ws.onerror;
+      ws.onerror = (...args) => {
+        release();
+        if (typeof previousError === "function") return previousError.apply(ws, args);
+        return undefined;
+      };
+    } else {
+      // No close signal is available (e.g. a plain test mock).
+      release();
+    }
+    return response;
+  }
+  if (!response.body) {
+    disposePdsStub(stub);
+    return response;
+  }
+  const reader = response.body.getReader();
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    disposePdsStub(stub);
+  };
+  const body = new ReadableStream({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          controller.close();
+          release();
+          return;
+        }
+        controller.enqueue(value);
+      } catch (err) {
+        release();
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      release();
+      try {
+        await reader.cancel(reason);
+      } catch {
+        // The response is already being cancelled; nothing else to release.
+      }
+    },
+  });
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 export async function authMode(env = {}) {
   if (env?.READER_DB) {
     try {
@@ -291,9 +379,14 @@ export async function authMode(env = {}) {
 export async function openSelfHostedSession(env) {
   const stub = pdsStub(env);
   if (!stub) throw new Error("ATPROTO_PDS Durable Object binding is missing");
-  const origin = oauthClientConfig(env).siteOrigin;
-  const ident = await stub.getIdentity(origin);
-  return { mode: SELF_HOSTED, did: ident.did, handle: ident.handle, pds: ident.pdsUrl, origin, stub };
+  try {
+    const origin = oauthClientConfig(env).siteOrigin;
+    const ident = await stub.getIdentity(origin);
+    return { mode: SELF_HOSTED, did: ident.did, handle: ident.handle, pds: ident.pdsUrl, origin, stub };
+  } catch (err) {
+    disposePdsStub(stub);
+    throw err;
+  }
 }
 
 async function xrpcError(res, step) {
@@ -761,19 +854,25 @@ export async function resolveQuoteRef(rawInput, { env = {}, origin, session, fet
   }
 
   const atUri = `at://${did}/app.bsky.feed.post/${rkey}`;
-  const stub = pdsStub(env);
   const localDid = `did:web:${new URL(siteOrigin).hostname.toLowerCase()}`;
-  if (stub && did === localDid) {
-    const info = await stub.getRecordInfo(siteOrigin, "app.bsky.feed.post", rkey);
-    if (info?.uri && info?.cid) {
-      return {
-        uri: info.uri,
-        cid: info.cid,
-        webUrl: `https://bsky.app/profile/${new URL(siteOrigin).hostname}/post/${rkey}`,
-        authorHandle: new URL(siteOrigin).hostname,
-        authorName: "",
-        text: "",
-      };
+  if (did === localDid) {
+    const stub = pdsStub(env);
+    if (stub) {
+      try {
+        const info = await stub.getRecordInfo(siteOrigin, "app.bsky.feed.post", rkey);
+        if (info?.uri && info?.cid) {
+          return {
+            uri: info.uri,
+            cid: info.cid,
+            webUrl: `https://bsky.app/profile/${new URL(siteOrigin).hostname}/post/${rkey}`,
+            authorHandle: new URL(siteOrigin).hostname,
+            authorName: "",
+            text: "",
+          };
+        }
+      } finally {
+        disposePdsStub(stub);
+      }
     }
   }
 
@@ -1028,50 +1127,53 @@ export async function recoverStuckPosts(env, { now = Date.now(), olderThanMs = 1
   if (!mode) return { recovered: [], released: [] };
 
   const session = await openSession(env, mode, { fetchFn });
-  const siteOrigin = oauthClientConfig(env).siteOrigin;
-  const records = await listFeedPosts(session);
-  const byUrl = new Map();
-  for (const rec of records) {
-    if (rec.value?.reply) continue;
-    const links = [
-      rec.value?.embed?.external?.uri,
-      rec.value?.embed?.media?.external?.uri,
-      ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
-    ];
-    for (const link of new Set(links)) if (link) byUrl.set(link, [...(byUrl.get(link) || []), rec]);
-  }
-
-  const recovered = [];
-  const released = [];
-  for (const row of stuck) {
-    // Written to an account that is no longer the connected one: its repo is
-    // not the one just listed, so leave the row for /admin/.
-    if (row.at_uri && !String(row.at_uri).startsWith(`at://${session.did}/`)) continue;
-    // A connected personal account can hold older posts that link to the same
-    // essay. Only one written around the attempt can be the interrupted one.
-    const rec = (byUrl.get(`${siteOrigin}${row.href}`) || []).findLast(
-      (r) => r.uri === row.at_uri || mode === SELF_HOSTED || writtenAt(r.uri) >= Number(row.updated_at) - 60 * 60_000,
-    );
-    if (rec) {
-      await markPosted(db, row.href, {
-        postText: String(rec.value?.text || ""),
-        linkUrl: `${siteOrigin}${row.href}`,
-        embedKind: rec.value?.embed ? "external" : "none",
-        uri: rec.uri,
-        cid: rec.cid,
-        webUrl: webUrlFor(session, rec.uri),
-        meta: { recovered: true, threadUris: selfThreadUris(rec, records) },
-      });
-      recovered.push(row.href);
-    } else {
-      await markFailed(db, row.href, new Error("Interrupted before the post was created; safe to post again."));
-      released.push(row.href);
+  try {
+    const siteOrigin = oauthClientConfig(env).siteOrigin;
+    const records = await listFeedPosts(session);
+    const byUrl = new Map();
+    for (const rec of records) {
+      if (rec.value?.reply) continue;
+      const links = [
+        rec.value?.embed?.external?.uri,
+        rec.value?.embed?.media?.external?.uri,
+        ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
+      ];
+      for (const link of new Set(links)) if (link) byUrl.set(link, [...(byUrl.get(link) || []), rec]);
     }
-  }
-  log("recovered-stuck", { recovered, released });
-  return { recovered, released };
-}
 
+    const recovered = [];
+    const released = [];
+    for (const row of stuck) {
+      // Written to an account that is no longer the connected one: its repo is
+      // not the one just listed, so leave the row for /admin/.
+      if (row.at_uri && !String(row.at_uri).startsWith(`at://${session.did}/`)) continue;
+      // A connected personal account can hold older posts that link to the same
+      // essay. Only one written around the attempt can be the interrupted one.
+      const rec = (byUrl.get(`${siteOrigin}${row.href}`) || []).findLast(
+        (r) => r.uri === row.at_uri || mode === SELF_HOSTED || writtenAt(r.uri) >= Number(row.updated_at) - 60 * 60_000,
+      );
+      if (rec) {
+        await markPosted(db, row.href, {
+          postText: String(rec.value?.text || ""),
+          linkUrl: `${siteOrigin}${row.href}`,
+          embedKind: rec.value?.embed ? "external" : "none",
+          uri: rec.uri,
+          cid: rec.cid,
+          webUrl: webUrlFor(session, rec.uri),
+          meta: { recovered: true, threadUris: selfThreadUris(rec, records) },
+        });
+        recovered.push(row.href);
+      } else {
+        await markFailed(db, row.href, new Error("Interrupted before the post was created; safe to post again."));
+        released.push(row.href);
+      }
+    }
+    log("recovered-stuck", { recovered, released });
+    return { recovered, released };
+  } finally {
+    disposePdsStub(session?.stub);
+  }
+}
 async function markFailed(db, key, err, postText) {
   await db
     .prepare("UPDATE bluesky_posts SET status = 'failed', error = ?, post_text = COALESCE(?, post_text), updated_at = ? WHERE href = ? AND status = 'posting'")
@@ -1126,204 +1228,211 @@ async function buildStandardDocumentRecord(item, publicationUri, { bskyPostRef =
 export async function syncStandardDocument(env, { origin, item, bskyPostRef = null, force = false } = {}) {
   const stub = pdsStub(env);
   if (!stub) return { ok: false, skipped: true, reason: "no-pds" };
-  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const db = env?.READER_DB || null;
+  try {
+    const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+    const db = env?.READER_DB || null;
 
-  const pub = await stub.ensurePublication(siteOrigin);
-  const { rkey, record, contentHash } = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
-  const existingInfo = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, rkey);
+    const pub = await stub.ensurePublication(siteOrigin);
+    const { rkey, record, contentHash } = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
+    const existingInfo = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, rkey);
 
-  let ledgerRow = null;
-  if (db) {
-    try {
-      ledgerRow = await db.prepare("SELECT * FROM standard_documents WHERE href = ?").bind(item.href).first();
-    } catch (err) {
-      if (!isMissingSchemaError(err)) throw err;
-      return { ok: false, skipped: true, reason: "schema-missing" };
+    let ledgerRow = null;
+    if (db) {
+      try {
+        ledgerRow = await db.prepare("SELECT * FROM standard_documents WHERE href = ?").bind(item.href).first();
+      } catch (err) {
+        if (!isMissingSchemaError(err)) throw err;
+        return { ok: false, skipped: true, reason: "schema-missing" };
+      }
     }
-  }
 
-  if (!force && existingInfo?.uri && ledgerRow?.content_hash === contentHash) {
+    if (!force && existingInfo?.uri && ledgerRow?.content_hash === contentHash) {
+      return {
+        ok: true,
+        skipped: true,
+        atUri: existingInfo.uri,
+        cid: existingInfo.cid,
+        rkey,
+        publicationUri: pub.uri,
+      };
+    }
+
+    const commitRes = await stub.commitOps(siteOrigin, [
+      { action: existingInfo ? "update" : "create", collection: DOCUMENT_COLLECTION, rkey, record },
+    ]);
+    const res = commitRes?.results?.[0];
+    if (!res?.uri || !res?.cid) {
+      throw new Error(`Failed to commit Standard.site document for ${item.href}`);
+    }
+
+    const now = Date.now();
+    if (db) {
+      await db
+        .prepare(
+          `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(href) DO UPDATE SET
+             kind = excluded.kind,
+             rkey = excluded.rkey,
+             at_uri = excluded.at_uri,
+             cid = excluded.cid,
+             publication_uri = excluded.publication_uri,
+             bsky_post_uri = excluded.bsky_post_uri,
+             bsky_post_cid = excluded.bsky_post_cid,
+             content_hash = excluded.content_hash,
+             synced_at = excluded.synced_at,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(
+          item.href,
+          item.kind || "essay",
+          rkey,
+          res.uri,
+          res.cid,
+          pub.uri,
+          bskyPostRef?.uri || null,
+          bskyPostRef?.cid || null,
+          contentHash,
+          now,
+          now,
+        )
+        .run()
+        .catch((err) => {
+          if (!isMissingSchemaError(err)) throw err;
+        });
+      await invalidateThreadCache(db, item.href);
+    }
+
     return {
       ok: true,
-      skipped: true,
-      atUri: existingInfo.uri,
-      cid: existingInfo.cid,
+      skipped: false,
+      atUri: res.uri,
+      cid: res.cid,
       rkey,
       publicationUri: pub.uri,
     };
+  } finally {
+    disposePdsStub(stub);
   }
-
-  const commitRes = await stub.commitOps(siteOrigin, [
-    { action: existingInfo ? "update" : "create", collection: DOCUMENT_COLLECTION, rkey, record },
-  ]);
-  const res = commitRes?.results?.[0];
-  if (!res?.uri || !res?.cid) {
-    throw new Error(`Failed to commit Standard.site document for ${item.href}`);
-  }
-
-  const now = Date.now();
-  if (db) {
-    await db
-      .prepare(
-        `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(href) DO UPDATE SET
-           kind = excluded.kind,
-           rkey = excluded.rkey,
-           at_uri = excluded.at_uri,
-           cid = excluded.cid,
-           publication_uri = excluded.publication_uri,
-           bsky_post_uri = excluded.bsky_post_uri,
-           bsky_post_cid = excluded.bsky_post_cid,
-           content_hash = excluded.content_hash,
-           synced_at = excluded.synced_at,
-           updated_at = excluded.updated_at`,
-      )
-      .bind(
-        item.href,
-        item.kind || "essay",
-        rkey,
-        res.uri,
-        res.cid,
-        pub.uri,
-        bskyPostRef?.uri || null,
-        bskyPostRef?.cid || null,
-        contentHash,
-        now,
-        now,
-      )
-      .run()
-      .catch((err) => {
-        if (!isMissingSchemaError(err)) throw err;
-      });
-    await invalidateThreadCache(db, item.href);
-  }
-
-  return {
-    ok: true,
-    skipped: false,
-    atUri: res.uri,
-    cid: res.cid,
-    rkey,
-    publicationUri: pub.uri,
-  };
 }
-
 export async function syncAllStandardDocuments(env, { origin, force = false } = {}) {
   const db = requireDb(env);
   const stub = pdsStub(env);
   if (!stub) {
     return { ok: false, status: 503, error: "ATPROTO_PDS Durable Object binding is missing" };
   }
-  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const catalog = await loadCatalog(env, siteOrigin);
-  const pub = await stub.ensurePublication(siteOrigin);
+  try {
+    const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+    const catalog = await loadCatalog(env, siteOrigin);
+    const pub = await stub.ensurePublication(siteOrigin);
 
-  const [ledgerRes, postsRes] = await Promise.all([
-    db.prepare("SELECT href, rkey, at_uri, cid, content_hash FROM standard_documents").all().catch((err) => {
-      if (isMissingSchemaError(err)) {
-        const e = new Error("D1 migration 0013_bluesky_enhancements.sql must be applied before syncing Standard.site documents");
-        e.status = 503;
-        throw e;
+    const [ledgerRes, postsRes] = await Promise.all([
+      db.prepare("SELECT href, rkey, at_uri, cid, content_hash FROM standard_documents").all().catch((err) => {
+        if (isMissingSchemaError(err)) {
+          const e = new Error("D1 migration 0013_bluesky_enhancements.sql must be applied before syncing Standard.site documents");
+          e.status = 503;
+          throw e;
+        }
+        throw err;
+      }),
+      db.prepare("SELECT href, at_uri, cid FROM bluesky_posts WHERE status = 'posted' AND at_uri IS NOT NULL").all(),
+    ]);
+
+    const ledgerByHref = new Map((ledgerRes.results || []).map((r) => [r.href, r]));
+    const postByHref = new Map((postsRes.results || []).map((r) => [r.href, r]));
+
+    const pending = [];
+    let skippedCount = 0;
+
+    for (const item of catalog) {
+      const postRow = postByHref.get(item.href);
+      const bskyPostRef = postRow?.at_uri && postRow?.cid ? { uri: postRow.at_uri, cid: postRow.cid } : null;
+      const built = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
+      const existingLedger = ledgerByHref.get(item.href);
+
+      let inPds = null;
+      if (!force && existingLedger?.content_hash === built.contentHash) {
+        inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
+        if (inPds?.uri) {
+          skippedCount += 1;
+          continue;
+        }
+      } else {
+        inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
       }
-      throw err;
-    }),
-    db.prepare("SELECT href, at_uri, cid FROM bluesky_posts WHERE status = 'posted' AND at_uri IS NOT NULL").all(),
-  ]);
 
-  const ledgerByHref = new Map((ledgerRes.results || []).map((r) => [r.href, r]));
-  const postByHref = new Map((postsRes.results || []).map((r) => [r.href, r]));
-
-  const pending = [];
-  let skippedCount = 0;
-
-  for (const item of catalog) {
-    const postRow = postByHref.get(item.href);
-    const bskyPostRef = postRow?.at_uri && postRow?.cid ? { uri: postRow.at_uri, cid: postRow.cid } : null;
-    const built = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
-    const existingLedger = ledgerByHref.get(item.href);
-
-    let inPds = null;
-    if (!force && existingLedger?.content_hash === built.contentHash) {
-      inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
-      if (inPds?.uri) {
-        skippedCount += 1;
-        continue;
-      }
-    } else {
-      inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
+      pending.push({
+        item,
+        bskyPostRef,
+        action: inPds?.uri ? "update" : "create",
+        ...built,
+      });
     }
 
-    pending.push({
-      item,
-      bskyPostRef,
-      action: inPds?.uri ? "update" : "create",
-      ...built,
-    });
-  }
-
-  let syncedCount = 0;
-  const now = Date.now();
-  for (let i = 0; i < pending.length; i += 50) {
-    const chunk = pending.slice(i, i + 50);
-    const commitRes = await stub.commitOps(
-      siteOrigin,
-      chunk.map((p) => ({ action: p.action, collection: DOCUMENT_COLLECTION, rkey: p.rkey, record: p.record })),
-    );
-    const results = commitRes?.results || [];
-    const stmts = [];
-    for (let j = 0; j < chunk.length; j += 1) {
-      const p = chunk[j];
-      const committed = results[j];
-      if (!committed?.uri || !committed?.cid) continue;
-      syncedCount += 1;
-      stmts.push(
-        db
-          .prepare(
-            `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(href) DO UPDATE SET
-               kind = excluded.kind,
-               rkey = excluded.rkey,
-               at_uri = excluded.at_uri,
-               cid = excluded.cid,
-               publication_uri = excluded.publication_uri,
-               bsky_post_uri = excluded.bsky_post_uri,
-               bsky_post_cid = excluded.bsky_post_cid,
-               content_hash = excluded.content_hash,
-               synced_at = excluded.synced_at,
-               updated_at = excluded.updated_at`,
-          )
-          .bind(
-            p.item.href,
-            p.item.kind || "essay",
-            p.rkey,
-            committed.uri,
-            committed.cid,
-            pub.uri,
-            p.bskyPostRef?.uri || null,
-            p.bskyPostRef?.cid || null,
-            p.contentHash,
-            now,
-            now,
-          ),
+    let syncedCount = 0;
+    const now = Date.now();
+    for (let i = 0; i < pending.length; i += 50) {
+      const chunk = pending.slice(i, i + 50);
+      const commitRes = await stub.commitOps(
+        siteOrigin,
+        chunk.map((p) => ({ action: p.action, collection: DOCUMENT_COLLECTION, rkey: p.rkey, record: p.record })),
       );
-      stmts.push(db.prepare("DELETE FROM bluesky_thread_cache WHERE post = ?").bind(p.item.href));
+      const results = commitRes?.results || [];
+      const stmts = [];
+      for (let j = 0; j < chunk.length; j += 1) {
+        const p = chunk[j];
+        const committed = results[j];
+        if (!committed?.uri || !committed?.cid) continue;
+        syncedCount += 1;
+        stmts.push(
+          db
+            .prepare(
+              `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(href) DO UPDATE SET
+                 kind = excluded.kind,
+                 rkey = excluded.rkey,
+                 at_uri = excluded.at_uri,
+                 cid = excluded.cid,
+                 publication_uri = excluded.publication_uri,
+                 bsky_post_uri = excluded.bsky_post_uri,
+                 bsky_post_cid = excluded.bsky_post_cid,
+                 content_hash = excluded.content_hash,
+                 synced_at = excluded.synced_at,
+                 updated_at = excluded.updated_at`,
+            )
+            .bind(
+              p.item.href,
+              p.item.kind || "essay",
+              p.rkey,
+              committed.uri,
+              committed.cid,
+              pub.uri,
+              p.bskyPostRef?.uri || null,
+              p.bskyPostRef?.cid || null,
+              p.contentHash,
+              now,
+              now,
+            ),
+        );
+        stmts.push(db.prepare("DELETE FROM bluesky_thread_cache WHERE post = ?").bind(p.item.href));
+      }
+      if (stmts.length) await db.batch(stmts);
     }
-    if (stmts.length) await db.batch(stmts);
-  }
 
-  const crawl = await maybeRequestCrawl({ mode: SELF_HOSTED, stub, origin: siteOrigin });
-  log("synced-standard-docs", { syncedCount, skippedCount, totalCount: catalog.length });
-  return {
-    ok: true,
-    publicationUri: pub.uri,
-    syncedCount,
-    skippedCount,
-    totalCount: catalog.length,
-    ...(crawl ? { crawl } : {}),
-  };
+    const crawl = await maybeRequestCrawl({ mode: SELF_HOSTED, stub, origin: siteOrigin });
+    log("synced-standard-docs", { syncedCount, skippedCount, totalCount: catalog.length });
+    return {
+      ok: true,
+      publicationUri: pub.uri,
+      syncedCount,
+      skippedCount,
+      totalCount: catalog.length,
+      ...(crawl ? { crawl } : {}),
+    };
+  } finally {
+    disposePdsStub(stub);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1465,137 +1574,141 @@ export async function publishEssay(
     return { ok: false, status: 409, error: `${item.href} is currently being posted or not eligible` };
   }
 
-  const state = { recordAttempted: false, recordCreated: false };
   let session;
-  let result;
-  let gates = { threadgateUri: null, postgateUri: null };
-  let threadUris = [];
-  let finalEmbedKind = previewBuilt.embedKind;
+  const state = { recordAttempted: false, recordCreated: false };
   try {
-    session = await openSession(env, mode, { fetchFn });
-    let thumbPath = null;
-    let mediaEmbed = null;
-    if (includeCard) {
-      const external = { ...composed.embed.external };
-      const thumb = await loadEssayThumb(env, siteOrigin, item.href);
-      if (thumb.ok) {
-        external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, thumb.mimeType, thumb.bytes);
-        thumbPath = thumb.path;
+    let result;
+    let gates = { threadgateUri: null, postgateUri: null };
+    let threadUris = [];
+    let finalEmbedKind = previewBuilt.embedKind;
+    try {
+      session = await openSession(env, mode, { fetchFn });
+      let thumbPath = null;
+      let mediaEmbed = null;
+      if (includeCard) {
+        const external = { ...composed.embed.external };
+        const thumb = await loadEssayThumb(env, siteOrigin, item.href);
+        if (thumb.ok) {
+          external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, thumb.mimeType, thumb.bytes);
+          thumbPath = thumb.path;
+        }
+        mediaEmbed = { $type: "app.bsky.embed.external", external };
       }
-      mediaEmbed = { $type: "app.bsky.embed.external", external };
-    }
-    const built = buildPostEmbed({ mediaEmbed, quoteRef });
-    finalEmbedKind = built.embedKind;
+      const built = buildPostEmbed({ mediaEmbed, quoteRef });
+      finalEmbedKind = built.embedKind;
 
-    const record = {
-      $type: "app.bsky.feed.post",
-      text: composed.text,
-      ...(composed.facets.length ? { facets: composed.facets } : {}),
-      ...(built.embed ? { embed: built.embed } : {}),
-      createdAt: postTimestamp(0),
-      langs: ["en"],
-    };
-
-    const root = await commitFeedPost(session, record, state);
-    threadUris = [root.uri];
-    let prev = root;
-    for (const part of followUps) {
-      const replyRec = {
+      const record = {
         $type: "app.bsky.feed.post",
-        text: part.text,
-        ...(part.facets.length ? { facets: part.facets } : {}),
-        reply: {
-          root: { uri: root.uri, cid: root.cid },
-          parent: { uri: prev.uri, cid: prev.cid },
-        },
-        createdAt: postTimestamp(threadUris.length * 1000),
+        text: composed.text,
+        ...(composed.facets.length ? { facets: composed.facets } : {}),
+        ...(built.embed ? { embed: built.embed } : {}),
+        createdAt: postTimestamp(0),
         langs: ["en"],
       };
-      const nextRef = await commitFeedPost(session, replyRec, state);
-      threadUris.push(nextRef.uri);
-      prev = nextRef;
-    }
 
-    gates = await applyPostGates(session, root.uri, {
-      threadgate: gateMode,
-      disableQuotes: Boolean(disableQuotes),
-    });
+      const root = await commitFeedPost(session, record, state);
+      threadUris = [root.uri];
+      let prev = root;
+      for (const part of followUps) {
+        const replyRec = {
+          $type: "app.bsky.feed.post",
+          text: part.text,
+          ...(part.facets.length ? { facets: part.facets } : {}),
+          reply: {
+            root: { uri: root.uri, cid: root.cid },
+            parent: { uri: prev.uri, cid: prev.cid },
+          },
+          createdAt: postTimestamp(threadUris.length * 1000),
+          langs: ["en"],
+        };
+        const nextRef = await commitFeedPost(session, replyRec, state);
+        threadUris.push(nextRef.uri);
+        prev = nextRef;
+      }
 
-    result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri), thumbPath };
-  } catch (err) {
-    const message = String(err?.message || err);
-    if (publishMayExist(state, err)) {
-      const note = threadUris.length
-        ? `the post is live but a later step failed; verify before forcing repost: ${message}`
-        : `ambiguous publish failure; verify before forcing repost: ${message}`;
-      await markStuck(db, item.href, note, composed.text, stuckRoot(session, threadUris)).catch(() => {});
-      log("stuck", { href: item.href, error: message });
-      return { ok: false, status: 502, error: note };
-    }
-    await markFailed(db, item.href, err, composed.text).catch(() => {});
-    log("failed", { href: item.href, error: message });
-    return { ok: false, status: err?.status || 502, error: message };
-  }
-
-  try {
-    await markPosted(db, item.href, {
-      postText: composed.text,
-      linkUrl: composed.url,
-      embedKind: finalEmbedKind,
-      uri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      meta: {
-        kind: item.kind,
-        threadUris,
-        ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+      gates = await applyPostGates(session, root.uri, {
         threadgate: gateMode,
         disableQuotes: Boolean(disableQuotes),
-        ...(backdatedMs !== null ? { backdatedTo: new Date(backdatedMs).toISOString() } : {}),
+      });
+
+      result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri), thumbPath };
+    } catch (err) {
+      const message = String(err?.message || err);
+      if (publishMayExist(state, err)) {
+        const note = threadUris.length
+          ? `the post is live but a later step failed; verify before forcing repost: ${message}`
+          : `ambiguous publish failure; verify before forcing repost: ${message}`;
+        await markStuck(db, item.href, note, composed.text, stuckRoot(session, threadUris)).catch(() => {});
+        log("stuck", { href: item.href, error: message });
+        return { ok: false, status: 502, error: note };
+      }
+      await markFailed(db, item.href, err, composed.text).catch(() => {});
+      log("failed", { href: item.href, error: message });
+      return { ok: false, status: err?.status || 502, error: message };
+    }
+
+    try {
+      await markPosted(db, item.href, {
+        postText: composed.text,
+        linkUrl: composed.url,
+        embedKind: finalEmbedKind,
+        uri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        meta: {
+          kind: item.kind,
+          threadUris,
+          ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+          threadgate: gateMode,
+          disableQuotes: Boolean(disableQuotes),
+          ...(backdatedMs !== null ? { backdatedTo: new Date(backdatedMs).toISOString() } : {}),
+          ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+          ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        },
+      });
+    } catch (writeErr) {
+      const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
+      await markStuck(db, item.href, note, composed.text, result).catch(() => {});
+      return { ok: false, status: 502, error: note };
+    }
+
+    await invalidateThreadCache(db, item.href);
+    let standardDocument = null;
+    try {
+      standardDocument = await syncStandardDocument(env, {
+        origin: siteOrigin,
+        item,
+        bskyPostRef: result.uri && result.cid ? { uri: result.uri, cid: result.cid } : null,
+      });
+    } catch (syncErr) {
+      log("standard-doc-sync-error", { href: item.href, error: String(syncErr?.message || syncErr) });
+    }
+
+    const crawl = await maybeRequestCrawl(session);
+    log("posted-item", { href: item.href, kind: item.kind, atUri: result.uri, threadLength: threadUris.length });
+    return {
+      ok: true,
+      entry: {
+        href: item.href,
+        kind: item.kind || "essay",
+        title: item.title,
+        atUri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        thumbPath: result.thumbPath,
+        embedKind: finalEmbedKind,
+        threadUris,
         ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
         ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        text: composed.text,
+        facets: composed.facets,
+        ...(standardDocument?.ok ? { standardDocument } : {}),
       },
-    });
-  } catch (writeErr) {
-    const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
-    await markStuck(db, item.href, note, composed.text, result).catch(() => {});
-    return { ok: false, status: 502, error: note };
+      ...(crawl ? { crawl } : {}),
+    };
+  } finally {
+    disposePdsStub(session?.stub);
   }
-
-  await invalidateThreadCache(db, item.href);
-  let standardDocument = null;
-  try {
-    standardDocument = await syncStandardDocument(env, {
-      origin: siteOrigin,
-      item,
-      bskyPostRef: result.uri && result.cid ? { uri: result.uri, cid: result.cid } : null,
-    });
-  } catch (syncErr) {
-    log("standard-doc-sync-error", { href: item.href, error: String(syncErr?.message || syncErr) });
-  }
-
-  const crawl = await maybeRequestCrawl(session);
-  log("posted-item", { href: item.href, kind: item.kind, atUri: result.uri, threadLength: threadUris.length });
-  return {
-    ok: true,
-    entry: {
-      href: item.href,
-      kind: item.kind || "essay",
-      title: item.title,
-      atUri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      thumbPath: result.thumbPath,
-      embedKind: finalEmbedKind,
-      threadUris,
-      ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
-      ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
-      text: composed.text,
-      facets: composed.facets,
-      ...(standardDocument?.ok ? { standardDocument } : {}),
-    },
-    ...(crawl ? { crawl } : {}),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1787,128 +1900,132 @@ export async function publishCustomPost(
     .bind(key, titleSummary, cleanText, linkUrl, previewBuilt.embedKind, now, now)
     .run();
 
-  const state = { recordAttempted: false, recordCreated: false };
   let session;
-  let result;
-  let gates = { threadgateUri: null, postgateUri: null };
-  let threadUris = [];
-  let finalEmbedKind = previewBuilt.embedKind;
+  const state = { recordAttempted: false, recordCreated: false };
   try {
-    session = await openSession(env, mode, { fetchFn });
-    let mediaEmbed = null;
-    if (embedType === "external") {
-      const external = { uri: validatedExternal.uri, title: validatedExternal.title, description: validatedExternal.description };
-      if (validatedExternal.thumb) {
-        external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, validatedExternal.thumb.mimeType, validatedExternal.thumb.bytes);
+    let result;
+    let gates = { threadgateUri: null, postgateUri: null };
+    let threadUris = [];
+    let finalEmbedKind = previewBuilt.embedKind;
+    try {
+      session = await openSession(env, mode, { fetchFn });
+      let mediaEmbed = null;
+      if (embedType === "external") {
+        const external = { uri: validatedExternal.uri, title: validatedExternal.title, description: validatedExternal.description };
+        if (validatedExternal.thumb) {
+          external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, validatedExternal.thumb.mimeType, validatedExternal.thumb.bytes);
+        }
+        mediaEmbed = { $type: "app.bsky.embed.external", external };
+      } else if (embedType === "images") {
+        const images = [];
+        for (const im of validatedImages) {
+          const blob = await uploadSessionBlob(session, session.origin || siteOrigin, im.mimeType, im.bytes);
+          images.push({ image: blob, alt: im.alt, ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}) });
+        }
+        mediaEmbed = { $type: "app.bsky.embed.images", images };
       }
-      mediaEmbed = { $type: "app.bsky.embed.external", external };
-    } else if (embedType === "images") {
-      const images = [];
-      for (const im of validatedImages) {
-        const blob = await uploadSessionBlob(session, session.origin || siteOrigin, im.mimeType, im.bytes);
-        images.push({ image: blob, alt: im.alt, ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}) });
-      }
-      mediaEmbed = { $type: "app.bsky.embed.images", images };
-    }
 
-    const built = buildPostEmbed({ mediaEmbed, quoteRef });
-    finalEmbedKind = built.embedKind;
+      const built = buildPostEmbed({ mediaEmbed, quoteRef });
+      finalEmbedKind = built.embedKind;
 
-    const rootRecord = {
-      $type: "app.bsky.feed.post",
-      text: computedPosts[0].text,
-      ...(computedPosts[0].facets.length ? { facets: computedPosts[0].facets } : {}),
-      ...(built.embed ? { embed: built.embed } : {}),
-      createdAt: new Date().toISOString(),
-      langs: ["en"],
-    };
-
-    const root = await commitFeedPost(session, rootRecord, state);
-    threadUris = [root.uri];
-    let prev = root;
-    for (let i = 1; i < computedPosts.length; i += 1) {
-      const part = computedPosts[i];
-      const replyRec = {
+      const rootRecord = {
         $type: "app.bsky.feed.post",
-        text: part.text,
-        ...(part.facets.length ? { facets: part.facets } : {}),
-        reply: {
-          root: { uri: root.uri, cid: root.cid },
-          parent: { uri: prev.uri, cid: prev.cid },
-        },
+        text: computedPosts[0].text,
+        ...(computedPosts[0].facets.length ? { facets: computedPosts[0].facets } : {}),
+        ...(built.embed ? { embed: built.embed } : {}),
         createdAt: new Date().toISOString(),
         langs: ["en"],
       };
-      const nextRef = await commitFeedPost(session, replyRec, state);
-      threadUris.push(nextRef.uri);
-      prev = nextRef;
-    }
 
-    gates = await applyPostGates(session, root.uri, {
-      threadgate: gateMode,
-      disableQuotes: Boolean(disableQuotes),
-    });
+      const root = await commitFeedPost(session, rootRecord, state);
+      threadUris = [root.uri];
+      let prev = root;
+      for (let i = 1; i < computedPosts.length; i += 1) {
+        const part = computedPosts[i];
+        const replyRec = {
+          $type: "app.bsky.feed.post",
+          text: part.text,
+          ...(part.facets.length ? { facets: part.facets } : {}),
+          reply: {
+            root: { uri: root.uri, cid: root.cid },
+            parent: { uri: prev.uri, cid: prev.cid },
+          },
+          createdAt: new Date().toISOString(),
+          langs: ["en"],
+        };
+        const nextRef = await commitFeedPost(session, replyRec, state);
+        threadUris.push(nextRef.uri);
+        prev = nextRef;
+      }
 
-    result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri) };
-  } catch (err) {
-    const message = String(err?.message || err);
-    if (publishMayExist(state, err)) {
-      const note = threadUris.length
-        ? `the post is live but a later step failed: ${message}`
-        : `ambiguous publish failure; post may exist on Bluesky: ${message}`;
-      await markStuck(db, key, note, cleanText, stuckRoot(session, threadUris)).catch(() => {});
-      log("stuck-custom", { key, error: message });
-      return { ok: false, status: 502, error: note };
-    }
-    await markFailed(db, key, err, cleanText).catch(() => {});
-    log("failed-custom", { key, error: message });
-    return { ok: false, status: err?.status || 502, error: message };
-  }
-
-  try {
-    await markPosted(db, key, {
-      postText: cleanText,
-      linkUrl,
-      embedKind: finalEmbedKind,
-      uri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      meta: {
-        kind: "custom",
-        threadUris,
-        ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+      gates = await applyPostGates(session, root.uri, {
         threadgate: gateMode,
         disableQuotes: Boolean(disableQuotes),
+      });
+
+      result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri) };
+    } catch (err) {
+      const message = String(err?.message || err);
+      if (publishMayExist(state, err)) {
+        const note = threadUris.length
+          ? `the post is live but a later step failed: ${message}`
+          : `ambiguous publish failure; post may exist on Bluesky: ${message}`;
+        await markStuck(db, key, note, cleanText, stuckRoot(session, threadUris)).catch(() => {});
+        log("stuck-custom", { key, error: message });
+        return { ok: false, status: 502, error: note };
+      }
+      await markFailed(db, key, err, cleanText).catch(() => {});
+      log("failed-custom", { key, error: message });
+      return { ok: false, status: err?.status || 502, error: message };
+    }
+
+    try {
+      await markPosted(db, key, {
+        postText: cleanText,
+        linkUrl,
+        embedKind: finalEmbedKind,
+        uri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        meta: {
+          kind: "custom",
+          threadUris,
+          ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+          threadgate: gateMode,
+          disableQuotes: Boolean(disableQuotes),
+          ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+          ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        },
+      });
+    } catch (writeErr) {
+      const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
+      await markStuck(db, key, note, cleanText, result).catch(() => {});
+      return { ok: false, status: 502, error: note };
+    }
+
+    const crawl = await maybeRequestCrawl(session);
+    log("posted-custom", { key, atUri: result.uri, embedKind: finalEmbedKind, threadLength: threadUris.length });
+    return {
+      ok: true,
+      entry: {
+        href: key,
+        kind: "custom",
+        title: titleSummary,
+        atUri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        embedKind: finalEmbedKind,
+        threadUris,
         ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
         ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        text: cleanText,
+        facets,
       },
-    });
-  } catch (writeErr) {
-    const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
-    await markStuck(db, key, note, cleanText, result).catch(() => {});
-    return { ok: false, status: 502, error: note };
+      ...(crawl ? { crawl } : {}),
+    };
+  } finally {
+    disposePdsStub(session?.stub);
   }
-
-  const crawl = await maybeRequestCrawl(session);
-  log("posted-custom", { key, atUri: result.uri, embedKind: finalEmbedKind, threadLength: threadUris.length });
-  return {
-    ok: true,
-    entry: {
-      href: key,
-      kind: "custom",
-      title: titleSummary,
-      atUri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      embedKind: finalEmbedKind,
-      threadUris,
-      ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
-      ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
-      text: cleanText,
-      facets,
-    },
-    ...(crawl ? { crawl } : {}),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1947,100 +2064,104 @@ export async function deletePublishedPost(env, { origin, href, fetchFn } = {}) {
   }
 
   const session = await openSession(env, mode, { fetchFn });
-  let meta = {};
-  if (row.meta_json) {
-    try {
-      meta = JSON.parse(row.meta_json) || {};
-    } catch {
-      meta = {};
+  try {
+    let meta = {};
+    if (row.meta_json) {
+      try {
+        meta = JSON.parse(row.meta_json) || {};
+      } catch {
+        meta = {};
+      }
     }
-  }
 
-  const targetUris = [];
-  const seen = new Set();
-  const pushUri = (u) => {
-    if (typeof u === "string" && u.startsWith("at://") && !seen.has(u)) {
-      seen.add(u);
-      targetUris.push(u);
-    }
-  };
-  pushUri(meta.threadgateUri);
-  pushUri(meta.postgateUri);
-  const threadList = Array.isArray(meta.threadUris) ? [...meta.threadUris].reverse() : [];
-  for (const u of threadList) pushUri(u);
-  pushUri(row.at_uri);
-
-  const parsedTargets = targetUris.map((u) => ({ uri: u, parts: parseAtUriParts(u) })).filter((t) => t.parts);
-  if (!parsedTargets.length) {
-    return { ok: false, status: 400, error: `Malformed at_uri: ${row.at_uri}` };
-  }
-  const ownerMismatch = parsedTargets.find((t) => t.parts.did !== session.did);
-  if (ownerMismatch) {
-    return {
-      ok: false,
-      status: 409,
-      error: `Record belongs to ${ownerMismatch.parts.did}, but active publisher is ${session.did}`,
+    const targetUris = [];
+    const seen = new Set();
+    const pushUri = (u) => {
+      if (typeof u === "string" && u.startsWith("at://") && !seen.has(u)) {
+        seen.add(u);
+        targetUris.push(u);
+      }
     };
-  }
+    pushUri(meta.threadgateUri);
+    pushUri(meta.postgateUri);
+    const threadList = Array.isArray(meta.threadUris) ? [...meta.threadUris].reverse() : [];
+    for (const u of threadList) pushUri(u);
+    pushUri(row.at_uri);
 
-  const deletedUris = [];
-  if (session.mode === SELF_HOSTED) {
-    const ops = [];
-    for (const t of parsedTargets) {
-      const exists = await session.stub.getRecordInfo(siteOrigin, t.parts.collection, t.parts.rkey);
-      if (exists?.uri) {
-        ops.push({ action: "delete", collection: t.parts.collection, rkey: t.parts.rkey });
-        deletedUris.push(t.uri);
-      }
+    const parsedTargets = targetUris.map((u) => ({ uri: u, parts: parseAtUriParts(u) })).filter((t) => t.parts);
+    if (!parsedTargets.length) {
+      return { ok: false, status: 400, error: `Malformed at_uri: ${row.at_uri}` };
     }
-    if (ops.length) {
-      await session.stub.commitOps(siteOrigin, ops);
+    const ownerMismatch = parsedTargets.find((t) => t.parts.did !== session.did);
+    if (ownerMismatch) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Record belongs to ${ownerMismatch.parts.did}, but active publisher is ${session.did}`,
+      };
     }
-  } else {
-    for (const t of parsedTargets) {
-      const res = await session.fetch("/xrpc/com.atproto.repo.deleteRecord", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ repo: session.did, collection: t.parts.collection, rkey: t.parts.rkey }),
-      });
-      if (res.ok || res.status === 404) {
-        deletedUris.push(t.uri);
-        continue;
-      }
-      const errBody = await res.clone().json().catch(() => null);
-      if (res.status === 400 && /not\s*found/i.test(String(errBody?.error || errBody?.message || ""))) {
-        deletedUris.push(t.uri);
-        continue;
-      }
-      throw await xrpcError(res, "deleteRecord");
-    }
-  }
 
-  const now = Date.now();
-  await db
-    .prepare("UPDATE bluesky_posts SET status = 'deleted', error = NULL, updated_at = ? WHERE href = ?")
-    .bind(now, row.href)
-    .run();
-
-  await invalidateThreadCache(db, row.href);
-  if (row.href.startsWith("/")) {
-    try {
-      const catalog = await loadCatalog(env, siteOrigin);
-      const item = findCatalogItem(catalog, row.href);
-      if (item) {
-        const docRow = await db.prepare("SELECT href FROM standard_documents WHERE href = ?").bind(row.href).first().catch(() => null);
-        if (docRow) {
-          await syncStandardDocument(env, { origin: siteOrigin, item, bskyPostRef: null, force: true });
+    const deletedUris = [];
+    if (session.mode === SELF_HOSTED) {
+      const ops = [];
+      for (const t of parsedTargets) {
+        const exists = await session.stub.getRecordInfo(siteOrigin, t.parts.collection, t.parts.rkey);
+        if (exists?.uri) {
+          ops.push({ action: "delete", collection: t.parts.collection, rkey: t.parts.rkey });
+          deletedUris.push(t.uri);
         }
       }
-    } catch {
-      // Best-effort Standard.site ref cleanup.
+      if (ops.length) {
+        await session.stub.commitOps(siteOrigin, ops);
+      }
+    } else {
+      for (const t of parsedTargets) {
+        const res = await session.fetch("/xrpc/com.atproto.repo.deleteRecord", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ repo: session.did, collection: t.parts.collection, rkey: t.parts.rkey }),
+        });
+        if (res.ok || res.status === 404) {
+          deletedUris.push(t.uri);
+          continue;
+        }
+        const errBody = await res.clone().json().catch(() => null);
+        if (res.status === 400 && /not\s*found/i.test(String(errBody?.error || errBody?.message || ""))) {
+          deletedUris.push(t.uri);
+          continue;
+        }
+        throw await xrpcError(res, "deleteRecord");
+      }
     }
-  }
 
-  const crawl = await maybeRequestCrawl(session);
-  log("deleted-post", { href: row.href, deletedUris });
-  return { ok: true, href: row.href, deletedUris, ...(crawl ? { crawl } : {}) };
+    const now = Date.now();
+    await db
+      .prepare("UPDATE bluesky_posts SET status = 'deleted', error = NULL, updated_at = ? WHERE href = ?")
+      .bind(now, row.href)
+      .run();
+
+    await invalidateThreadCache(db, row.href);
+    if (row.href.startsWith("/")) {
+      try {
+        const catalog = await loadCatalog(env, siteOrigin);
+        const item = findCatalogItem(catalog, row.href);
+        if (item) {
+          const docRow = await db.prepare("SELECT href FROM standard_documents WHERE href = ?").bind(row.href).first().catch(() => null);
+          if (docRow) {
+            await syncStandardDocument(env, { origin: siteOrigin, item, bskyPostRef: null, force: true });
+          }
+        }
+      } catch {
+        // Best-effort Standard.site ref cleanup.
+      }
+    }
+
+    const crawl = await maybeRequestCrawl(session);
+    log("deleted-post", { href: row.href, deletedUris });
+    return { ok: true, href: row.href, deletedUris, ...(crawl ? { crawl } : {}) };
+  } finally {
+    disposePdsStub(session?.stub);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2218,6 +2339,8 @@ export async function getBlueskyStatus(env, origin) {
       selfHosted = { available: true, ...(await stub.getIdentity(siteOrigin)) };
     } catch (err) {
       selfHosted = { available: false, error: String(err?.message || err) };
+    } finally {
+      disposePdsStub(stub);
     }
   }
   const mode = oauth.connected ? "oauth" : !wantsExternal(env) && selfHosted?.available ? SELF_HOSTED : "";

@@ -127,3 +127,88 @@ test("middleware WebSocket bypass still returns a healthy upgrade response untou
   });
   assert.equal(res, passthrough);
 });
+
+
+test("xrpc disposes the PDS stub only after a streamed response drains or is cancelled (gh#199)", async () => {
+  let disposed = 0;
+  let controller;
+  let cancelled = false;
+  const stub = {
+    dispose: () => {
+      disposed += 1;
+    },
+    fetch: async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            controller = c;
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+  };
+  const env = { ATPROTO_PDS: { getByName: () => stub } };
+
+  const res = await onXrpcRoute({ request: new Request(`${ORIGIN}/xrpc/com.atproto.repo.listRecords`), env });
+  assert.equal(res.status, 200);
+  assert.equal(disposed, 0, "dispose must wait until the response body is consumed");
+  controller.enqueue(new TextEncoder().encode('{"ok":'));
+  controller.enqueue(new TextEncoder().encode("true}"));
+  controller.close();
+  assert.equal(await res.text(), '{"ok":true}');
+  assert.equal(disposed, 1);
+
+  disposed = 0;
+  cancelled = false;
+  controller = undefined;
+  const cancelledRes = await onXrpcRoute({ request: new Request(`${ORIGIN}/xrpc/com.atproto.repo.listRecords`), env });
+  await cancelledRes.body.cancel("client went away");
+  assert.equal(disposed, 1, "a cancelled response must still release the stub");
+  assert.equal(cancelled, true);
+
+  disposed = 0;
+  const failing = {
+    ATPROTO_PDS: {
+      getByName: () => ({
+        dispose: () => {
+          disposed += 1;
+        },
+        fetch: async () => {
+          throw new Error("Durable Object instance is no longer active.");
+        },
+      }),
+    },
+  };
+  const failed = await onXrpcRoute({ request: new Request(`${ORIGIN}/xrpc/_health`), env: failing });
+  assert.equal(failed.status, 503);
+  assert.equal(disposed, 1, "a rejected stub fetch must still dispose the stub");
+});
+
+test("xrpc keeps the PDS stub alive for a WebSocket upgrade and disposes it on close (gh#199)", async () => {
+  let disposed = 0;
+  const listeners = {};
+  const wsMock = {
+    status: 101,
+    webSocket: {
+      addEventListener: (name, fn) => {
+        listeners[name] = fn;
+      },
+    },
+    headers: new Headers(),
+  };
+  const stub = {
+    dispose: () => {
+      disposed += 1;
+    },
+    fetch: async () => wsMock,
+  };
+  const env = { ATPROTO_PDS: { getByName: () => stub } };
+  const res = await onXrpcRoute({ request: new Request(SUBSCRIBE, WS), env });
+  assert.equal(res, wsMock);
+  assert.equal(disposed, 0, "the stub must stay alive while the WebSocket is open");
+  listeners.close();
+  assert.equal(disposed, 1);
+});

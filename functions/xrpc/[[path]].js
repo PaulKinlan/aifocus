@@ -1,5 +1,5 @@
 import { applySecurityHeaders } from "../_lib/headers.js";
-import { pdsStub } from "../_lib/bluesky.js";
+import { disposePdsStub, disposePdsStubWhenResponseEnds, pdsStub } from "../_lib/bluesky.js";
 import { record, redact, routeOf } from "../_lib/telemetry.js";
 
 const isUpgrade = (request) => (request.headers.get("upgrade") || "").toLowerCase() === "websocket";
@@ -51,8 +51,9 @@ export async function onRequest({ request, env }) {
   try {
     res = await stub.fetch(request);
   } catch (err) {
+    disposePdsStub(stub);
     return pdsUnavailable(request, new URL(request.url), env, err);
   }
-  if (res.status === 101 || res.webSocket) return res;
-  return applySecurityHeaders(res);
+  if (res.status === 101 || res.webSocket) return disposePdsStubWhenResponseEnds(stub, res);
+  return disposePdsStubWhenResponseEnds(stub, applySecurityHeaders(res));
 }
