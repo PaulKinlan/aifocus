@@ -690,6 +690,123 @@ test("workers/git still disposes the stub when token revocation throws synchrono
   assert.deepEqual(stream.events.at(-1), ["dispose"]);
 });
 
+test("workers/git releases the stub through Symbol.dispose, the native stub disposer (gh#198 round 2)", async () => {
+  // Real Workers RPC stubs only implement Symbol.dispose() — a named
+  // dispose() would be forwarded to the receiver as an ordinary RPC call.
+  // This mock models that shape: NO named dispose.
+  const makeRepo = () => {
+    const events = [];
+    const repo = {
+      async info() {
+        return { remote: "https://artifacts.example/aifocus" };
+      },
+      async createToken(scope, ttl) {
+        events.push(["token", scope, ttl]);
+        return { id: `tok-${scope}`, plaintext: `plain-${scope}?expires=1` };
+      },
+      async revokeToken(id) {
+        events.push(["revoke", id]);
+      },
+      [Symbol.dispose]() {
+        events.push(["symbol-dispose"]);
+      },
+    };
+    return { repo, events };
+  };
+  const envFor = (repo) => ({
+    REPO_NAME: "aifocus",
+    GIT_PUSH_PASSWORD: "push-pass",
+    ARTIFACTS: {
+      async get() {
+        return repo;
+      },
+    },
+  });
+  const okFetch = async () =>
+    new Response("git-ok", {
+      status: 200,
+      headers: { "Content-Type": "application/x-git-upload-pack-result" },
+    });
+
+  // Buffered read.
+  const refs = makeRepo();
+  const refsRes = await handleGitRequest(
+    new Request("https://aifoc.us/_fabric/git/info/refs?service=git-upload-pack"),
+    envFor(refs.repo),
+    { fetchImpl: okFetch },
+  );
+  assert.equal(refsRes.status, 200);
+  assert.equal(await refsRes.text(), "git-ok");
+  assert.deepEqual(refs.events.at(-1), ["symbol-dispose"]);
+
+  // Buffered write.
+  const push = makeRepo();
+  const pushRes = await handleGitRequest(
+    new Request("https://aifoc.us/_fabric/git/git-receive-pack", {
+      method: "POST",
+      headers: { Authorization: `Basic ${btoa("admin:push-pass")}` },
+      body: "pushdata",
+    }),
+    envFor(push.repo),
+    { fetchImpl: okFetch },
+  );
+  assert.equal(pushRes.status, 200);
+  assert.equal(await pushRes.text(), "git-ok");
+  assert.deepEqual(push.events.at(-1), ["symbol-dispose"]);
+
+  // Streaming clone: released only after the body drains.
+  const stream = makeRepo();
+  const waitUntil = [];
+  const streamRes = await handleGitRequest(
+    new Request("https://aifoc.us/_fabric/git/git-upload-pack", {
+      method: "POST",
+      body: "pack",
+    }),
+    envFor(stream.repo),
+    { fetchImpl: okFetch, ctx: { waitUntil: (p) => waitUntil.push(p) } },
+  );
+  assert.equal(streamRes.status, 200);
+  assert.deepEqual(
+    stream.events.filter(([kind]) => kind === "symbol-dispose" || kind === "revoke"),
+    [],
+  );
+  assert.equal(await streamRes.text(), "git-ok");
+  await Promise.all(waitUntil);
+  assert.deepEqual(stream.events.at(-2), ["revoke", "tok-read"]);
+  assert.deepEqual(stream.events.at(-1), ["symbol-dispose"]);
+
+  // info() error.
+  const brokenInfo = makeRepo();
+  brokenInfo.repo.info = async () => {
+    throw new Error("info failed");
+  };
+  await assert.rejects(
+    handleGitRequest(
+      new Request("https://aifoc.us/_fabric/git/info/refs?service=git-upload-pack"),
+      envFor(brokenInfo.repo),
+      { fetchImpl: okFetch },
+    ),
+    /info failed/,
+  );
+  assert.deepEqual(brokenInfo.events, [["symbol-dispose"]]);
+
+  // Upstream fetch error.
+  const brokenFetch = makeRepo();
+  await assert.rejects(
+    handleGitRequest(
+      new Request("https://aifoc.us/_fabric/git/info/refs?service=git-upload-pack"),
+      envFor(brokenFetch.repo),
+      {
+        fetchImpl: async () => {
+          throw new Error("upstream down");
+        },
+      },
+    ),
+    /upstream down/,
+  );
+  assert.deepEqual(brokenFetch.events.at(-1), ["symbol-dispose"]);
+});
+
 test("/_fabric advertises git when FABRIC_GIT is bound and proxies /_fabric/git/*", async () => {
   const assets = makeDraftAssets();
   const unboundDiscovery = await onRequest({
