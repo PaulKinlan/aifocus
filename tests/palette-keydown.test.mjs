@@ -134,6 +134,9 @@ class FakeDocument extends FakeElement {
 // Import a fresh module per test (module-level state holds the built dialog)
 // with the browser globals the module expects, and run initPalette() so the
 // document-level keydown listener is registered on the fake document.
+// Run boot(t) at most once per test: cleanup restores whatever descriptor each
+// global had when boot ran, so a second boot in the same test would record the
+// first boot's mocks as the originals and reinstall them after cleanup.
 const boot = async (t) => {
   const document = new FakeDocument();
   const globals = {
@@ -181,8 +184,10 @@ test("a keyless keydown leaves the palette closed", async (t) => {
 });
 
 test("Ctrl/Cmd+K still opens the palette and keeps preventDefault", async (t) => {
+  const { keydown, opened } = await boot(t);
+  // Both modifier cases share one palette session; reopening an open palette
+  // hits the early-return focus path, which is the shipped behavior too.
   for (const extra of [{ metaKey: true }, { ctrlKey: true }]) {
-    const { keydown, opened } = await boot(t);
     let prevented = false;
     keydown({ type: "keydown", key: "k", preventDefault: () => { prevented = true; }, ...extra });
     assert.equal(prevented, true, `${JSON.stringify(extra)}: shortcut consumed`);
