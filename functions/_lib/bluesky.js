@@ -28,6 +28,7 @@ import { decodeTid, deterministicDocTid, isValidTid, nextTid } from "./atproto-t
 import { decodeEntities } from "./html.js";
 import { serveCard } from "./og.js";
 import { normalizePostPath } from "./reader.js";
+import { disposeRpcStub } from "./rpc-dispose.js";
 
 export const SELF_HOSTED = "self-hosted-pds";
 export const PDS_OBJECT_NAME = "primary";
@@ -257,14 +258,23 @@ export function pdsStub(env = {}) {
   return null;
 }
 
-// Release an ATProto PDS RPC stub. Best-effort so plain test mocks and
-// already-disposed stubs never turn a completed operation into an error.
+// True when the ATPROTO_PDS Durable Object binding is present and usable —
+// the same signal as pdsStub(env) truthiness, but without allocating an RPC
+// stub. authMode and the quote resolver only need to know that the PDS is
+// bound, and a stub dropped without dispose() makes the runtime log
+// "An RPC stub was not disposed properly" (gh#189).
+export function hasPdsBinding(env = {}) {
+  const binding = env?.ATPROTO_PDS;
+  if (!binding) return false;
+  return typeof binding.getByName === "function" ||
+    (typeof binding.idFromName === "function" && typeof binding.get === "function");
+}
+
+// Release an ATProto PDS RPC stub. disposeRpcStub prefers Symbol.dispose()
+// (the documented Workers RPC lifecycle hook that `using` compiles to) and
+// falls back to a named dispose() for plain test mocks.
 export function disposePdsStub(stub) {
-  try {
-    stub?.dispose?.();
-  } catch {
-    // Disposal is cleanup; the operation result is already decided.
-  }
+  disposeRpcStub(stub);
 }
 
 // Keep a PDS stub alive until a passthrough response has been fully consumed
@@ -363,7 +373,7 @@ export async function authMode(env = {}) {
       }
     }
   }
-  return !wantsExternal(env) && pdsStub(env) ? SELF_HOSTED : "";
+  return !wantsExternal(env) && hasPdsBinding(env) ? SELF_HOSTED : "";
 }
 
 export async function openSelfHostedSession(env) {
@@ -824,7 +834,7 @@ export async function resolveQuoteRef(rawInput, { env = {}, origin, session, fet
   } else {
     const siteHost = new URL(siteOrigin).hostname.toLowerCase();
     const cleanActor = actor.toLowerCase().replace(/^@/, "");
-    if (cleanActor === siteHost && pdsStub(env)) {
+    if (cleanActor === siteHost && hasPdsBinding(env)) {
       did = `did:web:${siteHost}`;
     } else {
       const handle = normalizeHandle(actor);

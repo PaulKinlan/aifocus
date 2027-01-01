@@ -8,6 +8,7 @@
 
 import { firstLineTitle } from "./security.js";
 import { applyChanges, isSafeGithubPrPath } from "./source.js";
+import { disposeRpcStub } from "../rpc-dispose.js";
 
 const DEFAULT_REPO = "aifocus";
 const DEFAULT_BRANCH = "main";
@@ -315,7 +316,29 @@ export async function commitPrToArtifacts(
     }
   }
 
+  // env.ARTIFACTS.get() hands back an RPC stub. Every use below is awaited to
+  // completion before returning (no streaming bodies), so dispose the stub on
+  // the way out: dropping it without dispose() makes the runtime log
+  // "An RPC stub was not disposed properly" (gh#189).
   const repo = await env.ARTIFACTS.get(repoName);
+  try {
+    return await pushPrChangesThroughArtifacts(repo, {
+      pr,
+      repoName,
+      branch,
+      changes,
+      commitMessage,
+      fetchImpl,
+    });
+  } finally {
+    disposeRpcStub(repo);
+  }
+}
+
+async function pushPrChangesThroughArtifacts(
+  repo,
+  { pr, repoName, branch, changes, commitMessage, fetchImpl },
+) {
   const log = await repo.log({ ref: branch, limit: 1 });
   const headSha = log?.[0]?.hash;
   if (!headSha || !/^[0-9a-f]{40}$/.test(headSha)) {

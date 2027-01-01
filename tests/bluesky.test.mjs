@@ -31,12 +31,14 @@ import {
   composeEssayPost,
   deletePublishedPost,
   getBlueskyStatus,
+  hasPdsBinding,
   loadLabs,
   publishCustomPost,
   publishEssay,
   authMode,
   openSelfHostedSession,
   recoverStuckPosts,
+  SELF_HOSTED,
   resolveQuoteRef,
   seedBlueskyBaseline,
   setEssaySkipped,
@@ -1876,9 +1878,8 @@ test("flow-owned PDS session stubs dispose after publish, delete and recovery (g
   const recovered = await recoverStuckPosts(env);
   assert.deepEqual(recovered.released, ["/slice-for-agents/"]);
 
-  const used = trackers.filter((t) => t.called);
-  assert.ok(used.length > 0);
-  for (const t of used) assert.equal(t.disposed, 1, "a PDS stub that served a session call was not disposed");
+  assert.ok(trackers.length > 0);
+  for (const t of trackers) assert.equal(t.disposed, 1, "an allocated session PDS stub was not disposed");
 
   // A failed getIdentity during session open must still release the stub it allocated.
   let failedDisposed = 0;
@@ -1912,8 +1913,9 @@ test("admin PDS routes dispose their stub and binding checks do not allocate unu
     const auth = { "Cf-Access-Jwt-Assertion": jwt };
     const pending = (start) => trackers.slice(start);
     const assertAllDisposed = (start, label) => {
-      const used = pending(start).filter((t) => t.called);
-      for (const t of used) assert.equal(t.disposed, 1, `${label}: an allocated PDS stub was not disposed`);
+      const allocated = pending(start);
+      assert.ok(allocated.length > 0, `${label}: expected a PDS stub to be allocated`);
+      for (const t of allocated) assert.equal(t.disposed, 1, `${label}: an allocated PDS stub was not disposed`);
     };
 
     // Routes that do not need a PDS stub must not allocate one.
@@ -2053,4 +2055,69 @@ test("public passthrough routes dispose the PDS stub after consumption, cancel o
   const overrideRes = await onAtprotoDid({ request: new Request(`${ORIGIN}/.well-known/atproto-did`), env: overrideBindingEnv });
   assert.equal(await overrideRes.text(), "did:plc:abcdefghijklmnopqrstuvwx");
   assert.equal(minted, 0, "the override path must not allocate a PDS stub");
+});
+
+test("PDS stub cleanup prefers Symbol.dispose and keeps the named dispose fallback (gh#199)", async () => {
+  const { env: baseEnv } = makeEnv();
+  const identity = { did: "did:web:aifoc.us", handle: "aifoc.us", pdsUrl: ORIGIN };
+
+  let symbolDisposed = 0;
+  let namedDisposed = 0;
+  const realShapeStub = {
+    async getIdentity() {
+      return identity;
+    },
+    [Symbol.dispose]() {
+      symbolDisposed += 1;
+    },
+    dispose() {
+      namedDisposed += 1;
+    },
+  };
+  const realEnv = { ...baseEnv, ATPROTO_PDS: { getByName: () => realShapeStub } };
+  const status = await getBlueskyStatus(realEnv, ORIGIN);
+  assert.equal(status.configured, true);
+  assert.equal(symbolDisposed, 1, "the documented Symbol.dispose hook must release a real RPC stub");
+  assert.equal(namedDisposed, 0, "the named fallback must not run when Symbol.dispose exists");
+
+  let namedOnlyDisposed = 0;
+  const namedOnlyStub = {
+    async getIdentity() {
+      return identity;
+    },
+    dispose() {
+      namedOnlyDisposed += 1;
+    },
+  };
+  const namedEnv = { ...baseEnv, ATPROTO_PDS: { getByName: () => namedOnlyStub } };
+  const namedStatus = await getBlueskyStatus(namedEnv, ORIGIN);
+  assert.equal(namedStatus.configured, true);
+  assert.equal(namedOnlyDisposed, 1, "plain test doubles implementing only dispose() still release");
+});
+
+test("authMode and the quote resolver detect the PDS binding without allocating an RPC stub (gh#189)", async () => {
+  const touches = [];
+  const unusedStub = { fetch: async () => { throw new Error("PDS stub must not be allocated for a binding check"); } };
+  const binding = {
+    getByName: (name) => {
+      touches.push(`getByName:${name}`);
+      return unusedStub;
+    },
+    idFromName: (name) => {
+      touches.push(`idFromName:${name}`);
+      return {};
+    },
+    get: () => {
+      touches.push("get");
+      return unusedStub;
+    },
+  };
+
+  assert.equal(await authMode({ ATPROTO_PDS: binding }), SELF_HOSTED);
+  assert.deepEqual(touches, [], "authMode must inspect the binding shape, not allocate a stub");
+
+  assert.equal(await authMode({}), "");
+  assert.equal(await authMode({ ATPROTO_PDS: { idFromName: () => ({}) } }), "");
+  assert.equal(hasPdsBinding({ ATPROTO_PDS: binding }), true);
+  assert.equal(hasPdsBinding({}), false);
 });

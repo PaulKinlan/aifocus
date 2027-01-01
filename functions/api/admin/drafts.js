@@ -13,6 +13,7 @@ import { mutateFabricPr } from "../../_lib/fabric/admin.js";
 import { applyChanges, loadManifest, loadSourceText } from "../../_lib/fabric/source.js";
 import { readBoundedBytes } from "../../_lib/read-bounded.js";
 import { isSameOrigin, json } from "../../_lib/reader.js";
+import { disposeRpcStub } from "../../_lib/rpc-dispose.js";
 
 const MAX_BODY_BYTES = 512 * 1024;
 const POST_DRAFT_RE = /^content\/posts\/[a-zA-Z0-9._-]+\.md$/;
@@ -177,25 +178,53 @@ function sortNewest(a, b) {
 
 async function openArtifactsRepo(env, repoName = "aifocus") {
   if (!env?.ARTIFACTS || typeof env.ARTIFACTS.get !== "function") return null;
+  let repo = null;
+  let owned = false;
   try {
-    const repo = await env.ARTIFACTS.get(repoName);
+    repo = await env.ARTIFACTS.get(repoName);
     const log = await repo.log({ ref: "main", limit: 1 });
     const headSha = log?.[0]?.hash;
     if (!headSha || !/^[0-9a-f]{40}$/.test(headSha)) return null;
+    owned = true;
     return { repo, headSha };
   } catch {
     return null;
+  } finally {
+    // A failed open (log throws, or no valid HEAD) must still release the
+    // stub this call minted; a successful open transfers ownership to the
+    // withArtifactsRepo caller, which disposes it (gh#189).
+    if (!owned) disposeRpcStub(repo);
+  }
+}
+
+// env.ARTIFACTS.get() returns an RPC stub. Dropping it without releasing it
+// makes the runtime log "An RPC stub was not disposed properly" (gh#189), so
+// run `fn` with the { repo, headSha } handle (or null) and dispose the stub
+// afterwards, on every exit path.
+async function withArtifactsRepo(env, fn) {
+  const art = await openArtifactsRepo(env);
+  try {
+    return await fn(art);
+  } finally {
+    disposeRpcStub(art?.repo);
   }
 }
 
 async function readLivePostSource(env, origin, manifest, repoPath, art = null) {
   const live = art ?? (await openArtifactsRepo(env));
+  // A handle this call opened itself must not outlive the call (gh#189);
+  // shared handles are disposed by the withArtifactsRepo caller.
+  const ownLive = live !== null && live !== art;
   if (live) {
     try {
       const blob = await live.repo.readFile({ ref: live.headSha, path: repoPath });
       if (blob) return await blob.text();
     } catch {
       // Fall through to static manifest snapshot.
+    } finally {
+      if (ownLive) {
+        disposeRpcStub(live.repo);
+      }
     }
   }
   return manifest ? loadSourceText(env, origin, manifest, repoPath) : null;
@@ -233,7 +262,17 @@ async function checkDraftBuilt(env, origin, builtDrafts, pathUrl) {
 }
 
 async function createAndOpenPr({ db, env, origin, actor, manifest, changes, note, fetchImpl }) {
+  // The Artifacts handle this function opens itself is disposed before it
+  // returns (gh#189); see withArtifactsRepo for why.
   const art = await openArtifactsRepo(env);
+  try {
+    return await createAndOpenPrWithArt({ db, env, origin, actor, manifest, changes, note, fetchImpl, art });
+  } finally {
+    disposeRpcStub(art?.repo);
+  }
+}
+
+async function createAndOpenPrWithArt({ db, env, origin, actor, manifest, changes, note, fetchImpl, art }) {
   const liveFiles = { ...(manifest?.files || {}) };
   const loadFile = async (p) => {
     const text = await readLivePostSource(env, origin, manifest, p, art);
@@ -298,82 +337,82 @@ export async function onRequestGet({ request, env }) {
   if (!manifest && !env?.ARTIFACTS) return json({ error: "Fabric manifest unavailable" }, 503);
 
   const builtDrafts = await loadDraftPaths(env, origin);
-  const art = await openArtifactsRepo(env);
-
-  // Single-draft mode: GET /api/admin/drafts?path=content/posts/<file>.md
-  const requestedPath = url.searchParams.get("path");
-  if (requestedPath !== null) {
-    const repoPath = String(requestedPath).trim();
-    if (!POST_DRAFT_RE.test(repoPath) || repoPath.endsWith("/_index.md")) {
-      return json({ error: "Invalid draft path" }, 400);
-    }
-    const source = await readLivePostSource(env, origin, manifest, repoPath, art);
-    if (source === null) return json({ error: "Draft not found" }, 404);
-    const fm = parseFrontmatter(source);
-    const { body } = splitFrontmatter(source);
-    const filename = repoPath.split("/").at(-1);
-    const slug = draftSlugFrom(fm, filename);
-    const pathUrl = `/${slug}/`;
-    const built = await checkDraftBuilt(env, origin, builtDrafts, pathUrl);
-    return json({
-      path: repoPath,
-      filename,
-      slug,
-      frontmatter: {
-        title: fm.title || filename.replace(/\.md$/i, ""),
+  return withArtifactsRepo(env, async (art) => {
+    // Single-draft mode: GET /api/admin/drafts?path=content/posts/<file>.md
+    const requestedPath = url.searchParams.get("path");
+    if (requestedPath !== null) {
+      const repoPath = String(requestedPath).trim();
+      if (!POST_DRAFT_RE.test(repoPath) || repoPath.endsWith("/_index.md")) {
+        return json({ error: "Invalid draft path" }, 400);
+      }
+      const source = await readLivePostSource(env, origin, manifest, repoPath, art);
+      if (source === null) return json({ error: "Draft not found" }, 404);
+      const fm = parseFrontmatter(source);
+      const { body } = splitFrontmatter(source);
+      const filename = repoPath.split("/").at(-1);
+      const slug = draftSlugFrom(fm, filename);
+      const pathUrl = `/${slug}/`;
+      const built = await checkDraftBuilt(env, origin, builtDrafts, pathUrl);
+      return json({
+        path: repoPath,
+        filename,
         slug,
+        frontmatter: {
+          title: fm.title || filename.replace(/\.md$/i, ""),
+          slug,
+          description: fm.description || "",
+          date: fm.date || "",
+          draft: String(fm.draft || "").toLowerCase() === "true",
+          unlisted: String(fm.unlisted || "").toLowerCase() === "true",
+        },
+        body: body.replace(/^\r?\n/, ""),
+        source,
+        built,
+        pathUrl,
+        url: `${origin}${pathUrl}`,
+        markdownUrl: `${pathUrl}index.md`,
+        suggestUrl: `${pathUrl}api/suggest`,
+        gitConfigured: Boolean(env?.ARTIFACTS),
+      });
+    }
+
+    // List mode: return all draft: true / unlisted posts.
+    const postPaths = await listPostPaths(env, manifest, art);
+    const drafts = [];
+    for (const repoPath of postPaths) {
+      const source = await readLivePostSource(env, origin, manifest, repoPath, art);
+      if (source === null) continue;
+      const fm = parseFrontmatter(source);
+      const isDraft = String(fm.draft || "").toLowerCase() === "true";
+      const isUnlisted = String(fm.unlisted || "").toLowerCase() === "true";
+      if (!isDraft && !isUnlisted) continue;
+
+      const filename = repoPath.split("/").at(-1);
+      const slug = draftSlugFrom(fm, filename);
+      const pathUrl = `/${slug}/`;
+      const built = await checkDraftBuilt(env, origin, builtDrafts, pathUrl);
+      drafts.push({
+        path: repoPath,
+        filename,
+        slug,
+        title: fm.title || filename.replace(/\.md$/i, ""),
         description: fm.description || "",
-        date: fm.date || "",
-        draft: String(fm.draft || "").toLowerCase() === "true",
-        unlisted: String(fm.unlisted || "").toLowerCase() === "true",
-      },
-      body: body.replace(/^\r?\n/, ""),
-      source,
-      built,
-      pathUrl,
-      url: `${origin}${pathUrl}`,
-      markdownUrl: `${pathUrl}index.md`,
-      suggestUrl: `${pathUrl}api/suggest`,
+        date: String(fm.date || "").slice(0, 10),
+        built,
+        pathUrl,
+        url: `${origin}${pathUrl}`,
+        markdownUrl: `${pathUrl}index.md`,
+        suggestUrl: `${pathUrl}api/suggest`,
+      });
+    }
+
+    drafts.sort(sortNewest);
+
+    return json({
+      moderator: who.email,
       gitConfigured: Boolean(env?.ARTIFACTS),
+      drafts,
     });
-  }
-
-  // List mode: return all draft: true / unlisted posts.
-  const postPaths = await listPostPaths(env, manifest, art);
-  const drafts = [];
-  for (const repoPath of postPaths) {
-    const source = await readLivePostSource(env, origin, manifest, repoPath, art);
-    if (source === null) continue;
-    const fm = parseFrontmatter(source);
-    const isDraft = String(fm.draft || "").toLowerCase() === "true";
-    const isUnlisted = String(fm.unlisted || "").toLowerCase() === "true";
-    if (!isDraft && !isUnlisted) continue;
-
-    const filename = repoPath.split("/").at(-1);
-    const slug = draftSlugFrom(fm, filename);
-    const pathUrl = `/${slug}/`;
-    const built = await checkDraftBuilt(env, origin, builtDrafts, pathUrl);
-    drafts.push({
-      path: repoPath,
-      filename,
-      slug,
-      title: fm.title || filename.replace(/\.md$/i, ""),
-      description: fm.description || "",
-      date: String(fm.date || "").slice(0, 10),
-      built,
-      pathUrl,
-      url: `${origin}${pathUrl}`,
-      markdownUrl: `${pathUrl}index.md`,
-      suggestUrl: `${pathUrl}api/suggest`,
-    });
-  }
-
-  drafts.sort(sortNewest);
-
-  return json({
-    moderator: who.email,
-    gitConfigured: Boolean(env?.ARTIFACTS),
-    drafts,
   });
 }
 
@@ -408,169 +447,172 @@ export async function handleDraftsPost({ request, env, fetchImpl = fetch }) {
     const slug = rawSlug ? toSlug(rawSlug, "") : toSlug(title, "");
     if (!SLUG_RE.test(slug)) return json({ error: "Invalid slug" }, 400);
     const targetPath = `content/posts/${slug}.md`;
-    const art = await openArtifactsRepo(env);
-    const existing = await readLivePostSource(env, origin, manifest, targetPath, art);
-    if (existing !== null) {
-      return json({ error: `Post already exists at ${targetPath}` }, 409);
-    }
-    const description = String(input?.description ?? "").trim();
-    const rawDate = String(input?.date ?? "").trim();
-    const dateVal = rawDate || new Date().toISOString();
-    const rawBody = String(input?.body ?? "").replace(/\r\n?/g, "\n");
-    const bodyText = rawBody.trim() ? (rawBody.endsWith("\n") ? rawBody : `${rawBody}\n`) : "Draft notes go here.\n";
-    const content = [
-      "---",
-      `title: ${yamlString(title)}`,
-      `slug: ${yamlString(slug)}`,
-      `description: ${yamlString(description)}`,
-      `date: ${dateVal}`,
-      "draft: true",
-      'authors: ["paulkinlan"]',
-      "---",
-      "",
-      bodyText,
-    ].join("\n");
+    return withArtifactsRepo(env, async (art) => {
+      const existing = await readLivePostSource(env, origin, manifest, targetPath, art);
+      if (existing !== null) {
+        return json({ error: `Post already exists at ${targetPath}` }, 409);
+      }
+      const description = String(input?.description ?? "").trim();
+      const rawDate = String(input?.date ?? "").trim();
+      const dateVal = rawDate || new Date().toISOString();
+      const rawBody = String(input?.body ?? "").replace(/\r\n?/g, "\n");
+      const bodyText = rawBody.trim() ? (rawBody.endsWith("\n") ? rawBody : `${rawBody}\n`) : "Draft notes go here.\n";
+      const content = [
+        "---",
+        `title: ${yamlString(title)}`,
+        `slug: ${yamlString(slug)}`,
+        `description: ${yamlString(description)}`,
+        `date: ${dateVal}`,
+        "draft: true",
+        'authors: ["paulkinlan"]',
+        "---",
+        "",
+        bodyText,
+      ].join("\n");
 
-    const pr = await createAndOpenPr({
-      db,
-      env,
-      origin,
-      actor: who.email,
-      manifest: manifest || { version: "live", files: {} },
-      changes: [{ path: targetPath, old: null, new: content }],
-      note: `Create unlisted draft /${slug}/\n\nCreated from /admin/drafts/.`,
-      fetchImpl,
+      const pr = await createAndOpenPr({
+        db,
+        env,
+        origin,
+        actor: who.email,
+        manifest: manifest || { version: "live", files: {} },
+        changes: [{ path: targetPath, old: null, new: content }],
+        note: `Create unlisted draft /${slug}/\n\nCreated from /admin/drafts/.`,
+        fetchImpl,
+      });
+      return json(
+        {
+          ok: true,
+          action: "create",
+          targetPath,
+          slug,
+          shareUrl: `${origin}/${slug}/`,
+          source: content,
+          body: bodyText,
+          ...pr,
+        },
+        201,
+      );
     });
-    return json(
-      {
-        ok: true,
-        action: "create",
-        targetPath,
-        slug,
-        shareUrl: `${origin}/${slug}/`,
-        source: content,
-        body: bodyText,
-        ...pr,
-      },
-      201,
-    );
-  }
+    }
 
   if (action === "save") {
     const targetPath = String(input?.path ?? "").trim();
     if (!POST_DRAFT_RE.test(targetPath) || targetPath.endsWith("/_index.md")) {
       return json({ error: "Invalid draft path" }, 400);
     }
-    const art = await openArtifactsRepo(env);
-    const source = await readLivePostSource(env, origin, manifest, targetPath, art);
-    if (source === null) return json({ error: "Draft not found" }, 404);
+    return withArtifactsRepo(env, async (art) => {
+      const source = await readLivePostSource(env, origin, manifest, targetPath, art);
+      if (source === null) return json({ error: "Draft not found" }, 404);
 
-    const updates = {};
-    if (input?.title !== undefined) {
-      const nextTitle = String(input.title).trim();
-      if (!nextTitle) return json({ error: "Title is required" }, 400);
-      updates.title = nextTitle;
-    }
-    if (input?.description !== undefined) {
-      updates.description = String(input.description).trim();
-    }
-    if (input?.date !== undefined) {
-      const nextDate = String(input.date).trim();
-      if (nextDate) updates.date = nextDate;
-    }
-    if (input?.slug !== undefined) {
-      const nextSlug = toSlug(input.slug, "");
-      if (!SLUG_RE.test(nextSlug)) return json({ error: "Invalid slug" }, 400);
-      updates.slug = nextSlug;
-    }
-    const shouldPublish = input?.publish === true;
-    if (shouldPublish) updates.publish = true;
+      const updates = {};
+      if (input?.title !== undefined) {
+        const nextTitle = String(input.title).trim();
+        if (!nextTitle) return json({ error: "Title is required" }, 400);
+        updates.title = nextTitle;
+      }
+      if (input?.description !== undefined) {
+        updates.description = String(input.description).trim();
+      }
+      if (input?.date !== undefined) {
+        const nextDate = String(input.date).trim();
+        if (nextDate) updates.date = nextDate;
+      }
+      if (input?.slug !== undefined) {
+        const nextSlug = toSlug(input.slug, "");
+        if (!SLUG_RE.test(nextSlug)) return json({ error: "Invalid slug" }, 400);
+        updates.slug = nextSlug;
+      }
+      const shouldPublish = input?.publish === true;
+      if (shouldPublish) updates.publish = true;
 
-    const newBody = typeof input?.body === "string" ? input.body : undefined;
-    const updated = updateFrontmatterAndBody(source, updates, newBody);
-    const filename = targetPath.split("/").at(-1);
-    const fmAfter = parseFrontmatter(updated);
-    const slug = draftSlugFrom(fmAfter, filename);
-    const { body: savedBody } = splitFrontmatter(updated);
+      const newBody = typeof input?.body === "string" ? input.body : undefined;
+      const updated = updateFrontmatterAndBody(source, updates, newBody);
+      const filename = targetPath.split("/").at(-1);
+      const fmAfter = parseFrontmatter(updated);
+      const slug = draftSlugFrom(fmAfter, filename);
+      const { body: savedBody } = splitFrontmatter(updated);
 
-    if (updated === source) {
-      return json({
-        ok: true,
-        action: "save",
-        unchanged: true,
-        targetPath,
-        slug,
-        shareUrl: `${origin}/${slug}/`,
-        source,
-        body: savedBody.replace(/^\r?\n/, ""),
+      if (updated === source) {
+        return json({
+          ok: true,
+          action: "save",
+          unchanged: true,
+          targetPath,
+          slug,
+          shareUrl: `${origin}/${slug}/`,
+          source,
+          body: savedBody.replace(/^\r?\n/, ""),
+        });
+      }
+
+      const said = String(input?.note ?? "").trim();
+      const note = shouldPublish
+        ? `Publish draft ${targetPath} (draft: false)${said ? `: ${said}` : ""}\n\nPublished from /admin/drafts/.`
+        : `Edit draft ${targetPath}${said ? `: ${said}` : ""}\n\nSaved from /admin/drafts/.`;
+
+      const pr = await createAndOpenPr({
+        db,
+        env,
+        origin,
+        actor: who.email,
+        manifest: manifest || { version: "live", files: {} },
+        changes: [{ path: targetPath, old: null, new: updated }],
+        note,
+        fetchImpl,
       });
-    }
-
-    const said = String(input?.note ?? "").trim();
-    const note = shouldPublish
-      ? `Publish draft ${targetPath} (draft: false)${said ? `: ${said}` : ""}\n\nPublished from /admin/drafts/.`
-      : `Edit draft ${targetPath}${said ? `: ${said}` : ""}\n\nSaved from /admin/drafts/.`;
-
-    const pr = await createAndOpenPr({
-      db,
-      env,
-      origin,
-      actor: who.email,
-      manifest: manifest || { version: "live", files: {} },
-      changes: [{ path: targetPath, old: null, new: updated }],
-      note,
-      fetchImpl,
+      return json(
+        {
+          ok: true,
+          action: "save",
+          published: shouldPublish,
+          targetPath,
+          slug,
+          shareUrl: `${origin}/${slug}/`,
+          source: updated,
+          body: savedBody.replace(/^\r?\n/, ""),
+          ...pr,
+        },
+        201,
+      );
     });
-    return json(
-      {
-        ok: true,
-        action: "save",
-        published: shouldPublish,
-        targetPath,
-        slug,
-        shareUrl: `${origin}/${slug}/`,
-        source: updated,
-        body: savedBody.replace(/^\r?\n/, ""),
-        ...pr,
-      },
-      201,
-    );
-  }
+    }
 
   if (action === "publish") {
     const srcPath = String(input?.path ?? "").trim();
     if (!POST_DRAFT_RE.test(srcPath) || srcPath.endsWith("/_index.md")) {
       return json({ error: "Invalid draft path" }, 400);
     }
-    const art = await openArtifactsRepo(env);
-    const source = await readLivePostSource(env, origin, manifest, srcPath, art);
-    if (source === null) return json({ error: "Draft not found" }, 404);
-    const change = buildPublishChange(srcPath, source);
-    if (!change) return json({ error: "File is already published" }, 400);
-    const filename = srcPath.split("/").at(-1);
-    const fm = parseFrontmatter(source);
-    const slug = draftSlugFrom(fm, filename);
-    const pr = await createAndOpenPr({
-      db,
-      env,
-      origin,
-      actor: who.email,
-      manifest: manifest || { version: "live", files: {} },
-      changes: [change],
-      note: `Publish draft ${srcPath} (draft: false)\n\nPublished from /admin/drafts/.`,
-      fetchImpl,
+    return withArtifactsRepo(env, async (art) => {
+      const source = await readLivePostSource(env, origin, manifest, srcPath, art);
+      if (source === null) return json({ error: "Draft not found" }, 404);
+      const change = buildPublishChange(srcPath, source);
+      if (!change) return json({ error: "File is already published" }, 400);
+      const filename = srcPath.split("/").at(-1);
+      const fm = parseFrontmatter(source);
+      const slug = draftSlugFrom(fm, filename);
+      const pr = await createAndOpenPr({
+        db,
+        env,
+        origin,
+        actor: who.email,
+        manifest: manifest || { version: "live", files: {} },
+        changes: [change],
+        note: `Publish draft ${srcPath} (draft: false)\n\nPublished from /admin/drafts/.`,
+        fetchImpl,
+      });
+      return json(
+        {
+          ok: true,
+          action: "publish",
+          targetPath: srcPath,
+          shareUrl: `${origin}/${slug}/`,
+          ...pr,
+        },
+        201,
+      );
     });
-    return json(
-      {
-        ok: true,
-        action: "publish",
-        targetPath: srcPath,
-        shareUrl: `${origin}/${slug}/`,
-        ...pr,
-      },
-      201,
-    );
-  }
+    }
 
   return json({ error: "Unsupported action (create, save, publish)" }, 400);
 }
