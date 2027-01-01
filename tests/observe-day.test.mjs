@@ -135,8 +135,8 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
     logs: [
       event,
       event,
-      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-check", status: 500 } },
-      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-autopost", status: 200 } },
+      { $metadata: { service: "aifocus", level: "log" }, source: { at: "aifocus-scheduled", job: "bluesky-check", status: 500 } },
+      { $metadata: { service: "aifocus", level: "log" }, source: { at: "aifocus-scheduled", job: "bluesky-autopost", status: 200 } },
       { $metadata: { service: "aifocus-pds" }, source: { src: "pds", event: "fetch-error", path: "/xrpc/x" } },
     ],
     http: (query) => {
@@ -147,10 +147,60 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
   });
   assert.deepEqual(result.look, [
     "worker log: 2 aifocus-mailer send failed",
-    'worker log: 1 aifocus-cron {"at":"aifocus-cron","job":"bluesky-check","status":500}',
+    'worker log: 1 aifocus {"at":"aifocus-scheduled","job":"bluesky-check","status":500}',
     'worker log: 1 aifocus-pds {"src":"pds","event":"fetch-error","path":"/xrpc/x"}',
   ]);
   assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);
+});
+
+// gh#187: after the 2026-12-31 Workers cutover the scheduled handler runs the
+// jobs in-process (src/worker-core.js) and logs one `aifocus-scheduled` event
+// per job with the HTTP status; the retired aifocus-cron Worker's HTTP calls
+// left request rows in aifocus_events. The dispatch in scheduled() runs
+// without the telemetry middleware, so no request row is written any more and
+// the two eras never overlap: a success is either kind of record.
+const scheduledEvent = (job, status) => ({
+  $metadata: { service: "aifocus", level: "log" },
+  source: { at: "aifocus-scheduled", job, status },
+});
+const cronRows = (hoursAgo) => (sql) =>
+  sql.includes("index1 = 'request'") && !sql.includes("toStartOfHour")
+    ? ["/api/bluesky/autopost", "/api/bluesky/check", "/api/activitypub/deliver"].map((route) => ({
+      route, status: 200, count: "49", p95: 10, client: "aifocus-cron", name: "", first: Date.now() / 1000 - hoursAgo * 3600,
+    }))
+    : [];
+
+test("across the cutover, scheduled successes are the cron request rows plus the aifocus-scheduled log events", async () => {
+  const logs = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]
+    .flatMap((job) => Array.from({ length: 47 }, () => scheduledEvent(job, 200)));
+  // 49 request rows + 47 log events = 96 for each job, so no alarm.
+  assert.deepEqual((await run({ events: cronRows(23.9), logs })).result.look, []);
+});
+
+test("below 85 combined successes the scheduled job is still reported", async () => {
+  const logs = [
+    ...Array.from({ length: 35 }, () => scheduledEvent("bluesky-autopost", 200)),
+    ...Array.from({ length: 90 }, () => scheduledEvent("bluesky-check", 200)),
+    ...Array.from({ length: 35 }, () => scheduledEvent("activitypub-deliver", 200)),
+  ];
+  assert.deepEqual((await run({ events: cronRows(23.9), logs })).result.look, [
+    "scheduled job: /api/bluesky/autopost succeeded 84 times, expected 96",
+    "scheduled job: /api/activitypub/deliver succeeded 84 times, expected 96",
+  ]);
+});
+
+test("the report reads the Workers datasets, not the retired Pages and cron ones", async () => {
+  const { calls } = await run();
+  const graphql = calls.filter(({ path }) => path === "/graphql").map(({ body }) => body.query);
+  const workers = graphql.find((query) => query.includes("workersInvocationsAdaptive"));
+  assert.ok(workers, "the invocations query must use workersInvocationsAdaptive");
+  assert.match(workers, /scriptName_in: \["aifocus","aifocus-mailer","aifocus-pds"\]/);
+  assert.ok(graphql.every((query) => !query.includes("pagesFunctionsInvocationsAdaptiveGroups")),
+    "Pages is retired; no query may read its datasets");
+  assert.ok(graphql.every((query) => !query.includes("aifocus-cron")),
+    "the cron Worker is retired; no query may name it");
+  const logs = calls.find(({ path }) => path.endsWith("/telemetry/query"));
+  assert.equal(logs.body.parameters.filters[0].value, "aifocus,aifocus-mailer,aifocus-pds");
 });
 
 const inferenceRow = (hour, modelId, errorCode, count) => ({ count, dimensions: { datetimeHour: hour, modelId, errorCode } });
