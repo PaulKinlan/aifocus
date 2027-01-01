@@ -646,8 +646,10 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     const headSha = "1".repeat(40);
     const revokedTokens = [];
     // gh#189: every Artifacts handle must be disposed on every exit path.
+    // Real stubs implement Symbol.dispose (the documented disposer), so the
+    // fixture uses the same API.
     let disposedCount = 0;
-    const disposer = { async dispose() { disposedCount += 1; } };
+    const disposer = { [Symbol.dispose]() { disposedCount += 1; } };
     artEnv.ARTIFACTS = {
       async get() {
         return {
@@ -755,6 +757,33 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     assert.match(saveData.source, /## Heading\n\nUpdated paragraph\./);
     // gh#189: save opens three handles again (handler, createAndOpenPr,
     // commitPrToArtifacts); all disposed on top of the earlier five.
+    assert.equal(disposedCount, 8);
+
+    // gh#189 (review round): a failed open must not leak the stub it minted.
+    // With repo.log() throwing, openArtifactsRepo disposes the stub before
+    // returning null, and readLivePostSource's own failed open does the same:
+    // two minted, two released, zero leaked. This mock only implements the
+    // named dispose(), pinning the fallback for plain objects.
+    let failedOpenDisposals = 0;
+    artEnv.ARTIFACTS = {
+      async get() {
+        return {
+          dispose() { failedOpenDisposals += 1; },
+          async log() { throw new Error("log backend unavailable"); },
+        };
+      },
+    };
+    const failedRes = await adminDraftsGet({
+      request: new Request(`https://aifoc.us/api/admin/drafts?path=${encodeURIComponent(DRAFT_PATH)}`, { headers: auth }),
+      env: artEnv,
+    });
+    // The handler still serves the manifest snapshot while the live stubs are
+    // failing, and both failed-open stubs are released.
+    assert.equal(failedRes.status, 200);
+    const failedData = await failedRes.json();
+    assert.equal(failedData.path, DRAFT_PATH);
+    assert.equal(failedOpenDisposals, 2);
+    // The earlier handles are untouched by the failed opens.
     assert.equal(disposedCount, 8);
   } finally {
     globalThis.fetch = realFetch;

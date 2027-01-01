@@ -54,8 +54,10 @@ function makeBareFixture() {
   const repo = {
     // gh#189: the root Worker must dispose the RPC stub returned by
     // env.ARTIFACTS.get(); track it so tests can prove every path does.
+    // Real stubs implement Symbol.dispose (the documented disposer), so the
+    // fixture uses the same API.
     disposed: 0,
-    async dispose() {
+    [Symbol.dispose]() {
       this.disposed += 1;
     },
     async info() {
@@ -303,6 +305,33 @@ test("commitPrToArtifacts disposes the Artifacts stub when HEAD cannot be resolv
     assert.equal(res.ok, false);
     assert.equal(res.status, 503);
     assert.match(res.error, /Could not resolve HEAD commit/);
+    assert.equal(fx.repo.disposed, 1);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("commitPrToArtifacts disposes the Artifacts stub when repo.log() throws (gh#189)", async () => {
+  const fx = makeBareFixture();
+  try {
+    fx.repo.log = async () => {
+      throw new Error("log backend unavailable");
+    };
+    await assert.rejects(
+      commitPrToArtifacts(
+        fx.env,
+        {
+          id: 15,
+          note: "Log failure",
+          changes_json: JSON.stringify([
+            { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+          ]),
+        },
+        null,
+        { fetchImpl: fx.fetchImpl },
+      ),
+      /log backend unavailable/,
+    );
     assert.equal(fx.repo.disposed, 1);
   } finally {
     fx.cleanup();

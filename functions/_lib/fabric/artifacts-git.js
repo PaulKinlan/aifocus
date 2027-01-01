@@ -8,6 +8,7 @@
 
 import { firstLineTitle } from "./security.js";
 import { applyChanges, isSafeGithubPrPath } from "./source.js";
+import { disposeRpcStub } from "../rpc-dispose.js";
 
 const DEFAULT_REPO = "aifocus";
 const DEFAULT_BRANCH = "main";
@@ -318,8 +319,7 @@ export async function commitPrToArtifacts(
   // env.ARTIFACTS.get() hands back an RPC stub. Every use below is awaited to
   // completion before returning (no streaming bodies), so dispose the stub on
   // the way out: dropping it without dispose() makes the runtime log
-  // "An RPC stub was not disposed properly" (gh#189). dispose is optional so
-  // plain test mocks keep working.
+  // "An RPC stub was not disposed properly" (gh#189).
   const repo = await env.ARTIFACTS.get(repoName);
   try {
     return await pushPrChangesThroughArtifacts(repo, {
@@ -331,7 +331,7 @@ export async function commitPrToArtifacts(
       fetchImpl,
     });
   } finally {
-    try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+    disposeRpcStub(repo);
   }
 }
 

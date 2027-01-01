@@ -13,6 +13,7 @@ import { mutateFabricPr } from "../../_lib/fabric/admin.js";
 import { applyChanges, loadManifest, loadSourceText } from "../../_lib/fabric/source.js";
 import { readBoundedBytes } from "../../_lib/read-bounded.js";
 import { isSameOrigin, json } from "../../_lib/reader.js";
+import { disposeRpcStub } from "../../_lib/rpc-dispose.js";
 
 const MAX_BODY_BYTES = 512 * 1024;
 const POST_DRAFT_RE = /^content\/posts\/[a-zA-Z0-9._-]+\.md$/;
@@ -177,27 +178,35 @@ function sortNewest(a, b) {
 
 async function openArtifactsRepo(env, repoName = "aifocus") {
   if (!env?.ARTIFACTS || typeof env.ARTIFACTS.get !== "function") return null;
+  let repo = null;
+  let owned = false;
   try {
-    const repo = await env.ARTIFACTS.get(repoName);
+    repo = await env.ARTIFACTS.get(repoName);
     const log = await repo.log({ ref: "main", limit: 1 });
     const headSha = log?.[0]?.hash;
     if (!headSha || !/^[0-9a-f]{40}$/.test(headSha)) return null;
+    owned = true;
     return { repo, headSha };
   } catch {
     return null;
+  } finally {
+    // A failed open (log throws, or no valid HEAD) must still release the
+    // stub this call minted; a successful open transfers ownership to the
+    // withArtifactsRepo caller, which disposes it (gh#189).
+    if (!owned) disposeRpcStub(repo);
   }
 }
 
-// env.ARTIFACTS.get() returns an RPC stub. Dropping it without dispose()
+// env.ARTIFACTS.get() returns an RPC stub. Dropping it without releasing it
 // makes the runtime log "An RPC stub was not disposed properly" (gh#189), so
 // run `fn` with the { repo, headSha } handle (or null) and dispose the stub
-// afterwards, on every exit path. dispose is optional so plain mocks work.
+// afterwards, on every exit path.
 async function withArtifactsRepo(env, fn) {
   const art = await openArtifactsRepo(env);
   try {
     return await fn(art);
   } finally {
-    try { art?.repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+    disposeRpcStub(art?.repo);
   }
 }
 
@@ -214,7 +223,7 @@ async function readLivePostSource(env, origin, manifest, repoPath, art = null) {
       // Fall through to static manifest snapshot.
     } finally {
       if (ownLive) {
-        try { live.repo.dispose?.(); } catch { /* disposal is best-effort */ }
+        disposeRpcStub(live.repo);
       }
     }
   }
@@ -259,7 +268,7 @@ async function createAndOpenPr({ db, env, origin, actor, manifest, changes, note
   try {
     return await createAndOpenPrWithArt({ db, env, origin, actor, manifest, changes, note, fetchImpl, art });
   } finally {
-    try { art?.repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+    disposeRpcStub(art?.repo);
   }
 }
 
