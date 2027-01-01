@@ -14,8 +14,19 @@
 async () => {
   const ZONE = "acefb2dad5dcc1622ae9ea7663d4a9b8";
   const DATABASE = "75475f47-2f40-4a73-b7bf-34d08ac65158";
-  const PAGES_SCRIPT = "pages-worker--6142593-production";
-  const WORKERS = ["aifocus-cron", "aifocus-mailer", "aifocus-pds"];
+  // Production is the root Worker; mailer and pds are its companions. The
+  // standalone aifocus-cron Worker was retired at the 2026-12-31 cutover and
+  // Pages is gone, so neither is queried any more.
+  const WORKERS = ["aifocus", "aifocus-mailer", "aifocus-pds"];
+  // The 15-minute jobs, with the names their log events carry (src/worker-core.js).
+  const SCHEDULED_JOBS = [
+    ["bluesky-autopost", "/api/bluesky/autopost"],
+    ["bluesky-check", "/api/bluesky/check"],
+    ["activitypub-deliver", "/api/activitypub/deliver"],
+  ];
+  // The Workers Logs page size; a full page means the rest of the day's logs
+  // did not fit, so any count taken from it is only a lower bound.
+  const LOG_LIMIT = 2000;
   const DAY = 864e5;
   const now = Date.now();
   const until = new Date(now).toISOString();
@@ -73,8 +84,10 @@ async () => {
       });
       return (reply.data ?? reply.result?.data ?? []).map((row) => ({ ...row, count: Number(row.count) }));
     });
-  // Messages and errors that the Workers logged. Only these fields are returned,
-  // because an event can also carry the caller's address.
+  // Messages and errors that the Workers logged, and the scheduled handler's
+  // per-job results (`source.at = "aifocus-scheduled"`, src/worker-core.js).
+  // Only these fields are returned, because an event can also carry the
+  // caller's address.
   const workerLogs = attempt("worker logs", async () => {
     const reply = await cloudflare.request({
       method: "POST",
@@ -83,7 +96,7 @@ async () => {
         queryId: "aifocus-daily",
         timeframe: { from: now - DAY, to: now },
         view: "events",
-        limit: 1000,
+        limit: LOG_LIMIT,
         parameters: {
           datasets: ["cloudflare-workers"],
           filters: [
@@ -94,10 +107,16 @@ async () => {
     });
     // A message logged as JSON has its fields in `source`, and no level or message.
     const failed = ({ $metadata: m, source }) =>
-      ["error", "warn"].includes(m.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
-    return (reply.result?.events?.events ?? []).filter(failed).map(({ $metadata: m, source }) => ({
-      text: `${m.service} ${String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300)}`,
-    }));
+      ["error", "warn"].includes(m?.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
+    const events = reply.result?.events?.events ?? [];
+    const lines = [];
+    const scheduled = [];
+    for (const event of events) {
+      const { $metadata: m, source } = event;
+      if (source?.at === "aifocus-scheduled") scheduled.push({ job: source.job, status: source.status });
+      if (failed(event)) lines.push({ text: `${m.service} ${String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300)}` });
+    }
+    return { lines, scheduled, capped: events.length >= LOG_LIMIT };
   });
   const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
 
@@ -128,9 +147,7 @@ async () => {
     ...[1, 2, 3, 4, 5, 6, 7].map((back) => http(`failures ${back} days ago`, failed, ", edgeResponseStatus_geq: 500", 200, day(back))),
   ]);
 
-  const [functions, workers, loads, vitals, inference, inferenceBefore, email] = await Promise.all([
-    account("functions", "pagesFunctionsInvocationsAdaptiveGroups", `, scriptName: "${PAGES_SCRIPT}"`,
-      "dimensions { status } sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 }"),
+  const [workers, loads, vitals, inference, inferenceBefore, email] = await Promise.all([
     account("workers", "workersInvocationsAdaptive", `, scriptName_in: ${JSON.stringify(WORKERS)}`,
       "dimensions { scriptName status } sum { requests errors }"),
     account("page loads", "rumPageloadEventsAdaptiveGroups", ', requestHost: "aifoc.us", bot: 0',
@@ -268,7 +285,7 @@ async () => {
     if (/^\/(?!api\/)[\w-]+(\/[\w-]+)*\/?$/.test(row.clientRequestPath)) look.push(`broken link: ${row.count}x ${row.clientRequestPath}, with a page on the site as the referrer`);
   }
   for (const row of workers ?? []) if (row.errors) look.push(`worker: ${row.scriptName} ${row.status} ${row.errors}x`);
-  for (const line of tally(await workerLogs, (r) => r.text)) look.push(`worker log: ${line}`);
+  for (const line of tally((await workerLogs)?.lines, (r) => r.text)) look.push(`worker log: ${line}`);
   // Error 0 is success. Workers AI is counted for the whole account, so each
   // error is attributed with what this site did in the hours it was counted
   // in. Recorded calls: the `agent` rows named inbox* (and how many of them did
@@ -374,14 +391,30 @@ async () => {
     if (row.errorCode) add("model", `error ${row.errorCode} from ${row.modelId}`, row.count, seen(inferenceBefore, modelKey, modelKey(row)), siteModelCalls(row.hours, failedSources));
   }
   for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
-  // aifocus-cron calls each of these every 15 minutes, 96 times a day. Cloudflare
-  // samples calls from a Worker too heavily to count, so this uses the site's own
-  // rows, once there is a whole day of them.
+  // The scheduled handler (src/worker-core.js) runs each of these every 15
+  // minutes, 96 times a day, and logs one `aifocus-scheduled` event per job
+  // with the HTTP status. Before the 2026-12-31 cutover the retired
+  // aifocus-cron Worker called the same paths over HTTP, and the site recorded
+  // them as request rows; the in-process dispatch runs without the telemetry
+  // middleware, so it writes no request row and the two eras never overlap. A
+  // success is either kind of row, which also carries the cutover day itself:
+  // the report that ran 11 hours after the cutover saw 49 rows and 138 events,
+  // about the expected 95 cycles. The window counts as covered when the
+  // request rows reach back into it, or when the scheduled handler logged a
+  // success — after the cutover the logs are the primary source, and an empty
+  // events query must not make the check vanish (rev-190 review). A failed or
+  // capped log query is never read as "no successes": the alarm then names its
+  // count a lower bound instead.
+  const logs = await workerLogs;
+  const scheduled = logs?.scheduled ?? [];
   const firstRow = Math.min(...(requests ?? []).map((r) => Number(r.first) * 1000));
-  if (firstRow < now - 23 * 36e5) {
-    for (const job of ["/api/bluesky/autopost", "/api/bluesky/check", "/api/activitypub/deliver"]) {
-      const runs = requests.filter((r) => r.route === job && r.status === 200).reduce((sum, r) => sum + r.count, 0);
-      if (runs < 85) look.push(`scheduled job: ${job} succeeded ${runs} times, expected 96`);
+  if (firstRow < now - 23 * 36e5 || scheduled.some((r) => r.status === 200)) {
+    for (const [job, path] of SCHEDULED_JOBS) {
+      const runs = (requests ?? []).filter((r) => r.route === path && r.status === 200).reduce((sum, r) => sum + r.count, 0)
+        + scheduled.filter((r) => r.job === job && r.status === 200).length;
+      const note = logs === null ? "; worker logs failed, so this is a lower bound"
+        : logs.capped ? "; the log query hit its cap, so this is a lower bound" : "";
+      if (runs < 85) look.push(`scheduled job: ${path} succeeded ${runs} times, expected 96${note}`);
     }
   }
 
@@ -405,7 +438,7 @@ async () => {
     extensionReports: tally((browser ?? []).filter((r) => r.outcome === "extension"), (r) => r.name, 5),
     edgeReports: tally((browser ?? []).filter((r) => r.outcome === "edge"), (r) => r.name, 5),
     siteEvents: tally((logged ?? []).filter((r) => r.kind === "event"), (r) => `${r.name} ${r.outcome}`),
-    functions, workers, inference: models, email,
+    workers, inference: models, email,
     firewall: tally(firewall, (r) => `${r.action} ${r.source} ${r.clientRequestPath}`, 8),
     inbox: messages?.map((m) => ({ ...m, body: m.body.replace(/^Reply-To:.*$/gim, "Reply-To: …") })),
     pulls, pairedAgents: agents, responses: comments, reactions, accounts, adminActions,

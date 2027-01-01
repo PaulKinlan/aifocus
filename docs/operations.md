@@ -3,17 +3,21 @@
 How to operate the production deployment of aifoc.us: the telemetry commands that
 answer "what is the live site doing", the deploy and smoke-check commands, and the
 performance budgets this repo enforces. Documented 2026-12-28 against the
-Cloudflare APIs and the tools in this repository; dataset names are taken from
+Cloudflare APIs and the tools in this repository; revised 2027-01-01 (gh#187) for
+the 2026-12-31 cutover to Workers with Static Assets — production is the
+`aifocus` Worker, not a Pages project. Dataset names are taken from
 Cloudflare's published schema documentation and the smoke-check statuses were
-verified against the live site. The GraphQL queries have not been executed
-against the live account while the telemetry token was expired — verify them
-on first use.
+verified against the live site. The GraphQL queries and the deployment endpoints
+have not been executed against the live account while the telemetry token was
+expired — verify them on first use.
 
 Primary sources: the [Cloudflare GraphQL Analytics API](https://developers.cloudflare.com/analytics/graphql-api/) (dataset
 names, filtering operators, token authentication),
 [Web Analytics](https://developers.cloudflare.com/web-analytics/) (metrics and
-Core Web Vitals), and [Pages](https://developers.cloudflare.com/pages/)
-documentation. GraphQL equality filters are bare fields (`siteTag: $siteTag`);
+Core Web Vitals), and the [Workers](https://developers.cloudflare.com/workers/)
+and [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/)
+documentation (deployments, invocation metrics, stored logs). GraphQL equality
+filters are bare fields (`siteTag: $siteTag`);
 only `gt`, `lt`, `geq`, `leq`, `neq` and `in` have suffix forms, so the queries
 below mix `datetime_geq`/`datetime_lt` with bare equality fields exactly as the
 filtering reference shows. If a dataset ever errors after a schema change,
@@ -49,8 +53,8 @@ check that reference before editing a query.
   `cd workers/git && npx wrangler deploy`, `cd workers/pds && npx wrangler deploy`.
   Deploy `mailer`, `git`, and `pds` before the next root Worker deploy if their
   bindings changed.
-- **D1 migrations:** not applied by a Pages deploy — and a push to `main`
-  deploys Pages immediately, so apply
+- **D1 migrations:** not applied by a Worker deploy — and a push to `main`
+  deploys the Worker immediately, so apply
   `npx wrangler d1 migrations apply aifocus-reader --remote` BEFORE merging the
   change whose code needs the new schema (README's rule: apply a migration
   before the code that uses it is deployed). Applying after the merge is safe
@@ -62,16 +66,19 @@ Every command below reads `CLOUDFLARE_API_TOKEN` from the environment. Two
 separate credentials matter and must not be conflated:
 
 - **Deploy credentials** (write access) are whatever the deployer uses for
-  `wrangler deploy` / the Pages git integration. Out of scope here.
+  `wrangler deploy` / the Workers Builds integration. Out of scope here.
 - **Telemetry credentials** are read-only. Create a custom API token
   (dashboard: My Profile → API Tokens → Create Token) scoped to the account,
   with exactly these permission groups (names as the token UI and the API
   permissions reference use them):
   - **Account Analytics → Read** — the permission the [GraphQL Analytics API
     token instructions](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/)
-    name for every query in the next section, RUM datasets included. There is
-    no separate "Web Analytics" token permission.
-  - **Cloudflare Pages → Read** — view Pages projects and deployments.
+    name for every query in the next section, RUM and
+    `workersInvocationsAdaptive` included. There is no separate "Web Analytics"
+    token permission.
+  - **Workers Scripts → Read** — the Workers deployments and versions endpoints
+    in the next section.
+  - **Workers Observability → Read** — the stored Workers Logs query.
   - **D1 → Read** — the reader-data sanity query.
 
   No write scopes: the token answers "what is happening", never changes
@@ -100,24 +107,38 @@ export CF_ACCOUNT_ID=<account id>
 
 ## Production telemetry commands
 
-**Pages deployments — latest production deploy status:**
+**Worker deployments — latest production deploy status:**
+
+The site Worker's name is `aifocus` (`wrangler.toml`). In the repo root,
+`wrangler deployments status` prints the latest deployment (created time,
+author, source and the version's annotations); with the read-only token the
+same records come from the REST endpoint:
 
 ```sh
-curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/aifocus/deployments?env=production&per_page=1" \
+curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/aifocus/deployments" \
   -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  | jq '.result[0] | {id, latest_stage: .latest_stage.name, status: .latest_stage.status, source: .deployment_trigger.metadata.commit_hash}'
+  | jq '.result.deployments[0] | {id, number, created_on, author_email, source, versions: [.versions[].version_id]}'
 ```
 
-`latest_stage.status` is `"success"` on a good deploy; the commit hash is what
-the budget evaluation below checks out.
+Wrangler records the git context as version annotations on every deploy from a
+checkout (`workers/commit_sha`, `workers/message`, `workers/pull_request_number`),
+so the commit a deployment was built from is on its version:
 
-**Pages Functions invocations and errors, last 24 hours (GraphQL):**
+```sh
+curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/aifocus/versions/<version id>" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  | jq '.result.annotations'
+```
 
-The dataset is account-level: `pagesFunctionsInvocationsAdaptiveGroups` sits
-under `viewer.accounts` and aggregates every Pages project in the account, so
-scope it with the `scriptName` dimension. Run it once without a `scriptName`
-filter, read the value that corresponds to the `aifocus` project from the
-output, then pin it:
+`annotations["workers/commit_sha"]` is the commit hash that the budget
+evaluation below checks out.
+
+**Worker invocations and errors, last 24 hours (GraphQL):**
+
+The dataset is account-level: `workersInvocationsAdaptive` aggregates every
+Worker in the account, and the `scriptName` dimension tells the root Worker
+from its companions (`aifocus`, `aifocus-mailer`, `aifocus-pds`, `aifocus-git`),
+so no script filter is needed:
 
 ```sh
 curl -s https://api.cloudflare.com/client/v4/graphql \
@@ -127,17 +148,22 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
     --arg accountTag "$CF_ACCOUNT_ID" \
     --arg since "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
     --arg until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    '{query: "query($accountTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { pagesFunctionsInvocationsAdaptiveGroups(limit: 10000, filter: {datetime_geq: $since, datetime_lt: $until}) { dimensions { scriptName } sum { requests errors } } } } }", variables: {accountTag: $accountTag, since: $since, until: $until}}')" \
-  | jq '.data.viewer.accounts[0].pagesFunctionsInvocationsAdaptiveGroups'
+    '{query: "query($accountTag: String!, $since: Time!, $until: Time!) { viewer { accounts(filter: {accountTag: $accountTag}) { workersInvocationsAdaptive(limit: 100, filter: {datetime_geq: $since, datetime_lt: $until}) { dimensions { scriptName status } sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } } } } }", variables: {accountTag: $accountTag, since: $since, until: $until}}')" \
+  | jq '.data.viewer.accounts[0].workersInvocationsAdaptive'
 ```
 
-Then re-run with `filter: {datetime_geq: $since, datetime_lt: $until, scriptName: "<value for aifocus>"}`
-and `| jq '.data.viewer.accounts[0].pagesFunctionsInvocationsAdaptiveGroups[0].sum'`.
-A nonzero `errors` sum after a deploy points at a Pages Function; tail it live:
+A nonzero `errors` sum after a deploy points at the named Worker; tail it live:
 
 ```sh
-npx wrangler pages deployment tail --project-name aifocus
+npx wrangler tail aifocus --format pretty
 ```
+
+Stored logs are Workers Logs (`wrangler.toml` turns per-request invocation logs
+off, because they hold each visitor's IP address; console messages and errors
+are kept for seven days). The daily report reads them with the telemetry query
+endpoint — `POST /accounts/$CF_ACCOUNT_ID/workers/observability/telemetry/query`
+(`tools/observe/day.js`) — and the dashboard's Workers Logs view shows the same
+events.
 
 **Web Analytics (RUM) — page loads and visits, last 24 hours (GraphQL):**
 
@@ -163,11 +189,11 @@ curl -s https://api.cloudflare.com/client/v4/graphql \
   | jq '.data.viewer.accounts[0].rumPageloadEventsAdaptiveGroups'
 ```
 
-The beacon itself is injected by the Pages edge; the CSP in `static/_headers`
-allows `static.cloudflareinsights.com` (`script-src`) and `cloudflareinsights.com`
-(`connect-src`). If RUM page views collapse to zero right after a deploy, suspect
-a CSP/headers regression first. The dashboard view lives at
-`https://dash.cloudflare.com/<account id>/web-analytics`.
+The beacon itself is injected by Cloudflare's edge into every HTML page; the CSP
+in `static/_headers` allows `static.cloudflareinsights.com` (`script-src`) and
+`cloudflareinsights.com` (`connect-src`). If RUM page views collapse to zero
+right after a deploy, suspect a CSP/headers regression first. The dashboard view
+lives at `https://dash.cloudflare.com/<account id>/web-analytics`.
 
 **Reader data sanity (D1 directly):**
 
@@ -192,8 +218,9 @@ not website debugging — for rendered-page debugging use Chrome DevTools MCP pe
 | `curl -s -o /dev/null -w '%{http_code}' 'https://aifoc.us/api/reader/state?post=/'` | `400` (`503` means the `READER_DB` binding is broken) |
 | `curl -s -o /dev/null -w '%{http_code} %{content_type}' -H 'Accept: text/markdown' "https://aifoc.us$(curl -s https://aifoc.us/latest-post.txt)"` | `200` with a content type starting `text/markdown` |
 
-The deployment-status query in the previous section doubles as the first smoke
-check: do not poke endpoints until the deploy reports `success`.
+The deployment lookup in the previous section doubles as the first smoke check:
+do not poke endpoints until `wrangler deployments status` shows a deployment
+created after the push that carries the change.
 
 ## Performance budgets
 
@@ -221,7 +248,7 @@ longitudinal external metrics, not per-deploy budgets.
 
 **Observable only (no automated threshold):** after a deploy, compare the RUM
 query above against the same-length window before the deploy. Page views should
-be present and comparable; a collapse is a deploy regression, not noise. Function
+be present and comparable; a collapse is a deploy regression, not noise. Worker
 `errors` over the post-deploy window should be flat against the prior window.
 
 **How to evaluate a specific deploy against the enforced budgets:** the deploy is

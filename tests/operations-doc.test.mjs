@@ -66,10 +66,16 @@ test("runbook names the telemetry endpoint and the token it needs", () => {
 // rev-158: the first runbook draft invented schema paths (pagesProjects wrapper,
 // rumAdaptiveGroups) that do not exist in Cloudflare's published dataset
 // documentation. Pin the documented names and refuse the invented ones.
+// gh#187: production is the `aifocus` Worker since the 2026-12-31 cutover, so
+// workersInvocationsAdaptive replaces the retired Pages Functions dataset.
 test("runbook uses the documented account-level analytics datasets", () => {
   const runbook = read(runbookPath);
-  assert.ok(runbook.includes("pagesFunctionsInvocationsAdaptiveGroups"),
-    "docs/operations.md must query pagesFunctionsInvocationsAdaptiveGroups");
+  assert.ok(runbook.includes("workersInvocationsAdaptive"),
+    "docs/operations.md must query workersInvocationsAdaptive for Worker invocations");
+  assert.ok(!runbook.includes("pagesFunctionsInvocationsAdaptiveGroups"),
+    "docs/operations.md must not query pagesFunctionsInvocationsAdaptiveGroups (Pages is retired)");
+  assert.ok(!runbook.includes("pages-worker--"),
+    "docs/operations.md must not name the retired Pages script");
   assert.ok(!runbook.includes("pagesProjects"),
     "docs/operations.md must not nest Pages analytics under pagesProjects (not a documented node)");
   assert.ok(runbook.includes("rumPageloadEventsAdaptiveGroups"),
@@ -93,16 +99,36 @@ test("runbook smoke checks expect the live redirect behaviour", () => {
 
 // rev-158 round 2: Cloudflare's filtering reference documents equality as a
 // bare field (filter: {datetime: "..."}) and lists only gt/lt/geq/leq/neq/in
-// as suffix operators — there is no `_eq`. Pin the bare-equality filters and
+// as suffix operators — there is no `_eq`. Pin the bare-equality filter and
 // the working primary-source URL.
 test("runbook equality filters use bare fields, not the undocumented _eq operator", () => {
   const runbook = read(runbookPath);
   assert.ok(runbook.includes("siteTag: $siteTag"),
     "docs/operations.md must filter RUM by bare siteTag equality");
-  assert.ok(runbook.includes("scriptName: \"<value for aifocus>\""),
-    "docs/operations.md must scope Pages Functions with bare scriptName equality");
   assert.ok(!runbook.includes("scriptName_eq") && !runbook.includes("siteTag_eq"),
     "docs/operations.md must not use the undocumented _eq operator");
+});
+
+// gh#187: deploys are Workers deployments and logs are Workers Logs; the Pages
+// commands and endpoints are retired and must not come back.
+test("runbook deploy and log commands target the Worker, not Pages", () => {
+  const runbook = read(runbookPath);
+  assert.ok(runbook.includes("workers/scripts/aifocus/deployments"),
+    "docs/operations.md must read deployments from the Workers scripts endpoint");
+  assert.ok(runbook.includes("wrangler deployments status"),
+    "docs/operations.md must use wrangler deployments status");
+  assert.ok(runbook.includes("wrangler tail"),
+    "docs/operations.md must use wrangler tail for live logs");
+  assert.ok(runbook.includes("workers/observability/telemetry/query"),
+    "docs/operations.md must point at the Workers Logs query endpoint");
+  assert.ok(runbook.includes("Workers Scripts → Read"),
+    "docs/operations.md must name the Workers Scripts token scope");
+  assert.ok(!runbook.includes("wrangler pages deployment tail"),
+    "docs/operations.md must not keep the retired Pages tail command");
+  assert.ok(!runbook.includes("pages/projects"),
+    "docs/operations.md must not query the retired Pages deployments endpoint");
+  assert.ok(!runbook.includes("Cloudflare Pages → Read"),
+    "docs/operations.md must not request the retired Pages token scope");
 });
 
 test("runbook primary-source links resolve", () => {
