@@ -10,9 +10,9 @@ use GitHub Actions.
 | Source | What it answers |
 | --- | --- |
 | Cloudflare HTTP analytics | Every request by path, status and client |
-| Cloudflare Pages and Workers metrics | Failed runs and CPU time |
+| Cloudflare Workers metrics | Failed runs, errors and CPU time per Worker |
 | Cloudflare Web Analytics | Page loads and speed from real visits ([performance.md](performance.md)) |
-| Workers Logs | Messages and errors from `aifocus-cron`, `aifocus-mailer` and `aifocus-pds`, kept for seven days. Logs of each request are off, because they hold visitors' IP addresses |
+| Workers Logs | Messages, errors and each scheduled job's status from `aifocus` (the scheduled handler), `aifocus-mailer` and `aifocus-pds`, kept for seven days. Logs of each request are off, because they hold visitors' IP addresses |
 | Workers AI and Email metrics | Model errors and tokens, emails that were not delivered |
 | D1 `aifocus-reader` | Fabric inbox messages, proposed changes, paired agents, comments |
 | Analytics Engine `aifocus_events` | What none of the above keeps: caught errors, agent calls and browser reports |
@@ -41,7 +41,7 @@ runs and tests) nothing is written.
 | --- | --- |
 | `request` | An API, Fabric, ATProto or other dynamic path answers, a page is served as Markdown, or any request fails with 500 or above |
 | `agent` | A Fabric inbox message is answered, a change is proposed, or a tool of the owner's MCP server is called |
-| `log` | Code calls `console.error` or `console.warn`, or throws. Pages does not keep Functions logs |
+| `log` | Code calls `console.error` or `console.warn`, or throws. Workers Logs keeps console messages for seven days; this mirror keeps them for the dataset's three months |
 | `event` | Code logs a structured event as JSON, or records one directly: each OG hook generation writes `og hook` with outcome `stored`, `not stored`, `empty` or `error` |
 | `browser` | A browser sends a report to `/api/reports` |
 
@@ -79,7 +79,7 @@ when its source file or blocked URL starts with an add-on scheme
 (`chrome-extension:`, `safari-web-extension:`, or the bare `moz-extension` that
 Firefox sends), when its source is Safari's `sandbox eval code`, or when a
 script error's stack names an `-extension://` URL. The same applies to outcome `edge`:
-Cloudflare Pages injects the Web Analytics beacon into every HTML page at the
+Cloudflare injects the Web Analytics beacon into every HTML page at the
 edge, `/admin/*` included, where the admin policy blocks third-party scripts on
 purpose — each admin view reports one blocked
 `static.cloudflareinsights.com/beacon.min.js` (gh#172). A blocked beacon outside
