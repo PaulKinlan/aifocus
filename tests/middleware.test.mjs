@@ -825,7 +825,7 @@ test("pageHeaders reserves the right margin gutter only for essays with approved
   let dbHasNote = true;
   const makeDb = () => ({
     prepare(sql) {
-      assert.match(sql, /FROM annotations WHERE post = \? AND status = 'approved' AND type = 'note' LIMIT 1/);
+      assert.match(sql, /FROM annotations WHERE post = \? AND status = 'approved' AND type = 'note' AND resolved_at IS NULL LIMIT 1/);
       return {
         bind(postKey) {
           return {

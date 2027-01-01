@@ -379,7 +379,7 @@ export async function screenText(env, text) {
 
 // Shape a row for the browser. `mine` rows include their moderation status so
 // the reader can see that a note is awaiting approval.
-export function publicAnnotation(row, { mine = false } = {}) {
+export function publicAnnotation(row, { mine = false, canResolve = false } = {}) {
   const out = {
     id: row.id,
     type: row.type,
@@ -395,6 +395,12 @@ export function publicAnnotation(row, { mine = false } = {}) {
   if (row.parent_id) out.parentId = row.parent_id;
   if (row.is_site_author) out.isAuthor = true;
   if (row.reader === "agent:paul" || (typeof row.reader === "string" && row.reader.startsWith("agent:"))) out.isAgent = true;
+  if (row.resolved_at) {
+    out.resolved = true;
+    out.resolvedAt = row.resolved_at;
+    out.resolvedBy = row.resolved_by || null;
+  }
+  if (canResolve) out.canResolve = true;
   if (mine) {
     out.mine = true;
     out.status = row.status;

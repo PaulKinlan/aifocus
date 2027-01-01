@@ -339,3 +339,67 @@ export async function onRequestDelete({ request, env, waitUntil }) {
   }
   return json({ deleted: id });
 }
+
+// PATCH /api/reader/annotations  { id, resolved: boolean }
+// Resolve or reopen a top-level note or comment. Allowed for either the
+// writer of the annotation or the site author.
+export async function onRequestPatch({ request, env, waitUntil }) {
+  const db = env?.READER_DB;
+  if (!db) return json({ error: "Reader features are not configured" }, 503);
+  if (!isSameOrigin(request)) return json({ error: "Forbidden" }, 403);
+
+  let input;
+  try {
+    input = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
+  }
+  const id = input?.id;
+  const resolved = input?.resolved;
+  if (typeof id !== "string" || !ID_RE.test(id) || typeof resolved !== "boolean") {
+    return json({ error: "Invalid id or resolved flag" }, 400);
+  }
+
+  const user = await getSessionUser(request, db);
+  if (!user) return json({ error: "Sign in to resolve comments or notes" }, 401);
+
+  const ipHash = (await hashIp(db, request.headers.get("CF-Connecting-IP"))) ?? UNKNOWN_IP_BUCKET;
+  if (!(await reserveWriteEvent(db, ipHash))) {
+    return json({ error: "Too many requests. Try again later." }, 429);
+  }
+
+  const row = await db.prepare("SELECT * FROM annotations WHERE id = ?").bind(id).first();
+  if (!row || (row.type !== "note" && row.type !== "comment") || row.parent_id) {
+    return json({ error: "Not found" }, 404);
+  }
+
+  const author = await isSiteAuthor(env, db, user.id);
+  const cookie = getReader(request);
+  const reader = cookie.isNew ? null : cookie.id;
+  const isOwnerOfRow =
+    (row.user_id !== null && row.user_id === user.id) ||
+    (reader !== null && row.reader === reader);
+  if (!author && !isOwnerOfRow) {
+    return json({ error: "Forbidden" }, 403);
+  }
+
+  const now = Date.now();
+  const resolvedAt = resolved ? now : null;
+  const resolvedBy = resolved ? (user.display_name || "Author") : null;
+  try {
+    await db
+      .prepare("UPDATE annotations SET resolved_at = ?, resolved_by = ? WHERE id = ?")
+      .bind(resolvedAt, resolvedBy, id)
+      .run();
+  } catch (err) {
+    if (/no such column:\s*resolved_at/i.test(String(err?.message || ""))) {
+      return json({ error: "Resolve requires D1 migration 0024_annotation_resolve.sql" }, 503);
+    }
+    throw err;
+  }
+
+  if (row.type === "note") {
+    await invalidateMarginNotesCache(row.post, { origin: new URL(request.url).origin, waitUntil });
+  }
+  return json({ id, resolved, resolvedAt, resolvedBy });
+}

@@ -506,6 +506,7 @@ const applyHighlights = () => {
     else if (count >= 1 && !run.mine) tiers["reader-shared-1"].push(range);
   }
   for (const note of state.notes) {
+    if (note.resolved) continue;
     const range = note.quote && findRange(index, note.quote);
     if (range) tiers["reader-note"].push(range);
   }
@@ -546,6 +547,14 @@ const signInOptions = (providers) =>
 const renderAccount = () => {
   const box = section.querySelector("[data-account]");
   const form = section.querySelector('[data-form="comment"]');
+  if (item.canResolve && !item.resolved) {
+    const resolveBtn = document.createElement("button");
+    resolveBtn.type = "button";
+    resolveBtn.dataset.marginResolve = "";
+    resolveBtn.textContent = "Resolve";
+    resolveBtn.addEventListener("click", () => toggleResolved(item.id, true));
+    meta.append(resolveBtn);
+  }
   if (state.viewer) {
     if (state.viewer.newsletterSubscribed) {
       try {
@@ -685,6 +694,12 @@ const renderItem = (item, depth = 0, textIndex = null) => {
     edited.textContent = "Passage edited";
     meta.append(edited);
   }
+  if (item.resolved) {
+    const resolvedBadge = document.createElement("span");
+    resolvedBadge.className = "reader-badge reader-badge-resolved";
+    resolvedBadge.textContent = item.resolvedBy ? `Resolved by ${item.resolvedBy}` : "Resolved";
+    meta.append(resolvedBadge);
+  }
   if (item.mine && STATUS_LABELS[item.status]) {
     const badge = document.createElement("span");
     badge.className = "reader-badge";
@@ -707,6 +722,14 @@ const renderItem = (item, depth = 0, textIndex = null) => {
       openReplyForm.querySelector("textarea").focus();
     });
     meta.append(reply);
+  }
+  if (item.canResolve) {
+    const resolveBtn = document.createElement("button");
+    resolveBtn.type = "button";
+    resolveBtn.dataset.resolve = "";
+    resolveBtn.textContent = item.resolved ? "Reopen" : "Resolve";
+    resolveBtn.addEventListener("click", () => toggleResolved(item.id, !item.resolved));
+    meta.append(resolveBtn);
   }
   if (item.mine) {
     const shareHref = safeHref(blueskyShareIntentUrl(item));
@@ -842,6 +865,14 @@ const renderMarginMeta = (item, relayout, edited = false) => {
     badge.textContent = STATUS_LABELS[item.status];
     meta.append(badge);
   }
+  if (item.canResolve && !item.resolved) {
+    const resolveBtn = document.createElement("button");
+    resolveBtn.type = "button";
+    resolveBtn.dataset.marginResolve = "";
+    resolveBtn.textContent = "Resolve";
+    resolveBtn.addEventListener("click", () => toggleResolved(item.id, true));
+    meta.append(resolveBtn);
+  }
   if (state.viewer) {
     const reply = document.createElement("button");
     reply.type = "button";
@@ -902,13 +933,14 @@ const renderMarginNotes = () => {
   for (const old of content.querySelectorAll(".reader-margin-notes, .reader-gutter-bar")) old.remove();
   openMarginReplyForm = null;
   marginRelayout = () => {};
-  if (!state?.notes.length) {
+  const activeNotes = state?.notes?.filter((n) => !n.resolved) ?? [];
+  if (!activeNotes.length) {
     content.classList.remove("reader-has-margin-notes");
     return;
   }
   const index = buildTextIndex();
   const groups = new Map();
-  for (const note of state.notes) {
+  for (const note of activeNotes) {
     const anchor = note.quote && findNoteAnchor(index, note.quote);
     const range = anchor && rangeFor(index, anchor.span);
     const block = range && blockFor(range);
@@ -1012,6 +1044,19 @@ const renderMarginNotes = () => {
   }
 };
 
+const renderResolvedGroup = (items, textIndex) => {
+  if (!items.length) return null;
+  const details = document.createElement("details");
+  details.className = "reader-resolved-group";
+  const summary = document.createElement("summary");
+  summary.textContent = `Resolved (${items.length})`;
+  const list = document.createElement("ol");
+  list.className = "reader-list";
+  list.append(...items.map((item) => renderItem(item, 0, textIndex)));
+  details.append(summary, list);
+  return details;
+};
+
 const render = () => {
   for (const button of section.querySelectorAll(".reader-reaction")) {
     const kind = button.dataset.kind;
@@ -1019,12 +1064,22 @@ const render = () => {
     button.setAttribute("aria-pressed", String(state.myReactions.includes(kind)));
   }
   const textIndex = buildTextIndex();
+  for (const old of section.querySelectorAll(".reader-resolved-group")) old.remove();
+  const openNotes = state.notes.filter((n) => !n.resolved);
+  const resolvedNotes = state.notes.filter((n) => n.resolved);
   const notesWrap = section.querySelector(".reader-notes");
   notesWrap.hidden = state.notes.length === 0;
-  section.querySelector('[data-list="notes"]').replaceChildren(...state.notes.map((n) => renderItem(n, 0, textIndex)));
+  section.querySelector('[data-list="notes"]').replaceChildren(...openNotes.map((n) => renderItem(n, 0, textIndex)));
+  const resolvedNotesEl = renderResolvedGroup(resolvedNotes, textIndex);
+  if (resolvedNotesEl) notesWrap.append(resolvedNotesEl);
   // A refresh rebuilds the list; an open reply form is dropped with it.
   openReplyForm = null;
-  section.querySelector('[data-list="comments"]').replaceChildren(...state.comments.map((c) => renderItem(c, 0, textIndex)));
+  const openComments = state.comments.filter((c) => !c.resolved);
+  const resolvedComments = state.comments.filter((c) => c.resolved);
+  const commentsList = section.querySelector('[data-list="comments"]');
+  commentsList.replaceChildren(...openComments.map((c) => renderItem(c, 0, textIndex)));
+  const resolvedCommentsEl = renderResolvedGroup(resolvedComments, textIndex);
+  if (resolvedCommentsEl) commentsList.after(resolvedCommentsEl);
   renderAccount();
   applyHighlights();
   renderMarginNotes();
@@ -1253,6 +1308,19 @@ const removeAnnotation = async (id) => {
     await api(`/api/reader/annotations?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     await refresh();
     setStatus("Deleted.");
+  } catch (err) {
+    setStatus(err.message);
+  }
+};
+
+const toggleResolved = async (id, resolved) => {
+  try {
+    await api("/api/reader/annotations", {
+      method: "PATCH",
+      body: JSON.stringify({ id, resolved }),
+    });
+    await refresh();
+    setStatus(resolved ? "Resolved." : "Reopened.");
   } catch (err) {
     setStatus(err.message);
   }
