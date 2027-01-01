@@ -289,9 +289,14 @@ export async function authMode(env = {}) {
 export async function openSelfHostedSession(env) {
   const stub = pdsStub(env);
   if (!stub) throw new Error("ATPROTO_PDS Durable Object binding is missing");
-  const origin = oauthClientConfig(env).siteOrigin;
-  const ident = await stub.getIdentity(origin);
-  return { mode: SELF_HOSTED, did: ident.did, handle: ident.handle, pds: ident.pdsUrl, origin, stub };
+  try {
+    const origin = oauthClientConfig(env).siteOrigin;
+    const ident = await stub.getIdentity(origin);
+    return { mode: SELF_HOSTED, did: ident.did, handle: ident.handle, pds: ident.pdsUrl, origin, stub };
+  } catch (err) {
+    disposePdsStub(stub);
+    throw err;
+  }
 }
 
 async function xrpcError(res, step) {
@@ -1032,50 +1037,53 @@ export async function recoverStuckPosts(env, { now = Date.now(), olderThanMs = 1
   if (!mode) return { recovered: [], released: [] };
 
   const session = await openSession(env, mode, { fetchFn });
-  const siteOrigin = oauthClientConfig(env).siteOrigin;
-  const records = await listFeedPosts(session);
-  const byUrl = new Map();
-  for (const rec of records) {
-    if (rec.value?.reply) continue;
-    const links = [
-      rec.value?.embed?.external?.uri,
-      rec.value?.embed?.media?.external?.uri,
-      ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
-    ];
-    for (const link of new Set(links)) if (link) byUrl.set(link, [...(byUrl.get(link) || []), rec]);
-  }
-
-  const recovered = [];
-  const released = [];
-  for (const row of stuck) {
-    // Written to an account that is no longer the connected one: its repo is
-    // not the one just listed, so leave the row for /admin/.
-    if (row.at_uri && !String(row.at_uri).startsWith(`at://${session.did}/`)) continue;
-    // A connected personal account can hold older posts that link to the same
-    // essay. Only one written around the attempt can be the interrupted one.
-    const rec = (byUrl.get(`${siteOrigin}${row.href}`) || []).findLast(
-      (r) => r.uri === row.at_uri || mode === SELF_HOSTED || writtenAt(r.uri) >= Number(row.updated_at) - 60 * 60_000,
-    );
-    if (rec) {
-      await markPosted(db, row.href, {
-        postText: String(rec.value?.text || ""),
-        linkUrl: `${siteOrigin}${row.href}`,
-        embedKind: rec.value?.embed ? "external" : "none",
-        uri: rec.uri,
-        cid: rec.cid,
-        webUrl: webUrlFor(session, rec.uri),
-        meta: { recovered: true, threadUris: selfThreadUris(rec, records) },
-      });
-      recovered.push(row.href);
-    } else {
-      await markFailed(db, row.href, new Error("Interrupted before the post was created; safe to post again."));
-      released.push(row.href);
+  try {
+    const siteOrigin = oauthClientConfig(env).siteOrigin;
+    const records = await listFeedPosts(session);
+    const byUrl = new Map();
+    for (const rec of records) {
+      if (rec.value?.reply) continue;
+      const links = [
+        rec.value?.embed?.external?.uri,
+        rec.value?.embed?.media?.external?.uri,
+        ...(rec.value?.facets || []).flatMap((f) => (f.features || []).map((x) => x.uri)),
+      ];
+      for (const link of new Set(links)) if (link) byUrl.set(link, [...(byUrl.get(link) || []), rec]);
     }
-  }
-  log("recovered-stuck", { recovered, released });
-  return { recovered, released };
-}
 
+    const recovered = [];
+    const released = [];
+    for (const row of stuck) {
+      // Written to an account that is no longer the connected one: its repo is
+      // not the one just listed, so leave the row for /admin/.
+      if (row.at_uri && !String(row.at_uri).startsWith(`at://${session.did}/`)) continue;
+      // A connected personal account can hold older posts that link to the same
+      // essay. Only one written around the attempt can be the interrupted one.
+      const rec = (byUrl.get(`${siteOrigin}${row.href}`) || []).findLast(
+        (r) => r.uri === row.at_uri || mode === SELF_HOSTED || writtenAt(r.uri) >= Number(row.updated_at) - 60 * 60_000,
+      );
+      if (rec) {
+        await markPosted(db, row.href, {
+          postText: String(rec.value?.text || ""),
+          linkUrl: `${siteOrigin}${row.href}`,
+          embedKind: rec.value?.embed ? "external" : "none",
+          uri: rec.uri,
+          cid: rec.cid,
+          webUrl: webUrlFor(session, rec.uri),
+          meta: { recovered: true, threadUris: selfThreadUris(rec, records) },
+        });
+        recovered.push(row.href);
+      } else {
+        await markFailed(db, row.href, new Error("Interrupted before the post was created; safe to post again."));
+        released.push(row.href);
+      }
+    }
+    log("recovered-stuck", { recovered, released });
+    return { recovered, released };
+  } finally {
+    disposePdsStub(session?.stub);
+  }
+}
 async function markFailed(db, key, err, postText) {
   await db
     .prepare("UPDATE bluesky_posts SET status = 'failed', error = ?, post_text = COALESCE(?, post_text), updated_at = ? WHERE href = ? AND status = 'posting'")
@@ -1476,137 +1484,141 @@ export async function publishEssay(
     return { ok: false, status: 409, error: `${item.href} is currently being posted or not eligible` };
   }
 
-  const state = { recordAttempted: false, recordCreated: false };
   let session;
-  let result;
-  let gates = { threadgateUri: null, postgateUri: null };
-  let threadUris = [];
-  let finalEmbedKind = previewBuilt.embedKind;
+  const state = { recordAttempted: false, recordCreated: false };
   try {
-    session = await openSession(env, mode, { fetchFn });
-    let thumbPath = null;
-    let mediaEmbed = null;
-    if (includeCard) {
-      const external = { ...composed.embed.external };
-      const thumb = await loadEssayThumb(env, siteOrigin, item.href);
-      if (thumb.ok) {
-        external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, thumb.mimeType, thumb.bytes);
-        thumbPath = thumb.path;
+    let result;
+    let gates = { threadgateUri: null, postgateUri: null };
+    let threadUris = [];
+    let finalEmbedKind = previewBuilt.embedKind;
+    try {
+      session = await openSession(env, mode, { fetchFn });
+      let thumbPath = null;
+      let mediaEmbed = null;
+      if (includeCard) {
+        const external = { ...composed.embed.external };
+        const thumb = await loadEssayThumb(env, siteOrigin, item.href);
+        if (thumb.ok) {
+          external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, thumb.mimeType, thumb.bytes);
+          thumbPath = thumb.path;
+        }
+        mediaEmbed = { $type: "app.bsky.embed.external", external };
       }
-      mediaEmbed = { $type: "app.bsky.embed.external", external };
-    }
-    const built = buildPostEmbed({ mediaEmbed, quoteRef });
-    finalEmbedKind = built.embedKind;
+      const built = buildPostEmbed({ mediaEmbed, quoteRef });
+      finalEmbedKind = built.embedKind;
 
-    const record = {
-      $type: "app.bsky.feed.post",
-      text: composed.text,
-      ...(composed.facets.length ? { facets: composed.facets } : {}),
-      ...(built.embed ? { embed: built.embed } : {}),
-      createdAt: postTimestamp(0),
-      langs: ["en"],
-    };
-
-    const root = await commitFeedPost(session, record, state);
-    threadUris = [root.uri];
-    let prev = root;
-    for (const part of followUps) {
-      const replyRec = {
+      const record = {
         $type: "app.bsky.feed.post",
-        text: part.text,
-        ...(part.facets.length ? { facets: part.facets } : {}),
-        reply: {
-          root: { uri: root.uri, cid: root.cid },
-          parent: { uri: prev.uri, cid: prev.cid },
-        },
-        createdAt: postTimestamp(threadUris.length * 1000),
+        text: composed.text,
+        ...(composed.facets.length ? { facets: composed.facets } : {}),
+        ...(built.embed ? { embed: built.embed } : {}),
+        createdAt: postTimestamp(0),
         langs: ["en"],
       };
-      const nextRef = await commitFeedPost(session, replyRec, state);
-      threadUris.push(nextRef.uri);
-      prev = nextRef;
-    }
 
-    gates = await applyPostGates(session, root.uri, {
-      threadgate: gateMode,
-      disableQuotes: Boolean(disableQuotes),
-    });
+      const root = await commitFeedPost(session, record, state);
+      threadUris = [root.uri];
+      let prev = root;
+      for (const part of followUps) {
+        const replyRec = {
+          $type: "app.bsky.feed.post",
+          text: part.text,
+          ...(part.facets.length ? { facets: part.facets } : {}),
+          reply: {
+            root: { uri: root.uri, cid: root.cid },
+            parent: { uri: prev.uri, cid: prev.cid },
+          },
+          createdAt: postTimestamp(threadUris.length * 1000),
+          langs: ["en"],
+        };
+        const nextRef = await commitFeedPost(session, replyRec, state);
+        threadUris.push(nextRef.uri);
+        prev = nextRef;
+      }
 
-    result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri), thumbPath };
-  } catch (err) {
-    const message = String(err?.message || err);
-    if (publishMayExist(state, err)) {
-      const note = threadUris.length
-        ? `the post is live but a later step failed; verify before forcing repost: ${message}`
-        : `ambiguous publish failure; verify before forcing repost: ${message}`;
-      await markStuck(db, item.href, note, composed.text, stuckRoot(session, threadUris)).catch(() => {});
-      log("stuck", { href: item.href, error: message });
-      return { ok: false, status: 502, error: note };
-    }
-    await markFailed(db, item.href, err, composed.text).catch(() => {});
-    log("failed", { href: item.href, error: message });
-    return { ok: false, status: err?.status || 502, error: message };
-  }
-
-  try {
-    await markPosted(db, item.href, {
-      postText: composed.text,
-      linkUrl: composed.url,
-      embedKind: finalEmbedKind,
-      uri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      meta: {
-        kind: item.kind,
-        threadUris,
-        ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+      gates = await applyPostGates(session, root.uri, {
         threadgate: gateMode,
         disableQuotes: Boolean(disableQuotes),
-        ...(backdatedMs !== null ? { backdatedTo: new Date(backdatedMs).toISOString() } : {}),
+      });
+
+      result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri), thumbPath };
+    } catch (err) {
+      const message = String(err?.message || err);
+      if (publishMayExist(state, err)) {
+        const note = threadUris.length
+          ? `the post is live but a later step failed; verify before forcing repost: ${message}`
+          : `ambiguous publish failure; verify before forcing repost: ${message}`;
+        await markStuck(db, item.href, note, composed.text, stuckRoot(session, threadUris)).catch(() => {});
+        log("stuck", { href: item.href, error: message });
+        return { ok: false, status: 502, error: note };
+      }
+      await markFailed(db, item.href, err, composed.text).catch(() => {});
+      log("failed", { href: item.href, error: message });
+      return { ok: false, status: err?.status || 502, error: message };
+    }
+
+    try {
+      await markPosted(db, item.href, {
+        postText: composed.text,
+        linkUrl: composed.url,
+        embedKind: finalEmbedKind,
+        uri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        meta: {
+          kind: item.kind,
+          threadUris,
+          ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+          threadgate: gateMode,
+          disableQuotes: Boolean(disableQuotes),
+          ...(backdatedMs !== null ? { backdatedTo: new Date(backdatedMs).toISOString() } : {}),
+          ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+          ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        },
+      });
+    } catch (writeErr) {
+      const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
+      await markStuck(db, item.href, note, composed.text, result).catch(() => {});
+      return { ok: false, status: 502, error: note };
+    }
+
+    await invalidateThreadCache(db, item.href);
+    let standardDocument = null;
+    try {
+      standardDocument = await syncStandardDocument(env, {
+        origin: siteOrigin,
+        item,
+        bskyPostRef: result.uri && result.cid ? { uri: result.uri, cid: result.cid } : null,
+      });
+    } catch (syncErr) {
+      log("standard-doc-sync-error", { href: item.href, error: String(syncErr?.message || syncErr) });
+    }
+
+    const crawl = await maybeRequestCrawl(session);
+    log("posted-item", { href: item.href, kind: item.kind, atUri: result.uri, threadLength: threadUris.length });
+    return {
+      ok: true,
+      entry: {
+        href: item.href,
+        kind: item.kind || "essay",
+        title: item.title,
+        atUri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        thumbPath: result.thumbPath,
+        embedKind: finalEmbedKind,
+        threadUris,
         ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
         ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        text: composed.text,
+        facets: composed.facets,
+        ...(standardDocument?.ok ? { standardDocument } : {}),
       },
-    });
-  } catch (writeErr) {
-    const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
-    await markStuck(db, item.href, note, composed.text, result).catch(() => {});
-    return { ok: false, status: 502, error: note };
+      ...(crawl ? { crawl } : {}),
+    };
+  } finally {
+    disposePdsStub(session?.stub);
   }
-
-  await invalidateThreadCache(db, item.href);
-  let standardDocument = null;
-  try {
-    standardDocument = await syncStandardDocument(env, {
-      origin: siteOrigin,
-      item,
-      bskyPostRef: result.uri && result.cid ? { uri: result.uri, cid: result.cid } : null,
-    });
-  } catch (syncErr) {
-    log("standard-doc-sync-error", { href: item.href, error: String(syncErr?.message || syncErr) });
-  }
-
-  const crawl = await maybeRequestCrawl(session);
-  log("posted-item", { href: item.href, kind: item.kind, atUri: result.uri, threadLength: threadUris.length });
-  return {
-    ok: true,
-    entry: {
-      href: item.href,
-      kind: item.kind || "essay",
-      title: item.title,
-      atUri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      thumbPath: result.thumbPath,
-      embedKind: finalEmbedKind,
-      threadUris,
-      ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
-      ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
-      text: composed.text,
-      facets: composed.facets,
-      ...(standardDocument?.ok ? { standardDocument } : {}),
-    },
-    ...(crawl ? { crawl } : {}),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1798,128 +1810,132 @@ export async function publishCustomPost(
     .bind(key, titleSummary, cleanText, linkUrl, previewBuilt.embedKind, now, now)
     .run();
 
-  const state = { recordAttempted: false, recordCreated: false };
   let session;
-  let result;
-  let gates = { threadgateUri: null, postgateUri: null };
-  let threadUris = [];
-  let finalEmbedKind = previewBuilt.embedKind;
+  const state = { recordAttempted: false, recordCreated: false };
   try {
-    session = await openSession(env, mode, { fetchFn });
-    let mediaEmbed = null;
-    if (embedType === "external") {
-      const external = { uri: validatedExternal.uri, title: validatedExternal.title, description: validatedExternal.description };
-      if (validatedExternal.thumb) {
-        external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, validatedExternal.thumb.mimeType, validatedExternal.thumb.bytes);
+    let result;
+    let gates = { threadgateUri: null, postgateUri: null };
+    let threadUris = [];
+    let finalEmbedKind = previewBuilt.embedKind;
+    try {
+      session = await openSession(env, mode, { fetchFn });
+      let mediaEmbed = null;
+      if (embedType === "external") {
+        const external = { uri: validatedExternal.uri, title: validatedExternal.title, description: validatedExternal.description };
+        if (validatedExternal.thumb) {
+          external.thumb = await uploadSessionBlob(session, session.origin || siteOrigin, validatedExternal.thumb.mimeType, validatedExternal.thumb.bytes);
+        }
+        mediaEmbed = { $type: "app.bsky.embed.external", external };
+      } else if (embedType === "images") {
+        const images = [];
+        for (const im of validatedImages) {
+          const blob = await uploadSessionBlob(session, session.origin || siteOrigin, im.mimeType, im.bytes);
+          images.push({ image: blob, alt: im.alt, ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}) });
+        }
+        mediaEmbed = { $type: "app.bsky.embed.images", images };
       }
-      mediaEmbed = { $type: "app.bsky.embed.external", external };
-    } else if (embedType === "images") {
-      const images = [];
-      for (const im of validatedImages) {
-        const blob = await uploadSessionBlob(session, session.origin || siteOrigin, im.mimeType, im.bytes);
-        images.push({ image: blob, alt: im.alt, ...(im.aspectRatio ? { aspectRatio: im.aspectRatio } : {}) });
-      }
-      mediaEmbed = { $type: "app.bsky.embed.images", images };
-    }
 
-    const built = buildPostEmbed({ mediaEmbed, quoteRef });
-    finalEmbedKind = built.embedKind;
+      const built = buildPostEmbed({ mediaEmbed, quoteRef });
+      finalEmbedKind = built.embedKind;
 
-    const rootRecord = {
-      $type: "app.bsky.feed.post",
-      text: computedPosts[0].text,
-      ...(computedPosts[0].facets.length ? { facets: computedPosts[0].facets } : {}),
-      ...(built.embed ? { embed: built.embed } : {}),
-      createdAt: new Date().toISOString(),
-      langs: ["en"],
-    };
-
-    const root = await commitFeedPost(session, rootRecord, state);
-    threadUris = [root.uri];
-    let prev = root;
-    for (let i = 1; i < computedPosts.length; i += 1) {
-      const part = computedPosts[i];
-      const replyRec = {
+      const rootRecord = {
         $type: "app.bsky.feed.post",
-        text: part.text,
-        ...(part.facets.length ? { facets: part.facets } : {}),
-        reply: {
-          root: { uri: root.uri, cid: root.cid },
-          parent: { uri: prev.uri, cid: prev.cid },
-        },
+        text: computedPosts[0].text,
+        ...(computedPosts[0].facets.length ? { facets: computedPosts[0].facets } : {}),
+        ...(built.embed ? { embed: built.embed } : {}),
         createdAt: new Date().toISOString(),
         langs: ["en"],
       };
-      const nextRef = await commitFeedPost(session, replyRec, state);
-      threadUris.push(nextRef.uri);
-      prev = nextRef;
-    }
 
-    gates = await applyPostGates(session, root.uri, {
-      threadgate: gateMode,
-      disableQuotes: Boolean(disableQuotes),
-    });
+      const root = await commitFeedPost(session, rootRecord, state);
+      threadUris = [root.uri];
+      let prev = root;
+      for (let i = 1; i < computedPosts.length; i += 1) {
+        const part = computedPosts[i];
+        const replyRec = {
+          $type: "app.bsky.feed.post",
+          text: part.text,
+          ...(part.facets.length ? { facets: part.facets } : {}),
+          reply: {
+            root: { uri: root.uri, cid: root.cid },
+            parent: { uri: prev.uri, cid: prev.cid },
+          },
+          createdAt: new Date().toISOString(),
+          langs: ["en"],
+        };
+        const nextRef = await commitFeedPost(session, replyRec, state);
+        threadUris.push(nextRef.uri);
+        prev = nextRef;
+      }
 
-    result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri) };
-  } catch (err) {
-    const message = String(err?.message || err);
-    if (publishMayExist(state, err)) {
-      const note = threadUris.length
-        ? `the post is live but a later step failed: ${message}`
-        : `ambiguous publish failure; post may exist on Bluesky: ${message}`;
-      await markStuck(db, key, note, cleanText, stuckRoot(session, threadUris)).catch(() => {});
-      log("stuck-custom", { key, error: message });
-      return { ok: false, status: 502, error: note };
-    }
-    await markFailed(db, key, err, cleanText).catch(() => {});
-    log("failed-custom", { key, error: message });
-    return { ok: false, status: err?.status || 502, error: message };
-  }
-
-  try {
-    await markPosted(db, key, {
-      postText: cleanText,
-      linkUrl,
-      embedKind: finalEmbedKind,
-      uri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      meta: {
-        kind: "custom",
-        threadUris,
-        ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+      gates = await applyPostGates(session, root.uri, {
         threadgate: gateMode,
         disableQuotes: Boolean(disableQuotes),
+      });
+
+      result = { uri: root.uri, cid: root.cid, webUrl: webUrlFor(session, root.uri) };
+    } catch (err) {
+      const message = String(err?.message || err);
+      if (publishMayExist(state, err)) {
+        const note = threadUris.length
+          ? `the post is live but a later step failed: ${message}`
+          : `ambiguous publish failure; post may exist on Bluesky: ${message}`;
+        await markStuck(db, key, note, cleanText, stuckRoot(session, threadUris)).catch(() => {});
+        log("stuck-custom", { key, error: message });
+        return { ok: false, status: 502, error: note };
+      }
+      await markFailed(db, key, err, cleanText).catch(() => {});
+      log("failed-custom", { key, error: message });
+      return { ok: false, status: err?.status || 502, error: message };
+    }
+
+    try {
+      await markPosted(db, key, {
+        postText: cleanText,
+        linkUrl,
+        embedKind: finalEmbedKind,
+        uri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        meta: {
+          kind: "custom",
+          threadUris,
+          ...(quoteRef ? { quoteUri: quoteRef.uri } : {}),
+          threadgate: gateMode,
+          disableQuotes: Boolean(disableQuotes),
+          ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
+          ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        },
+      });
+    } catch (writeErr) {
+      const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
+      await markStuck(db, key, note, cleanText, result).catch(() => {});
+      return { ok: false, status: 502, error: note };
+    }
+
+    const crawl = await maybeRequestCrawl(session);
+    log("posted-custom", { key, atUri: result.uri, embedKind: finalEmbedKind, threadLength: threadUris.length });
+    return {
+      ok: true,
+      entry: {
+        href: key,
+        kind: "custom",
+        title: titleSummary,
+        atUri: result.uri,
+        cid: result.cid,
+        webUrl: result.webUrl,
+        embedKind: finalEmbedKind,
+        threadUris,
         ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
         ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
+        text: cleanText,
+        facets,
       },
-    });
-  } catch (writeErr) {
-    const note = `posted (${result.webUrl}) but D1 write failed: ${String(writeErr?.message || writeErr)}`;
-    await markStuck(db, key, note, cleanText, result).catch(() => {});
-    return { ok: false, status: 502, error: note };
+      ...(crawl ? { crawl } : {}),
+    };
+  } finally {
+    disposePdsStub(session?.stub);
   }
-
-  const crawl = await maybeRequestCrawl(session);
-  log("posted-custom", { key, atUri: result.uri, embedKind: finalEmbedKind, threadLength: threadUris.length });
-  return {
-    ok: true,
-    entry: {
-      href: key,
-      kind: "custom",
-      title: titleSummary,
-      atUri: result.uri,
-      cid: result.cid,
-      webUrl: result.webUrl,
-      embedKind: finalEmbedKind,
-      threadUris,
-      ...(gates.threadgateUri ? { threadgateUri: gates.threadgateUri } : {}),
-      ...(gates.postgateUri ? { postgateUri: gates.postgateUri } : {}),
-      text: cleanText,
-      facets,
-    },
-    ...(crawl ? { crawl } : {}),
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -1958,100 +1974,104 @@ export async function deletePublishedPost(env, { origin, href, fetchFn } = {}) {
   }
 
   const session = await openSession(env, mode, { fetchFn });
-  let meta = {};
-  if (row.meta_json) {
-    try {
-      meta = JSON.parse(row.meta_json) || {};
-    } catch {
-      meta = {};
+  try {
+    let meta = {};
+    if (row.meta_json) {
+      try {
+        meta = JSON.parse(row.meta_json) || {};
+      } catch {
+        meta = {};
+      }
     }
-  }
 
-  const targetUris = [];
-  const seen = new Set();
-  const pushUri = (u) => {
-    if (typeof u === "string" && u.startsWith("at://") && !seen.has(u)) {
-      seen.add(u);
-      targetUris.push(u);
-    }
-  };
-  pushUri(meta.threadgateUri);
-  pushUri(meta.postgateUri);
-  const threadList = Array.isArray(meta.threadUris) ? [...meta.threadUris].reverse() : [];
-  for (const u of threadList) pushUri(u);
-  pushUri(row.at_uri);
-
-  const parsedTargets = targetUris.map((u) => ({ uri: u, parts: parseAtUriParts(u) })).filter((t) => t.parts);
-  if (!parsedTargets.length) {
-    return { ok: false, status: 400, error: `Malformed at_uri: ${row.at_uri}` };
-  }
-  const ownerMismatch = parsedTargets.find((t) => t.parts.did !== session.did);
-  if (ownerMismatch) {
-    return {
-      ok: false,
-      status: 409,
-      error: `Record belongs to ${ownerMismatch.parts.did}, but active publisher is ${session.did}`,
+    const targetUris = [];
+    const seen = new Set();
+    const pushUri = (u) => {
+      if (typeof u === "string" && u.startsWith("at://") && !seen.has(u)) {
+        seen.add(u);
+        targetUris.push(u);
+      }
     };
-  }
+    pushUri(meta.threadgateUri);
+    pushUri(meta.postgateUri);
+    const threadList = Array.isArray(meta.threadUris) ? [...meta.threadUris].reverse() : [];
+    for (const u of threadList) pushUri(u);
+    pushUri(row.at_uri);
 
-  const deletedUris = [];
-  if (session.mode === SELF_HOSTED) {
-    const ops = [];
-    for (const t of parsedTargets) {
-      const exists = await session.stub.getRecordInfo(siteOrigin, t.parts.collection, t.parts.rkey);
-      if (exists?.uri) {
-        ops.push({ action: "delete", collection: t.parts.collection, rkey: t.parts.rkey });
-        deletedUris.push(t.uri);
-      }
+    const parsedTargets = targetUris.map((u) => ({ uri: u, parts: parseAtUriParts(u) })).filter((t) => t.parts);
+    if (!parsedTargets.length) {
+      return { ok: false, status: 400, error: `Malformed at_uri: ${row.at_uri}` };
     }
-    if (ops.length) {
-      await session.stub.commitOps(siteOrigin, ops);
+    const ownerMismatch = parsedTargets.find((t) => t.parts.did !== session.did);
+    if (ownerMismatch) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Record belongs to ${ownerMismatch.parts.did}, but active publisher is ${session.did}`,
+      };
     }
-  } else {
-    for (const t of parsedTargets) {
-      const res = await session.fetch("/xrpc/com.atproto.repo.deleteRecord", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ repo: session.did, collection: t.parts.collection, rkey: t.parts.rkey }),
-      });
-      if (res.ok || res.status === 404) {
-        deletedUris.push(t.uri);
-        continue;
-      }
-      const errBody = await res.clone().json().catch(() => null);
-      if (res.status === 400 && /not\s*found/i.test(String(errBody?.error || errBody?.message || ""))) {
-        deletedUris.push(t.uri);
-        continue;
-      }
-      throw await xrpcError(res, "deleteRecord");
-    }
-  }
 
-  const now = Date.now();
-  await db
-    .prepare("UPDATE bluesky_posts SET status = 'deleted', error = NULL, updated_at = ? WHERE href = ?")
-    .bind(now, row.href)
-    .run();
-
-  await invalidateThreadCache(db, row.href);
-  if (row.href.startsWith("/")) {
-    try {
-      const catalog = await loadCatalog(env, siteOrigin);
-      const item = findCatalogItem(catalog, row.href);
-      if (item) {
-        const docRow = await db.prepare("SELECT href FROM standard_documents WHERE href = ?").bind(row.href).first().catch(() => null);
-        if (docRow) {
-          await syncStandardDocument(env, { origin: siteOrigin, item, bskyPostRef: null, force: true });
+    const deletedUris = [];
+    if (session.mode === SELF_HOSTED) {
+      const ops = [];
+      for (const t of parsedTargets) {
+        const exists = await session.stub.getRecordInfo(siteOrigin, t.parts.collection, t.parts.rkey);
+        if (exists?.uri) {
+          ops.push({ action: "delete", collection: t.parts.collection, rkey: t.parts.rkey });
+          deletedUris.push(t.uri);
         }
       }
-    } catch {
-      // Best-effort Standard.site ref cleanup.
+      if (ops.length) {
+        await session.stub.commitOps(siteOrigin, ops);
+      }
+    } else {
+      for (const t of parsedTargets) {
+        const res = await session.fetch("/xrpc/com.atproto.repo.deleteRecord", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ repo: session.did, collection: t.parts.collection, rkey: t.parts.rkey }),
+        });
+        if (res.ok || res.status === 404) {
+          deletedUris.push(t.uri);
+          continue;
+        }
+        const errBody = await res.clone().json().catch(() => null);
+        if (res.status === 400 && /not\s*found/i.test(String(errBody?.error || errBody?.message || ""))) {
+          deletedUris.push(t.uri);
+          continue;
+        }
+        throw await xrpcError(res, "deleteRecord");
+      }
     }
-  }
 
-  const crawl = await maybeRequestCrawl(session);
-  log("deleted-post", { href: row.href, deletedUris });
-  return { ok: true, href: row.href, deletedUris, ...(crawl ? { crawl } : {}) };
+    const now = Date.now();
+    await db
+      .prepare("UPDATE bluesky_posts SET status = 'deleted', error = NULL, updated_at = ? WHERE href = ?")
+      .bind(now, row.href)
+      .run();
+
+    await invalidateThreadCache(db, row.href);
+    if (row.href.startsWith("/")) {
+      try {
+        const catalog = await loadCatalog(env, siteOrigin);
+        const item = findCatalogItem(catalog, row.href);
+        if (item) {
+          const docRow = await db.prepare("SELECT href FROM standard_documents WHERE href = ?").bind(row.href).first().catch(() => null);
+          if (docRow) {
+            await syncStandardDocument(env, { origin: siteOrigin, item, bskyPostRef: null, force: true });
+          }
+        }
+      } catch {
+        // Best-effort Standard.site ref cleanup.
+      }
+    }
+
+    const crawl = await maybeRequestCrawl(session);
+    log("deleted-post", { href: row.href, deletedUris });
+    return { ok: true, href: row.href, deletedUris, ...(crawl ? { crawl } : {}) };
+  } finally {
+    disposePdsStub(session?.stub);
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -35,6 +35,7 @@ import {
   publishCustomPost,
   publishEssay,
   authMode,
+  openSelfHostedSession,
   recoverStuckPosts,
   resolveQuoteRef,
   seedBlueskyBaseline,
@@ -1820,4 +1821,148 @@ test("safely disposable PDS calls dispose their stub on success and error paths 
   assert.equal(statusErr.selfHosted.available, false);
   assert.match(statusErr.selfHosted.error, /rpc ident down/);
   assert.equal(disposed, 1);
+});
+
+
+function trackedPdsBinding(pds) {
+  const trackers = [];
+  const calls = [];
+  const binding = {
+    getByName: () => {
+      const tracker = { called: false, disposed: 0 };
+      trackers.push(tracker);
+      calls.push(tracker);
+      const wrapped = { ...pds.stub };
+      for (const name of [
+        "getIdentity",
+        "ensurePublication",
+        "getRecordInfo",
+        "commitOps",
+        "putBlob",
+        "requestCrawl",
+        "getProfile",
+        "updateProfile",
+        "fetch",
+      ]) {
+        const orig = pds.stub[name].bind(pds.stub);
+        wrapped[name] = (...args) => {
+          tracker.called = true;
+          return orig(...args);
+        };
+      }
+      wrapped.dispose = () => {
+        tracker.disposed += 1;
+      };
+      return wrapped;
+    },
+  };
+  return { binding, trackers };
+}
+
+test("flow-owned PDS session stubs dispose after publish, delete and recovery (gh#199)", async () => {
+  const { db, pds, env: baseEnv } = makeEnv();
+  const { binding, trackers } = trackedPdsBinding(pds);
+  const env = { ...baseEnv, ATPROTO_PDS: binding };
+
+  await seedBlueskyBaseline(env, ORIGIN);
+  const pub = await publishEssay(env, { origin: ORIGIN, href: "/setting-goals/", resolveHandleFn: null });
+  assert.equal(pub.ok, true);
+  const custom = await publishCustomPost(env, { origin: ORIGIN, text: "Flow-owned PDS stub", resolveHandleFn: null });
+  assert.equal(custom.ok, true);
+  const del = await deletePublishedPost(env, { origin: ORIGIN, href: "/setting-goals/" });
+  assert.equal(del.ok, true);
+
+  await db.prepare("UPDATE bluesky_posts SET status = 'posting', updated_at = 1, at_uri = NULL WHERE href = '/slice-for-agents/'").run();
+  const recovered = await recoverStuckPosts(env);
+  assert.deepEqual(recovered.released, ["/slice-for-agents/"]);
+
+  const used = trackers.filter((t) => t.called);
+  assert.ok(used.length > 0);
+  for (const t of used) assert.equal(t.disposed, 1, "a PDS stub that served a session call was not disposed");
+
+  // A failed getIdentity during session open must still release the stub it allocated.
+  let failedDisposed = 0;
+  const errEnv = {
+    ...baseEnv,
+    ATPROTO_PDS: {
+      getByName: () => ({
+        getIdentity: async () => {
+          throw new Error("identity rpc down");
+        },
+        dispose: () => {
+          failedDisposed += 1;
+        },
+      }),
+    },
+  };
+  await assert.rejects(() => openSelfHostedSession(errEnv), /identity rpc down/);
+  assert.equal(failedDisposed, 1);
+});
+
+test("admin PDS routes dispose their stub and binding checks do not allocate unused stubs (gh#199)", async () => {
+  resetAccessCache();
+  const { sign, fetchImpl } = await makeSigner();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fetchImpl;
+  try {
+    const { pds, env: baseEnv } = makeEnv();
+    const { binding, trackers } = trackedPdsBinding(pds);
+    const env = { ...baseEnv, ATPROTO_PDS: binding, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD };
+    const jwt = await sign({ aud: AUD, iss: `https://${TEAM}`, exp: Math.floor(Date.now() / 1000) + 600, email: "paul@aifoc.us" });
+    const auth = { "Cf-Access-Jwt-Assertion": jwt };
+    const pending = (start) => trackers.slice(start);
+    const assertAllDisposed = (start, label) => {
+      const used = pending(start).filter((t) => t.called);
+      for (const t of used) assert.equal(t.disposed, 1, `${label}: an allocated PDS stub was not disposed`);
+    };
+
+    // Routes that do not need a PDS stub must not allocate one.
+    let start = trackers.length;
+    const didSave = await onDomainDid({
+      request: adminReq("/api/admin/atproto/did", { method: "POST", body: { did: "did:web:aifoc.us" }, headers: auth }),
+      env,
+    });
+    assert.equal(didSave.status, 200);
+    assert.equal(pending(start).length, 0, "requireAdmin allocated an unused PDS stub");
+
+    start = trackers.length;
+    const pdsIdx = await onPdsIndex({ request: adminReq("/api/admin/pds", { headers: auth }), env });
+    assert.equal(pdsIdx.status, 200);
+    assertAllDisposed(start, "pds index");
+
+    start = trackers.length;
+    const profRes = await onPdsProfile({
+      request: adminReq("/api/admin/pds/profile", { method: "POST", body: { displayName: "AI Focus" }, headers: auth }),
+      env,
+    });
+    assert.equal(profRes.status, 200);
+    assertAllDisposed(start, "pds profile");
+
+    start = trackers.length;
+    const badImg = await onPdsProfileImage({
+      request: adminReq("/api/admin/pds/profile-image", { method: "POST", rawBody: FAKE_PNG, contentType: "image/png", headers: auth }),
+      env,
+    });
+    assert.equal(badImg.status, 400);
+    assertAllDisposed(start, "pds profile-image early return");
+
+    start = trackers.length;
+    const crawlRes = await onPdsCrawl({
+      request: adminReq("/api/admin/pds/crawl", { method: "POST", body: { relay: "https://bsky.network" }, headers: auth }),
+      env,
+    });
+    assert.equal(crawlRes.status, 200);
+    assertAllDisposed(start, "pds crawl");
+
+    start = trackers.length;
+    const syncRes = await onBlueskySyncDocs({
+      request: adminReq("/api/admin/bluesky/sync-docs", { method: "POST", body: {}, headers: auth }),
+      env,
+    });
+    assert.equal(syncRes.status, 200);
+    assertAllDisposed(start, "sync-docs");
+  } finally {
+    globalThis.fetch = realFetch;
+    resetAccessCache();
+  }
 });
