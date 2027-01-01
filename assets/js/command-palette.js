@@ -426,8 +426,10 @@ export const openPalette = ({ mode: nextMode = "all", query = "" } = {}) => {
 
 export const initPalette = () => {
   document.addEventListener("keydown", (event) => {
-    // Browser autofill and scripts can send a keydown that has no key.
-    if (event.key?.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+    // Synthetic and extension-dispatched keydown events (external automation,
+    // triggerLazyLoad evaluators) can carry no `key` property at all; reading
+    // it unguarded threw on every route that loads this script (gh#188).
+    if (String(event.key || "").toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
     if (event.altKey || event.shiftKey) return;
     event.preventDefault();
     openPalette();
