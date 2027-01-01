@@ -339,10 +339,12 @@ article {
   }
 
   h1 {
-    font-size: clamp(1.8rem, 6vw, 2.5em); /* Scale down on narrow viewports */
-    line-height: 1.2;
-    margin-bottom: 0.5em; /* Smaller bottom margin */
+    font-size: clamp(1.65rem, 1rem + 2.2vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.5em;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
 
   aside {
@@ -614,10 +616,10 @@ article {
     line-height: 1.5;
   }
 
-  &.h-entry > h1.p-name,
-  &.featured-post > h2.p-name,
-  &.summary .p-name {
-    text-transform: capitalize;
+  &.h-entry > h1.p-name::first-letter,
+  &.featured-post > h2.p-name::first-letter,
+  &.summary .p-name::first-letter {
+    text-transform: uppercase;
   }
 
   > div.metadata {
@@ -757,8 +759,8 @@ footer {
   padding-top: 20px; /* Space from top of container */
 }
 
-section.more-essays h3 {
-  text-transform: capitalize;
+section.more-essays h3::first-letter {
+  text-transform: uppercase;
 }
 
 .site-branding-title {
