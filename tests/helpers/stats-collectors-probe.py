@@ -1162,6 +1162,18 @@ def case_radar_waits_out_its_rate_limit():
             raise AssertionError("a long or endless rate limit must end the run")
 
 
+def case_radar_user_agents_are_whole_weeks():
+    # the probe's run date decides the window, so the stub answers with the weeks it should ask for
+    weeks = ["2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23"]
+    series = {**radar_series("user-agent", "A"), "epoch": "2026-02-02", "granularity": "weekly"}
+    answer = lambda stamps, **names: {"success": True, "result": {"serie_0": {"timestamps": [f"{w}T00:00:00Z" for w in stamps], **names}}}
+    rows, _ = source_main("radar", series, [answer(weeks, A=["1.2345", "2", "0", "3"])])
+    assert [(r[1], r[2], r[4]) for r in rows][:2] == [("2026-02-02", "2026-02-08", "1.234"), ("2026-02-09", "2026-02-15", "2.0")], rows
+    assert len(rows) == 4, rows
+    expect_data_error(lambda: source_main("radar", series, [answer(weeks[1:], A=["1", "2", "3"])]), "a missing week")
+    expect_data_error(lambda: source_main("radar", series, [answer(weeks, B=["1", "2", "3", "4"])]), "a missing name")
+
+
 def case_radar_names_the_token_it_needs():
     try:
         source_main("radar", radar_series("purpose", "Search"), [api_error(400, {"success": False})])
@@ -1240,6 +1252,7 @@ CASES = {
     "directories-walks-every-page": case_directories_walks_every_page,
     "radar-readiness-is-a-share-of-scanned-domains": case_radar_readiness_is_a_share_of_scanned_domains,
     "radar-ratio-skips-infinity-and-shares-stay-in-range": case_radar_ratio_skips_infinity_and_shares_stay_in_range,
+    "radar-user-agents-are-whole-weeks": case_radar_user_agents_are_whole_weeks,
     "radar-names-the-token-it-needs": case_radar_names_the_token_it_needs,
     "common-rejects-non-numeric": case_common_rejects_non_numeric,
     "common-rejects-non-finite": case_common_rejects_non_finite,

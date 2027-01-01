@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23",
+  "updated": "2027-01-01",
   "cutoffBasis": "published knowledge or training-data cutoff",
   "note": "Cutoff = the model's published knowledge cutoff, training-data cutoff, or closest published equivalent. When a source only publishes month granularity, the date uses the last day of that month so the chart is conservative; exact day-level cutoffs use the published date. Anthropic publishes both training-data and reliable knowledge cutoffs (both June 2026 for the Claude 5.5 and Fable 5 lines). Models whose cards omit a structured cutoff date (such as DeepSeek V4 and Mistral Large 4) are excluded rather than guessed. Chrome stable dates are from Chromium Dash; feature lists are the shipped stable entries per milestone from chromestatus.com (Enabled by default, Stepped rollout, Deprecated, and Removed). Edit this file to update models; tools/stats/collect-model-gap.py refreshes milestones and features.",
   "models": [

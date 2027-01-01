@@ -1,0 +1,8 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+All repositories,2026-12-01,2026-12-31,monthly,10793165,https://github.com/search?q=created%3A2026-12-01..2026-12-31&type=repositories,[10793165]
+Go,2026-12-01,2026-12-31,monthly,71168,https://github.com/search?q=language%3AGo%20created%3A2026-12-01..2026-12-31&type=repositories,[71168]
+HTML,2026-12-01,2026-12-31,monthly,2245296,https://github.com/search?q=language%3AHTML%20created%3A2026-12-01..2026-12-31&type=repositories,[2245296]
+JavaScript,2026-12-01,2026-12-31,monthly,1246893,https://github.com/search?q=language%3AJavaScript%20created%3A2026-12-01..2026-12-31&type=repositories,[1246893]
+Python,2026-12-01,2026-12-31,monthly,1809810,https://github.com/search?q=language%3APython%20created%3A2026-12-01..2026-12-31&type=repositories,[1809810]
+Rust,2026-12-01,2026-12-31,monthly,151943,https://github.com/search?q=language%3ARust%20created%3A2026-12-01..2026-12-31&type=repositories,[151943]
+TypeScript,2026-12-01,2026-12-31,monthly,910376,https://github.com/search?q=language%3ATypeScript%20created%3A2026-12-01..2026-12-31&type=repositories,[910376]

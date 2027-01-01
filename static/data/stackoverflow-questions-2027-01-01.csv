@@ -1,0 +1,26 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Stack Overflow,2022-01-01,2022-01-31,monthly,119156,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-01-01..2022-01-31,1
+Stack Overflow,2022-02-01,2022-02-28,monthly,113632,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-02-01..2022-02-28,1
+Stack Overflow,2022-03-01,2022-03-31,monthly,123257,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-03-01..2022-03-31,1
+Stack Overflow,2022-04-01,2022-04-30,monthly,113924,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-04-01..2022-04-30,1
+Stack Overflow,2022-05-01,2022-05-31,monthly,115901,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-05-01..2022-05-31,1
+Stack Overflow,2022-06-01,2022-06-30,monthly,111155,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-06-01..2022-06-30,1
+Stack Overflow,2022-07-01,2022-07-31,monthly,110567,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-07-01..2022-07-31,1
+Stack Overflow,2022-08-01,2022-08-31,monthly,112513,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-08-01..2022-08-31,1
+Stack Overflow,2022-09-01,2022-09-30,monthly,103408,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-09-01..2022-09-30,1
+Stack Overflow,2022-10-01,2022-10-31,monthly,105740,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-10-01..2022-10-31,1
+Stack Overflow,2022-11-01,2022-11-30,monthly,109110,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-11-01..2022-11-30,1
+Stack Overflow,2022-12-01,2022-12-31,monthly,96159,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2022-12-01..2022-12-31,1
+Stack Overflow,2023-01-01,2023-01-31,monthly,96618,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-01-01..2023-01-31,1
+Stack Overflow,2023-02-01,2023-02-28,monthly,85566,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-02-01..2023-02-28,1
+Stack Overflow,2023-03-01,2023-03-31,monthly,87122,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-03-01..2023-03-31,1
+Stack Overflow,2023-04-01,2023-04-30,monthly,68347,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-04-01..2023-04-30,1
+Stack Overflow,2023-05-01,2023-05-31,monthly,66337,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-05-01..2023-05-31,1
+Stack Overflow,2023-06-01,2023-06-30,monthly,63485,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-06-01..2023-06-30,1
+Stack Overflow,2023-07-01,2023-07-31,monthly,62550,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-07-01..2023-07-31,1
+Stack Overflow,2023-08-01,2023-08-31,monthly,59935,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-08-01..2023-08-31,1
+Stack Overflow,2023-09-01,2023-09-30,monthly,52683,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-09-01..2023-09-30,1
+Stack Overflow,2023-10-01,2023-10-31,monthly,52329,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2023-10-01..2023-10-31,1
+Stack Overflow,2026-10-01,2026-10-31,monthly,825,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-10-01..2026-10-31,1
+Stack Overflow,2026-11-01,2026-11-30,monthly,709,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-11-01..2026-11-30,1
+Stack Overflow,2026-12-01,2026-12-31,monthly,734,https://stackoverflow.com/search?q=is%3Aquestion+created%3A2026-12-01..2026-12-31,1

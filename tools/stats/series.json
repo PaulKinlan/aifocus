@@ -2657,9 +2657,113 @@
       "claims": [],
       "method": "Cloudflare Radar API, /radar/ai/bots/summary/CRAWL_PURPOSE, one request per calendar month.",
       "caveats": [
-        "These are shares, so a rise in one purpose lowers the others even when their traffic is unchanged."
+        "These are shares, so a rise in one purpose lowers the others even when their traffic is unchanged.",
+        "Perplexity-User, DuckAssistBot and Meta-ExternalFetcher fell to almost nothing in late November 2026, together with unrelated names such as CCBot and cohere-ai. That drop probably ends traffic that borrowed those names, so do not read it as people using assistants less."
       ],
       "column": "Purpose",
+      "license": {
+        "source": "Cloudflare Radar",
+        "source_url": "https://radar.cloudflare.com/",
+        "name": "CC BY-NC 4.0",
+        "url": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "changes": "figures rounded"
+      }
+    },
+    {
+      "id": "radar-ai-user-agents",
+      "title": "AI bot names that rise and fall together",
+      "kind": "radar",
+      "page_file": "stats_web",
+      "granularity": "weekly",
+      "metric": "user-agent",
+      "epoch": "2026-06-01",
+      "value_format": "percent",
+      "cumulative": false,
+      "primary": "cohere-ai",
+      "unit": "% of AI bot requests",
+      "how": "Requests in Cloudflare Radar's AI bot data that carry each name in their user-agent header, per week.",
+      "risk": "A user-agent header can say anything. From July to November 2026 several unrelated names moved in step, so part of this traffic probably came from one source using all of them.",
+      "file_prefix": "radar-ai-user-agents",
+      "tools": [
+        {
+          "name": "ChatGPT-User",
+          "label": "ChatGPT-User",
+          "method": "",
+          "query": "",
+          "slot": 1,
+          "key": "ChatGPT-User"
+        },
+        {
+          "name": "DuckAssistBot",
+          "label": "DuckAssistBot",
+          "method": "",
+          "query": "",
+          "slot": 2,
+          "key": "DuckAssistBot"
+        },
+        {
+          "name": "Perplexity-User",
+          "label": "Perplexity-User",
+          "method": "",
+          "query": "",
+          "slot": 3,
+          "key": "Perplexity-User"
+        },
+        {
+          "name": "Claude-User",
+          "label": "Claude-User",
+          "method": "",
+          "query": "",
+          "slot": 4,
+          "key": "Claude-User"
+        },
+        {
+          "name": "Meta-ExternalFetcher",
+          "label": "Meta-ExternalFetcher",
+          "method": "",
+          "query": "",
+          "slot": 5,
+          "key": "Meta-ExternalFetcher"
+        },
+        {
+          "name": "CCBot",
+          "label": "CCBot",
+          "method": "",
+          "query": "",
+          "slot": 6,
+          "key": "CCBot"
+        },
+        {
+          "name": "Bravebot",
+          "label": "Bravebot",
+          "method": "",
+          "query": "",
+          "slot": 7,
+          "key": "Bravebot"
+        },
+        {
+          "name": "cohere-ai",
+          "label": "cohere-ai",
+          "method": "",
+          "query": "",
+          "slot": 8,
+          "key": "cohere-ai"
+        }
+      ],
+      "posts": [
+        {
+          "title": "labs and areas that I am exploring",
+          "url": "/labs-and-areas-that-i-am-exploring/",
+          "date": "2026-12-01"
+        }
+      ],
+      "claims": [],
+      "method": "Cloudflare Radar API, /radar/ai/bots/timeseries_groups/USER_AGENT, weekly.",
+      "caveats": [
+        "These are shares, so a rise in one name lowers the others even when their traffic is unchanged.",
+        "Radar publishes the name a request gives, not whether the operator confirmed it."
+      ],
+      "column": "User agent",
       "license": {
         "source": "Cloudflare Radar",
         "source_url": "https://radar.cloudflare.com/",

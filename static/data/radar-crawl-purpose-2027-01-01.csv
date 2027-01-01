@@ -1,0 +1,6 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Training,2026-12-01,2026-12-31,monthly,42.323,https://radar.cloudflare.com/ai-insights,
+Search,2026-12-01,2026-12-31,monthly,10.669,https://radar.cloudflare.com/ai-insights,
+User action,2026-12-01,2026-12-31,monthly,0.694,https://radar.cloudflare.com/ai-insights,
+Mixed purpose,2026-12-01,2026-12-31,monthly,45.974,https://radar.cloudflare.com/ai-insights,
+Undeclared,2026-12-01,2026-12-31,monthly,0.34,https://radar.cloudflare.com/ai-insights,
