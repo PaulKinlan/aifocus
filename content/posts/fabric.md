@@ -64,7 +64,7 @@ You can start to see this in other harnesses like [Pi](https://pi.dev/), [DSH](h
 This post leaves me with a lot more questions than I had before I went into this, and they're turning into the next set of experiments in [the labs](/labs/) (you can follow the work there and in [the malleable software labs](/labs/malleable-software/)):
 
 - How malleable should software be, and where does control sit between the user and the developer?
-  - Malleability and authorization are orthogonal. On this blog it's my voice so I keep editorial control, while Git is built in so anyone can fork it and go off and do their own thing independently.
+  - Malleability and ownership are separate things. I own my instance of the software and it's up to me what gets presented through it (some might call it taste), while Git is built in so if you don't like my rules or ideas it's as easy as possible to fork and start your own.
   - Designing a tiny core takes restraint from the original author (I really grokked this after seeing how the Pi team and the DeepSeek folks work), which makes malleability hard to back-port into existing web apps.
 - How do we smooth out the ramp between tweaking a page and self-hosting a fork?
   - Sometimes you don't want to move your data just to change a bit of UI or bridge two systems, which is what [extensibleweb.app](https://extensibleweb.app), the [fabric x extensible web apps hybrid lab](/labs/malleable-software/fabric-ewa-runtime/), and the new [Smooth-Ramp Bridge Lab](/labs/malleable-software/fabric-smooth-ramp-lab/) explore (running an isolated client plugin first, then graduating that exact plugin and SHA-256-verified data snapshot into a hosted fork).
