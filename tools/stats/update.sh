@@ -38,7 +38,7 @@ if [ -z "$DRY" ]; then
   for pair in chromestatus:webmcp-page-loads chromestatus:built-in-ai-page-loads httparchive:site-builders \
               netcraft:site-count npm:npm-agent-packages directories:agent-directories \
               arena:arena-webdev nextjs-evals:nextjs-evals stackexchange:stackoverflow-questions \
-              radar:radar-agent-readiness radar:radar-request-share radar:radar-crawl-purpose radar:radar-crawl-refer \
+              radar:radar-agent-readiness radar:radar-request-share radar:radar-crawl-purpose radar:radar-crawl-refer radar:radar-ai-user-agents \
               uatracer:crawler-javascript uatracer:crawler-visits; do
     python3 -B "tools/stats/collect-${pair%%:*}.py" --series "${pair#*:}" --run-date "$RUN_DATE" || echo "${pair%%:*} collector (${pair#*:}) failed; continuing"
   done

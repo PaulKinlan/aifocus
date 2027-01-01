@@ -1,0 +1,12 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+ChatGPT-User,2026-12-01,2026-12-31,monthly,184,https://uatracer.com/data/v1/index.json,184
+OAI-SearchBot,2026-12-01,2026-12-31,monthly,22,https://uatracer.com/data/v1/index.json,22
+PerplexityBot,2026-12-01,2026-12-31,monthly,17,https://uatracer.com/data/v1/index.json,17
+ExaSearchBot,2026-12-01,2026-12-31,monthly,560,https://uatracer.com/data/v1/index.json,560
+meta-webindexer,2026-12-01,2026-12-31,monthly,93,https://uatracer.com/data/v1/index.json,93
+GPTBot,2026-12-01,2026-12-31,monthly,0,https://uatracer.com/data/v1/index.json,0
+meta-externalagent,2026-12-01,2026-12-31,monthly,4,https://uatracer.com/data/v1/index.json,4
+Googlebot,2026-12-01,2026-12-31,monthly,48,https://uatracer.com/data/v1/index.json,48
+ClaudeBot,2026-12-01,2026-12-31,monthly,1,https://uatracer.com/data/v1/index.json,1
+Amazonbot,2026-12-01,2026-12-31,monthly,22,https://uatracer.com/data/v1/index.json,22
+Applebot,2026-12-01,2026-12-31,monthly,4,https://uatracer.com/data/v1/index.json,4

@@ -85,6 +85,7 @@ const CASES = [
   "radar-readiness-is-a-share-of-scanned-domains",
   "radar-ratio-skips-infinity-and-shares-stay-in-range",
   "radar-waits-out-its-rate-limit",
+  "radar-user-agents-are-whole-weeks",
   "radar-names-the-token-it-needs",
   "uatracer-counts-only-identified-crawlers",
   "uatracer-refuses-changed-or-missing-days",

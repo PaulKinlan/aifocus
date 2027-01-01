@@ -1,0 +1,340 @@
+{
+  "charts": {
+    "pull-requests": {
+      "type": "lines",
+      "unit": "count",
+      "period": "{d:%B %Y}",
+      "title": "Public pull requests more than doubled between September and December",
+      "note": "Public GitHub pull requests opened per month",
+      "alt": "Line chart of public pull requests per month from September 2025 to December 2026. The total is under 10 million until early 2026, reaches 22 million in September and 48 million in December. Claude Code reaches 8.7 million and Dependabot 3.9 million.",
+      "source": [
+        "all-prs",
+        "ai-prs"
+      ],
+      "lines": [
+        {
+          "ref": "all-prs/Pull requests opened",
+          "label": "All",
+          "tone": "accent"
+        },
+        {
+          "ref": "ai-prs/Claude Code (body)",
+          "label": "Claude Code",
+          "tone": "second"
+        },
+        {
+          "ref": "ai-prs/Dependabot (author)",
+          "label": "Dependabot",
+          "tone": "muted"
+        }
+      ]
+    },
+    "bot-names": {
+      "type": "lines",
+      "unit": "rate",
+      "period": "Week of {d:%-d %b %Y}",
+      "title": "Five unrelated bot names moved together, then vanished together",
+      "note": "Share of AI bot requests on Cloudflare's network carrying each name, in percent, per week. Perplexity is Perplexity-User and Meta fetcher is Meta-ExternalFetcher",
+      "alt": "Line chart of six AI bot names from September to December 2026. From mid-October cohere-ai, CCBot, DuckAssistBot, Perplexity-User and Meta-ExternalFetcher follow almost the same line, at about 1.4 percent, and fall to nearly zero by the end of November. ChatGPT-User runs slightly above them and ends at 0.4 percent.",
+      "source": [
+        "radar-ai-user-agents"
+      ],
+      "lines": [
+        {
+          "ref": "radar-ai-user-agents/ChatGPT-User",
+          "label": "ChatGPT-User",
+          "tone": "second",
+          "from": "2026-08-31"
+        },
+        {
+          "ref": "radar-ai-user-agents/DuckAssistBot",
+          "label": "DuckAssistBot",
+          "tone": "muted",
+          "from": "2026-08-31"
+        },
+        {
+          "ref": "radar-ai-user-agents/CCBot",
+          "label": "CCBot",
+          "tone": "muted",
+          "from": "2026-08-31"
+        },
+        {
+          "ref": "radar-ai-user-agents/Meta-ExternalFetcher",
+          "label": "Meta fetcher",
+          "tone": "muted",
+          "from": "2026-08-31"
+        },
+        {
+          "ref": "radar-ai-user-agents/Perplexity-User",
+          "label": "Perplexity",
+          "tone": "muted",
+          "from": "2026-08-31"
+        },
+        {
+          "ref": "radar-ai-user-agents/cohere-ai",
+          "label": "cohere-ai",
+          "tone": "accent",
+          "from": "2026-08-31"
+        }
+      ]
+    },
+    "new-repositories": {
+      "type": "changes",
+      "title": "New Rust repositories almost tripled in three months",
+      "note": "Change in new public GitHub repositories by main language, September to December 2026",
+      "alt": "Bar chart of the change in new public repositories from September to December 2026. Rust rose 188 percent, Python 40, HTML 36, JavaScript 33, Go 23 and TypeScript 9. All repositories rose 21 percent.",
+      "source": [
+        "new-repositories"
+      ],
+      "rows": [
+        {
+          "ref": "new-repositories/Rust",
+          "label": "Rust",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        },
+        {
+          "ref": "new-repositories/Python",
+          "label": "Python",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        },
+        {
+          "ref": "new-repositories/HTML",
+          "label": "HTML",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        },
+        {
+          "ref": "new-repositories/JavaScript",
+          "label": "JavaScript",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        },
+        {
+          "ref": "new-repositories/Go",
+          "label": "Go",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        },
+        {
+          "ref": "new-repositories/All repositories",
+          "label": "All repositories",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        },
+        {
+          "ref": "new-repositories/TypeScript",
+          "label": "TypeScript",
+          "then": "2026-09-01",
+          "now": "2026-12-01"
+        }
+      ]
+    },
+    "web-coding": {
+      "type": "lines",
+      "unit": "points",
+      "period": "{d:%B %Y}",
+      "title": "The best web coding scores jumped again in December",
+      "note": "Change in each lab's best Arena web development score since November 2025, in points",
+      "alt": "Line chart of the change in best web development score since November 2025. OpenAI is up 534 points, Anthropic 421, the best open-weight model 325 and Google 287. OpenAI and Anthropic both jump in December 2026.",
+      "source": [
+        "arena-webdev"
+      ],
+      "lines": [
+        {
+          "ref": "arena-webdev/OpenAI",
+          "label": "OpenAI",
+          "tone": "accent",
+          "change_from": "2025-11-01"
+        },
+        {
+          "ref": "arena-webdev/Anthropic",
+          "label": "Anthropic",
+          "tone": "second",
+          "change_from": "2025-11-01"
+        },
+        {
+          "ref": "arena-webdev/Best open-weight",
+          "label": "Open-weight",
+          "tone": "muted",
+          "change_from": "2025-11-01"
+        },
+        {
+          "ref": "arena-webdev/Google",
+          "label": "Google",
+          "tone": "muted",
+          "change_from": "2025-11-01"
+        }
+      ]
+    },
+    "browser-ai": {
+      "type": "lines",
+      "unit": "rate",
+      "period": "Week of {d:%-d %b %Y}",
+      "title": "Checks for Chrome's language detector went from almost none to one page load in 90",
+      "note": "Share of Chrome page loads calling each API, in percent, per week",
+      "alt": "Line chart of Chrome page loads from June to December 2026. Language detector checks are near zero until mid-October, then rise in two steps to 1.2 percent. Summarizer checks rise from 0.2 to 0.6 percent. Starting a language model session stays at zero on this scale.",
+      "source": [
+        "built-in-ai-page-loads"
+      ],
+      "lines": [
+        {
+          "ref": "built-in-ai-page-loads/LanguageDetector_Availability",
+          "label": "Detector",
+          "tone": "accent",
+          "from": "2026-06-01"
+        },
+        {
+          "ref": "built-in-ai-page-loads/Summarizer_Availability",
+          "label": "Summarizer",
+          "tone": "second",
+          "from": "2026-06-01"
+        },
+        {
+          "ref": "built-in-ai-page-loads/LanguageModel_Create",
+          "label": "Model session",
+          "tone": "muted",
+          "from": "2026-06-01"
+        }
+      ]
+    }
+  },
+  "table": [
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Claude (co-author)",
+      "label": "Claude Code",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Copilot (co-author)",
+      "label": "GitHub Copilot",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Cursor (co-author)",
+      "label": "Cursor",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Codex (co-author)",
+      "label": "Codex",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Antigravity (co-author)",
+      "label": "Antigravity",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Commits per week",
+      "ref": "ai-commits/Devin (author)",
+      "label": "Devin",
+      "unit": "commits a week"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Claude Code (body)",
+      "label": "Claude Code",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Devin (author)",
+      "label": "Devin",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Cursor (author)",
+      "label": "Cursor",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "ai-prs/Dependabot (author)",
+      "label": "Dependabot (not AI)",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "all-prs/Pull requests opened",
+      "label": "All pull requests opened",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "Pull requests per month",
+      "ref": "all-prs/Pull requests merged",
+      "label": "Of those opened, merged so far",
+      "unit": "pull requests a month"
+    },
+    {
+      "group": "New repositories per month",
+      "ref": "new-repositories/All repositories",
+      "label": "All languages",
+      "unit": "repositories a month"
+    },
+    {
+      "group": "New repositories per month",
+      "ref": "new-repositories/Rust",
+      "label": "Rust",
+      "unit": "repositories a month"
+    },
+    {
+      "group": "Tokens per week",
+      "ref": "openrouter-tokens/All tokens per week",
+      "label": "OpenRouter",
+      "unit": "tokens a week"
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-w3techs/React",
+      "label": "React, share of sites",
+      "unit": "of websites",
+      "format": "percent",
+      "resolution": 0.1
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-w3techs/Next.js",
+      "label": "Next.js, share of sites",
+      "unit": "of websites",
+      "format": "percent",
+      "resolution": 0.1
+    },
+    {
+      "group": "Web platform",
+      "ref": "react-w3techs/jQuery",
+      "label": "jQuery, share of sites",
+      "unit": "of websites",
+      "format": "percent",
+      "resolution": 0.1
+    },
+    {
+      "group": "Web platform",
+      "ref": "service-worker-page-loads/ServiceWorkerControlledPage",
+      "label": "Service worker page loads",
+      "unit": "of Chrome page loads",
+      "format": "percent"
+    },
+    {
+      "group": "Web platform",
+      "ref": "webmcp-page-loads/ModelContextRegisterTool",
+      "label": "Pages registering a WebMCP tool",
+      "unit": "of Chrome page loads",
+      "format": "percent"
+    },
+    {
+      "group": "Web platform",
+      "ref": "built-in-ai-page-loads/LanguageDetector_Availability",
+      "label": "Language detector checks",
+      "unit": "of Chrome page loads",
+      "format": "percent"
+    }
+  ]
+}

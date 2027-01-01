@@ -1,0 +1,7 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Anthropic,2026-12-01,2026-12-31,monthly,468.883,https://radar.cloudflare.com/ai-insights,
+OpenAI,2026-12-01,2026-12-31,monthly,442.185,https://radar.cloudflare.com/ai-insights,
+Perplexity,2026-12-01,2026-12-31,monthly,3728.326,https://radar.cloudflare.com/ai-insights,
+Google,2026-12-01,2026-12-31,monthly,3.288,https://radar.cloudflare.com/ai-insights,
+Microsoft,2026-12-01,2026-12-31,monthly,39.09,https://radar.cloudflare.com/ai-insights,
+DuckDuckGo,2026-12-01,2026-12-31,monthly,1.201,https://radar.cloudflare.com/ai-insights,

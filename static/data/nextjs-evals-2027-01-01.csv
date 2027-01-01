@@ -1,0 +1,10 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Claude Fable 5.2 (Claude Code),2026-12-22,2026-12-22,snapshot,44.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 31%–58%"
+Claude Opus 5.6 (Claude Code),2026-12-22,2026-12-22,snapshot,42.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 29%–56%"
+Claude Sonnet 5.6 (Claude Code),2026-12-22,2026-12-22,snapshot,27.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 17%–41%"
+GPT 6.3 Astra (Codex),2026-12-22,2026-12-22,snapshot,19.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 10%–32%"
+Gemini 4 Neon (Pi),2026-12-22,2026-12-22,snapshot,15.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 7%–28%"
+GPT 6.2 Sol (Codex),2026-12-22,2026-12-22,snapshot,15.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 7%–27%"
+DeepSeek V4.1 Flash (Pi),2026-12-22,2026-12-22,snapshot,4.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 1%–14%"
+GPT 6 Luna (Codex),2026-12-22,2026-12-22,snapshot,4.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 1%–14%"
+Claude Haiku 5.5 (Claude Code),2026-12-22,2026-12-22,snapshot,0.0,https://nextjs.org/evals,"Next.js 16.5, 95% range 0%–7%"

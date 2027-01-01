@@ -1,0 +1,5 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Human,2026-12-01,2026-12-31,monthly,38.47,https://radar.cloudflare.com/bots,
+Non-AI bot,2026-12-01,2026-12-31,monthly,54.401,https://radar.cloudflare.com/bots,
+AI bot,2026-12-01,2026-12-31,monthly,3.848,https://radar.cloudflare.com/bots,
+Mixed purpose bot,2026-12-01,2026-12-31,monthly,3.282,https://radar.cloudflare.com/bots,

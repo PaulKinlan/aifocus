@@ -1,0 +1,6 @@
+tool,period_start,period_end,granularity,total_count,url,samples
+Best overall,2026-12-01,2026-12-31,monthly,1933,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset,GPT-6.3 Astra (Max) on 2026-12-29
+Anthropic,2026-12-01,2026-12-31,monthly,1914,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset,Claude Opus 5.6 (Max) on 2026-12-29
+OpenAI,2026-12-01,2026-12-31,monthly,1933,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset,GPT-6.3 Astra (Max) on 2026-12-29
+Google,2026-12-01,2026-12-31,monthly,1760,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset,Gemini 4 Neon (xHigh) on 2026-12-29
+Best open-weight,2026-12-01,2026-12-31,monthly,1695,https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset,DeepSeek-V4.1-Flash-20261214 (Max) on 2026-12-29
