@@ -1483,13 +1483,16 @@ function mountStudio() {
   textarea.addEventListener("keyup", captureSelection);
   textarea.addEventListener("mouseup", captureSelection);
   textarea.addEventListener("keydown", (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "a") {
+    // Synthetic and extension-dispatched keydown events (external automation,
+    // triggerLazyLoad evaluators) can carry no `key` property at all; reading
+    // it unguarded threw inside this handler (gh#195, same class as gh#188).
+    if ((event.metaKey || event.ctrlKey) && event.shiftKey && String(event.key || "").toLowerCase() === "a") {
       event.preventDefault();
       setAiOpen(!state.aiOpen);
       return;
     }
     if ((event.metaKey || event.ctrlKey) && !event.altKey) {
-      const k = event.key.toLowerCase();
+      const k = String(event.key || "").toLowerCase();
       if (k === "s") {
         event.preventDefault();
         saveCurrentDraft({ publish: false });
