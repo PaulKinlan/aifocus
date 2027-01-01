@@ -315,7 +315,30 @@ export async function commitPrToArtifacts(
     }
   }
 
+  // env.ARTIFACTS.get() hands back an RPC stub. Every use below is awaited to
+  // completion before returning (no streaming bodies), so dispose the stub on
+  // the way out: dropping it without dispose() makes the runtime log
+  // "An RPC stub was not disposed properly" (gh#189). dispose is optional so
+  // plain test mocks keep working.
   const repo = await env.ARTIFACTS.get(repoName);
+  try {
+    return await pushPrChangesThroughArtifacts(repo, {
+      pr,
+      repoName,
+      branch,
+      changes,
+      commitMessage,
+      fetchImpl,
+    });
+  } finally {
+    try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+  }
+}
+
+async function pushPrChangesThroughArtifacts(
+  repo,
+  { pr, repoName, branch, changes, commitMessage, fetchImpl },
+) {
   const log = await repo.log({ ref: branch, limit: 1 });
   const headSha = log?.[0]?.hash;
   if (!headSha || !/^[0-9a-f]{40}$/.test(headSha)) {
