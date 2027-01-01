@@ -1,6 +1,6 @@
 # aifocus
 
-Source repository for [aifoc.us](https://aifoc.us) — a collection of essays, tutorials, and interactive demos examining how AI is changing the web and web development. Built with Hugo and deployed on Cloudflare Pages with Cloudflare Pages Functions, D1, R2, Workers AI, Browser Run, and three companion Workers (email, scheduled jobs, and an ATProto personal data server).
+Source repository for [aifoc.us](https://aifoc.us) — a collection of essays, tutorials, and interactive demos examining how AI is changing the web and web development. Built with Hugo and deployed on Cloudflare Workers with Static Assets, D1, R2, Workers AI, Browser Run, and three companion Workers (email, an Artifacts Git proxy, and an ATProto personal data server).
 
 - **Live site:** [https://aifoc.us](https://aifoc.us)
 
@@ -8,17 +8,18 @@ Source repository for [aifoc.us](https://aifoc.us) — a collection of essays, t
 
 ```mermaid
 flowchart LR
-  Hugo["Hugo 0.147.2 Static Build"] --> Pages["Cloudflare Pages (public/)"]
-  Pages --> MW["functions/_middleware.js"]
+  Hugo["Hugo 0.147.2 Static Build"] --> Worker["aifocus Worker with Static Assets (public/)"]
+  Worker --> MW["functions/_middleware.js"]
   MW -->|"Accept: text/markdown"| MD["Per-essay index.md + x-markdown-tokens"]
-  Pages --> API["functions/api/* & functions/og/*"]
+  Worker --> API["functions/api/* & functions/og/*"]
   API --> D1["D1: READER_DB"]
   API --> AISearch["Workers AI / AI Search (aifocus-search)"]
   API --> Browser["Browser Run (BROWSER) -> R2 (OG_CARDS)"]
   API --> Corpus["R2: CORPUS_BUCKET + AI Search (aifocus-corpus)"]
   API --> Mailer["Service Binding MAILER (workers/mailer)"]
   API --> PDS["Durable Object ATPROTO_PDS (workers/pds)"]
-  Cron["workers/cron (every 15 minutes)"] --> API
+  API --> Git["Service Binding FABRIC_GIT (workers/git)"]
+  Cron["aifocus scheduled() (every 15 minutes)"] --> API
   Stats["tools/stats/*.py"] --> Data["data/stats.json + static/data/"]
   Data --> Hugo
 ```
@@ -105,7 +106,7 @@ npx wrangler dev
 
 Public variables: `SITE_ORIGIN`, `AI_SEARCH_PUBLIC_URL`, `CORPUS_AI_SEARCH_INSTANCE`, `CORPUS_AI_SEARCH_PUBLIC_URL`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `FABRIC_ACCESS_AUD`, `GITHUB_CLIENT_ID`, `SITE_AUTHOR_IDENTITIES`, `ACTIVITYPUB_USERNAME`.
 
-Pages secrets, each optional; the feature is off without it:
+Worker secrets, each optional; the feature is off without it:
 
 | Secret | Enables |
 |:---|:---|
@@ -114,21 +115,21 @@ Pages secrets, each optional; the feature is off without it:
 | `GITHUB_PR_TOKEN` | Opening GitHub pull requests from Fabric and the in-page editor |
 | `FABRIC_AGENT_TOKEN` | The bearer-token agent API at `/_fabric/admin/*`, and signed relay events |
 | `FABRIC_AGENT_WEBHOOK_URL` | Forwarding Fabric events to an outside receiver |
-| `AUTOPOST_TOKEN` | A shared secret that the scheduled endpoints then require; set the same value on `aifocus-cron` |
+| `AUTOPOST_TOKEN` | Optional shared secret required by the scheduled endpoints; set it on the root `aifocus` Worker, whose in-process scheduled jobs send it automatically |
 
 Bluesky and passkey sign-in need no secret. `WEBAUTHN_RP_ID` overrides the passkey relying party ID, which is otherwise the request's hostname.
 
 ### Companion Workers
 
-Each has its own `wrangler.toml` with deploy steps, and is deployed from its own directory with `npx wrangler deploy`. Merging to `main` deploys the Pages site only.
+Each has its own `wrangler.toml` and is deployed manually from its own directory with `npx wrangler deploy`. Merging to `main` triggers a Workers Builds deploy of the root `aifocus` Worker; it does not deploy companion Workers. Scheduled jobs (Bluesky autopost and checks, ActivityPub delivery) run in-process on the root Worker (`scheduled()` in `src/worker-core.js`, `[triggers] crons` in `wrangler.toml`); `workers/cron` is retired and is not deployed.
 
 | Worker | Purpose | Order |
 |:---|:---|:---|
-| [`aifocus-mailer`](workers/mailer/wrangler.toml) | Sends moderation emails; needs the `MODERATION_EMAIL_TO` secret | Before Pages |
-| [`aifocus-pds`](workers/pds/wrangler.toml) | The self-hosted ATProto personal data server | Before Pages |
-| [`aifocus-cron`](workers/cron/wrangler.toml) | Every 15 minutes, runs Bluesky posting and checks and ActivityPub delivery | After Pages |
+| [`aifocus-mailer`](workers/mailer/wrangler.toml) | Sends moderation emails; needs the `MODERATION_EMAIL_TO` secret | Before the root Worker |
+| [`aifocus-git`](workers/git/wrangler.toml) | Cloudflare Artifacts Smart HTTP Git proxy behind `/_fabric/git/*`; needs the `GIT_PUSH_PASSWORD` secret | Before the root Worker |
+| [`aifocus-pds`](workers/pds/wrangler.toml) | The self-hosted ATProto personal data server | Before the root Worker |
 
-For a new environment: create the D1 database and both R2 buckets, deploy `aifocus-mailer` and `aifocus-pds`, apply the migrations (`npx wrangler d1 migrations apply aifocus-reader --remote`), deploy Pages, then deploy `aifocus-cron`. When a change needs a migration, apply it before the code that uses it is deployed. See [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
+For a new environment: create the D1 database and both R2 buckets, deploy `aifocus-mailer`, `aifocus-git`, and `aifocus-pds`, apply the migrations (`npx wrangler d1 migrations apply aifocus-reader --remote`), then push to `main` so Workers Builds runs `npm run build` and `npx wrangler deploy` for the root `aifocus` Worker. There is no cron Worker deploy step. When a change needs a migration, apply it before the code that uses it is deployed. See [THREAT_MODEL.md](THREAT_MODEL.md) for security boundaries.
 
 ## Speed
 
