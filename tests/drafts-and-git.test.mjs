@@ -645,9 +645,13 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     const artEnv = { ...env, GITHUB_PR_TOKEN: undefined };
     const headSha = "1".repeat(40);
     const revokedTokens = [];
+    // gh#189: every Artifacts handle must be disposed on every exit path.
+    let disposedCount = 0;
+    const disposer = { async dispose() { disposedCount += 1; } };
     artEnv.ARTIFACTS = {
       async get() {
         return {
+          ...disposer,
           async info() { return { remote: "https://artifacts.local/git/aifocus/aifocus.git" }; },
           async log() { return [{ hash: headSha }]; },
           async readFile({ path: relPath }) {
@@ -681,6 +685,9 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     assert.equal(artData.branch, "main");
     assert.equal(artData.githubPrUrl, null);
     assert.deepEqual(revokedTokens, ["t-draft"]);
+    // gh#189: the create action opens three handles (the handler's, the one in
+    // createAndOpenPr, and the one inside commitPrToArtifacts); all disposed.
+    assert.equal(disposedCount, 3);
 
     // GET ?path=... rejects invalid paths and prefers live env.ARTIFACTS HEAD
     const badPathRes = await adminDraftsGet({
@@ -693,6 +700,7 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     artEnv.ARTIFACTS = {
       async get() {
         return {
+          ...disposer,
           async info() { return { remote: "https://artifacts.local/git/aifocus/aifocus.git" }; },
           async log() { return [{ hash: headSha }]; },
           async readFile({ path: relPath }) {
@@ -714,6 +722,9 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     assert.equal(singleData.frontmatter.description, "Live desc");
     assert.equal(singleData.frontmatter.draft, true);
     assert.equal(singleData.body, "Live body text.\n");
+    // gh#189: the bad-path GET (one handle) and this GET (one handle) each
+    // disposed their stub on top of the three create-action disposals.
+    assert.equal(disposedCount, 5);
 
     // POST action: "save" updates title/description/body while preserving authors & tags
     const saveRes = await handleDraftsPost({
@@ -742,6 +753,9 @@ test("/api/admin/drafts enforces Access + same-origin, lists draft: true posts, 
     assert.match(saveData.source, /authors: \["paulkinlan"\]/);
     assert.match(saveData.source, /tags: \["ai"\]/);
     assert.match(saveData.source, /## Heading\n\nUpdated paragraph\./);
+    // gh#189: save opens three handles again (handler, createAndOpenPr,
+    // commitPrToArtifacts); all disposed on top of the earlier five.
+    assert.equal(disposedCount, 8);
   } finally {
     globalThis.fetch = realFetch;
   }
