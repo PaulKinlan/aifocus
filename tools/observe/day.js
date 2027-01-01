@@ -24,6 +24,9 @@ async () => {
     ["bluesky-check", "/api/bluesky/check"],
     ["activitypub-deliver", "/api/activitypub/deliver"],
   ];
+  // The Workers Logs page size; a full page means the rest of the day's logs
+  // did not fit, so any count taken from it is only a lower bound.
+  const LOG_LIMIT = 2000;
   const DAY = 864e5;
   const now = Date.now();
   const until = new Date(now).toISOString();
@@ -93,7 +96,7 @@ async () => {
         queryId: "aifocus-daily",
         timeframe: { from: now - DAY, to: now },
         view: "events",
-        limit: 2000,
+        limit: LOG_LIMIT,
         parameters: {
           datasets: ["cloudflare-workers"],
           filters: [
@@ -105,14 +108,15 @@ async () => {
     // A message logged as JSON has its fields in `source`, and no level or message.
     const failed = ({ $metadata: m, source }) =>
       ["error", "warn"].includes(m?.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
+    const events = reply.result?.events?.events ?? [];
     const lines = [];
     const scheduled = [];
-    for (const event of reply.result?.events?.events ?? []) {
+    for (const event of events) {
       const { $metadata: m, source } = event;
       if (source?.at === "aifocus-scheduled") scheduled.push({ job: source.job, status: source.status });
       if (failed(event)) lines.push({ text: `${m.service} ${String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300)}` });
     }
-    return { lines, scheduled };
+    return { lines, scheduled, capped: events.length >= LOG_LIMIT };
   });
   const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
 
@@ -395,14 +399,22 @@ async () => {
   // middleware, so it writes no request row and the two eras never overlap. A
   // success is either kind of row, which also carries the cutover day itself:
   // the report that ran 11 hours after the cutover saw 49 rows and 138 events,
-  // about the expected 95 cycles. Only once there is a whole day of rows.
+  // about the expected 95 cycles. The window counts as covered when the
+  // request rows reach back into it, or when the scheduled handler logged a
+  // success — after the cutover the logs are the primary source, and an empty
+  // events query must not make the check vanish (rev-190 review). A failed or
+  // capped log query is never read as "no successes": the alarm then names its
+  // count a lower bound instead.
+  const logs = await workerLogs;
+  const scheduled = logs?.scheduled ?? [];
   const firstRow = Math.min(...(requests ?? []).map((r) => Number(r.first) * 1000));
-  if (firstRow < now - 23 * 36e5) {
-    const scheduled = (await workerLogs)?.scheduled ?? [];
+  if (firstRow < now - 23 * 36e5 || scheduled.some((r) => r.status === 200)) {
     for (const [job, path] of SCHEDULED_JOBS) {
       const runs = requests.filter((r) => r.route === path && r.status === 200).reduce((sum, r) => sum + r.count, 0)
         + scheduled.filter((r) => r.job === job && r.status === 200).length;
-      if (runs < 85) look.push(`scheduled job: ${path} succeeded ${runs} times, expected 96`);
+      const note = logs === null ? "; worker logs failed, so this is a lower bound"
+        : logs.capped ? "; the log query hit its cap, so this is a lower bound" : "";
+      if (runs < 85) look.push(`scheduled job: ${path} succeeded ${runs} times, expected 96${note}`);
     }
   }
 
