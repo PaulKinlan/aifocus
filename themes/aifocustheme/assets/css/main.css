@@ -773,12 +773,54 @@ section.more-essays h3::first-letter {
   margin: 0; /* Remove default h1 margin */
 }
 
-.site-navigation {
-  text-align: center;
-  margin-top: 0.75em;
+.site-branding-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
 }
 
-.site-navigation a[aria-current="page"] {
+.site-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem 0.5rem;
+  font-size: 0.88rem;
+}
+
+.site-utilities a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.35rem;
+  white-space: nowrap;
+}
+
+.nav-search-link {
+  gap: 0.25rem;
+}
+
+.nav-search-link .icon {
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: middle;
+}
+
+.site-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.65rem;
+  row-gap: 0.1rem;
+  text-align: center;
+  margin-top: 0.25em;
+  font-size: 0.88rem;
+}
+
+.site-navigation a[aria-current="page"],
+.site-utilities a[aria-current="page"] {
   font-weight: 600;
   color: var(--color);
   text-decoration-thickness: 2px;
@@ -787,15 +829,25 @@ section.more-essays h3::first-letter {
 
 header .site-branding-header--compact {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  column-gap: 0.65rem;
-  row-gap: 0.15rem;
-  padding: 0.45rem 0;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0 0.4rem;
   margin-bottom: 0.5rem;
   border-bottom: 1px solid var(--line);
   text-align: start;
+}
+
+header .site-branding-header--compact .site-branding-top {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+header .site-branding-header--compact .site-utilities {
+  justify-content: flex-end;
+  gap: 0.1rem 0.35rem;
+  font-size: 0.85rem;
 }
 
 header .site-branding-header--compact .site-branding-title {
@@ -826,16 +878,17 @@ header .site-branding-header--compact .site-navigation {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 0.1rem;
+  justify-content: flex-start;
+  column-gap: 0.85rem;
   row-gap: 0;
   margin-top: 0;
   text-align: start;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
 }
 
 header .site-branding-header--compact .site-navigation a {
-  padding: 0.35rem 0.28rem;
-  min-height: 44px;
+  padding: 0.25rem 0;
+  min-height: 36px;
   white-space: nowrap;
 }
 
