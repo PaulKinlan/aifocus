@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../tools/observe/day.js", import.meta.url),
 
 // `http` answers a zone query, `account` an account query, `events` an
 // aifocus_events query, `d1` a D1 query.
-async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [], logsFail = false } = {}) {
+async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [], logsFail = false, eventsFail = false } = {}) {
   const calls = [];
   const cloudflare = {
     async request({ method, path, body }) {
@@ -18,7 +18,10 @@ async function run({ http = () => [], account = () => [], events = () => [], d1 
         const rows = body.query.includes("zones(") ? http(body.query) : account(body.query);
         return { data: { viewer: { zones: [{ rows: body.query.includes("zones(") ? rows : [] }], accounts: [{ rows: body.query.includes("zones(") ? [] : rows }] } } };
       }
-      if (path.endsWith("/analytics_engine/sql")) return { data: events(body) };
+      if (path.endsWith("/analytics_engine/sql")) {
+        if (eventsFail) throw new Error("analytics engine down");
+        return { data: events(body) };
+      }
       if (path.endsWith("/telemetry/query")) {
         if (logsFail) throw new Error("telemetry down");
         return { result: { events: { events: logs.slice(0, body.limit) } } };
@@ -187,6 +190,21 @@ test("post-cutover, the scheduled check runs on the log events alone", async () 
     .flatMap((job) => Array.from({ length: 47 }, () => scheduledEvent(job, 200)));
   const { result } = await run({ logs });
   assert.deepEqual(result.problems, []);
+  assert.deepEqual(result.look, [
+    "scheduled job: /api/bluesky/autopost succeeded 47 times, expected 96",
+    "scheduled job: /api/bluesky/check succeeded 47 times, expected 96",
+    "scheduled job: /api/activitypub/deliver succeeded 47 times, expected 96",
+  ]);
+});
+
+// rev-190 second round: the log-liveness branch of the guard must not reach
+// the request rows when the Analytics Engine source failed — a null source is
+// never read as "no rows", and one failing source must not lose the report.
+test("a failed request-rows source does not crash the scheduled count from healthy logs", async () => {
+  const logs = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]
+    .flatMap((job) => Array.from({ length: 47 }, () => scheduledEvent(job, 200)));
+  const { result } = await run({ eventsFail: true, logs });
+  assert.equal(result.problems.filter((p) => p.startsWith("events requests")).length, 1);
   assert.deepEqual(result.look, [
     "scheduled job: /api/bluesky/autopost succeeded 47 times, expected 96",
     "scheduled job: /api/bluesky/check succeeded 47 times, expected 96",

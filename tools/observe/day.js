@@ -410,7 +410,7 @@ async () => {
   const firstRow = Math.min(...(requests ?? []).map((r) => Number(r.first) * 1000));
   if (firstRow < now - 23 * 36e5 || scheduled.some((r) => r.status === 200)) {
     for (const [job, path] of SCHEDULED_JOBS) {
-      const runs = requests.filter((r) => r.route === path && r.status === 200).reduce((sum, r) => sum + r.count, 0)
+      const runs = (requests ?? []).filter((r) => r.route === path && r.status === 200).reduce((sum, r) => sum + r.count, 0)
         + scheduled.filter((r) => r.job === job && r.status === 200).length;
       const note = logs === null ? "; worker logs failed, so this is a lower bound"
         : logs.capped ? "; the log query hit its cap, so this is a lower bound" : "";
