@@ -43,7 +43,7 @@ function discoverLabs() {
   return labs.sort((a, b) => a.labPath.localeCompare(b.labPath));
 }
 
-test("content/labs and archetypes/labs.md define 11 nested tracks and all 55 non-draft labs with hypotheses", () => {
+test("content/labs and archetypes/labs.md define 11 nested tracks and all 58 non-draft labs with hypotheses", () => {
   const indexPath = path.join(root, "content/labs/_index.md");
   const archetypePath = path.join(root, "archetypes/labs.md");
   assert.equal(fs.existsSync(indexPath), true, "content/labs/_index.md missing");
@@ -85,7 +85,7 @@ test("content/labs and archetypes/labs.md define 11 nested tracks and all 55 non
   }
 
   const labs = discoverLabs();
-  assert.equal(labs.length, 55, `Expected 55 active labs across 11 tracks, found ${labs.length}`);
+  assert.equal(labs.length, 58, `Expected 58 active labs across 11 tracks, found ${labs.length}`);
 
   for (const item of labs) {
     const raw = fs.readFileSync(item.filePath, "utf8");
@@ -128,7 +128,7 @@ test("labs client scripts and templates follow safety and prose hygiene", () => 
   assert.equal(/<aside\b/i.test(pageLayout), false, "layouts/labs/page.html must not use <aside> inside <article> (collides with theme float rule)");
 });
 
-test("built /labs/ section renders 11 tracks + 55 nested labs while staying completely isolated from root feeds, homepage, and authors", (t) => {
+test("built /labs/ section renders 11 tracks + 58 nested labs while staying completely isolated from root feeds, homepage, and authors", (t) => {
   const publicDir = path.join(root, "public");
   if (!fs.existsSync(publicDir)) {
     t.skip("public/ does not exist yet (run npm run build first)");
@@ -136,7 +136,7 @@ test("built /labs/ section renders 11 tracks + 55 nested labs while staying comp
   }
 
   const labs = discoverLabs();
-  assert.equal(labs.length, 55, `Expected 55 active labs across 11 tracks, found ${labs.length}`);
+  assert.equal(labs.length, 58, `Expected 58 active labs across 11 tracks, found ${labs.length}`);
   const labsIndexHtml = fs.readFileSync(path.join(publicDir, "labs/index.html"), "utf8");
   const labsIndexXml = fs.readFileSync(path.join(publicDir, "labs/index.xml"), "utf8");
 
@@ -183,6 +183,9 @@ test("built /labs/ section renders 11 tracks + 55 nested labs while staying comp
     "labs/platform-observability/spec-runtime/index.html",
     "labs/malleable-software/fabric-protocol-lab/index.html",
     "labs/malleable-software/fabric-ewa-runtime/index.html",
+    "labs/malleable-software/fabric-smooth-ramp-lab/index.html",
+    "labs/malleable-software/fabric-portable-harness-lab/index.html",
+    "labs/malleable-software/malleable-extension-studio/index.html",
     "labs/malleable-software/extensible-beats/index.html",
   ]) {
     assert.equal(
