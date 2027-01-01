@@ -270,7 +270,7 @@
     {
       "group": "Pull requests per month",
       "ref": "all-prs/Pull requests merged",
-      "label": "All pull requests merged",
+      "label": "Of those opened, merged so far",
       "unit": "pull requests a month"
     },
     {

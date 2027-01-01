@@ -1575,7 +1575,7 @@
   },
   {
    "group": "Pull requests per month",
-   "label": "All pull requests merged",
+   "label": "Of those opened, merged so far",
    "format": null,
    "series": "all-prs",
    "unit": "pull requests a month",

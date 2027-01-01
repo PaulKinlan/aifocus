@@ -37,6 +37,6 @@
 <tbody>{{ range $chart.bars }}<tr><th scope="row">{{ .label }}</th><td>{{ .date }}</td><td>{{ .value }}</td></tr>{{ end }}</tbody>
 {{- end }}
 </table>
-<p>Method, caveats and CSVs: {{ range $i, $s := $chart.source }}{{ if $i }}, {{ end }}{{ range where site.Data.stats.series "id" $s }}<a href="/stats/#{{ .id }}">{{ .title }}</a>{{ end }}{{ end }}.</p>
+<p>Method, caveats and CSVs: {{ range $i, $s := $chart.source }}{{ if $i }}, {{ end }}{{ range where (append site.Data.stats_web.series site.Data.stats.series) "id" $s }}<a href="/stats/#{{ .id }}">{{ .title }}</a>{{ end }}{{ end }}.</p>
 </details>
 </figure>
