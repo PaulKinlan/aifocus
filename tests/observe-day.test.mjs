@@ -132,9 +132,10 @@ test("logs that could not be read say nothing about scheduled jobs", async () =>
   assert.match(result.problems[0], /^worker logs: /);
 });
 
-test("more log lines than one query returns is reported", async () => {
-  const { result } = await run({ logs: [...wholeDay, ...Array(1800).fill({ $metadata: { service: "aifocus-pds", level: "info", message: "x" } })] });
+test("more log lines than one query returns is reported, and jobs are then not counted", async () => {
+  const { result } = await run({ logs: [...wholeDay.slice(0, 200), ...Array(1800).fill({ $metadata: { service: "aifocus-pds", level: "info", message: "x" } })] });
   assert.match(result.problems[0], /^worker logs: more than 2000 lines/);
+  assert.deepEqual(result.look, []);
 });
 
 test("Worker errors are grouped, without the caller's address, and www timeouts are left out", async () => {
@@ -166,13 +167,16 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
 
 test("an error the site's code logged is listed once, and one only the Worker logged is kept", async () => {
   const log = (service, message) => ({ $metadata: { service, level: "error", message } });
+  const long = "og rate limit error: failing closed (requires 0007_search_log.sql)";
   const { result } = await run({
-    logs: [...wholeDay, log("aifocus", "ask failed: timeout"), log("aifocus", "Worker exceeded CPU time limit."), log("aifocus-pds", "ask failed: timeout")],
-    events: (sql) => (sql.includes("IN ('log', 'event')") ? [{ kind: "log", route: "/api/ask", name: "ask failed", outcome: "error", detail: "ask failed: timeout", count: "1" }] : []),
+    logs: [...wholeDay, log("aifocus", "ask failed: timeout"), log("aifocus", "Worker exceeded CPU time limit."), log("aifocus", `${long} second`), log("aifocus-pds", "ask failed: timeout")],
+    events: (sql) => (sql.includes("IN ('log', 'event')") ? [{ kind: "log", route: "/api/ask", name: "ask failed", outcome: "error", detail: "ask failed: timeout", count: "1" }, { kind: "log", route: "/og", name: "og rate limit error", outcome: "error", detail: `${long} first`, count: "1" }] : []),
   });
   assert.deepEqual(result.look, [
     "error: 1x /api/ask ask failed: timeout (new)",
+    "error: 1x /og og rate limit error: failing closed (requires 0007_search_log.sql) first (new)",
     "worker log: 1 aifocus Worker exceeded CPU time limit.",
+    "worker log: 1 aifocus og rate limit error: failing closed (requires 0007_search_log.sql) second",
     "worker log: 1 aifocus-pds ask failed: timeout",
   ]);
 });

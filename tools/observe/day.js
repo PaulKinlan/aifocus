@@ -274,10 +274,12 @@ async () => {
   }
   for (const row of workers ?? []) if (row.errors) look.push(`worker: ${row.scriptName} ${row.status} ${row.errors}x`);
   // What the site's own code logs is in `aifocus_events` too, and listed above.
+  // The whole text has to match, so a different error is never left out. An error
+  // whose text was redacted in `aifocus_events` is listed twice.
   const logs = await workerLogs;
-  const start = (text) => text.replace(/\s+/g, " ").trim().slice(0, 60);
-  const listed = new Set((logged ?? []).filter((r) => r.kind === "log").map((r) => start(r.detail)));
-  const unlisted = (logs ?? []).filter((r) => r.failed && !(r.service === SITE && listed.has(start(r.message))));
+  const sameText = (text) => text.replace(/\s+/g, " ").trim().slice(0, 300);
+  const listed = new Set((logged ?? []).filter((r) => r.kind === "log").map((r) => sameText(r.detail)));
+  const unlisted = (logs ?? []).filter((r) => r.failed && !(r.service === SITE && listed.has(sameText(r.message))));
   for (const line of tally(unlisted, (r) => `${r.service} ${r.message}`)) look.push(`worker log: ${line}`);
   // Error 0 is success. Workers AI is counted for the whole account, so each
   // error is attributed with what this site did in the hours it was counted
@@ -385,8 +387,9 @@ async () => {
   }
   for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
   // The site's Worker runs each of these every 15 minutes, 96 times a day, and
-  // logs one line for each run (scheduled() in src/worker-core.js).
-  if (logs) {
+  // logs one line for each run (scheduled() in src/worker-core.js). Without all
+  // the lines the runs cannot be counted.
+  if (logs && logs.length < LOG_LIMIT) {
     for (const job of ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]) {
       const runs = logs.filter((r) => r.job === job && r.status === 200).length;
       if (runs < 85) look.push(`scheduled job: ${job} succeeded ${runs} times, expected 96`);
