@@ -23,8 +23,9 @@
 - **Cloudflare AI Search (`aifocus-search`)**: Semantic vector search over published `aifoc.us` pages, powering `/search/`, `/ask/`, and Fabric inbox retrieval.
 - **Cloudflare Workers AI**: Powers automated Fabric inbox replies using `@cf/deepseek-ai/deepseek-v4.1-flash-1214` (falling back to `@cf/meta/llama-3.3-70b-instruct-fp8-fast` if unavailable).
 - **`aifocus-mailer` (Companion Worker)**: Holds the Cloudflare Email Service `send_email` binding (reached via service binding) to deliver moderator notifications; recipients are never caller-controlled.
+- **`aifocus-git` (Companion Worker)**: Cloudflare Artifacts Smart HTTP Git proxy behind `/_fabric/git/*` (reached via the `FABRIC_GIT` service binding).
 - **`aifocus-pds` (Companion Worker)**: Self-hosted `did:web` ATProto micro-PDS backed by a Durable Object.
-- **`aifocus-cron` (Companion Worker)**: Runs every 15 minutes and calls the site to post new essays to Bluesky, check Bluesky replies and like counts, and deliver new essays to fediverse followers.
+- **`aifocus` (root Worker, in-process scheduled jobs)**: Every 15 minutes, `scheduled()` in `src/worker-core.js` (`[triggers] crons` in `wrangler.toml`) posts new essays to Bluesky, checks Bluesky replies and like counts, and delivers new essays to fediverse followers. The standalone `aifocus-cron` Worker (`workers/cron`) is retired and is not deployed.
 
 ## Security & Isolation Boundaries
 
