@@ -257,6 +257,18 @@ export function pdsStub(env = {}) {
   return null;
 }
 
+// True when the ATPROTO_PDS Durable Object binding is present and usable —
+// the same signal as pdsStub(env) truthiness, but without allocating an RPC
+// stub. authMode and the quote resolver only need to know that the PDS is
+// bound, and a stub dropped without dispose() makes the runtime log
+// "An RPC stub was not disposed properly" (gh#189).
+export function hasPdsBinding(env = {}) {
+  const binding = env?.ATPROTO_PDS;
+  if (!binding) return false;
+  return typeof binding.getByName === "function" ||
+    (typeof binding.idFromName === "function" && typeof binding.get === "function");
+}
+
 export async function authMode(env = {}) {
   if (env?.READER_DB) {
     try {
@@ -273,7 +285,7 @@ export async function authMode(env = {}) {
       }
     }
   }
-  return !wantsExternal(env) && pdsStub(env) ? SELF_HOSTED : "";
+  return !wantsExternal(env) && hasPdsBinding(env) ? SELF_HOSTED : "";
 }
 
 export async function openSelfHostedSession(env) {
@@ -729,7 +741,7 @@ export async function resolveQuoteRef(rawInput, { env = {}, origin, session, fet
   } else {
     const siteHost = new URL(siteOrigin).hostname.toLowerCase();
     const cleanActor = actor.toLowerCase().replace(/^@/, "");
-    if (cleanActor === siteHost && pdsStub(env)) {
+    if (cleanActor === siteHost && hasPdsBinding(env)) {
       did = `did:web:${siteHost}`;
     } else {
       const handle = normalizeHandle(actor);
