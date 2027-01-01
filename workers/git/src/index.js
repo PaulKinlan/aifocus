@@ -166,8 +166,14 @@ export async function handleGitRequest(
   try {
     const { remote } = await repo.info();
     const token = await repo.createToken(isWrite ? "write" : "read", TOKEN_TTL_SECONDS);
-    const revokeToken = () =>
-      Promise.resolve(repo.revokeToken?.(token.id ?? token.plaintext)).catch(() => {});
+    // A synchronous throw from revokeToken must not skip disposal or mask the
+    // handler's original error, so guard the invocation itself, not just the
+    // returned promise; revocation is best-effort either way.
+    const revokeToken = async () => {
+      try {
+        await repo.revokeToken?.(token.id ?? token.plaintext);
+      } catch { /* revocation is best-effort */ }
+    };
     cleanup = async () => {
       await revokeToken();
       try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
