@@ -596,6 +596,100 @@ test("workers/git disposes the Artifacts repo stub on every exit path, after str
   assert.deepEqual(midStreamError.events.at(-1), ["dispose"]);
 });
 
+test("workers/git still disposes the stub when token revocation throws synchronously (PR #200 review)", async () => {
+  const makeRepo = () => {
+    const events = [];
+    const repo = {
+      async info() {
+        return { remote: "https://artifacts.example/aifocus" };
+      },
+      async createToken(scope, ttl) {
+        events.push(["token", scope, ttl]);
+        return { id: `tok-${scope}`, plaintext: `plain-${scope}?expires=1` };
+      },
+      // Deliberately non-async: throws synchronously instead of rejecting.
+      revokeToken(id) {
+        events.push(["revoke", id]);
+        throw new Error("sync revoke boom");
+      },
+      dispose() {
+        events.push(["dispose"]);
+      },
+    };
+    return { repo, events };
+  };
+  const envFor = (repo) => ({
+    REPO_NAME: "aifocus",
+    GIT_PUSH_PASSWORD: "push-pass",
+    ARTIFACTS: {
+      async get() {
+        return repo;
+      },
+    },
+  });
+
+  // A successful request whose revoke throws synchronously must still return
+  // the proxied response and dispose the stub — not surface a revoke error.
+  const happy = makeRepo();
+  const happyRes = await handleGitRequest(
+    new Request("https://aifoc.us/_fabric/git/info/refs?service=git-upload-pack"),
+    envFor(happy.repo),
+    {
+      fetchImpl: async () =>
+        new Response("git-ok", {
+          status: 200,
+          headers: { "Content-Type": "application/x-git-upload-pack-result" },
+        }),
+    },
+  );
+  assert.equal(happyRes.status, 200);
+  assert.equal(await happyRes.text(), "git-ok");
+  assert.deepEqual(happy.events.at(-2), ["revoke", "tok-read"]);
+  assert.deepEqual(happy.events.at(-1), ["dispose"]);
+
+  // A handler error must keep its original reason (not the revoke error) and
+  // still dispose the stub.
+  const broken = makeRepo();
+  await assert.rejects(
+    handleGitRequest(
+      new Request("https://aifoc.us/_fabric/git/info/refs?service=git-upload-pack"),
+      envFor(broken.repo),
+      {
+        fetchImpl: async () => {
+          throw new Error("upstream down");
+        },
+      },
+    ),
+    /upstream down/,
+  );
+  assert.deepEqual(broken.events.at(-2), ["revoke", "tok-read"]);
+  assert.deepEqual(broken.events.at(-1), ["dispose"]);
+
+  // The deferred streaming cleanup disposes even when revoke throws.
+  const stream = makeRepo();
+  const waitUntil = [];
+  const streamRes = await handleGitRequest(
+    new Request("https://aifoc.us/_fabric/git/git-upload-pack", {
+      method: "POST",
+      body: "pack",
+    }),
+    envFor(stream.repo),
+    {
+      ctx: { waitUntil: (p) => waitUntil.push(p) },
+      fetchImpl: async () =>
+        new Response("git-ok", {
+          status: 200,
+          headers: { "Content-Type": "application/x-git-upload-pack-result" },
+        }),
+    },
+  );
+  assert.equal(streamRes.status, 200);
+  assert.equal(await streamRes.text(), "git-ok");
+  await Promise.allSettled(waitUntil);
+  assert.deepEqual(stream.events.at(-2), ["revoke", "tok-read"]);
+  assert.deepEqual(stream.events.at(-1), ["dispose"]);
+});
+
 test("/_fabric advertises git when FABRIC_GIT is bound and proxies /_fabric/git/*", async () => {
   const assets = makeDraftAssets();
   const unboundDiscovery = await onRequest({
