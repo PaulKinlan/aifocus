@@ -36,9 +36,11 @@ import {
   publishEssay,
   authMode,
   recoverStuckPosts,
+  resolveQuoteRef,
   seedBlueskyBaseline,
   setEssaySkipped,
   syncAllStandardDocuments,
+  syncStandardDocument,
 } from "../functions/_lib/bluesky.js";
 import { getEssayBlueskyDiscussion } from "../functions/_lib/bluesky-social.js";
 import {
@@ -1735,4 +1737,87 @@ test("checkBluesky stores counts, records new responses, and emails each pending
     globalThis.fetch = realFetch;
   }
   assert.deepEqual(paths.sort(), ["/api/activitypub/deliver", "/api/bluesky/autopost", "/api/bluesky/check"]);
+});
+
+
+test("safely disposable PDS calls dispose their stub on success and error paths (gh#199)", async () => {
+  const { pds, env } = makeEnv();
+  let disposed = 0;
+  pds.stub.dispose = () => {
+    disposed += 1;
+  };
+  const trackedBinding = (overrides = {}) => ({
+    getByName: () => ({
+      ...pds.stub,
+      ...overrides,
+      dispose: () => {
+        disposed += 1;
+      },
+    }),
+  });
+
+  // resolveQuoteRef: getRecordInfo is awaited to a plain result.
+  await pds.stub.commitOps(ORIGIN, [
+    {
+      action: "create",
+      collection: "app.bsky.feed.post",
+      rkey: "3kq1990000001",
+      record: { $type: "app.bsky.feed.post", text: "quoted", createdAt: "2026-12-01T00:00:00.000Z" },
+    },
+  ]);
+  disposed = 0;
+  const quote = await resolveQuoteRef("at://did:web:aifoc.us/app.bsky.feed.post/3kq1990000001", { env, origin: ORIGIN });
+  assert.equal(quote.uri, "at://did:web:aifoc.us/app.bsky.feed.post/3kq1990000001");
+  assert.equal(disposed, 1);
+
+  disposed = 0;
+  const quoteErrEnv = { ...env, ATPROTO_PDS: trackedBinding({ getRecordInfo: async () => { throw new Error("rpc quote down"); } }) };
+  await assert.rejects(
+    () => resolveQuoteRef("at://did:web:aifoc.us/app.bsky.feed.post/3kq1990000001", { env: quoteErrEnv, origin: ORIGIN }),
+    /rpc quote down/,
+  );
+  assert.equal(disposed, 1);
+
+  const item = {
+    href: "/setting-goals/",
+    kind: "essay",
+    title: "setting goals",
+    date: "2026-12-01T10:00:00Z",
+    summary: "Short summary of setting goals with agents.",
+  };
+
+  // syncStandardDocument: ensurePublication, getRecordInfo and commitOps are awaited.
+  disposed = 0;
+  const one = await syncStandardDocument(env, { origin: ORIGIN, item, force: true });
+  assert.equal(one.ok, true);
+  assert.equal(disposed, 1);
+
+  disposed = 0;
+  const oneErrEnv = { ...env, ATPROTO_PDS: trackedBinding({ ensurePublication: async () => { throw new Error("rpc pub down"); } }) };
+  await assert.rejects(() => syncStandardDocument(oneErrEnv, { origin: ORIGIN, item, force: true }), /rpc pub down/);
+  assert.equal(disposed, 1);
+
+  // syncAllStandardDocuments: every stub call plus requestCrawl is awaited.
+  disposed = 0;
+  const all = await syncAllStandardDocuments(env, { origin: ORIGIN, force: true });
+  assert.equal(all.ok, true);
+  assert.equal(disposed, 1);
+
+  disposed = 0;
+  const allErrEnv = { ...env, ATPROTO_PDS: trackedBinding({ getRecordInfo: async () => { throw new Error("rpc list down"); } }) };
+  await assert.rejects(() => syncAllStandardDocuments(allErrEnv, { origin: ORIGIN, force: true }), /rpc list down/);
+  assert.equal(disposed, 1);
+
+  // getBlueskyStatus: getIdentity is awaited, and the stub is disposed even when it throws.
+  disposed = 0;
+  const status = await getBlueskyStatus(env, ORIGIN);
+  assert.equal(status.configured, true);
+  assert.equal(disposed, 1);
+
+  disposed = 0;
+  const statusErrEnv = { ...env, ATPROTO_PDS: trackedBinding({ getIdentity: async () => { throw new Error("rpc ident down"); } }) };
+  const statusErr = await getBlueskyStatus(statusErrEnv, ORIGIN);
+  assert.equal(statusErr.selfHosted.available, false);
+  assert.match(statusErr.selfHosted.error, /rpc ident down/);
+  assert.equal(disposed, 1);
 });

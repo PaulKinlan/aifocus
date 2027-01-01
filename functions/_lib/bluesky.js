@@ -257,6 +257,16 @@ export function pdsStub(env = {}) {
   return null;
 }
 
+// Release an ATProto PDS RPC stub. Best-effort so plain test mocks and
+// already-disposed stubs never turn a completed operation into an error.
+export function disposePdsStub(stub) {
+  try {
+    stub?.dispose?.();
+  } catch {
+    // Disposal is cleanup; the operation result is already decided.
+  }
+}
+
 export async function authMode(env = {}) {
   if (env?.READER_DB) {
     try {
@@ -749,19 +759,25 @@ export async function resolveQuoteRef(rawInput, { env = {}, origin, session, fet
   }
 
   const atUri = `at://${did}/app.bsky.feed.post/${rkey}`;
-  const stub = pdsStub(env);
   const localDid = `did:web:${new URL(siteOrigin).hostname.toLowerCase()}`;
-  if (stub && did === localDid) {
-    const info = await stub.getRecordInfo(siteOrigin, "app.bsky.feed.post", rkey);
-    if (info?.uri && info?.cid) {
-      return {
-        uri: info.uri,
-        cid: info.cid,
-        webUrl: `https://bsky.app/profile/${new URL(siteOrigin).hostname}/post/${rkey}`,
-        authorHandle: new URL(siteOrigin).hostname,
-        authorName: "",
-        text: "",
-      };
+  if (did === localDid) {
+    const stub = pdsStub(env);
+    if (stub) {
+      try {
+        const info = await stub.getRecordInfo(siteOrigin, "app.bsky.feed.post", rkey);
+        if (info?.uri && info?.cid) {
+          return {
+            uri: info.uri,
+            cid: info.cid,
+            webUrl: `https://bsky.app/profile/${new URL(siteOrigin).hostname}/post/${rkey}`,
+            authorHandle: new URL(siteOrigin).hostname,
+            authorName: "",
+            text: "",
+          };
+        }
+      } finally {
+        disposePdsStub(stub);
+      }
     }
   }
 
@@ -1114,204 +1130,211 @@ async function buildStandardDocumentRecord(item, publicationUri, { bskyPostRef =
 export async function syncStandardDocument(env, { origin, item, bskyPostRef = null, force = false } = {}) {
   const stub = pdsStub(env);
   if (!stub) return { ok: false, skipped: true, reason: "no-pds" };
-  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const db = env?.READER_DB || null;
+  try {
+    const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+    const db = env?.READER_DB || null;
 
-  const pub = await stub.ensurePublication(siteOrigin);
-  const { rkey, record, contentHash } = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
-  const existingInfo = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, rkey);
+    const pub = await stub.ensurePublication(siteOrigin);
+    const { rkey, record, contentHash } = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
+    const existingInfo = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, rkey);
 
-  let ledgerRow = null;
-  if (db) {
-    try {
-      ledgerRow = await db.prepare("SELECT * FROM standard_documents WHERE href = ?").bind(item.href).first();
-    } catch (err) {
-      if (!isMissingSchemaError(err)) throw err;
-      return { ok: false, skipped: true, reason: "schema-missing" };
+    let ledgerRow = null;
+    if (db) {
+      try {
+        ledgerRow = await db.prepare("SELECT * FROM standard_documents WHERE href = ?").bind(item.href).first();
+      } catch (err) {
+        if (!isMissingSchemaError(err)) throw err;
+        return { ok: false, skipped: true, reason: "schema-missing" };
+      }
     }
-  }
 
-  if (!force && existingInfo?.uri && ledgerRow?.content_hash === contentHash) {
+    if (!force && existingInfo?.uri && ledgerRow?.content_hash === contentHash) {
+      return {
+        ok: true,
+        skipped: true,
+        atUri: existingInfo.uri,
+        cid: existingInfo.cid,
+        rkey,
+        publicationUri: pub.uri,
+      };
+    }
+
+    const commitRes = await stub.commitOps(siteOrigin, [
+      { action: existingInfo ? "update" : "create", collection: DOCUMENT_COLLECTION, rkey, record },
+    ]);
+    const res = commitRes?.results?.[0];
+    if (!res?.uri || !res?.cid) {
+      throw new Error(`Failed to commit Standard.site document for ${item.href}`);
+    }
+
+    const now = Date.now();
+    if (db) {
+      await db
+        .prepare(
+          `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(href) DO UPDATE SET
+             kind = excluded.kind,
+             rkey = excluded.rkey,
+             at_uri = excluded.at_uri,
+             cid = excluded.cid,
+             publication_uri = excluded.publication_uri,
+             bsky_post_uri = excluded.bsky_post_uri,
+             bsky_post_cid = excluded.bsky_post_cid,
+             content_hash = excluded.content_hash,
+             synced_at = excluded.synced_at,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(
+          item.href,
+          item.kind || "essay",
+          rkey,
+          res.uri,
+          res.cid,
+          pub.uri,
+          bskyPostRef?.uri || null,
+          bskyPostRef?.cid || null,
+          contentHash,
+          now,
+          now,
+        )
+        .run()
+        .catch((err) => {
+          if (!isMissingSchemaError(err)) throw err;
+        });
+      await invalidateThreadCache(db, item.href);
+    }
+
     return {
       ok: true,
-      skipped: true,
-      atUri: existingInfo.uri,
-      cid: existingInfo.cid,
+      skipped: false,
+      atUri: res.uri,
+      cid: res.cid,
       rkey,
       publicationUri: pub.uri,
     };
+  } finally {
+    disposePdsStub(stub);
   }
-
-  const commitRes = await stub.commitOps(siteOrigin, [
-    { action: existingInfo ? "update" : "create", collection: DOCUMENT_COLLECTION, rkey, record },
-  ]);
-  const res = commitRes?.results?.[0];
-  if (!res?.uri || !res?.cid) {
-    throw new Error(`Failed to commit Standard.site document for ${item.href}`);
-  }
-
-  const now = Date.now();
-  if (db) {
-    await db
-      .prepare(
-        `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(href) DO UPDATE SET
-           kind = excluded.kind,
-           rkey = excluded.rkey,
-           at_uri = excluded.at_uri,
-           cid = excluded.cid,
-           publication_uri = excluded.publication_uri,
-           bsky_post_uri = excluded.bsky_post_uri,
-           bsky_post_cid = excluded.bsky_post_cid,
-           content_hash = excluded.content_hash,
-           synced_at = excluded.synced_at,
-           updated_at = excluded.updated_at`,
-      )
-      .bind(
-        item.href,
-        item.kind || "essay",
-        rkey,
-        res.uri,
-        res.cid,
-        pub.uri,
-        bskyPostRef?.uri || null,
-        bskyPostRef?.cid || null,
-        contentHash,
-        now,
-        now,
-      )
-      .run()
-      .catch((err) => {
-        if (!isMissingSchemaError(err)) throw err;
-      });
-    await invalidateThreadCache(db, item.href);
-  }
-
-  return {
-    ok: true,
-    skipped: false,
-    atUri: res.uri,
-    cid: res.cid,
-    rkey,
-    publicationUri: pub.uri,
-  };
 }
-
 export async function syncAllStandardDocuments(env, { origin, force = false } = {}) {
   const db = requireDb(env);
   const stub = pdsStub(env);
   if (!stub) {
     return { ok: false, status: 503, error: "ATPROTO_PDS Durable Object binding is missing" };
   }
-  const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
-  const catalog = await loadCatalog(env, siteOrigin);
-  const pub = await stub.ensurePublication(siteOrigin);
+  try {
+    const siteOrigin = origin || oauthClientConfig(env).siteOrigin;
+    const catalog = await loadCatalog(env, siteOrigin);
+    const pub = await stub.ensurePublication(siteOrigin);
 
-  const [ledgerRes, postsRes] = await Promise.all([
-    db.prepare("SELECT href, rkey, at_uri, cid, content_hash FROM standard_documents").all().catch((err) => {
-      if (isMissingSchemaError(err)) {
-        const e = new Error("D1 migration 0013_bluesky_enhancements.sql must be applied before syncing Standard.site documents");
-        e.status = 503;
-        throw e;
+    const [ledgerRes, postsRes] = await Promise.all([
+      db.prepare("SELECT href, rkey, at_uri, cid, content_hash FROM standard_documents").all().catch((err) => {
+        if (isMissingSchemaError(err)) {
+          const e = new Error("D1 migration 0013_bluesky_enhancements.sql must be applied before syncing Standard.site documents");
+          e.status = 503;
+          throw e;
+        }
+        throw err;
+      }),
+      db.prepare("SELECT href, at_uri, cid FROM bluesky_posts WHERE status = 'posted' AND at_uri IS NOT NULL").all(),
+    ]);
+
+    const ledgerByHref = new Map((ledgerRes.results || []).map((r) => [r.href, r]));
+    const postByHref = new Map((postsRes.results || []).map((r) => [r.href, r]));
+
+    const pending = [];
+    let skippedCount = 0;
+
+    for (const item of catalog) {
+      const postRow = postByHref.get(item.href);
+      const bskyPostRef = postRow?.at_uri && postRow?.cid ? { uri: postRow.at_uri, cid: postRow.cid } : null;
+      const built = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
+      const existingLedger = ledgerByHref.get(item.href);
+
+      let inPds = null;
+      if (!force && existingLedger?.content_hash === built.contentHash) {
+        inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
+        if (inPds?.uri) {
+          skippedCount += 1;
+          continue;
+        }
+      } else {
+        inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
       }
-      throw err;
-    }),
-    db.prepare("SELECT href, at_uri, cid FROM bluesky_posts WHERE status = 'posted' AND at_uri IS NOT NULL").all(),
-  ]);
 
-  const ledgerByHref = new Map((ledgerRes.results || []).map((r) => [r.href, r]));
-  const postByHref = new Map((postsRes.results || []).map((r) => [r.href, r]));
-
-  const pending = [];
-  let skippedCount = 0;
-
-  for (const item of catalog) {
-    const postRow = postByHref.get(item.href);
-    const bskyPostRef = postRow?.at_uri && postRow?.cid ? { uri: postRow.at_uri, cid: postRow.cid } : null;
-    const built = await buildStandardDocumentRecord(item, pub.uri, { bskyPostRef });
-    const existingLedger = ledgerByHref.get(item.href);
-
-    let inPds = null;
-    if (!force && existingLedger?.content_hash === built.contentHash) {
-      inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
-      if (inPds?.uri) {
-        skippedCount += 1;
-        continue;
-      }
-    } else {
-      inPds = await stub.getRecordInfo(siteOrigin, DOCUMENT_COLLECTION, built.rkey);
+      pending.push({
+        item,
+        bskyPostRef,
+        action: inPds?.uri ? "update" : "create",
+        ...built,
+      });
     }
 
-    pending.push({
-      item,
-      bskyPostRef,
-      action: inPds?.uri ? "update" : "create",
-      ...built,
-    });
-  }
-
-  let syncedCount = 0;
-  const now = Date.now();
-  for (let i = 0; i < pending.length; i += 50) {
-    const chunk = pending.slice(i, i + 50);
-    const commitRes = await stub.commitOps(
-      siteOrigin,
-      chunk.map((p) => ({ action: p.action, collection: DOCUMENT_COLLECTION, rkey: p.rkey, record: p.record })),
-    );
-    const results = commitRes?.results || [];
-    const stmts = [];
-    for (let j = 0; j < chunk.length; j += 1) {
-      const p = chunk[j];
-      const committed = results[j];
-      if (!committed?.uri || !committed?.cid) continue;
-      syncedCount += 1;
-      stmts.push(
-        db
-          .prepare(
-            `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(href) DO UPDATE SET
-               kind = excluded.kind,
-               rkey = excluded.rkey,
-               at_uri = excluded.at_uri,
-               cid = excluded.cid,
-               publication_uri = excluded.publication_uri,
-               bsky_post_uri = excluded.bsky_post_uri,
-               bsky_post_cid = excluded.bsky_post_cid,
-               content_hash = excluded.content_hash,
-               synced_at = excluded.synced_at,
-               updated_at = excluded.updated_at`,
-          )
-          .bind(
-            p.item.href,
-            p.item.kind || "essay",
-            p.rkey,
-            committed.uri,
-            committed.cid,
-            pub.uri,
-            p.bskyPostRef?.uri || null,
-            p.bskyPostRef?.cid || null,
-            p.contentHash,
-            now,
-            now,
-          ),
+    let syncedCount = 0;
+    const now = Date.now();
+    for (let i = 0; i < pending.length; i += 50) {
+      const chunk = pending.slice(i, i + 50);
+      const commitRes = await stub.commitOps(
+        siteOrigin,
+        chunk.map((p) => ({ action: p.action, collection: DOCUMENT_COLLECTION, rkey: p.rkey, record: p.record })),
       );
-      stmts.push(db.prepare("DELETE FROM bluesky_thread_cache WHERE post = ?").bind(p.item.href));
+      const results = commitRes?.results || [];
+      const stmts = [];
+      for (let j = 0; j < chunk.length; j += 1) {
+        const p = chunk[j];
+        const committed = results[j];
+        if (!committed?.uri || !committed?.cid) continue;
+        syncedCount += 1;
+        stmts.push(
+          db
+            .prepare(
+              `INSERT INTO standard_documents (href, kind, rkey, at_uri, cid, publication_uri, bsky_post_uri, bsky_post_cid, content_hash, synced_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(href) DO UPDATE SET
+                 kind = excluded.kind,
+                 rkey = excluded.rkey,
+                 at_uri = excluded.at_uri,
+                 cid = excluded.cid,
+                 publication_uri = excluded.publication_uri,
+                 bsky_post_uri = excluded.bsky_post_uri,
+                 bsky_post_cid = excluded.bsky_post_cid,
+                 content_hash = excluded.content_hash,
+                 synced_at = excluded.synced_at,
+                 updated_at = excluded.updated_at`,
+            )
+            .bind(
+              p.item.href,
+              p.item.kind || "essay",
+              p.rkey,
+              committed.uri,
+              committed.cid,
+              pub.uri,
+              p.bskyPostRef?.uri || null,
+              p.bskyPostRef?.cid || null,
+              p.contentHash,
+              now,
+              now,
+            ),
+        );
+        stmts.push(db.prepare("DELETE FROM bluesky_thread_cache WHERE post = ?").bind(p.item.href));
+      }
+      if (stmts.length) await db.batch(stmts);
     }
-    if (stmts.length) await db.batch(stmts);
-  }
 
-  const crawl = await maybeRequestCrawl({ mode: SELF_HOSTED, stub, origin: siteOrigin });
-  log("synced-standard-docs", { syncedCount, skippedCount, totalCount: catalog.length });
-  return {
-    ok: true,
-    publicationUri: pub.uri,
-    syncedCount,
-    skippedCount,
-    totalCount: catalog.length,
-    ...(crawl ? { crawl } : {}),
-  };
+    const crawl = await maybeRequestCrawl({ mode: SELF_HOSTED, stub, origin: siteOrigin });
+    log("synced-standard-docs", { syncedCount, skippedCount, totalCount: catalog.length });
+    return {
+      ok: true,
+      publicationUri: pub.uri,
+      syncedCount,
+      skippedCount,
+      totalCount: catalog.length,
+      ...(crawl ? { crawl } : {}),
+    };
+  } finally {
+    disposePdsStub(stub);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2206,6 +2229,8 @@ export async function getBlueskyStatus(env, origin) {
       selfHosted = { available: true, ...(await stub.getIdentity(siteOrigin)) };
     } catch (err) {
       selfHosted = { available: false, error: String(err?.message || err) };
+    } finally {
+      disposePdsStub(stub);
     }
   }
   const mode = oauth.connected ? "oauth" : !wantsExternal(env) && selfHosted?.available ? SELF_HOSTED : "";
