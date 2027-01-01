@@ -32,6 +32,7 @@ import { record, redact, telemetry } from "./_lib/telemetry.js";
 // no newly added top-level utility page, asset folder, or function route drifts from this list.
 const RESERVED_ROOTS = new Set([
   "",
+  "about",
   "account",
   "admin",
   "ap",

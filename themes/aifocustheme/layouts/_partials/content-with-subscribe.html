@@ -1,0 +1,59 @@
+{{- $isDraft := or .Draft .Params.unlisted -}}
+{{- $html := string .Content -}}
+{{- if or $isDraft (ne .Type "posts") (lt .ReadingTime 4) -}}
+  {{ .Content }}
+{{- else -}}
+  {{- $strip := printf `<div class="subscribe-strip" role="region" aria-label="Newsletter signup" data-reader-ui="subscribe"><p class="subscribe-strip-copy">Enjoying this? Get new essays &amp; browser demos by email (1-2x/mo). <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>%s</div>` (partial "subscribe.html" (dict "id" "post-mid" "label" "Subscribe to the AI Focus newsletter (mid-essay)" "tag" (printf "post:%s:mid" (.Slug | default .File.ContentBaseName)) "compact" true)) -}}
+  {{- $h2Parts := split $html "<h2" -}}
+  {{- if ge (len $h2Parts) 3 -}}
+    {{- $splitIdx := div (len $h2Parts) 2 -}}
+    {{- if lt $splitIdx 1 }}{{ $splitIdx = 1 }}{{ end -}}
+    {{- $s := newScratch -}}
+    {{- $s.Set "before" "" -}}
+    {{- $s.Set "after" "" -}}
+    {{- range $i, $part := $h2Parts -}}
+      {{- if lt $i $splitIdx -}}
+        {{- if eq $i 0 -}}
+          {{- $s.Set "before" $part -}}
+        {{- else -}}
+          {{- $s.Set "before" (printf "%s<h2%s" ($s.Get "before") $part) -}}
+        {{- end -}}
+      {{- else -}}
+        {{- $s.Set "after" (printf "%s<h2%s" ($s.Get "after") $part) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- printf "%s\n%s\n%s" ($s.Get "before") $strip ($s.Get "after") | safeHTML -}}
+  {{- else -}}
+    {{- $lines := split $html "\n" -}}
+    {{- $s := newScratch -}}
+    {{- $s.Set "depth" 0 -}}
+    {{- $s.Set "topP" (slice) -}}
+    {{- range $i, $line := $lines -}}
+      {{- $depthBefore := $s.Get "depth" -}}
+      {{- $opens := len (findRE `<(blockquote|ul|ol|details|figure|table|pre|div)(\s|>)` $line -1) -}}
+      {{- $closes := len (findRE `</(blockquote|ul|ol|details|figure|table|pre|div)>` $line -1) -}}
+      {{- $depthAfter := add $depthBefore (sub $opens $closes) -}}
+      {{- if lt $depthAfter 0 }}{{ $depthAfter = 0 }}{{ end -}}
+      {{- $s.Set "depth" $depthAfter -}}
+      {{- if and (eq $depthBefore 0) (eq $depthAfter 0) (strings.HasSuffix (strings.TrimSpace $line) "</p>") -}}
+        {{- $s.Add "topP" (slice $i) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $topP := $s.Get "topP" -}}
+    {{- if ge (len $topP) 6 -}}
+      {{- $targetPos := div (mul (len $topP) 45) 100 -}}
+      {{- $insertAfter := index $topP $targetPos -}}
+      {{- $out := newScratch -}}
+      {{- $out.Set "buf" (slice) -}}
+      {{- range $i, $line := $lines -}}
+        {{- $out.Add "buf" (slice $line) -}}
+        {{- if eq $i $insertAfter -}}
+          {{- $out.Add "buf" (slice $strip) -}}
+        {{- end -}}
+      {{- end -}}
+      {{- delimit ($out.Get "buf") "\n" | safeHTML -}}
+    {{- else -}}
+      {{ .Content }}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

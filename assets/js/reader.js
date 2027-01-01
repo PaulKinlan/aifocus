@@ -300,7 +300,9 @@ const buildTextIndex = () => {
   let lastBlock;
   const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) =>
-      node.parentElement?.closest("[data-reader-ui]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      node.parentElement?.closest("[data-reader-ui], .subscribe-strip, .subscribe-callout")
+        ? NodeFilter.FILTER_REJECT
+        : NodeFilter.FILTER_ACCEPT,
   });
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const block = node.parentElement?.closest(BLOCKS) ?? null;

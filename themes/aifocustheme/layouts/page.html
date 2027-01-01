@@ -1,44 +1,42 @@
 {{ define "main" }}
 {{ $authorKeys := .Page.Params.authors | default (slice .Site.Params.defaultAuthor) }}
+{{ $firstAuthorKey := index $authorKeys 0 }}
+{{ $firstAuthor := index .Site.Params.authors $firstAuthorKey }}
 {{- $isDraft := or .Draft .Params.unlisted }}
 
 <article class="h-entry">
   <h1 class="p-name">{{ .Title }}</h1>
+  {{ if not .Date.IsZero }}
   <div class="metadata">
-    {{ with index $authorKeys 0 | printf "images/%s.png" | resources.Get }}
-    <img src="{{ .RelPermalink }}" alt="Author image" class="author-image">
-    {{end}}
-    {{ $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
-    {{ $dateHuman := .Date | time.Format ":date_long" }}
-    <p>{{ if $isDraft }}Draft{{ else }}Published{{ end }} by {{ partial "authors.html" . }} on: <time class="dt-published" datetime="{{ $dateMachine }}">{{
-        $dateHuman }}; Reading
-        time:
-        {{ .ReadingTime }}
-        minutes</time></p>
-    {{- $gradLabs := slice -}}
-    {{- with site.GetPage "/labs" -}}
-      {{- range (partial "labs-collect.html" .) -}}
-        {{- if eq .Params.graduated_post $.RelPermalink -}}
-          {{- $gradLabs = $gradLabs | append . -}}
+    {{ with $firstAuthorKey | printf "images/%s.png" | resources.Get }}
+    <img src="{{ .RelPermalink }}" alt="{{ with $firstAuthor }}{{ .name }}{{ else }}Paul Kinlan{{ end }}" class="author-image" width="52" height="52">
+    {{ end }}
+    <div class="metadata-text">
+      {{ $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
+      {{ $dateHuman := .Date | time.Format ":date_long" }}
+      <p class="metadata-author">{{ partial "authors.html" . }}</p>
+      <p class="metadata-sub">{{ if $isDraft }}Draft · {{ end }}<time class="dt-published" datetime="{{ $dateMachine }}">{{ $dateHuman }}</time> · {{ .ReadingTime }} min read</p>
+      {{- $gradLabs := slice -}}
+      {{- with site.GetPage "/labs" -}}
+        {{- range (partial "labs-collect.html" .) -}}
+          {{- if eq .Params.graduated_post $.RelPermalink -}}
+            {{- $gradLabs = $gradLabs | append . -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
-    {{- end -}}
-    {{- if gt (len $gradLabs) 0 }}
-    <p class="graduated-from-lab">Graduated from lab: {{ range $i, $lab := $gradLabs }}{{ if $i }}, {{ end }}<a href="{{ $lab.RelPermalink }}">{{ $lab.LinkTitle }}</a>{{ end }}.</p>
-    {{- end }}
-  </div>
-
-  {{ if $isDraft }}
-  <p class="draft-banner" role="note"><strong>Unlisted draft</strong> — this post is a work in progress, not yet public, and not intended for sharing.</p>
-  {{ else if eq .Type "posts" }}
-  <div class="subscribe-strip" role="region" aria-label="Newsletter signup">
-    <p class="subscribe-strip-copy">Get new essays &amp; browser demos by email (1–2×/mo).</p>
-    {{ partial "subscribe.html" (dict "id" "post-top" "label" "Subscribe to the AI Focus newsletter (top of essay)" "tag" (printf "post:%s:top" (.Slug | default .File.ContentBaseName)) "compact" true) }}
+      {{- if gt (len $gradLabs) 0 }}
+      <p class="graduated-from-lab">Graduated from lab: {{ range $i, $lab := $gradLabs }}{{ if $i }}, {{ end }}<a href="{{ $lab.RelPermalink }}">{{ $lab.LinkTitle }}</a>{{ end }}.</p>
+      {{- end }}
+    </div>
   </div>
   {{ end }}
 
+  {{ if $isDraft }}
+  <p class="draft-banner" role="note"><strong>Unlisted draft</strong> — this post is a work in progress, not yet public, and not intended for sharing.</p>
+  {{ end }}
+
   <div class="e-content">
-    {{ .Content }}
+    {{ partial "content-with-subscribe.html" . }}
   </div>
   {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
 </article>
@@ -60,7 +58,7 @@
   {{ partial "share.html" . }}
 </section>
 {{ end }}
-<section>
+<section class="more-essays">
   {{ range $idx, $page := (where (where site.RegularPages "Type" "posts") "Draft" false).ByDate.Reverse }}
   {{ if ne $page.RelPermalink page.RelPermalink }}
   {{ if eq $idx 0 }}

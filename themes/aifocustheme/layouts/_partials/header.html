@@ -1,25 +1,4 @@
 <div class="site-branding-header">
-  {{ if and .IsPage (eq .Type "posts") }}
-  <div class="site-branding-line">
-    <span class="new-post-indicator">{{ .Title }}</span>
-    {{/* Logic for automatic post numbering */}}
-    {{ $currentPermalink := .Permalink }}
-    {{/* .Site.RegularPages.ByDate sorts by date, oldest first by default */}}
-    {{ $allPostsSorted := where (where .Site.RegularPages.ByDate "Type" "posts") "Draft" false }}
-    {{ $postNumber := 0 }}
-    {{ range $index, $post := $allPostsSorted }}
-    {{ if eq $post.Permalink $currentPermalink }}
-    {{ $postNumber = add $index 1 }}
-    {{ break }}{{/* Exit loop once current post is found */}}
-    {{ end }}
-    {{ end }}
-    {{ if gt $postNumber 0 }}
-    <span class="post-number">#{{ $postNumber | printf "%03d" }}</span>
-    {{ else if or .Draft .Params.unlisted }}
-    <span class="post-number">DRAFT</span>
-    {{ end }}
-  </div>
-  {{ end }}
   {{/* The site branding is the page's single h1 only on the home page. On
        content pages the article/section title is the h1, so render branding as a
        non-heading element to avoid a second h1 weakening the document outline. */}}
@@ -30,5 +9,5 @@
     {{- $brandingMarkup = printf `<p class="site-branding-title" id="site-branding"><a href="/">%s</a></p>` (or .Site.Params.branding_title .Site.Title) }}
   {{- end }}
   {{ $brandingMarkup | safeHTML }}
-  <nav class="site-navigation" aria-label="Site navigation"><a href="/posts/">All essays</a> <a href="/labs/">Labs</a> <a href="/browser-changes/">Browser changes</a> <a href="/search/" data-palette="all" aria-keyshortcuts="Control+K Meta+K" title="Search essays and ask the archive">Search<kbd class="nav-shortcut" data-shortcut aria-hidden="true" hidden></kbd></a> <a href="/ask/" data-palette="ask">Ask</a> <a href="/stats/">Stats</a> <a href="/account/">Account</a></nav>
+  <nav class="site-navigation" aria-label="Site navigation"><a href="/posts/">All essays</a> <a href="/labs/">Labs</a> <a href="/browser-changes/">Browser changes</a> <a href="/search/" data-palette="all" aria-keyshortcuts="Control+K Meta+K" title="Search essays and ask the archive">Search<kbd class="nav-shortcut" data-shortcut aria-hidden="true" hidden></kbd></a> <a href="/ask/" data-palette="ask">Ask</a> <a href="/stats/">Stats</a> <a href="/about/">About</a> <a href="/account/">Account</a></nav>
 </div>

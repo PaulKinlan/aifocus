@@ -41,9 +41,7 @@
   <div class="metadata">
     {{ $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
     {{ $dateHuman := .Date | time.Format ":date_long" }}
-    <p>Published by {{ partial "authors.html" . }} on: <time class="dt-published" datetime="{{ $dateMachine }}">{{
-        $dateHuman }}; Reading time: {{ .ReadingTime }}
-        minutes</time></p>
+    <p class="metadata-sub">{{ partial "authors.html" . }} · <time class="dt-published" datetime="{{ $dateMachine }}">{{ $dateHuman }}</time> · {{ .ReadingTime }} min read</p>
   </div>
   <div class="featured-post-content-wrapper">
     <div class="featured-post-main-content">
@@ -95,8 +93,7 @@
     <h3 class="p-name"><a class="u-url" href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h3>
     <div class="metadata">
       {{ $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
-      <p>Published by {{ partial "authors.html" . }} on: <time class="dt-published" datetime="{{ $dateMachine }}">{{
-          .Date.Format "2006-01-02" }}</time></p>
+      <p class="metadata-sub">{{ partial "authors.html" . }} · <time class="dt-published" datetime="{{ $dateMachine }}">{{ .Date.Format "2006-01-02" }}</time></p>
     </div>
   </article>
   {{ end }}
