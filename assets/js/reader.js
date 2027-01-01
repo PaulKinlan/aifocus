@@ -549,14 +549,6 @@ const signInOptions = (providers) =>
 const renderAccount = () => {
   const box = section.querySelector("[data-account]");
   const form = section.querySelector('[data-form="comment"]');
-  if (item.canResolve && !item.resolved) {
-    const resolveBtn = document.createElement("button");
-    resolveBtn.type = "button";
-    resolveBtn.dataset.marginResolve = "";
-    resolveBtn.textContent = "Resolve";
-    resolveBtn.addEventListener("click", () => toggleResolved(item.id, true));
-    meta.append(resolveBtn);
-  }
   if (state.viewer) {
     if (state.viewer.newsletterSubscribed) {
       try {
@@ -1399,12 +1391,15 @@ window.addEventListener("resize", () => {
 const init = async () => {
   if (!section || !content || !post) return;
   try {
-    await refresh();
+    state = await api(`/api/reader/state?post=${encodeURIComponent(post)}`);
   } catch {
-    // Reader features unavailable (no D1 binding, network error): leave the
-    // section hidden so the essay renders exactly as before.
+    // Reader features unavailable (no D1 binding, network error): drop any
+    // server-reserved gutter and leave the section hidden.
+    content.classList.remove("reader-has-margin-notes");
     return;
   }
+  render();
+  loadEditor();
   section.hidden = false;
   mountParagraphTriggers();
   loadBluesky();

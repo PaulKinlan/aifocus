@@ -4,6 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { onRequestGet as getState } from "../functions/api/reader/state.js";
 import { onRequestPost as postAnnotation, onRequestDelete as deleteAnnotation, onRequestPatch as patchAnnotation } from "../functions/api/reader/annotations.js";
 import { onRequestGet as getQueue } from "../functions/api/admin/queue.js";
@@ -360,4 +361,33 @@ test("note/comment authors and the site author can resolve and reopen top-level 
   const resolvedByPaul = await patch({ id: noteId, resolved: true }, { session: paul.session, reader: READER_B });
   assert.equal(resolvedByPaul.status, 200);
   assert.equal((await resolvedByPaul.json()).resolvedBy, "PAUL");
+});
+
+test("reader.js renderAccount stays free of item/meta and init clears gutter on fetch failure", () => {
+  const src = readFileSync(new URL("../assets/js/reader.js", import.meta.url), "utf8");
+  const start = src.indexOf("const renderAccount = () => {");
+  assert.ok(start >= 0, "renderAccount not found");
+  const open = src.indexOf("{", start);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < src.length; i += 1) {
+    if (src[i] === "{") depth += 1;
+    else if (src[i] === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  assert.ok(end > open, "unbalanced renderAccount block");
+  const renderAccountBody = src.slice(open + 1, end);
+  assert.doesNotMatch(renderAccountBody, /\bitem\b/);
+  assert.doesNotMatch(renderAccountBody, /\bmeta\b/);
+
+  const initStart = src.indexOf("const init = async () => {");
+  assert.ok(initStart >= 0, "init not found");
+  const initSlice = src.slice(initStart, initStart + 500);
+  assert.match(initSlice, /content\.classList\.remove\("reader-has-margin-notes"\)/);
+  assert.match(initSlice, /\}\s*render\(\);\s*loadEditor\(\);/);
 });
