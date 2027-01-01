@@ -3,7 +3,7 @@
 {{- if or $isDraft (ne .Type "posts") (lt .ReadingTime 4) -}}
   {{ .Content }}
 {{- else -}}
-  {{- $strip := printf `<div class="subscribe-strip" role="region" aria-label="Newsletter signup" data-reader-ui="subscribe"><p class="subscribe-strip-copy">Enjoying this? Get new essays &amp; browser demos by email (1-2x/mo). <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>%s</div>` (partial "subscribe.html" (dict "id" "post-mid" "label" "Subscribe to the AI Focus newsletter (mid-essay)" "tag" (printf "post:%s:mid" (.Slug | default .File.ContentBaseName)) "compact" true)) -}}
+  {{- $strip := printf `<div class="subscribe-strip" role="region" aria-label="Newsletter signup" data-reader-ui="subscribe"><p class="subscribe-strip-copy">Enjoying this essay? Get new posts and runnable browser labs by email (1-2x/mo). <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p>%s</div>` (partial "subscribe.html" (dict "id" "post-mid" "label" "Subscribe to the AI Focus newsletter (mid-essay)" "tag" (printf "post:%s:mid" (.Slug | default .File.ContentBaseName)) "compact" true)) -}}
   {{- $h2Parts := split $html "<h2" -}}
   {{- if ge (len $h2Parts) 3 -}}
     {{- $splitIdx := div (len $h2Parts) 2 -}}

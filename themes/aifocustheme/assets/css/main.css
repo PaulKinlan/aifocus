@@ -790,7 +790,7 @@ header .site-branding-header--compact {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 0.9rem;
+  column-gap: 0.65rem;
   row-gap: 0.15rem;
   padding: 0.45rem 0;
   margin-bottom: 0.5rem;
@@ -826,17 +826,103 @@ header .site-branding-header--compact .site-navigation {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 0.15rem;
+  column-gap: 0.1rem;
   row-gap: 0;
   margin-top: 0;
   text-align: start;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 
 header .site-branding-header--compact .site-navigation a {
-  padding: 0.4rem 0.35rem;
+  padding: 0.35rem 0.28rem;
   min-height: 44px;
   white-space: nowrap;
+}
+
+.nav-subscribe-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.15rem;
+  padding: 0.25rem 0.7rem;
+  margin-inline-start: 0.25rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  background-color: var(--control-bg);
+  color: var(--color);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-subscribe-btn:hover {
+  background-color: var(--control-bg-hover);
+}
+
+.nav-subscribe-popover {
+  width: min(23rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius);
+  background-color: var(--background);
+  color: var(--color);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.16);
+  text-align: start;
+}
+
+/* TODO(baseline/anchor-positioning): Remove @supports gate and rely on native position-area directly. */
+@supports (position-area: block-end) {
+  .nav-subscribe-popover {
+    inset: auto;
+    margin: 0.45rem 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+/* TODO(baseline/popover): Remove @supports not selector(:popover-open) fallback rules. */
+@supports not selector(:popover-open) {
+  .nav-subscribe-popover:not(.is-open) {
+    display: none;
+  }
+
+  .nav-subscribe-popover.is-open {
+    position: fixed;
+    inset: 4rem 1rem auto auto;
+    z-index: 50;
+    display: block;
+  }
+}
+
+.nav-subscribe-title {
+  margin: 0 0 0.25rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color);
+}
+
+.nav-subscribe-copy {
+  margin: 0 0 0.75rem;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.nav-subscribe-meta {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.nav-subscribe-meta a {
+  color: inherit;
+  text-underline-offset: 2px;
 }
 
 /* Two-column layout when featured post contains side image or main-content container.
@@ -1084,7 +1170,7 @@ header .site-branding-header--compact .site-navigation a {
   text-underline-offset: 2px;
 }
 
-/* Mid-essay editorial subscribe strip (deliberately uses <div>, never <aside>,
+/* Mid-essay editorial subscribe card (deliberately uses <div>, never <aside>,
    so it never inherits article aside's float/striped margin-note rule). */
 .subscribe-strip {
   clear: both;
@@ -1092,11 +1178,12 @@ header .site-branding-header--compact .site-navigation a {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem 1rem;
+  gap: 0.75rem 1.15rem;
   margin: 2rem 0;
-  padding: 1rem 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  padding: 1rem 1.15rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
 article .subscribe-strip .subscribe-strip-copy,
@@ -1252,14 +1339,17 @@ article .subscribe-strip .subscribe-strip-copy,
 }
 
 :root[data-subscribed="1"] .subscribe-strip,
-:root[data-subscribed="1"] .subscribe-callout {
+:root[data-subscribed="1"] .subscribe-callout,
+:root[data-subscribed="1"] .nav-subscribe-btn,
+:root[data-subscribed="1"] .nav-subscribe-popover {
   display: none;
 }
 
 /* Keep the just-submitted callout visible on the current page so the user sees
    confirmation text; future page loads hide all subscribe CTAs before paint. */
 :root[data-subscribed="1"] .subscribe-strip[data-subscribe-thanks],
-:root[data-subscribed="1"] .subscribe-callout[data-subscribe-thanks] {
+:root[data-subscribed="1"] .subscribe-callout[data-subscribe-thanks],
+:root[data-subscribed="1"] .nav-subscribe-popover[data-subscribe-thanks] {
   display: block;
 }
 
