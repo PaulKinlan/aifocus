@@ -31,11 +31,13 @@ import {
   composeEssayPost,
   deletePublishedPost,
   getBlueskyStatus,
+  hasPdsBinding,
   loadLabs,
   publishCustomPost,
   publishEssay,
   authMode,
   recoverStuckPosts,
+  SELF_HOSTED,
   seedBlueskyBaseline,
   setEssaySkipped,
   syncAllStandardDocuments,
@@ -1735,4 +1737,31 @@ test("checkBluesky stores counts, records new responses, and emails each pending
     globalThis.fetch = realFetch;
   }
   assert.deepEqual(paths.sort(), ["/api/activitypub/deliver", "/api/bluesky/autopost", "/api/bluesky/check"]);
+});
+
+test("authMode and the quote resolver detect the PDS binding without allocating an RPC stub (gh#189)", async () => {
+  const touches = [];
+  const unusedStub = { fetch: async () => { throw new Error("PDS stub must not be allocated for a binding check"); } };
+  const binding = {
+    getByName: (name) => {
+      touches.push(`getByName:${name}`);
+      return unusedStub;
+    },
+    idFromName: (name) => {
+      touches.push(`idFromName:${name}`);
+      return {};
+    },
+    get: () => {
+      touches.push("get");
+      return unusedStub;
+    },
+  };
+
+  assert.equal(await authMode({ ATPROTO_PDS: binding }), SELF_HOSTED);
+  assert.deepEqual(touches, [], "authMode must inspect the binding shape, not allocate a stub");
+
+  assert.equal(await authMode({}), "");
+  assert.equal(await authMode({ ATPROTO_PDS: { idFromName: () => ({}) } }), "");
+  assert.equal(hasPdsBinding({ ATPROTO_PDS: binding }), true);
+  assert.equal(hasPdsBinding({}), false);
 });

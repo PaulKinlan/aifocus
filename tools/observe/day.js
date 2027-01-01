@@ -14,8 +14,19 @@
 async () => {
   const ZONE = "acefb2dad5dcc1622ae9ea7663d4a9b8";
   const DATABASE = "75475f47-2f40-4a73-b7bf-34d08ac65158";
+  // Production is the root Worker; git, mailer and pds are its companions. The
+  // standalone aifocus-cron Worker was retired at the 2026-12-31 cutover and
+  // Pages is gone, so neither is queried any more.
   const SITE = "aifocus";
   const WORKERS = [SITE, "aifocus-git", "aifocus-mailer", "aifocus-pds"];
+  // The 15-minute jobs, with the names their log events carry (src/worker-core.js).
+  const SCHEDULED_JOBS = [
+    ["bluesky-autopost", "/api/bluesky/autopost"],
+    ["bluesky-check", "/api/bluesky/check"],
+    ["activitypub-deliver", "/api/activitypub/deliver"],
+  ];
+  // The Workers Logs page size; a full page means the rest of the day's logs
+  // did not fit, so any count taken from it is only a lower bound.
   const LOG_LIMIT = 2000;
   const DAY = 864e5;
   const now = Date.now();
@@ -74,8 +85,10 @@ async () => {
       });
       return (reply.data ?? reply.result?.data ?? []).map((row) => ({ ...row, count: Number(row.count) }));
     });
-  // What the Workers logged. Only these fields are kept, because an event can
-  // also carry the caller's address.
+  // Messages and errors that the Workers logged, and the scheduled handler's
+  // per-job results (`source.at = "aifocus-scheduled"`, src/worker-core.js).
+  // Only these fields are returned, because an event can also carry the
+  // caller's address.
   const workerLogs = attempt("worker logs", async () => {
     const reply = await cloudflare.request({
       method: "POST",
@@ -96,13 +109,16 @@ async () => {
     const rows = reply.result?.events?.events ?? [];
     if (rows.length >= LOG_LIMIT) problems.push(`worker logs: more than ${LOG_LIMIT} lines, so some are missing`);
     // A message logged as JSON has its fields in `source`, and no level or message.
-    return rows.map(({ $metadata: m, source }) => ({
-      service: m.service,
-      message: String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300),
-      failed: ["error", "warn"].includes(m.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? ""),
-      job: source?.at === "aifocus-scheduled" ? source.job : null,
-      status: source?.status,
-    }));
+    const failed = ({ $metadata: m, source }) =>
+      ["error", "warn"].includes(m?.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
+    const lines = [];
+    const scheduled = [];
+    for (const event of rows) {
+      const { $metadata: m, source } = event;
+      if (source?.at === "aifocus-scheduled") scheduled.push({ job: source.job, status: source.status });
+      if (failed(event)) lines.push({ service: m.service, message: String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300) });
+    }
+    return { lines, scheduled, capped: rows.length >= LOG_LIMIT };
   });
   const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
 
@@ -199,7 +215,8 @@ async () => {
 
   const [requests, agentCalls, logged, browser, loggedBefore, browserBefore, modelRoutes, ogHooks] = await Promise.all([
     events("requests", `SELECT blob3 AS route, blob4 AS method, blob5 AS client, blob6 AS name, double1 AS status,
-        SUM(_sample_interval) AS count, quantileWeighted(0.95)(double2, _sample_interval) AS p95
+        SUM(_sample_interval) AS count, quantileWeighted(0.95)(double2, _sample_interval) AS p95,
+        toUnixTimestamp(MIN(timestamp)) AS first
       FROM aifocus_events WHERE index1 = 'request' AND ${recent}
       GROUP BY route, method, client, name, status ORDER BY count DESC LIMIT 300`),
     events("agents", `SELECT blob5 AS client, blob6 AS name, blob7 AS outcome, blob8 AS detail,
@@ -279,7 +296,7 @@ async () => {
   const logs = await workerLogs;
   const sameText = (text) => text.replace(/\s+/g, " ").trim().slice(0, 300);
   const listed = new Set((logged ?? []).filter((r) => r.kind === "log").map((r) => sameText(r.detail)));
-  const unlisted = (logs ?? []).filter((r) => r.failed && !(r.service === SITE && listed.has(sameText(r.message))));
+  const unlisted = (logs?.lines ?? []).filter((r) => !(r.service === SITE && listed.has(sameText(r.message))));
   for (const line of tally(unlisted, (r) => `${r.service} ${r.message}`)) look.push(`worker log: ${line}`);
   // Error 0 is success. Workers AI is counted for the whole account, so each
   // error is attributed with what this site did in the hours it was counted
@@ -386,13 +403,28 @@ async () => {
     if (row.errorCode) add("model", `error ${row.errorCode} from ${row.modelId}`, row.count, seen(inferenceBefore, modelKey, modelKey(row)), siteModelCalls(row.hours, failedSources));
   }
   for (const row of email ?? []) if (!/^(delivered|sent|success)/i.test(row.status)) look.push(`email: ${row.count}x ${row.status} ${row.errorCause ?? ""}`.trim());
-  // The site's Worker runs each of these every 15 minutes, 96 times a day, and
-  // logs one line for each run (scheduled() in src/worker-core.js). Without all
-  // the lines the runs cannot be counted.
-  if (logs && logs.length < LOG_LIMIT) {
-    for (const job of ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]) {
-      const runs = logs.filter((r) => r.job === job && r.status === 200).length;
-      if (runs < 85) look.push(`scheduled job: ${job} succeeded ${runs} times, expected 96`);
+  // The scheduled handler (src/worker-core.js) runs each of these every 15
+  // minutes, 96 times a day, and logs one `aifocus-scheduled` event per job
+  // with the HTTP status. Before the 2026-12-31 cutover the retired
+  // aifocus-cron Worker called the same paths over HTTP, and the site recorded
+  // them as request rows; the in-process dispatch runs without the telemetry
+  // middleware, so it writes no request row and the two eras never overlap. A
+  // success is either kind of row, which also carries the cutover day itself:
+  // the report that ran 11 hours after the cutover saw 49 rows and 138 events,
+  // about the expected 95 cycles. The window counts as covered when the
+  // request rows reach back into it, or when the logs could be read: no run in
+  // readable logs means that the jobs stopped, which has to be reported. A failed or
+  // capped log query is never read as "no successes": the alarm then names its
+  // count a lower bound instead.
+  const scheduled = logs?.scheduled ?? [];
+  const firstRow = Math.min(...(requests ?? []).map((r) => Number(r.first) * 1000));
+  if (firstRow < now - 23 * 36e5 || logs) {
+    for (const [job, path] of SCHEDULED_JOBS) {
+      const runs = (requests ?? []).filter((r) => r.route === path && r.status === 200).reduce((sum, r) => sum + r.count, 0)
+        + scheduled.filter((r) => r.job === job && r.status === 200).length;
+      const note = logs === null ? "; worker logs failed, so this is a lower bound"
+        : logs.capped ? "; the log query hit its cap, so this is a lower bound" : "";
+      if (runs < 85) look.push(`scheduled job: ${path} succeeded ${runs} times, expected 96${note}`);
     }
   }
 

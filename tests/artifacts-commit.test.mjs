@@ -52,6 +52,14 @@ function makeBareFixture() {
   let tokenSeq = 0;
 
   const repo = {
+    // gh#189: the root Worker must dispose the RPC stub returned by
+    // env.ARTIFACTS.get(); track it so tests can prove every path does.
+    // Real stubs implement Symbol.dispose (the documented disposer), so the
+    // fixture uses the same API.
+    disposed: 0,
+    [Symbol.dispose]() {
+      this.disposed += 1;
+    },
     async info() {
       return { remote: "https://artifacts.local/git/aifocus/aifocus.git" };
     },
@@ -105,10 +113,17 @@ function makeBareFixture() {
     dir,
     bare,
     revoked,
+    repo,
     env: { ARTIFACTS: { async get(name) { assert.equal(name, "aifocus"); return repo; } } },
     fetchImpl: receivePackFetch,
     cleanup: () => fs.rmSync(dir, { recursive: true, force: true }),
   };
+}
+
+function makeEmptyLogFixture() {
+  const fx = makeBareFixture();
+  fx.repo.log = async () => [];
+  return fx;
 }
 
 test("commitPrToArtifacts edits, creates nested files, deletes with empty-dir pruning, and passes git fsck --full", async () => {
@@ -178,6 +193,10 @@ test("commitPrToArtifacts edits, creates nested files, deletes with empty-dir pr
     git(fx.bare, ["fsck", "--full"]);
     assert.equal(git(fx.bare, ["log", "-1", "--format=%s", "main"]).trim(), "chore: prune nested item (#9)");
     assert.doesNotMatch(git(fx.bare, ["ls-tree", "-r", "main"]), /data\/nested/);
+
+    // gh#189: every commitPrToArtifacts call disposes the Artifacts RPC stub,
+    // including successful merges.
+    assert.equal(fx.repo.disposed, 3);
   } finally {
     fx.cleanup();
   }
@@ -259,6 +278,61 @@ test("commitPrToArtifacts enforces conflict detection, path allowlist, and token
     assert.equal(errPush.ok, false);
     assert.equal(errPush.status, 502);
     assert.equal(fx.revoked.length, 2);
+
+    // gh#189: the 403 checks return before any stub is minted; the conflict,
+    // failed-push, and errored-push runs each mint one stub and dispose it.
+    assert.equal(fx.repo.disposed, 3);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("commitPrToArtifacts disposes the Artifacts stub when HEAD cannot be resolved (gh#189)", async () => {
+  const fx = makeEmptyLogFixture();
+  try {
+    const res = await commitPrToArtifacts(
+      fx.env,
+      {
+        id: 14,
+        note: "Unresolvable HEAD",
+        changes_json: JSON.stringify([
+          { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+        ]),
+      },
+      null,
+      { fetchImpl: fx.fetchImpl },
+    );
+    assert.equal(res.ok, false);
+    assert.equal(res.status, 503);
+    assert.match(res.error, /Could not resolve HEAD commit/);
+    assert.equal(fx.repo.disposed, 1);
+  } finally {
+    fx.cleanup();
+  }
+});
+
+test("commitPrToArtifacts disposes the Artifacts stub when repo.log() throws (gh#189)", async () => {
+  const fx = makeBareFixture();
+  try {
+    fx.repo.log = async () => {
+      throw new Error("log backend unavailable");
+    };
+    await assert.rejects(
+      commitPrToArtifacts(
+        fx.env,
+        {
+          id: 15,
+          note: "Log failure",
+          changes_json: JSON.stringify([
+            { path: "content/posts/hello.md", old: "teh typo", new: "the typo" },
+          ]),
+        },
+        null,
+        { fetchImpl: fx.fetchImpl },
+      ),
+      /log backend unavailable/,
+    );
+    assert.equal(fx.repo.disposed, 1);
   } finally {
     fx.cleanup();
   }
@@ -340,6 +414,7 @@ test("mutateFabricPr merge_git passes custom commitMessage, appends answer, and 
     assert.match(delivered[0].sig, /^sha256=[0-9a-f]{64}$/);
     assert.match(delivered[0].body.text, /Pull request #42 was merged\./);
     assert.match(delivered[0].body.text, /Merged with thanks!/);
+    assert.equal(fx.repo.disposed, 1);
   } finally {
     fx.cleanup();
   }
