@@ -150,14 +150,28 @@ export async function handleGitRequest(
   }
 
   const repoName = String(env.REPO_NAME || DEFAULT_REPO_NAME).trim() || DEFAULT_REPO_NAME;
+  // openOrCreateRepo hands back an RPC stub for the Artifacts repo. Dropping
+  // it without dispose() logs "An RPC stub was not disposed properly" (gh#198),
+  // so run the whole post-open body inside a try/finally that revokes the
+  // token and disposes the stub. dispose is optional so plain test mocks work.
+  // The git-upload-pack POST response can stream a packfile through the stub
+  // after this handler returns, so on that path revoke+dispose are chained
+  // onto the drained response body and deferred with ctx.waitUntil — disposing
+  // when the handler returns could truncate an in-flight packfile.
   const repo = await openOrCreateRepo(env, repoName, { sleepImpl });
-  const { remote } = await repo.info();
-  const token = await repo.createToken(isWrite ? "write" : "read", TOKEN_TTL_SECONDS);
-  const revokeToken = () =>
-    Promise.resolve(repo.revokeToken?.(token.id ?? token.plaintext)).catch(() => {});
-  let tokenRevokeDeferred = false;
-
+  let cleanupDeferred = false;
+  let cleanup = async () => {
+    try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+  };
   try {
+    const { remote } = await repo.info();
+    const token = await repo.createToken(isWrite ? "write" : "read", TOKEN_TTL_SECONDS);
+    const revokeToken = () =>
+      Promise.resolve(repo.revokeToken?.(token.id ?? token.plaintext)).catch(() => {});
+    cleanup = async () => {
+      await revokeToken();
+      try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+    };
     const password = String(token.plaintext || "").split("?expires=")[0];
     const headers = new Headers();
     for (const name of FORWARD_HEADERS) {
@@ -181,8 +195,10 @@ export async function handleGitRequest(
 
     if (!isWrite && gitPath === "git-upload-pack" && response.body) {
       const { readable, writable } = new TransformStream();
-      const pipeDone = response.body.pipeTo(writable).finally(revokeToken);
-      tokenRevokeDeferred = true;
+      // The packfile streams through the repo stub after this handler
+      // returns; revoke+dispose run only once the body has been drained.
+      const pipeDone = response.body.pipeTo(writable).finally(cleanup);
+      cleanupDeferred = true;
       ctx?.waitUntil?.(pipeDone);
       return new Response(readable, { status: response.status, headers: outHeaders });
     }
@@ -190,7 +206,7 @@ export async function handleGitRequest(
     const body = await response.arrayBuffer();
     return new Response(body, { status: response.status, headers: outHeaders });
   } finally {
-    if (!tokenRevokeDeferred) await revokeToken();
+    if (!cleanupDeferred) await cleanup();
   }
 }
 
