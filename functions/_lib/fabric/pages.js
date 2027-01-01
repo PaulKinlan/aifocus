@@ -267,6 +267,7 @@ export function renderForkHtml({
   origin,
   scope,
   manifest,
+  hasGit = false,
   wantsText = false,
   wantsMarkdown = false,
   extraHeaders = {},
@@ -279,6 +280,15 @@ export function renderForkHtml({
   const toolCount = manifest?.tools?.length || 0;
   const datasets = scopeDatasets(manifest, scope);
   const datasetNames = Object.keys(datasets);
+  const cloneCmd = hasGit
+    ? `git clone ${origin}/_fabric/git aifocus`
+    : "git clone https://github.com/PaulKinlan/aifocus.git";
+  const mirrorNoteText = hasGit
+    ? [
+        "",
+        `Self-hosted directly from ${origin}/_fabric/git (Cloudflare Artifacts), with a synced mirror at https://github.com/PaulKinlan/aifocus.git.`,
+      ]
+    : [];
 
   const plainText = [
     `# Forking ${scopeInfo.label}`,
@@ -286,11 +296,12 @@ export function renderForkHtml({
     scopeInfo.description,
     "",
     "## Clone the full repository",
-    "git clone https://github.com/PaulKinlan/aifocus.git",
+    cloneCmd,
     "cd aifocus",
     "npm install",
     "npm run dev",
     "npm test",
+    ...mirrorNoteText,
     "",
     `## Read this scope via Fabric (${origin}${prefix}/_fabric)`,
     `- Manifest (JSON): curl -H "Accept: application/json" ${origin}${prefix}/_fabric`,
@@ -366,11 +377,16 @@ export function renderForkHtml({
   <h1>Fork ${escapeHtml(scopeInfo.label)}</h1>
   <p>${escapeHtml(scopeInfo.description)}</p>
   <h2>Run the full site locally</h2>
-  <pre class="codebox">git clone https://github.com/PaulKinlan/aifocus.git
+  <pre class="codebox">${escapeHtml(cloneCmd)}
 cd aifocus
 npm install
 npm run dev
 npm test</pre>
+  ${
+    hasGit
+      ? `<p class="meta">Self-hosted directly from <code>${escapeHtml(origin)}/_fabric/git</code> (Cloudflare Artifacts), with a synced mirror on <a href="https://github.com/PaulKinlan/aifocus.git">GitHub</a>.</p>`
+      : ""
+  }
   <h2>Build on just /stats/, /browser-changes/, or a single tool</h2>
   <ul>
     <li>Manifest JSON: <a href="${escapeHtml(prefix)}/_fabric">${escapeHtml(prefix)}/_fabric</a></li>

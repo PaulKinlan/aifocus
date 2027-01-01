@@ -2283,6 +2283,25 @@ test("a scoped fork page lists only that scope's datasets, and every link works"
   assert.match(markdown, /- stats: https:\/\/aifoc\.us\/stats\/_fabric\/data\/live\/stats/);
   assert.doesNotMatch(markdown, /topics/);
   assert.match(await page("/stats", "text/markdown;q=0.5, text/html;q=0.9"), /^<!doctype html>/);
+
+  // /_fabric/fork points at self-hosted Cloudflare Artifacts Git when ARTIFACTS is bound,
+  // and falls back to GitHub otherwise.
+  const forkWith = async (env, accept) =>
+    handleFabricRequest({
+      request: new Request("https://aifoc.us/_fabric/fork", { headers: { Accept: accept } }),
+      env,
+    }).then((res) => res.text());
+  const noGitEnv = { ASSETS: createFakeAssets(manifest, SAMPLE_FILES) };
+  const gitEnv = { ...noGitEnv, ARTIFACTS: {} };
+
+  assert.match(await forkWith(gitEnv, "text/html"), /git clone https:\/\/aifoc\.us\/_fabric\/git aifocus/);
+  assert.match(await forkWith(gitEnv, "text/html"), /Cloudflare Artifacts/);
+  assert.match(await forkWith(gitEnv, "text/markdown"), /git clone https:\/\/aifoc\.us\/_fabric\/git aifocus/);
+  assert.match(await forkWith(gitEnv, "text/markdown"), /synced mirror at https:\/\/github\.com\/PaulKinlan\/aifocus\.git/);
+
+  assert.match(await forkWith(noGitEnv, "text/html"), /git clone https:\/\/github\.com\/PaulKinlan\/aifocus\.git/);
+  assert.doesNotMatch(await forkWith(noGitEnv, "text/html"), /Cloudflare Artifacts/);
+  assert.match(await forkWith(noGitEnv, "text/markdown"), /git clone https:\/\/github\.com\/PaulKinlan\/aifocus\.git/);
 });
 
 test("PR review comments keep PR open, append history, enforce human-only auth, and notify Reply-To webhook", async () => {
