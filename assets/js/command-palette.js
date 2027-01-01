@@ -426,7 +426,8 @@ export const openPalette = ({ mode: nextMode = "all", query = "" } = {}) => {
 
 export const initPalette = () => {
   document.addEventListener("keydown", (event) => {
-    if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
+    // Browser autofill and scripts can send a keydown that has no key.
+    if (event.key?.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey)) return;
     if (event.altKey || event.shiftKey) return;
     event.preventDefault();
     openPalette();
