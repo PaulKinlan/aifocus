@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../tools/observe/day.js", import.meta.url),
 
 // `http` answers a zone query, `account` an account query, `events` an
 // aifocus_events query, `d1` a D1 query.
-async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [] } = {}) {
+async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [], logsFail = false, eventsFail = false } = {}) {
   const calls = [];
   const cloudflare = {
     async request({ method, path, body }) {
@@ -18,8 +18,14 @@ async function run({ http = () => [], account = () => [], events = () => [], d1 
         const rows = body.query.includes("zones(") ? http(body.query) : account(body.query);
         return { data: { viewer: { zones: [{ rows: body.query.includes("zones(") ? rows : [] }], accounts: [{ rows: body.query.includes("zones(") ? [] : rows }] } } };
       }
-      if (path.endsWith("/analytics_engine/sql")) return { data: events(body) };
-      if (path.endsWith("/telemetry/query")) return { result: { events: { events: logs } } };
+      if (path.endsWith("/analytics_engine/sql")) {
+        if (eventsFail) throw new Error("analytics engine down");
+        return { data: events(body) };
+      }
+      if (path.endsWith("/telemetry/query")) {
+        if (logsFail) throw new Error("telemetry down");
+        return { result: { events: { events: logs.slice(0, body.limit) } } };
+      }
       return { result: [{ results: d1(body.sql) }] };
     },
   };
@@ -135,8 +141,8 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
     logs: [
       event,
       event,
-      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-check", status: 500 } },
-      { $metadata: { service: "aifocus-cron" }, source: { at: "aifocus-cron", job: "bluesky-autopost", status: 200 } },
+      // A failing scheduled run is a worker-log line, not a success count.
+      { $metadata: { service: "aifocus", level: "log" }, source: { at: "aifocus-scheduled", job: "bluesky-check", status: 500 } },
       { $metadata: { service: "aifocus-pds" }, source: { src: "pds", event: "fetch-error", path: "/xrpc/x" } },
     ],
     http: (query) => {
@@ -147,10 +153,116 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
   });
   assert.deepEqual(result.look, [
     "worker log: 2 aifocus-mailer send failed",
-    'worker log: 1 aifocus-cron {"at":"aifocus-cron","job":"bluesky-check","status":500}',
+    'worker log: 1 aifocus {"at":"aifocus-scheduled","job":"bluesky-check","status":500}',
     'worker log: 1 aifocus-pds {"src":"pds","event":"fetch-error","path":"/xrpc/x"}',
   ]);
   assert.doesNotMatch(JSON.stringify(result), /192\.0\.2\.1/);
+});
+
+// gh#187: after the 2026-12-31 Workers cutover the scheduled handler runs the
+// jobs in-process (src/worker-core.js) and logs one `aifocus-scheduled` event
+// per job with the HTTP status; the retired aifocus-cron Worker's HTTP calls
+// left request rows in aifocus_events. The dispatch in scheduled() runs
+// without the telemetry middleware, so no request row is written any more and
+// the two eras never overlap: a success is either kind of record.
+const scheduledEvent = (job, status) => ({
+  $metadata: { service: "aifocus", level: "log" },
+  source: { at: "aifocus-scheduled", job, status },
+});
+const cronRows = (hoursAgo) => (sql) =>
+  sql.includes("index1 = 'request'") && !sql.includes("toStartOfHour")
+    ? ["/api/bluesky/autopost", "/api/bluesky/check", "/api/activitypub/deliver"].map((route) => ({
+      route, status: 200, count: "49", p95: 10, client: "aifocus-cron", name: "", first: Date.now() / 1000 - hoursAgo * 3600,
+    }))
+    : [];
+
+test("across the cutover, scheduled successes are the cron request rows plus the aifocus-scheduled log events", async () => {
+  const logs = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]
+    .flatMap((job) => Array.from({ length: 47 }, () => scheduledEvent(job, 200)));
+  // 49 request rows + 47 log events = 96 for each job, so no alarm.
+  assert.deepEqual((await run({ events: cronRows(23.9), logs })).result.look, []);
+});
+
+// rev-190 review: after the cutover the request rows are gone, and the check
+// must run on the log events alone rather than vanish with the guard's source.
+test("post-cutover, the scheduled check runs on the log events alone", async () => {
+  const logs = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]
+    .flatMap((job) => Array.from({ length: 47 }, () => scheduledEvent(job, 200)));
+  const { result } = await run({ logs });
+  assert.deepEqual(result.problems, []);
+  assert.deepEqual(result.look, [
+    "scheduled job: /api/bluesky/autopost succeeded 47 times, expected 96",
+    "scheduled job: /api/bluesky/check succeeded 47 times, expected 96",
+    "scheduled job: /api/activitypub/deliver succeeded 47 times, expected 96",
+  ]);
+});
+
+// rev-190 second round: the log-liveness branch of the guard must not reach
+// the request rows when the Analytics Engine source failed — a null source is
+// never read as "no rows", and one failing source must not lose the report.
+test("a failed request-rows source does not crash the scheduled count from healthy logs", async () => {
+  const logs = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"]
+    .flatMap((job) => Array.from({ length: 47 }, () => scheduledEvent(job, 200)));
+  const { result } = await run({ eventsFail: true, logs });
+  assert.equal(result.problems.filter((p) => p.startsWith("events requests")).length, 1);
+  assert.deepEqual(result.look, [
+    "scheduled job: /api/bluesky/autopost succeeded 47 times, expected 96",
+    "scheduled job: /api/bluesky/check succeeded 47 times, expected 96",
+    "scheduled job: /api/activitypub/deliver succeeded 47 times, expected 96",
+  ]);
+});
+
+// rev-190 review: a failed or capped log source is never read as "no
+// successes" — the alarm then names the count as a lower bound instead.
+test("a failed worker logs source is not read as no successes", async () => {
+  const { result } = await run({ events: cronRows(23.9), logsFail: true });
+  assert.equal(result.problems.filter((p) => p.startsWith("worker logs")).length, 1);
+  assert.deepEqual(result.look, [
+    "scheduled job: /api/bluesky/autopost succeeded 49 times, expected 96; worker logs failed, so this is a lower bound",
+    "scheduled job: /api/bluesky/check succeeded 49 times, expected 96; worker logs failed, so this is a lower bound",
+    "scheduled job: /api/activitypub/deliver succeeded 49 times, expected 96; worker logs failed, so this is a lower bound",
+  ]);
+});
+
+test("a full log page makes the scheduled alarm a named lower bound", async () => {
+  const logs = [
+    ...Array.from({ length: 2000 }, () => scheduledEvent("bluesky-autopost", 200)),
+    scheduledEvent("bluesky-check", 200),
+  ];
+  const { result } = await run({ events: cronRows(23.9), logs });
+  // The page stopped at the limit and cut the bluesky-check event, so its
+  // successes may be understated — the alarm says so instead of asserting 49
+  // as if it were complete.
+  assert.deepEqual(result.look, [
+    "scheduled job: /api/bluesky/check succeeded 49 times, expected 96; the log query hit its cap, so this is a lower bound",
+    "scheduled job: /api/activitypub/deliver succeeded 49 times, expected 96; the log query hit its cap, so this is a lower bound",
+  ]);
+});
+
+test("below 85 combined successes the scheduled job is still reported", async () => {
+  const logs = [
+    ...Array.from({ length: 35 }, () => scheduledEvent("bluesky-autopost", 200)),
+    ...Array.from({ length: 90 }, () => scheduledEvent("bluesky-check", 200)),
+    ...Array.from({ length: 35 }, () => scheduledEvent("activitypub-deliver", 200)),
+  ];
+  assert.deepEqual((await run({ events: cronRows(23.9), logs })).result.look, [
+    "scheduled job: /api/bluesky/autopost succeeded 84 times, expected 96",
+    "scheduled job: /api/activitypub/deliver succeeded 84 times, expected 96",
+  ]);
+});
+
+test("the report reads the Workers datasets, not the retired Pages and cron ones", async () => {
+  const { calls } = await run();
+  const graphql = calls.filter(({ path }) => path === "/graphql").map(({ body }) => body.query);
+  const workers = graphql.find((query) => query.includes("workersInvocationsAdaptive"));
+  assert.ok(workers, "the invocations query must use workersInvocationsAdaptive");
+  assert.match(workers, /scriptName_in: \["aifocus","aifocus-mailer","aifocus-pds"\]/);
+  assert.ok(graphql.every((query) => !query.includes("pagesFunctionsInvocationsAdaptiveGroups")),
+    "Pages is retired; no query may read its datasets");
+  assert.ok(graphql.every((query) => !query.includes("aifocus-cron")),
+    "the cron Worker is retired; no query may name it");
+  const logs = calls.find(({ path }) => path.endsWith("/telemetry/query"));
+  assert.equal(logs.body.parameters.filters[0].value, "aifocus,aifocus-mailer,aifocus-pds");
 });
 
 const inferenceRow = (hour, modelId, errorCode, count) => ({ count, dimensions: { datetimeHour: hour, modelId, errorCode } });
