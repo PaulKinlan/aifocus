@@ -71,6 +71,29 @@ export async function verifyPushPassword(given, expected) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Releases an RPC stub obtained from the ARTIFACTS binding. Real Workers RPC
+// stubs expose Symbol.dispose() — the documented disposer that `using`
+// declarations compile to (Workers RPC lifecycle docs) — while a named
+// dispose() would just be forwarded to the receiver as an ordinary RPC call,
+// so prefer Symbol.dispose and fall back to a named dispose() for plain test
+// mocks. Same semantics as the root Worker's disposeRpcStub() in
+// functions/_lib/rpc-dispose.js (gh#189); inlined here because workers/git
+// deploys as a standalone Worker. Dropping a stub without releasing it makes
+// the runtime log "An RPC stub was not disposed properly" (gh#198). Disposal
+// is best-effort: failures never mask the caller's own result or error.
+function disposeRpcStub(stub) {
+  if (!stub) return;
+  try {
+    if (typeof stub[Symbol.dispose] === "function") {
+      stub[Symbol.dispose]();
+      return;
+    }
+    if (typeof stub.dispose === "function") stub.dispose();
+  } catch {
+    // The stub is being dropped either way.
+  }
+}
+
 export async function openOrCreateRepo(env, repoName = DEFAULT_REPO_NAME, { sleepImpl = sleep } = {}) {
   const deadline = Date.now() + OPEN_TIMEOUT_MS;
   let created = false;
@@ -151,18 +174,16 @@ export async function handleGitRequest(
 
   const repoName = String(env.REPO_NAME || DEFAULT_REPO_NAME).trim() || DEFAULT_REPO_NAME;
   // openOrCreateRepo hands back an RPC stub for the Artifacts repo. Dropping
-  // it without dispose() logs "An RPC stub was not disposed properly" (gh#198),
-  // so run the whole post-open body inside a try/finally that revokes the
-  // token and disposes the stub. dispose is optional so plain test mocks work.
-  // The git-upload-pack POST response can stream a packfile through the stub
-  // after this handler returns, so on that path revoke+dispose are chained
-  // onto the drained response body and deferred with ctx.waitUntil — disposing
-  // when the handler returns could truncate an in-flight packfile.
+  // it without releasing it logs "An RPC stub was not disposed properly"
+  // (gh#198), so run the whole post-open body inside a try/finally that
+  // revokes the token and releases the stub (disposeRpcStub above). The
+  // git-upload-pack POST response can stream a packfile through the stub
+  // after this handler returns, so on that path revoke+release are chained
+  // onto the drained response body and deferred with ctx.waitUntil —
+  // releasing when the handler returns could truncate an in-flight packfile.
   const repo = await openOrCreateRepo(env, repoName, { sleepImpl });
   let cleanupDeferred = false;
-  let cleanup = async () => {
-    try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
-  };
+  let cleanup = () => disposeRpcStub(repo);
   try {
     const { remote } = await repo.info();
     const token = await repo.createToken(isWrite ? "write" : "read", TOKEN_TTL_SECONDS);
@@ -176,7 +197,7 @@ export async function handleGitRequest(
     };
     cleanup = async () => {
       await revokeToken();
-      try { repo?.dispose?.(); } catch { /* disposal is best-effort */ }
+      disposeRpcStub(repo);
     };
     const password = String(token.plaintext || "").split("?expires=")[0];
     const headers = new Headers();
