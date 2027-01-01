@@ -1966,3 +1966,91 @@ test("admin PDS routes dispose their stub and binding checks do not allocate unu
     resetAccessCache();
   }
 });
+
+
+test("public passthrough routes dispose the PDS stub after consumption, cancel or fetch failure (gh#199)", async () => {
+  const makeStream = () => {
+    let disposed = 0;
+    let controller;
+    let cancelled = false;
+    const stub = {
+      dispose: () => {
+        disposed += 1;
+      },
+      fetch: async () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              controller = c;
+            },
+            cancel() {
+              cancelled = true;
+            },
+          }),
+          { headers: { "content-type": "text/plain" } },
+        ),
+    };
+    return {
+      env: { ATPROTO_PDS: { getByName: () => stub } },
+      disposed: () => disposed,
+      cancelled: () => cancelled,
+      enqueue: (text) => controller.enqueue(new TextEncoder().encode(text)),
+      close: () => controller.close(),
+    };
+  };
+
+  for (const [name, route] of [
+    ["did.json", onDidJson],
+    ["site.standard.publication", onStandardPub],
+    ["atproto-did", onAtprotoDid],
+  ]) {
+    const s = makeStream();
+    const res = await route({ request: new Request(`${ORIGIN}/.well-known/${name}`), env: s.env });
+    assert.equal(res.status, 200, `${name}: response status`);
+    assert.equal(s.disposed(), 0, `${name}: disposed before the body was consumed`);
+    s.enqueue("hello ");
+    s.enqueue("world");
+    s.close();
+    assert.equal(await res.text(), "hello world", `${name}: body passthrough`);
+    assert.equal(s.disposed(), 1, `${name}: disposed after the body drained`);
+
+    const c = makeStream();
+    const cancelledRes = await route({ request: new Request(`${ORIGIN}/.well-known/${name}`), env: c.env });
+    await cancelledRes.body.cancel("client went away");
+    assert.equal(c.disposed(), 1, `${name}: cancelled body must release the stub`);
+    assert.equal(c.cancelled(), true, `${name}: upstream body cancelled`);
+  }
+
+  let failedDisposed = 0;
+  const failedEnv = {
+    ATPROTO_PDS: {
+      getByName: () => ({
+        dispose: () => {
+          failedDisposed += 1;
+        },
+        fetch: async () => {
+          throw new Error("pds fetch down");
+        },
+      }),
+    },
+  };
+  await assert.rejects(() => onDidJson({ request: new Request(`${ORIGIN}/.well-known/did.json`), env: failedEnv }), /pds fetch down/);
+  assert.equal(failedDisposed, 1, "a rejected fetch must dispose the stub");
+
+  // With a configured domain DID override the route never needs a PDS stub.
+  const { env: overrideEnv } = makeEnv();
+  await setDomainDid(overrideEnv, "did:plc:abcdefghijklmnopqrstuvwx");
+  let minted = 0;
+  const overrideBindingEnv = {
+    ...overrideEnv,
+    ATPROTO_PDS: {
+      getByName: () => {
+        minted += 1;
+        return { dispose() {} };
+      },
+    },
+  };
+  const overrideRes = await onAtprotoDid({ request: new Request(`${ORIGIN}/.well-known/atproto-did`), env: overrideBindingEnv });
+  assert.equal(await overrideRes.text(), "did:plc:abcdefghijklmnopqrstuvwx");
+  assert.equal(minted, 0, "the override path must not allocate a PDS stub");
+});

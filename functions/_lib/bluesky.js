@@ -267,6 +267,86 @@ export function disposePdsStub(stub) {
   }
 }
 
+// Keep a PDS stub alive until a passthrough response has been fully consumed
+// (or the WebSocket closes). Disposing right after stub.fetch() would cut off
+// a response body that streams through the Durable Object RPC handle.
+export function disposePdsStubWhenResponseEnds(stub, response) {
+  if (!response) {
+    disposePdsStub(stub);
+    return response;
+  }
+  const ws = response.webSocket;
+  if (ws) {
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      disposePdsStub(stub);
+    };
+    if (typeof ws.addEventListener === "function") {
+      ws.addEventListener("close", release, { once: true });
+      ws.addEventListener("error", release, { once: true });
+    } else if (typeof ws === "object") {
+      const previousClose = ws.onclose;
+      ws.onclose = (...args) => {
+        release();
+        if (typeof previousClose === "function") return previousClose.apply(ws, args);
+        return undefined;
+      };
+      const previousError = ws.onerror;
+      ws.onerror = (...args) => {
+        release();
+        if (typeof previousError === "function") return previousError.apply(ws, args);
+        return undefined;
+      };
+    } else {
+      // No close signal is available (e.g. a plain test mock).
+      release();
+    }
+    return response;
+  }
+  if (!response.body) {
+    disposePdsStub(stub);
+    return response;
+  }
+  const reader = response.body.getReader();
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    disposePdsStub(stub);
+  };
+  const body = new ReadableStream({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          controller.close();
+          release();
+          return;
+        }
+        controller.enqueue(value);
+      } catch (err) {
+        release();
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      release();
+      try {
+        await reader.cancel(reason);
+      } catch {
+        // The response is already being cancelled; nothing else to release.
+      }
+    },
+  });
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 export async function authMode(env = {}) {
   if (env?.READER_DB) {
     try {
