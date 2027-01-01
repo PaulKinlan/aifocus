@@ -178,9 +178,11 @@ body {
 }
 
 header {
-  max-width: 600px;
+  max-width: 700px;
+  width: 100%;
   text-align: center;
-  margin: auto;
+  margin: 0 auto;
+  padding-inline: 1em;
 
   /* Branding is an h1 on the home page and a p elsewhere; target the class so
      both render identically. */
@@ -774,6 +776,67 @@ section.more-essays h3 {
   margin-top: 0.75em;
 }
 
+.site-navigation a[aria-current="page"] {
+  font-weight: 600;
+  color: var(--color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+header .site-branding-header--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 0.9rem;
+  row-gap: 0.15rem;
+  padding: 0.45rem 0;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+header .site-branding-header--compact .site-branding-title {
+  font-family: Joan, Georgia, "Times New Roman", Times, serif;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  text-align: start;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+header .site-branding-header--compact .site-branding-title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+header .site-branding-header--compact .site-branding-title a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+header .site-branding-header--compact .site-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.15rem;
+  row-gap: 0;
+  margin-top: 0;
+  text-align: start;
+  font-size: 0.88rem;
+}
+
+header .site-branding-header--compact .site-navigation a {
+  padding: 0.4rem 0.35rem;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
 /* Two-column layout when featured post contains side image or main-content container.
    aifocus-yd2: the plain selector is deliberately kept out of the :has() selector
    list. CSS drops an entire selector list when one selector in it is unparseable,
@@ -949,7 +1012,7 @@ section.more-essays h3 {
   /* The site wordmark ("AI Focus") and the article h1 are designed for
      desktop sizes; scale them down on phones so they don't dominate or
      overflow a narrow viewport. */
-  .site-branding-title {
+  .site-branding-header:not(.site-branding-header--compact) .site-branding-title {
     font-size: 3em;
   }
 
@@ -1252,7 +1315,7 @@ article .subscribe-strip .subscribe-strip-copy,
     }
   }
 
-  header .site-branding-header .site-branding-title a {
+  header .site-branding-header:not(.site-branding-header--compact) .site-branding-title a {
     color: #ffffff;
   }
 

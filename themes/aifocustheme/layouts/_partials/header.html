@@ -1,4 +1,4 @@
-<div class="site-branding-header">
+<div class="site-branding-header{{ if not .IsHome }} site-branding-header--compact{{ end }}">
   {{/* The site branding is the page's single h1 only on the home page. On
        content pages the article/section title is the h1, so render branding as a
        non-heading element to avoid a second h1 weakening the document outline. */}}
@@ -9,5 +9,5 @@
     {{- $brandingMarkup = printf `<p class="site-branding-title" id="site-branding"><a href="/">%s</a></p>` (or .Site.Params.branding_title .Site.Title) }}
   {{- end }}
   {{ $brandingMarkup | safeHTML }}
-  <nav class="site-navigation" aria-label="Site navigation"><a href="/posts/">All essays</a> <a href="/labs/">Labs</a> <a href="/browser-changes/">Browser changes</a> <a href="/search/" data-palette="all" aria-keyshortcuts="Control+K Meta+K" title="Search essays and ask the archive">Search<kbd class="nav-shortcut" data-shortcut aria-hidden="true" hidden></kbd></a> <a href="/ask/" data-palette="ask">Ask</a> <a href="/stats/">Stats</a> <a href="/about/">About</a> <a href="/account/">Account</a></nav>
+  <nav class="site-navigation" aria-label="Site navigation"><a href="/posts/"{{ if eq .RelPermalink "/posts/" }} aria-current="page"{{ end }}>All essays</a> <a href="/labs/"{{ if eq .Section "labs" }} aria-current="page"{{ end }}>Labs</a> <a href="/browser-changes/"{{ if eq .Section "browser-changes" }} aria-current="page"{{ end }}>Browser changes</a> <a href="/search/" data-palette="all" aria-keyshortcuts="Control+K Meta+K" title="Search essays and ask the archive"{{ if eq .RelPermalink "/search/" }} aria-current="page"{{ end }}>Search<kbd class="nav-shortcut" data-shortcut aria-hidden="true" hidden></kbd></a> <a href="/ask/" data-palette="ask"{{ if eq .RelPermalink "/ask/" }} aria-current="page"{{ end }}>Ask</a> <a href="/stats/"{{ if eq .Section "stats" }} aria-current="page"{{ end }}>Stats</a> <a href="/about/"{{ if eq .RelPermalink "/about/" }} aria-current="page"{{ end }}>About</a> <a href="/account/"{{ if eq .RelPermalink "/account/" }} aria-current="page"{{ end }}>Account</a></nav>
 </div>
