@@ -13,7 +13,7 @@
   - `public/_fabric-src/<sha256>.txt` — content-addressed allowlisted public source blobs (`.txt` extension to avoid HTML scanner collisions).
   - `public/_fabric-manifest.json` — SHA-256 manifest, scopes, datasets, and standalone tools index.
   - `public/_fabric-grounding.json` — public grounding pack combining `docs/fabric-grounding/*.md|*.txt`, essay/lab catalogs, datasets, and tools metadata.
-- **Hosting**: Cloudflare Pages serves static assets (`env.ASSETS`) and runs server-side routes via Pages Functions (`functions/`).
+- **Hosting**: One Cloudflare Worker (`aifocus`, `src/worker.js`) serves static assets (`env.ASSETS`) and runs the server-side routes in `functions/`. It moved from Cloudflare Pages on 2026-12-31.
 
 ## Storage, AI & Companion Workers
 

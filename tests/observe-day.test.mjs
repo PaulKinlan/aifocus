@@ -9,7 +9,7 @@ const source = readFileSync(new URL("../tools/observe/day.js", import.meta.url),
 
 // `http` answers a zone query, `account` an account query, `events` an
 // aifocus_events query, `d1` a D1 query.
-async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = [], logsFail = false, eventsFail = false } = {}) {
+async function run({ http = () => [], account = () => [], events = () => [], d1 = () => [], logs = wholeDay, logsFail = false, eventsFail = false } = {}) {
   const calls = [];
   const cloudflare = {
     async request({ method, path, body }) {
@@ -119,17 +119,19 @@ test("agent failures and new page errors need a look, extension reports do not",
   assert.deepEqual(result.edgeReports, ["6 csp-violation script-src-elem"]);
 });
 
-test("missed scheduled jobs are reported only after a whole day of recording", async () => {
-  const rows = (hoursAgo) => (sql) =>
-    sql.includes("index1 = 'request'")
-      ? ["/api/bluesky/autopost", "/api/bluesky/check"].map((route) => ({
-        route, status: 200, count: "96", p95: 10, client: "aifocus-cron", name: "", first: Date.now() / 1000 - hoursAgo * 3600,
-      }))
-      : [];
-  assert.deepEqual((await run({ events: rows(5) })).result.look, []);
-  assert.deepEqual((await run({ events: rows(23.9) })).result.look, [
-    "scheduled job: /api/activitypub/deliver succeeded 0 times, expected 96",
-  ]);
+// One Workers Logs line, as scheduled() in src/worker-core.js writes it.
+const jobRun = (job, status = 200) => ({ $metadata: { service: "aifocus" }, source: { at: "aifocus-scheduled", job, status, body: "{}" } });
+const wholeDay = ["bluesky-autopost", "bluesky-check", "activitypub-deliver"].flatMap((job) => Array(96).fill(jobRun(job)));
+
+test("jobs that stopped completely are reported when the logs can be read", async () => {
+  assert.deepEqual((await run({ logs: [] })).result.look, ["/api/bluesky/autopost", "/api/bluesky/check", "/api/activitypub/deliver"]
+    .map((path) => `scheduled job: ${path} succeeded 0 times, expected 96`));
+});
+
+test("logs that could not be read, with no request rows, say nothing about scheduled jobs", async () => {
+  const { result } = await run({ logsFail: true });
+  assert.deepEqual(result.look, []);
+  assert.match(result.problems[0], /^worker logs: /);
 });
 
 test("Worker errors are grouped, without the caller's address, and www timeouts are left out", async () => {
@@ -139,6 +141,7 @@ test("Worker errors are grouped, without the caller's address, and www timeouts 
   };
   const { result } = await run({
     logs: [
+      ...wholeDay,
       event,
       event,
       // A failing scheduled run is a worker-log line, not a success count.
@@ -230,6 +233,7 @@ test("a full log page makes the scheduled alarm a named lower bound", async () =
     scheduledEvent("bluesky-check", 200),
   ];
   const { result } = await run({ events: cronRows(23.9), logs });
+  assert.match(result.problems[0], /^worker logs: more than 2000 lines/);
   // The page stopped at the limit and cut the bluesky-check event, so its
   // successes may be understated — the alarm says so instead of asserting 49
   // as if it were complete.
@@ -256,13 +260,37 @@ test("the report reads the Workers datasets, not the retired Pages and cron ones
   const graphql = calls.filter(({ path }) => path === "/graphql").map(({ body }) => body.query);
   const workers = graphql.find((query) => query.includes("workersInvocationsAdaptive"));
   assert.ok(workers, "the invocations query must use workersInvocationsAdaptive");
-  assert.match(workers, /scriptName_in: \["aifocus","aifocus-mailer","aifocus-pds"\]/);
+  assert.match(workers, /scriptName_in: \["aifocus","aifocus-git","aifocus-mailer","aifocus-pds"\]/);
   assert.ok(graphql.every((query) => !query.includes("pagesFunctionsInvocationsAdaptiveGroups")),
     "Pages is retired; no query may read its datasets");
   assert.ok(graphql.every((query) => !query.includes("aifocus-cron")),
     "the cron Worker is retired; no query may name it");
   const logs = calls.find(({ path }) => path.endsWith("/telemetry/query"));
-  assert.equal(logs.body.parameters.filters[0].value, "aifocus,aifocus-mailer,aifocus-pds");
+  assert.equal(logs.body.parameters.filters[0].value, "aifocus,aifocus-git,aifocus-mailer,aifocus-pds");
+});
+
+test("an error the site's code logged is listed once, and one only the Worker logged is kept", async () => {
+  const log = (service, message) => ({ $metadata: { service, level: "error", message } });
+  const long = "og rate limit error: failing closed (requires 0007_search_log.sql)";
+  const { result } = await run({
+    logs: [...wholeDay, log("aifocus", "ask failed: timeout"), log("aifocus", "Worker exceeded CPU time limit."), log("aifocus", `${long} second`), log("aifocus-pds", "ask failed: timeout")],
+    events: (sql) => (sql.includes("IN ('log', 'event')") ? [{ kind: "log", route: "/api/ask", name: "ask failed", outcome: "error", detail: "ask failed: timeout", count: "1" }, { kind: "log", route: "/og", name: "og rate limit error", outcome: "error", detail: `${long} first`, count: "1" }] : []),
+  });
+  assert.deepEqual(result.look, [
+    "error: 1x /api/ask ask failed: timeout (new)",
+    "error: 1x /og og rate limit error: failing closed (requires 0007_search_log.sql) first (new)",
+    "worker log: 1 aifocus Worker exceeded CPU time limit.",
+    "worker log: 1 aifocus og rate limit error: failing closed (requires 0007_search_log.sql) second",
+    "worker log: 1 aifocus-pds ask failed: timeout",
+  ]);
+});
+
+test("speed without any rows is unknown, not 0 ms, and is a problem when pages were loaded", async () => {
+  assert.deepEqual((await run()).result.speed, { loads: 0, lcpMs: null, inpMs: null, cls: null });
+  const { result } = await run({
+    account: (query) => (query.includes("rumPageloadEventsAdaptiveGroups") ? [{ count: 3, dimensions: { requestPath: "/", refererHost: "" }, sum: { visits: 1 } }] : []),
+  });
+  assert.match(result.problems.join(), /^vitals: no rows/);
 });
 
 const inferenceRow = (hour, modelId, errorCode, count) => ({ count, dimensions: { datetimeHour: hour, modelId, errorCode } });

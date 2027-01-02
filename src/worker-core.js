@@ -69,13 +69,22 @@ export function createWorkerHandler(headerRules = []) {
 
       const run = async (job, path) => {
         const req = new Request(`${origin}${path}`, { method: "POST", headers });
-        const res = await dispatch(req, env, ctx, {});
-        const body = await res.text();
+        let status = 500;
+        let body;
+        try {
+          const res = await dispatch(req, env, ctx, {});
+          status = res.status;
+          body = await res.text();
+        } catch (err) {
+          // Without this line a job that throws would leave no trace.
+          status = 500;
+          body = `${err?.name || "Error"}: ${err?.message || err}`;
+        }
         console.log(
           JSON.stringify({
             at: "aifocus-scheduled",
             job,
-            status: res.status,
+            status,
             body: body.slice(0, 500),
           }),
         );

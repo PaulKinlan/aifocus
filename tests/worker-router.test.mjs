@@ -263,3 +263,23 @@ test("createWorkerHandler runs middleware, static headers, drafts, Fabric, APIs,
   );
   assert.deepEqual(await ogRouteRes.json(), { path: ["model-half-life.png"] });
 });
+
+test("a scheduled job that throws logs a failed run, and the other jobs still log theirs", async (t) => {
+  const lines = [];
+  t.mock.method(console, "log", (line) => lines.push(JSON.parse(line)));
+  t.mock.method(console, "error", () => {});
+  let work;
+  // No job can use this environment: reading any binding fails.
+  const env = new Proxy({}, {
+    get(_, key) {
+      if (key === "SITE_ORIGIN" || key === "AUTOPOST_TOKEN") return undefined;
+      throw new Error("binding unavailable");
+    },
+  });
+  await createWorkerHandler([]).scheduled({}, env, { waitUntil: (p) => (work = p) });
+  await work;
+  const runs = lines.filter((l) => l.at === "aifocus-scheduled");
+  assert.deepEqual(runs.map((r) => r.job).sort(), ["activitypub-deliver", "bluesky-autopost", "bluesky-check"]);
+  for (const run of runs) assert.ok(run.status >= 500, `${run.job} ${run.status}`);
+  assert.ok(runs.some((r) => r.body.includes("binding unavailable")));
+});

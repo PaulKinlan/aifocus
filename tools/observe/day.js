@@ -14,10 +14,11 @@
 async () => {
   const ZONE = "acefb2dad5dcc1622ae9ea7663d4a9b8";
   const DATABASE = "75475f47-2f40-4a73-b7bf-34d08ac65158";
-  // Production is the root Worker; mailer and pds are its companions. The
+  // Production is the root Worker; git, mailer and pds are its companions. The
   // standalone aifocus-cron Worker was retired at the 2026-12-31 cutover and
   // Pages is gone, so neither is queried any more.
-  const WORKERS = ["aifocus", "aifocus-mailer", "aifocus-pds"];
+  const SITE = "aifocus";
+  const WORKERS = [SITE, "aifocus-git", "aifocus-mailer", "aifocus-pds"];
   // The 15-minute jobs, with the names their log events carry (src/worker-core.js).
   const SCHEDULED_JOBS = [
     ["bluesky-autopost", "/api/bluesky/autopost"],
@@ -105,18 +106,19 @@ async () => {
         },
       },
     });
+    const rows = reply.result?.events?.events ?? [];
+    if (rows.length >= LOG_LIMIT) problems.push(`worker logs: more than ${LOG_LIMIT} lines, so some are missing`);
     // A message logged as JSON has its fields in `source`, and no level or message.
     const failed = ({ $metadata: m, source }) =>
       ["error", "warn"].includes(m?.level) || source?.status >= 400 || /error|fail/i.test(source?.event ?? "");
-    const events = reply.result?.events?.events ?? [];
     const lines = [];
     const scheduled = [];
-    for (const event of events) {
+    for (const event of rows) {
       const { $metadata: m, source } = event;
       if (source?.at === "aifocus-scheduled") scheduled.push({ job: source.job, status: source.status });
-      if (failed(event)) lines.push({ text: `${m.service} ${String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300)}` });
+      if (failed(event)) lines.push({ service: m.service, message: String(m.message ?? m.error ?? JSON.stringify(source)).slice(0, 300) });
     }
-    return { lines, scheduled, capped: events.length >= LOG_LIMIT };
+    return { lines, scheduled, capped: rows.length >= LOG_LIMIT };
   });
   const recent = "timestamp > NOW() - INTERVAL '1' DAY AND blob2 IN ('aifoc.us', '')";
 
@@ -149,7 +151,7 @@ async () => {
 
   const [workers, loads, vitals, inference, inferenceBefore, email] = await Promise.all([
     account("workers", "workersInvocationsAdaptive", `, scriptName_in: ${JSON.stringify(WORKERS)}`,
-      "dimensions { scriptName status } sum { requests errors }"),
+      "dimensions { scriptName status } sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 }"),
     account("page loads", "rumPageloadEventsAdaptiveGroups", ', requestHost: "aifoc.us", bot: 0',
       "count dimensions { requestPath refererHost } sum { visits }", 500),
     account("vitals", "rumWebVitalsEventsAdaptive", ', requestHost: "aifoc.us", bot: 0',
@@ -186,10 +188,13 @@ async () => {
     return sorted.length ? sorted[Math.ceil(0.75 * sorted.length) - 1] : null;
   };
   const used = (vitals ?? []).filter((v) => v.interactionToNextPaint >= 0);
+  // This dataset can answer with no rows and no error, as on 2027-01-01.
+  if (vitals && !vitals.length && loads?.length) problems.push("vitals: no rows, although pages were loaded; run the report again");
+  const ms = (microseconds) => (microseconds === null ? null : Math.round(microseconds / 1000));
   const speed = vitals && {
     loads: used.length,
-    lcpMs: Math.round(p75(used.map((v) => v.largestContentfulPaint)) / 1000),
-    inpMs: Math.round(p75(used.map((v) => v.interactionToNextPaint)) / 1000),
+    lcpMs: ms(p75(used.map((v) => v.largestContentfulPaint))),
+    inpMs: ms(p75(used.map((v) => v.interactionToNextPaint))),
     cls: p75(used.map((v) => v.cumulativeLayoutShift)),
   };
 
@@ -285,7 +290,14 @@ async () => {
     if (/^\/(?!api\/)[\w-]+(\/[\w-]+)*\/?$/.test(row.clientRequestPath)) look.push(`broken link: ${row.count}x ${row.clientRequestPath}, with a page on the site as the referrer`);
   }
   for (const row of workers ?? []) if (row.errors) look.push(`worker: ${row.scriptName} ${row.status} ${row.errors}x`);
-  for (const line of tally((await workerLogs)?.lines, (r) => r.text)) look.push(`worker log: ${line}`);
+  // What the site's own code logs is in `aifocus_events` too, and listed above.
+  // The whole text has to match, so a different error is never left out. An error
+  // whose text was redacted in `aifocus_events` is listed twice.
+  const logs = await workerLogs;
+  const sameText = (text) => text.replace(/\s+/g, " ").trim().slice(0, 300);
+  const listed = new Set((logged ?? []).filter((r) => r.kind === "log").map((r) => sameText(r.detail)));
+  const unlisted = (logs?.lines ?? []).filter((r) => !(r.service === SITE && listed.has(sameText(r.message))));
+  for (const line of tally(unlisted, (r) => `${r.service} ${r.message}`)) look.push(`worker log: ${line}`);
   // Error 0 is success. Workers AI is counted for the whole account, so each
   // error is attributed with what this site did in the hours it was counted
   // in. Recorded calls: the `agent` rows named inbox* (and how many of them did
@@ -400,15 +412,13 @@ async () => {
   // success is either kind of row, which also carries the cutover day itself:
   // the report that ran 11 hours after the cutover saw 49 rows and 138 events,
   // about the expected 95 cycles. The window counts as covered when the
-  // request rows reach back into it, or when the scheduled handler logged a
-  // success — after the cutover the logs are the primary source, and an empty
-  // events query must not make the check vanish (rev-190 review). A failed or
+  // request rows reach back into it, or when the logs could be read: no run in
+  // readable logs means that the jobs stopped, which has to be reported. A failed or
   // capped log query is never read as "no successes": the alarm then names its
   // count a lower bound instead.
-  const logs = await workerLogs;
   const scheduled = logs?.scheduled ?? [];
   const firstRow = Math.min(...(requests ?? []).map((r) => Number(r.first) * 1000));
-  if (firstRow < now - 23 * 36e5 || scheduled.some((r) => r.status === 200)) {
+  if (firstRow < now - 23 * 36e5 || logs) {
     for (const [job, path] of SCHEDULED_JOBS) {
       const runs = (requests ?? []).filter((r) => r.route === path && r.status === 200).reduce((sum, r) => sum + r.count, 0)
         + scheduled.filter((r) => r.job === job && r.status === 200).length;
