@@ -1,34 +1,24 @@
-<div class="site-branding-header">
-  {{ if and .IsPage (eq .Type "posts") }}
-  <div class="site-branding-line">
-    <span class="new-post-indicator">{{ .Title }}</span>
-    {{/* Logic for automatic post numbering */}}
-    {{ $currentPermalink := .Permalink }}
-    {{/* .Site.RegularPages.ByDate sorts by date, oldest first by default */}}
-    {{ $allPostsSorted := where (where .Site.RegularPages.ByDate "Type" "posts") "Draft" false }}
-    {{ $postNumber := 0 }}
-    {{ range $index, $post := $allPostsSorted }}
-    {{ if eq $post.Permalink $currentPermalink }}
-    {{ $postNumber = add $index 1 }}
-    {{ break }}{{/* Exit loop once current post is found */}}
-    {{ end }}
-    {{ end }}
-    {{ if gt $postNumber 0 }}
-    <span class="post-number">#{{ $postNumber | printf "%03d" }}</span>
-    {{ else if or .Draft .Params.unlisted }}
-    <span class="post-number">DRAFT</span>
-    {{ end }}
+<div class="site-branding-header{{ if not .IsHome }} site-branding-header--compact{{ end }}">
+  <div class="site-branding-top">
+    {{/* The site branding is the page's single h1 only on the home page. On
+         content pages the article/section title is the h1, so render branding as a
+         non-heading element to avoid a second h1 weakening the document outline. */}}
+    {{- $brandingMarkup := "" }}
+    {{- if .IsHome }}
+      {{- $brandingMarkup = printf `<h1 class="site-branding-title" id="site-branding"><a href="/">%s</a></h1>` (or .Site.Params.branding_title .Site.Title) }}
+    {{- else }}
+      {{- $brandingMarkup = printf `<p class="site-branding-title" id="site-branding"><a href="/">%s</a></p>` (or .Site.Params.branding_title .Site.Title) }}
+    {{- end }}
+    {{ $brandingMarkup | safeHTML }}
+    <div class="site-utilities">
+      <a href="/search/" class="nav-search-link" data-palette="all" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" title="Search essays and ask the archive"{{ if eq .RelPermalink "/search/" }} aria-current="page"{{ end }}>{{ partial "icon.html" "search" }}<kbd class="nav-shortcut" data-shortcut aria-hidden="true" hidden></kbd></a>
+      <a href="/ask/" data-palette="ask"{{ if eq .RelPermalink "/ask/" }} aria-current="page"{{ end }}>Ask</a>
+      <a href="/account/"{{ if eq .RelPermalink "/account/" }} aria-current="page"{{ end }}>Account</a>
+      {{- if not (or .Draft .Params.unlisted) }}
+      <button type="button" class="nav-subscribe-btn" popovertarget="nav-subscribe-popover">Subscribe</button>
+      <div id="nav-subscribe-popover" class="nav-subscribe-popover" popover="auto" role="region" aria-labelledby="nav-subscribe-heading"><p id="nav-subscribe-heading" class="nav-subscribe-title">AI Focus Newsletter</p><p class="nav-subscribe-copy">Essays and runnable browser labs on how AI is changing the web (1-2x/mo).</p>{{ partial "subscribe.html" (dict "id" "nav-popover" "labelledby" "nav-subscribe-heading" "tag" "nav:popover" "compact" true) }}<p class="nav-subscribe-meta">No spam · <a href="https://newsletter.aifoc.us" target="_blank" rel="noopener noreferrer">Past issues ↗</a> · <button type="button" class="subscribe-dismiss" data-dismiss-subscribe>Already subscribed</button></p></div>
+      {{- end }}
+    </div>
   </div>
-  {{ end }}
-  {{/* The site branding is the page's single h1 only on the home page. On
-       content pages the article/section title is the h1, so render branding as a
-       non-heading element to avoid a second h1 weakening the document outline. */}}
-  {{- $brandingMarkup := "" }}
-  {{- if .IsHome }}
-    {{- $brandingMarkup = printf `<h1 class="site-branding-title" id="site-branding"><a href="/">%s</a></h1>` (or .Site.Params.branding_title .Site.Title) }}
-  {{- else }}
-    {{- $brandingMarkup = printf `<p class="site-branding-title" id="site-branding"><a href="/">%s</a></p>` (or .Site.Params.branding_title .Site.Title) }}
-  {{- end }}
-  {{ $brandingMarkup | safeHTML }}
-  <nav class="site-navigation" aria-label="Site navigation"><a href="/posts/">All essays</a> <a href="/labs/">Labs</a> <a href="/browser-changes/">Browser changes</a> <a href="/search/" data-palette="all" aria-keyshortcuts="Control+K Meta+K" title="Search essays and ask the archive">Search<kbd class="nav-shortcut" data-shortcut aria-hidden="true" hidden></kbd></a> <a href="/ask/" data-palette="ask">Ask</a> <a href="/stats/">Stats</a> <a href="/account/">Account</a></nav>
+  <nav class="site-navigation" aria-label="Site navigation"><a href="/posts/"{{ if eq .RelPermalink "/posts/" }} aria-current="page"{{ end }}>All essays</a> <a href="/about/"{{ if eq .RelPermalink "/about/" }} aria-current="page"{{ end }}>About</a> <a href="/labs/"{{ if eq .Section "labs" }} aria-current="page"{{ end }}>My Experiments</a> <a href="/browser-changes/"{{ if eq .Section "browser-changes" }} aria-current="page"{{ end }}>How Browsers adapt to AI (Weekly)</a> <a href="/stats/"{{ if eq .Section "stats" }} aria-current="page"{{ end }}>AI Ecosystem Stats</a></nav>
 </div>

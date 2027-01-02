@@ -736,6 +736,7 @@ export async function handleFabricRequest(context) {
       origin,
       scope,
       manifest,
+      hasGit: Boolean(env?.ARTIFACTS),
       wantsText,
       wantsMarkdown,
       extraHeaders: wantsMarkdown || wantsText ? corsHeaders(request, { isHtml: false }) : {},

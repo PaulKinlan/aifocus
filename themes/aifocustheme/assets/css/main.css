@@ -178,9 +178,11 @@ body {
 }
 
 header {
-  max-width: 600px;
+  max-width: 700px;
+  width: 100%;
   text-align: center;
-  margin: auto;
+  margin: 0 auto;
+  padding-inline: 1em;
 
   /* Branding is an h1 on the home page and a p elsewhere; target the class so
      both render identically. */
@@ -327,13 +329,22 @@ article {
     margin-bottom: 0.7em;
     font-weight: normal;
     color: #000000; /* Black text */
+    text-wrap: balance;
+  }
+
+  .e-content p,
+  .e-content blockquote,
+  .e-content li {
+    text-wrap: pretty;
   }
 
   h1 {
-    font-size: clamp(1.8rem, 6vw, 2.5em); /* Scale down on narrow viewports */
-    line-height: 1.2;
-    margin-bottom: 0.5em; /* Smaller bottom margin */
+    font-size: clamp(1.65rem, 1rem + 2.2vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.5em;
     overflow-wrap: anywhere;
+    text-wrap: pretty;
   }
 
   aside {
@@ -605,10 +616,51 @@ article {
     line-height: 1.5;
   }
 
+  &.h-entry > h1.p-name::first-letter,
+  &.featured-post > h2.p-name::first-letter,
+  &.summary .p-name::first-letter {
+    text-transform: uppercase;
+  }
+
+  > div.metadata {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--line);
+    clear: both;
+  }
+
   div.metadata {
     margin-bottom: 1em;
     border-bottom: 1px solid #eee; /* Lighter border */
     clear: both;
+  }
+
+  .metadata-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .metadata-author {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color);
+  }
+
+  .metadata-sub,
+  .graduated-from-lab {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--muted);
   }
 
   .youtube {
@@ -637,16 +689,15 @@ article {
     margin-bottom: 0;
   }
 
-  div.metadata:has(img.author-image) {
-    min-height: calc(64px + 1em); /* Ensure enough space for author image */
-  }
-
   img.author-image {
-    width: clamp(64px, 5vw, 10vw); /* Fixed size for author image */
-    aspect-ratio: 1 / 1; /* Square aspect ratio */
-    border-radius: 1em; /* Circular image */
-    float: left;
-    margin-right: 1em;
+    width: 52px;
+    height: 52px;
+    flex: 0 0 auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    object-fit: cover;
+    margin: 0;
+    float: none;
   }
 }
 
@@ -708,44 +759,8 @@ footer {
   padding-top: 20px; /* Space from top of container */
 }
 
-.site-branding-line {
-  /* Centred as a unit: the uppercase title and the #xx number flow on one
-     line when they fit, and a long title wraps onto further centred lines
-     (full width, no squeezed column). Plain wrapping flex; no grid, no
-     transforms, nothing that can overlap. */
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  column-gap: 1em;
-  row-gap: 0.25em;
-  text-align: center;
-  border-bottom: 1px solid #000000;
-  padding-bottom: 10px;
-  margin-bottom: 20px;
-}
-
-.new-post-indicator,
-.post-number {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu,
-    Cantarell, "Helvetica Neue", sans-serif;
-  font-size: 0.8em;
+section.more-essays h3::first-letter {
   text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #333;
-}
-
-/* The post indicator can be a very long title. Size to content (so the pair
-   centres as a unit) but allow breaking so it can never force the page wider
-   than the viewport. */
-.new-post-indicator {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.post-number {
-  white-space: nowrap;
 }
 
 .site-branding-title {
@@ -758,9 +773,209 @@ footer {
   margin: 0; /* Remove default h1 margin */
 }
 
+.site-branding-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.site-utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem 0.5rem;
+  font-size: 0.88rem;
+}
+
+.site-utilities a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.35rem 0.35rem;
+  white-space: nowrap;
+}
+
+.nav-search-link {
+  gap: 0.25rem;
+}
+
+.nav-search-link .icon {
+  width: 0.95em;
+  height: 0.95em;
+  vertical-align: middle;
+}
+
 .site-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.65rem;
+  row-gap: 0.1rem;
   text-align: center;
-  margin-top: 0.75em;
+  margin-top: 0.25em;
+  font-size: 0.88rem;
+}
+
+.site-navigation a[aria-current="page"],
+.site-utilities a[aria-current="page"] {
+  font-weight: 600;
+  color: var(--color);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+header .site-branding-header--compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0 0.4rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+header .site-branding-header--compact .site-branding-top {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+header .site-branding-header--compact .site-utilities {
+  justify-content: flex-end;
+  gap: 0.1rem 0.35rem;
+  font-size: 0.85rem;
+}
+
+header .site-branding-header--compact .site-branding-title {
+  font-family: Joan, Georgia, "Times New Roman", Times, serif;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  text-align: start;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+header .site-branding-header--compact .site-branding-title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color);
+  text-decoration: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+header .site-branding-header--compact .site-branding-title a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+header .site-branding-header--compact .site-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: 0.85rem;
+  row-gap: 0;
+  margin-top: 0;
+  text-align: start;
+  font-size: 0.84rem;
+}
+
+header .site-branding-header--compact .site-navigation a {
+  padding: 0.25rem 0;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+.nav-subscribe-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.15rem;
+  padding: 0.25rem 0.7rem;
+  margin-inline-start: 0.25rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 1px solid var(--control-line);
+  border-radius: 999px;
+  background-color: var(--control-bg);
+  color: var(--color);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-subscribe-btn:hover {
+  background-color: var(--control-bg-hover);
+}
+
+.nav-subscribe-popover {
+  width: min(23rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius);
+  background-color: var(--background);
+  color: var(--color);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.16);
+  text-align: start;
+}
+
+/* TODO(baseline/anchor-positioning): Remove @supports gate and rely on native position-area directly. */
+@supports (position-area: block-end) {
+  .nav-subscribe-popover {
+    inset: auto;
+    margin: 0.45rem 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+/* TODO(baseline/popover): Remove @supports not selector(:popover-open) fallback rules. */
+@supports not selector(:popover-open) {
+  .nav-subscribe-popover:not(.is-open) {
+    display: none;
+  }
+
+  .nav-subscribe-popover.is-open {
+    position: fixed;
+    inset: 4rem 1rem auto auto;
+    z-index: 50;
+    display: block;
+  }
+}
+
+.nav-subscribe-title {
+  margin: 0 0 0.25rem;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color);
+}
+
+.nav-subscribe-copy {
+  margin: 0 0 0.75rem;
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.nav-subscribe-meta {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.nav-subscribe-meta a {
+  color: inherit;
+  text-underline-offset: 2px;
 }
 
 /* Two-column layout when featured post contains side image or main-content container.
@@ -938,7 +1153,7 @@ footer {
   /* The site wordmark ("AI Focus") and the article h1 are designed for
      desktop sizes; scale them down on phones so they don't dominate or
      overflow a narrow viewport. */
-  .site-branding-title {
+  .site-branding-header:not(.site-branding-header--compact) .site-branding-title {
     font-size: 3em;
   }
 
@@ -1008,22 +1223,26 @@ footer {
   text-underline-offset: 2px;
 }
 
-/* Calm top-of-essay strip (deliberately uses <div>, never <aside>, so it
-   never inherits article aside's float/striped margin-note rule). */
+/* Mid-essay editorial subscribe card (deliberately uses <div>, never <aside>,
+   so it never inherits article aside's float/striped margin-note rule). */
 .subscribe-strip {
   clear: both;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem 1rem;
-  margin: 0 0 1.75rem;
-  padding: 0.75rem 0 1rem;
-  border-bottom: 1px solid var(--line);
+  gap: 0.75rem 1.15rem;
+  margin: 2rem 0;
+  padding: 1rem 1.15rem;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
+article .subscribe-strip .subscribe-strip-copy,
 .subscribe-strip-copy {
   margin: 0;
+  margin-block-end: 0;
   font-family: Georgia, "Times New Roman", Times, serif;
   font-size: 0.95rem;
   line-height: 1.4;
@@ -1173,14 +1392,17 @@ footer {
 }
 
 :root[data-subscribed="1"] .subscribe-strip,
-:root[data-subscribed="1"] .subscribe-callout {
+:root[data-subscribed="1"] .subscribe-callout,
+:root[data-subscribed="1"] .nav-subscribe-btn,
+:root[data-subscribed="1"] .nav-subscribe-popover {
   display: none;
 }
 
 /* Keep the just-submitted callout visible on the current page so the user sees
    confirmation text; future page loads hide all subscribe CTAs before paint. */
 :root[data-subscribed="1"] .subscribe-strip[data-subscribe-thanks],
-:root[data-subscribed="1"] .subscribe-callout[data-subscribe-thanks] {
+:root[data-subscribed="1"] .subscribe-callout[data-subscribe-thanks],
+:root[data-subscribed="1"] .nav-subscribe-popover[data-subscribe-thanks] {
   display: block;
 }
 
@@ -1238,7 +1460,7 @@ footer {
     }
   }
 
-  header .site-branding-header .site-branding-title a {
+  header .site-branding-header:not(.site-branding-header--compact) .site-branding-title a {
     color: #ffffff;
   }
 
@@ -1340,20 +1562,11 @@ footer {
   }
 
   article div.metadata {
-    border-bottom: 1px solid #333333;
+    border-bottom: 1px solid var(--line);
   }
 
   footer {
     border-top: 1px solid #333333;
-  }
-
-  .site-branding-line {
-    border-bottom: 1px solid #555555;
-  }
-
-  .new-post-indicator,
-  .post-number {
-    color: #aaaaaa;
   }
 
   .site-branding-title {

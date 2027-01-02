@@ -74,10 +74,19 @@ export async function hasApprovedMarginNotes(
   if (!db || typeof db.prepare !== "function") return false;
 
   try {
-    const row = await db
-      .prepare("SELECT 1 AS ok FROM annotations WHERE post = ? AND status = 'approved' AND type = 'note' LIMIT 1")
-      .bind(key)
-      .first();
+    let row;
+    try {
+      row = await db
+        .prepare("SELECT 1 AS ok FROM annotations WHERE post = ? AND status = 'approved' AND type = 'note' AND resolved_at IS NULL LIMIT 1")
+        .bind(key)
+        .first();
+    } catch (innerErr) {
+      if (!/no such column:\s*resolved_at/i.test(String(innerErr?.message || ""))) throw innerErr;
+      row = await db
+        .prepare("SELECT 1 AS ok FROM annotations WHERE post = ? AND status = 'approved' AND type = 'note' LIMIT 1")
+        .bind(key)
+        .first();
+    }
     const hasNotes = Boolean(row);
     writeMem(key, hasNotes, now);
 

@@ -68,7 +68,7 @@ for (const form of document.querySelectorAll("form.embeddable-buttondown-form"))
   form.addEventListener("submit", () => {
     markSubscribed();
     syncAccountSubscribed(true);
-    const container = form.closest(".subscribe-callout, .subscribe-strip");
+    const container = form.closest(".subscribe-callout, .subscribe-strip, .nav-subscribe-popover");
     if (!container) return;
     container.dataset.subscribeThanks = "1";
     const msg = document.createElement("p");
@@ -87,9 +87,34 @@ for (const form of document.querySelectorAll("form.embeddable-buttondown-form"))
 // Let existing subscribers dismiss the prompt in one click.
 for (const btn of document.querySelectorAll("[data-dismiss-subscribe]")) {
   btn.addEventListener("click", () => {
+    const pop = btn.closest("#nav-subscribe-popover");
+    if (pop) {
+      pop.hidePopover?.();
+      pop.classList.remove("is-open");
+    }
     markSubscribed();
     syncAccountSubscribed(true);
   });
+}
+
+// TODO(baseline/popover): Remove manual toggle fallback for popovertarget.
+if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
+  const trigger = document.querySelector('button[popovertarget="nav-subscribe-popover"]');
+  const pop = document.getElementById("nav-subscribe-popover");
+  if (trigger && pop) {
+    trigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      pop.classList.toggle("is-open");
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") pop.classList.remove("is-open");
+    });
+    document.addEventListener("click", (event) => {
+      if (!pop.contains(event.target) && event.target !== trigger) {
+        pop.classList.remove("is-open");
+      }
+    });
+  }
 }
 
 mountFabricWidget();

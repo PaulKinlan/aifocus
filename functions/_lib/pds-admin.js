@@ -4,7 +4,7 @@
 
 import { adminActionStmt, verifyAccess } from "./access.js";
 import { oauthClientConfig } from "./atproto-oauth.js";
-import { SELF_HOSTED, maybeRequestCrawl, pdsStub } from "./bluesky.js";
+import { SELF_HOSTED, disposePdsStub, maybeRequestCrawl, pdsStub } from "./bluesky.js";
 import { isSameOrigin, json } from "./reader.js";
 
 export const PROFILE_MAX_IMAGE_BYTES = 1_000_000;
@@ -54,7 +54,7 @@ export async function requireAdmin(request, env, { sameOrigin = false, needDb = 
   if (needDb && !db) {
     return { ok: false, response: json({ error: "Reader features are not configured" }, 503) };
   }
-  const stub = pdsStub(env);
+  const stub = needStub ? pdsStub(env) : null;
   if (needStub && !stub) {
     return { ok: false, response: json({ ok: false, error: "ATPROTO_PDS Durable Object binding is missing" }, 503) };
   }
@@ -66,6 +66,10 @@ export async function requireAdmin(request, env, { sameOrigin = false, needDb = 
     siteOrigin: oauthClientConfig(env).siteOrigin,
     requestOrigin: new URL(request.url).origin,
   };
+}
+
+export function releaseAdminStub(ctx) {
+  disposePdsStub(ctx?.stub);
 }
 
 export async function auditAdminAction(db, entry) {

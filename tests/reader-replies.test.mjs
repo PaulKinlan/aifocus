@@ -4,8 +4,9 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { onRequestGet as getState } from "../functions/api/reader/state.js";
-import { onRequestPost as postAnnotation, onRequestDelete as deleteAnnotation } from "../functions/api/reader/annotations.js";
+import { onRequestPost as postAnnotation, onRequestDelete as deleteAnnotation, onRequestPatch as patchAnnotation } from "../functions/api/reader/annotations.js";
 import { onRequestGet as getQueue } from "../functions/api/admin/queue.js";
 import { siteAuthorIdentities } from "../functions/_lib/site-author.js";
 import { POST, makeEnv, req, READER_A, READER_B, signIn, makeSigner, TEAM, AUD } from "./helpers/reader-fixtures.mjs";
@@ -287,4 +288,106 @@ test("the moderation queue shows the comment a reply answers", async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("note/comment authors and the site author can resolve and reopen top-level threads", async () => {
+  const env = makeEnv({ SITE_AUTHOR_IDENTITIES: AUTHOR });
+  const ana = await signIn(env, "ana");
+  const bo = await signIn(env, "bo");
+  const paul = await signIn(env, "paul", { providerId: "45510" });
+
+  const noteRes = await postAnnotation({
+    request: req("/api/reader/annotations", {
+      method: "POST",
+      body: { post: POST, type: "note", quote: { exact: "reverse engineering" }, body: "Tighten this" },
+      reader: READER_A,
+      session: ana.session,
+    }),
+    env,
+  });
+  const noteId = (await noteRes.json()).annotation.id;
+  await approve(env, noteId);
+
+  const replyRes = await comment(env, bo.session, READER_B, "A nested reply", noteId);
+  const replyId = replyRes.json.annotation.id;
+
+  const patch = (body, opts = {}) =>
+    patchAnnotation({
+      request: req("/api/reader/annotations", { method: "PATCH", body, ...opts }),
+      env,
+    });
+
+  // Unauthenticated and cross-origin rejected
+  assert.equal((await patch({ id: noteId, resolved: true })).status, 401);
+  assert.equal(
+    (await patch({ id: noteId, resolved: true }, { session: ana.session, origin: "https://evil.example" })).status,
+    403,
+  );
+
+  // Unrelated reader cannot resolve someone else's note
+  assert.equal((await patch({ id: noteId, resolved: true }, { session: bo.session, reader: READER_B })).status, 403);
+
+  // Replies cannot be resolved individually
+  assert.equal((await patch({ id: replyId, resolved: true }, { session: bo.session, reader: READER_B })).status, 404);
+
+  // Original note author can resolve and reopen
+  const resolvedByAna = await patch({ id: noteId, resolved: true }, { session: ana.session, reader: READER_A });
+  assert.equal(resolvedByAna.status, 200);
+  const r1 = await resolvedByAna.json();
+  assert.equal(r1.resolved, true);
+  assert.equal(r1.resolvedBy, "ANA");
+
+  // Resolved note drops out of highlights but stays in state.notes with resolved metadata
+  let s = await state(env, { session: ana.session, reader: READER_A });
+  assert.equal(s.highlights.length, 0);
+  assert.equal(s.notes.length, 1);
+  assert.equal(s.notes[0].resolved, true);
+  assert.equal(s.notes[0].resolvedBy, "ANA");
+  assert.equal(s.notes[0].canResolve, true);
+
+  // Unrelated reader does not see canResolve
+  const boState = await state(env, { session: bo.session, reader: READER_B });
+  assert.equal(boState.notes[0].canResolve, undefined);
+
+  // Reopen restores highlight
+  const reopened = await patch({ id: noteId, resolved: false }, { session: ana.session, reader: READER_A });
+  assert.equal(reopened.status, 200);
+  s = await state(env, { session: paul.session, reader: READER_A });
+  assert.equal(s.highlights.length, 1);
+  assert.equal(s.notes[0].resolved, undefined);
+  assert.equal(s.notes[0].canResolve, true, "site author can resolve any reader note");
+
+  // Site author can resolve another reader's note
+  const resolvedByPaul = await patch({ id: noteId, resolved: true }, { session: paul.session, reader: READER_B });
+  assert.equal(resolvedByPaul.status, 200);
+  assert.equal((await resolvedByPaul.json()).resolvedBy, "PAUL");
+});
+
+test("reader.js renderAccount stays free of item/meta and init clears gutter on fetch failure", () => {
+  const src = readFileSync(new URL("../assets/js/reader.js", import.meta.url), "utf8");
+  const start = src.indexOf("const renderAccount = () => {");
+  assert.ok(start >= 0, "renderAccount not found");
+  const open = src.indexOf("{", start);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < src.length; i += 1) {
+    if (src[i] === "{") depth += 1;
+    else if (src[i] === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  assert.ok(end > open, "unbalanced renderAccount block");
+  const renderAccountBody = src.slice(open + 1, end);
+  assert.doesNotMatch(renderAccountBody, /\bitem\b/);
+  assert.doesNotMatch(renderAccountBody, /\bmeta\b/);
+
+  const initStart = src.indexOf("const init = async () => {");
+  assert.ok(initStart >= 0, "init not found");
+  const initSlice = src.slice(initStart, initStart + 500);
+  assert.match(initSlice, /content\.classList\.remove\("reader-has-margin-notes"\)/);
+  assert.match(initSlice, /\}\s*render\(\);\s*loadEditor\(\);/);
 });

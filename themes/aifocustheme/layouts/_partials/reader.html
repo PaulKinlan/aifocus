@@ -85,6 +85,13 @@ a one-click handoff prompt.
 .reader-replies-flat { margin-left: 0; padding-left: 0; border-left: 0; }
 .reader-replies > .reader-item:first-child { border-top: 0; padding-top: .25rem; }
 .reader-badge-author { border-color: var(--link); color: var(--link); }
+.reader-badge-resolved { border-color: var(--line); color: var(--muted); }
+.reader-resolved-group { margin-top: .75rem; border-top: 1px solid var(--line); padding-top: .5rem; }
+.reader-resolved-group > summary { cursor: pointer; color: var(--muted); font-size: .88rem; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: .35rem; }
+.reader-resolved-group > summary::-webkit-details-marker { display: none; }
+.reader-resolved-group > summary::before { content: "▸"; font-size: .72rem; transition: transform 120ms ease; }
+.reader-resolved-group[open] > summary::before { transform: rotate(90deg); }
+.reader-resolved-group > .reader-list { margin-top: .5rem; opacity: .82; }
 .reader-reply-form { margin-top: .5rem; }
 .reader-meta button { min-height: 0; padding: .1rem .5rem; font-size: .85rem; }
 .reader-form { display: flex; flex-direction: column; gap: .6rem; margin-top: 1rem; }
@@ -300,7 +307,8 @@ a one-click handoff prompt.
 .reader-gutter-toggle { min-height: 0; padding: .15rem .55rem; font-size: .76rem; line-height: 1.35; border: 1px solid var(--control-line); border-radius: 999px; background: var(--control-bg); color: var(--muted); cursor: pointer; }
 .reader-gutter-toggle:hover, .reader-gutter-toggle:focus-visible { color: var(--color); border-color: var(--link); background: var(--control-bg-hover); }
 @media (min-width: 1040px) {
-  main:has(.e-content.reader-has-margin-notes) {
+  main:has(.e-content.reader-has-margin-notes),
+  body:has(.e-content.reader-has-margin-notes) > header {
     margin-left: max(1.75rem, calc(50vw - 350px - 9rem));
     margin-right: auto;
   }

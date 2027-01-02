@@ -107,12 +107,14 @@ export async function onRequestGet({ request, env }) {
     if (!personNumbers.has(key)) personNumbers.set(key, personNumbers.size + 1);
     return personNumbers.get(key);
   };
+  const viewerIsAuthor = user !== null && authorIds.has(user.id);
   const notes = [];
   const commentRows = [];
   for (const row of rows.results ?? []) {
     row.is_site_author = row.user_id !== null && authorIds.has(row.user_id);
     const isMine = (reader !== null && row.reader === reader) || (user !== null && row.user_id === user.id);
-    if (row.quote_exact && (row.status === "approved" || isMine)) {
+    const isResolved = Boolean(row.resolved_at);
+    if (row.quote_exact && !isResolved && (row.status === "approved" || isMine)) {
       const key = looseText(row.quote_exact);
       const entry = passages.get(key) ?? {
         exact: row.quote_exact,
@@ -125,8 +127,11 @@ export async function onRequestGet({ request, env }) {
       if (isMine) entry.mine = true;
       passages.set(key, entry);
     }
-    if (row.type === "note") notes.push(publicAnnotation(row, { mine: isMine }));
-    if (row.type === "comment") commentRows.push(publicAnnotation(row, { mine: isMine }));
+    const canResolve = Boolean(
+      user && !row.parent_id && (row.type === "note" || row.type === "comment") && (viewerIsAuthor || isMine),
+    );
+    if (row.type === "note") notes.push(publicAnnotation(row, { mine: isMine, canResolve }));
+    if (row.type === "comment") commentRows.push(publicAnnotation(row, { mine: isMine, canResolve }));
   }
 
   // Build the reply tree across both inline notes and top-level comments. A

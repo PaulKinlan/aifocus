@@ -437,7 +437,7 @@ export const initPalette = () => {
   // Show the shortcut next to the header Search link. It stays hidden without
   // JavaScript (the shortcut needs it) and CSS hides it on touch-only devices.
   const label = shortcutLabel(navigator.userAgentData?.platform || navigator.platform || "");
-  for (const kbd of document.querySelectorAll(".site-navigation kbd[data-shortcut]")) {
+  for (const kbd of document.querySelectorAll(".site-branding-header kbd[data-shortcut]")) {
     kbd.textContent = label;
     kbd.hidden = false;
     const link = kbd.closest("a");
@@ -445,7 +445,7 @@ export const initPalette = () => {
   }
   // Header links open the palette; modified clicks (new tab, etc.) and
   // no-JavaScript visits still go to the pages.
-  for (const link of document.querySelectorAll(".site-navigation a[data-palette]")) {
+  for (const link of document.querySelectorAll(".site-branding-header a[data-palette]")) {
     link.addEventListener("click", (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
